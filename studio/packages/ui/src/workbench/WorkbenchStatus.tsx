@@ -1,28 +1,21 @@
-import { useEffect, useRef, useState } from "react";
+import { CircleCheck, MessageCircleQuestion } from "lucide-react";
 import type { SessionStatus } from "@amo-studio/protocol";
 import { SESSION_LOOK } from "../lib/status.js";
 
-export function WorkbenchStatus({ status }: { status: SessionStatus | null }) {
-  const previous = useRef(status);
-  const [completion, setCompletion] = useState(false);
-  useEffect(() => {
-    const before = previous.current;
-    previous.current = status;
-    if (status === "completed" && before && before !== "completed") {
-      setCompletion(true);
-      const timer = window.setTimeout(() => setCompletion(false), 550);
-      return () => window.clearTimeout(timer);
-    }
-    setCompletion(false);
-  }, [status]);
+// Orca's agent state mark (components/agent/status/AgentStateDot.tsx, 2026-12-08): working an arc turning over a faint
+// track (AgentWorkingSpinner: 12 steps a second, on the compositor), waiting on the person a question bubble, done a
+// check, failed a red dot, stopped a muted dot, idle a faint one. `size` is Orca's: sm 10px, md 12px.
+export function WorkbenchStatus({ status, size = "md" }: { status: SessionStatus | null; size?: "sm" | "md" }) {
   const label = status ? SESSION_LOOK[status].label : "无会话";
+  const px = size === "md" ? 12 : 10;
+  let mark;
+  if (status === "running") mark = <span className="orca-spinner" />;
+  else if (status === "awaiting-approval" || status === "awaiting-answer" || status === "awaiting-review") mark = <MessageCircleQuestion size={px} strokeWidth={2} className="orca-state-question" aria-hidden="true" />;
+  else if (status === "completed") mark = <CircleCheck size={px} strokeWidth={2} className="orca-state-done" aria-hidden="true" />;
+  else mark = <span className="orca-state-dot" />;
   return (
-    <span
-      className="wb-state"
-      data-state={status ?? "none"}
-      data-completion={completion || undefined}
-      aria-label={label}
-      title={label}
-    />
+    <span className="wb-state" data-state={status ?? "none"} data-size={size} role="img" aria-label={label} title={label}>
+      {mark}
+    </span>
   );
 }

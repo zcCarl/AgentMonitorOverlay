@@ -50,7 +50,13 @@ const WorkbenchShell = lazy(() => import("./workbench/WorkbenchShell.js").then((
 
 export function App() {
   const host = useHostState();
-  const [workbench, setWorkbench] = useState(() => (readStored(WORKBENCH_MODE) ?? new URLSearchParams(location.search).get("layout")) === "workbench");
+  const [workbench, setWorkbench] = useState(() => {
+    const on = (readStored(WORKBENCH_MODE) ?? new URLSearchParams(location.search).get("layout")) === "workbench";
+    // Set before the first render, not in an effect: the panes' own effects run first and read the palette (the
+    // terminal takes its colours from its panel when it starts).
+    if (on) document.documentElement.dataset.layout = "workbench";
+    return on;
+  });
   const [workbenchOpened, setWorkbenchOpened] = useState(workbench);
   // Where the workbench was left, again after a restart or reload (2026-10-15; shell/lastPlace).
   const [scope, setScope] = useState<Scope>(() => readPlace().scope);
@@ -318,6 +324,8 @@ export function App() {
         duty={{ on: duty?.items.filter((i) => i.enabled).length ?? 0, total: duty?.items.length ?? 0, running: (duty?.running.length ?? 0) > 0, open: () => setDutyOpen(true) }}
         layoutToggle={{ current: workbench, toggle: () => {
           writeStored(WORKBENCH_MODE, workbench ? "classic" : "workbench");
+          if (workbench) delete document.documentElement.dataset.layout;
+          else document.documentElement.dataset.layout = "workbench";
           setWorkbenchOpened(true);
           setWorkbench(!workbench);
         } }}
@@ -326,7 +334,8 @@ export function App() {
       {workbenchOpened && <Suspense fallback={workbench ? <div className="placeholder">正在加载工作台…</div> : null}>
         <WorkbenchShell visible={workbench} context={ctx} route={shown} views={views} live={live} needs={needs} overlayOpen={!!settingsOpen || dutyOpen || remoteOpen || quickOpen}
         onActivateView={(next, nextScope) => { setScope(nextScope); setShownView(next); }}
-        onSearch={openHit} onDuty={() => setDutyOpen(true)} onSettings={() => setSettingsOpen({ at: Date.now() })} />
+        onSearch={openHit} onDuty={() => setDutyOpen(true)} onSettings={() => setSettingsOpen({ at: Date.now() })}
+        nav={{ ...nav, go }} mark={mascot?.src} />
       </Suspense>}
       {!workbench && <div className="body">
         <ScopeNav

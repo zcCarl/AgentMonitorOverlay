@@ -5,7 +5,8 @@ import { showToast } from "../lib/toast.js";
 import type { AnyViewDef, View } from "./views.js";
 import { RemoteIcon } from "./BackButton.js";
 import { WindowControls } from "./WindowControls.js";
-import { WORKBENCH_TOPBAR_SLOT } from "../workbench/mode.js";
+import { createPortal } from "react-dom";
+import { useWorkbenchSideActions } from "../workbench/mode.js";
 
 /** Focus window on/off, mirrored from the Electron shell (absent in a plain browser). */
 export function useFocusToggle(): { on: boolean; available: boolean; set(on: boolean): void } {
@@ -52,47 +53,18 @@ export function TopBar({
   scopeName: string;
 }) {
   const scratchpad = scratchpadBridge();
-  return (
-    <header className="topbar">
-      <div className="brand">
-        <img className={mark.includes("/mascot/") ? "brand-mark mascot" : "brand-mark"} src={mark} alt="" aria-hidden="true" data-testid="brand-mark" />
-        <span className="brand-name">AMO Studio</span>
-        {scopeName && (
-          <>
-            <span className="brand-sep">/</span>
-            <span style={{ fontWeight: 500 }}>{scopeName}</span>
-          </>
-        )}
-      </div>
-      {layoutToggle && (
+  const workbench = !!layoutToggle?.current;
+  // In the workbench the bar's own buttons (书签, 值守, 远程, 便签, Focus, 切回经典) sit at the foot of the sidebar,
+  // as Orca keeps its settings there (2026-12-08): the top right corner keeps only 需要你 and the window buttons, so
+  // the tab strip under it keeps its room. With the sidebar hidden there is no foot: they stay here.
+  const actionsHost = useWorkbenchSideActions(workbench);
+  const toggle = (layoutToggle && (
         <button type="button" className="tb-btn wb-mode-toggle" aria-pressed={layoutToggle.current}
           aria-label={layoutToggle.current ? "切回经典布局" : "切换到工作台布局"} onClick={layoutToggle.toggle}>
           {layoutToggle.current ? "切回经典" : "工作台布局"}
         </button>
-      )}
-      {nav && (
-        <div className="tb-nav" role="group" aria-label="后退和前进">
-          <button type="button" className="tb-btn icon" disabled={!nav.canBack} onClick={() => nav.go(-1)} title="后退（Alt+←）" aria-label="后退" data-testid="nav-back">
-            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </button>
-          <button type="button" className="tb-btn icon" disabled={!nav.canForward} onClick={() => nav.go(1)} title="前进（Alt+→）" aria-label="前进" data-testid="nav-forward">
-            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </button>
-        </div>
-      )}
-      {/* The workbench's project and tools (2026-12-08): in this bar, not one more bar under it (WorkbenchShell portals in). */}
-      {layoutToggle?.current && <div className="tb-workbench" id={WORKBENCH_TOPBAR_SLOT} />}
-      <div className="spacer" />
-      {needs > 0 && (
-        <button type="button" className="needs" onClick={() => onView({ kind: "board" })} data-testid="needs-you">
-          <span className="dot" style={{ background: "var(--attention)", width: 7, height: 7 }} />
-          需要你 {needs}
-        </button>
-      )}
+      ));
+  const actions = (<>
       {onMarks && (
         <button type="button" className="tb-btn" onClick={onMarks} title="书签：按专题记下的文件和对话片段，可以拖进对话（Ctrl+Shift+M）" data-testid="topbar-marks">
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
@@ -164,6 +136,45 @@ export function TopBar({
           <span className="focus-state" aria-hidden="true" />
         </button>
       )}
+    </>);
+  return (
+    <header className="topbar">
+      {/* In the workbench (2026-12-08, Orca's window): the brand, 后退/前进 and the tab strips live in the workbench's own
+          top row (the sidebar's head, the panes' strips); this bar keeps only its right-hand buttons, at the window's
+          top right corner. */}
+      {!workbench && <div className="brand">
+        <img className={mark.includes("/mascot/") ? "brand-mark mascot" : "brand-mark"} src={mark} alt="" aria-hidden="true" data-testid="brand-mark" />
+        <span className="brand-name">AMO Studio</span>
+        {scopeName && (
+          <>
+            <span className="brand-sep">/</span>
+            <span style={{ fontWeight: 500 }}>{scopeName}</span>
+          </>
+        )}
+      </div>}
+      {!workbench && toggle}
+      {nav && !workbench && (
+        <div className="tb-nav" role="group" aria-label="后退和前进">
+          <button type="button" className="tb-btn icon" disabled={!nav.canBack} onClick={() => nav.go(-1)} title="后退（Alt+←）" aria-label="后退" data-testid="nav-back">
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+          <button type="button" className="tb-btn icon" disabled={!nav.canForward} onClick={() => nav.go(1)} title="前进（Alt+→）" aria-label="前进" data-testid="nav-forward">
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        </div>
+      )}
+      <div className="spacer" />
+      {needs > 0 && (
+        <button type="button" className="needs" onClick={() => onView({ kind: "board" })} data-testid="needs-you">
+          <span className="dot" style={{ background: "var(--attention)", width: 7, height: 7 }} />
+          需要你 {needs}
+        </button>
+      )}
+      {workbench && actionsHost ? createPortal(<>{actions}{toggle}</>, actionsHost) : <>{actions}{workbench && toggle}</>}
       {/* 置顶 (stage 14) is gone (2026-10-31, 问题 #4: the workbench never needs to float); the viewer and Git Review keep theirs. */}
       {/* 2026-10-29: × only hides the window; Studio and the sessions go on in the tray (完全退出 is in the tray's menu). */}
       <WindowControls closeTitle="关闭窗口（Studio 留在托盘里，会话继续；完全退出在托盘图标的右键菜单里）" />

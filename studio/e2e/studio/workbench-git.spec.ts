@@ -34,7 +34,9 @@ test("reviews a real worktree diff inline, sends feedback and opens another work
 
   await page.getByRole("button", { name: "切换到工作台布局" }).click();
   await page.getByRole("complementary", { name: "工作台导航" }).locator(".wb-tree-title").filter({ hasText: "处理配色审阅" }).click();
-  await page.getByRole("button", { name: "Git", exact: true }).first().click();
+  // Tools open from a pane's ＋, as Orca opens a terminal or a browser (2026-12-08).
+  await page.getByTestId("workbench-pane").last().getByRole("button", { name: "新建标签" }).click();
+  await page.getByRole("group", { name: "新标签类型" }).getByRole("button", { name: "Git", exact: true }).click();
   const pane = page.locator(".wbg-pane");
   await expect(pane.getByRole("list", { name: "改动文件" })).toContainText("src/preview.ts");
   await pane.getByRole("button", { name: /src\/palette\.ts/ }).first().click();

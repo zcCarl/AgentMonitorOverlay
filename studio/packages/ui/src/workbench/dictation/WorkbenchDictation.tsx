@@ -1,3 +1,4 @@
+import { Mic, Square } from "lucide-react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { workbenchDictation, type DictationRecognizer } from "./bridge.js";
 import "./dictation.css";
@@ -145,11 +146,9 @@ export function WorkbenchDictation({ onText, disabled = false }: { onText(text: 
         onClick={active ? stop : phase === "idle" ? choose : cancel}
         disabled={phase === "starting" || phase === "stopping"}>
         {active ? (
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" /></svg>
+          <Square size={12} fill="currentColor" strokeWidth={0} aria-hidden="true" />
         ) : (
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
-            <rect x="9" y="3" width="6" height="12" rx="3" /><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 18v3" />
-          </svg>
+          <Mic size={16} strokeWidth={1.75} aria-hidden="true" />
         )}
       </button>
       {phase !== "idle" || notice ? (

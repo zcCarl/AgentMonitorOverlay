@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
+import { Shield } from "lucide-react";
+import { WorkbenchPanelContext } from "../workbench/panelContext.js";
 import type { ModelProfile, Session, SessionOptions, SessionPreset } from "@amo-studio/protocol";
 import { call, HostApiError, type HostLink } from "../host/client.js";
 import { activeModel, optionsSummary, sameOptions, useProfileChoices } from "../lib/choices.js";
@@ -33,6 +35,8 @@ export function SessionOptionsBar({
    */
   remote?: { name: string; mcp: boolean; writable: boolean };
 }) {
+  // In the workbench the permission mark is Orca's lucide shield (2026-12-08).
+  const orca = useContext(WorkbenchPanelContext) !== null;
   const { choices } = useProfileChoices(link, session.profileId);
   const [tray, setTray] = useState<Tray>(null);
   const [busy, setBusy] = useState(false);
@@ -186,7 +190,7 @@ export function SessionOptionsBar({
           onClick={() => setTray((t) => (t === "permission" ? null : "permission"))}
           data-testid="switch-permission"
         >
-          <span aria-hidden="true">⛨</span>
+          {orca ? <Shield size={13} strokeWidth={1.75} aria-hidden="true" /> : <span aria-hidden="true">⛨</span>}
           <span>{permission?.label ?? "默认权限"}</span>
         </button>
         {(session.runtime !== "remote" || remote) && (

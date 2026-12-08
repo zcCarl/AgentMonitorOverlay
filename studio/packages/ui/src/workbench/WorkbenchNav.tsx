@@ -2,12 +2,13 @@ import { useMemo, useState, type ReactNode } from "react";
 import { projectWorkspaces, type Session, type Task, type Workspace } from "@amo-studio/protocol";
 import type { Scope } from "../board/Board.js";
 import { readStoredJson, writeStoredJson } from "../lib/stored.js";
-import { relativeTime, taskStatus } from "../lib/status.js";
+import { taskStatus } from "../lib/status.js";
+import { Mark } from "../chat/pickers.js";
 import { SearchBox } from "../shell/SearchBox.js";
 import type { SearchHit } from "../shell/search.js";
 import type { ViewContext } from "../shell/views.js";
 import { boardTab, pageTab, type WorkbenchTab } from "./dock.js";
-import { WorkbenchIcon } from "./WorkbenchIcon.js";
+import { WorkbenchIcon, type WorkbenchIconName } from "./WorkbenchIcon.js";
 import { WorkbenchStatus } from "./WorkbenchStatus.js";
 
 interface NodeGroup {
@@ -75,82 +76,116 @@ export function WorkbenchNav({ context, activeId, activeTarget, onOpen, onSearch
   };
 
   const isClosed = (id: string) => folded.has(id);
-  const expandIcon = (closed: boolean) => <WorkbenchIcon name={closed ? "right" : "down"} />;
   const isCurrent = (tab: WorkbenchTab) => {
     if (tab.id === activeId) return true;
     const { target } = tab;
     return target.kind === "page" && target.view.kind === "task" && !!target.view.sessionId && activeTarget?.kind === "page"
       && activeTarget.view.kind === "task" && activeTarget.view.taskId === target.view.taskId && activeTarget.view.sessionId === target.view.sessionId;
   };
-  const targetRow = (tab: WorkbenchTab, className: string, children: ReactNode, title?: string) => (
-    <button type="button" className={className} onClick={() => onOpen(tab)} aria-current={isCurrent(tab) ? "page" : undefined} title={title}>{children}</button>
+  const activeTask = activeTarget?.kind === "page" && activeTarget.view.kind === "task" ? activeTarget.view.taskId : null;
+  const profile = (id: string) => state.profiles.find((item) => item.id === id);
+  const topicName = (id: string | null | undefined) => (id ? state.topics.find((topic) => topic.id === id)?.title : undefined);
+  // Orca's sidebar nav rows (chrome/SidebarNav.tsx): 13px, the icon dimmed until the row is the page shown.
+  const navRow = (tab: WorkbenchTab, icon: WorkbenchIconName, label: string, extra?: ReactNode) => (
+    <button type="button" className="orca-nav-row" onClick={() => onOpen(tab)} aria-current={isCurrent(tab) ? "page" : undefined}>
+      <WorkbenchIcon name={icon} strokeWidth={isCurrent(tab) ? 2.25 : 1.75} /><span>{label}</span>{extra}
+    </button>
   );
+
+  // One project, as Orca lists one: its row, then a card per task (Orca's workspace card), each with its sessions as
+  // the card's agent rows (status, model mark, title, model, time). The card opens the task where it was left.
   const renderGroup = (group: NodeGroup) => {
     const groupScope: Scope = group.workspace ? { kind: "workspace", id: group.id } : { kind: "all" };
+    const closed = isClosed(group.id);
     return (
-      <section key={group.id} className="wb-project">
-        <div className="wb-tree-heading">
-          <button type="button" className="wb-icon-button wb-tree-expander" aria-label={`${isClosed(group.id) ? "展开" : "收起"}${group.label}`} aria-expanded={!isClosed(group.id)} onClick={() => toggle(group.id)}>
-            {expandIcon(isClosed(group.id))}
+      <section key={group.id} className="orca-project">
+        <div className="orca-project-row">
+          <button type="button" className="orca-project-fold" aria-label={`${closed ? "展开" : "收起"}${group.label}`} aria-expanded={!closed} onClick={() => toggle(group.id)}>
+            <WorkbenchIcon name={group.id.startsWith("remote:") ? "computer" : "folder"} />
           </button>
           {group.workspace
-            ? targetRow(boardTab(groupScope), "wb-tree-title", <><WorkbenchIcon name="folder" /><span>{group.label}</span></>, group.workspace.path)
-            : <span className="wb-tree-title"><WorkbenchIcon name={group.id.startsWith("remote:") ? "computer" : "folder"} /><span>{group.label}</span></span>}
-          <span className="wb-tree-count">{group.tasks.length}</span>
+            ? <button type="button" className="orca-project-name" title={group.workspace.path} onClick={() => onOpen(boardTab(groupScope))}>{group.label}</button>
+            : <span className="orca-project-name">{group.label}</span>}
+          <button type="button" className="orca-project-add" aria-label={`在${group.label}里新建任务`} title="新建任务"
+            onClick={() => onOpen(pageTab({ kind: "new" }, groupScope))}><WorkbenchIcon name="plus" size={14} /></button>
         </div>
-        {!isClosed(group.id) && group.tasks.map((task) => {
+        <div className="orca-project-body" data-folded={closed || undefined} aria-hidden={closed || undefined}><div>
+        {group.tasks.map((task) => {
           const sessions = sessionsByTask.get(task.id) ?? [];
-          // A task with one session is one row (2026-12-08): its session under it said the same name a second time.
-          // That row opens the session and carries its time; a second session brings the list back.
-          const only = sessions.length === 1 ? sessions[0]! : null;
-          const taskTab = pageTab({ kind: "task", taskId: task.id, ...(only ? { sessionId: only.id } : {}) }, groupScope);
-          const closed = isClosed(`task:${task.id}`);
-          const latest = sessions.reduce<string | null>((at, session) => (!at || session.updatedAt > at ? session.updatedAt : at), null);
+          const taskTab = pageTab({ kind: "task", taskId: task.id, ...(sessions.length === 1 ? { sessionId: sessions[0]!.id } : {}) }, groupScope);
+          const topic = topicName(task.topicId);
           return (
-            <div key={task.id} className="wb-task">
-              <div className="wb-tree-heading wb-task-heading">
-                {sessions.length > 1 && <button type="button" className="wb-icon-button wb-tree-expander" aria-expanded={!closed} aria-label={`${closed ? "展开" : "收起"}${task.title}的会话`} onClick={() => toggle(`task:${task.id}`)}>{expandIcon(closed)}</button>}
-                {targetRow(taskTab, "wb-tree-title",
-                  <><WorkbenchStatus status={taskStatus(sessions)} /><span>{task.title || "未命名任务"}</span>
-                    {sessions.length > 1 && closed && <span className="wb-tree-count">{sessions.length}</span>}
-                    {latest && (sessions.length < 2 || closed) && <time dateTime={latest}>{relativeTime(latest)}</time>}</>,
-                  only ? `${task.title}${only.title && only.title !== task.title ? ` · ${only.title}` : ""}` : task.title)}
-              </div>
-              {!closed && !only && sessions.map((session) => targetRow(
-                pageTab({ kind: "task", taskId: task.id, sessionId: session.id }, groupScope), "wb-tree-session",
-                <><WorkbenchStatus status={session.status} /><span>{session.title || "未命名会话"}</span><time dateTime={session.updatedAt}>{relativeTime(session.updatedAt)}</time></>,
-                `${session.title || "未命名会话"} · ${state.profiles.find((profile) => profile.id === session.profileId)?.label ?? session.runtime}`,
-              )).map((element, index) => <div key={sessions[index]!.id}>{element}</div>)}
+            <div key={task.id} className="orca-card" data-active={activeTask === task.id || undefined}>
+              <button type="button" className="wb-tree-title orca-card-title" onClick={() => onOpen(taskTab)} title={task.title}>
+                <WorkbenchStatus status={taskStatus(sessions)} />
+                <span className="orca-card-name">{task.title || "未命名任务"}</span>
+                {task.lead && <span className="orca-badge">主控</span>}
+              </button>
+              {topic && <div className="orca-card-sub">{topic}</div>}
+              {sessions.length > 0 && <div className="orca-agents">
+                {sessions.map((session) => {
+                  const tab = pageTab({ kind: "task", taskId: task.id, sessionId: session.id }, groupScope);
+                  const owner = profile(session.profileId);
+                  const model = session.options.model ?? owner?.label ?? session.runtime;
+                  // Most tasks' first session has the task's name: the row then says which model it is instead.
+                  const title = session.title && session.title !== task.title ? session.title : (owner?.label ?? "会话");
+                  return (
+                    <button key={session.id} type="button" className="wb-tree-session orca-agent-row" aria-current={isCurrent(tab) ? "true" : undefined}
+                      onClick={() => onOpen(tab)} title={`${session.title || "未命名会话"} · ${model}`}>
+                      <WorkbenchStatus status={session.status} size="sm" />
+                      <Mark profile={owner} small />
+                      <span className="orca-agent-title">{title}</span>
+                      {model !== title && <span className="orca-agent-model">{model}</span>}
+                      <time dateTime={session.updatedAt}>{shortAgo(session.updatedAt)}</time>
+                    </button>
+                  );
+                })}
+              </div>}
             </div>
           );
         })}
-        {!isClosed(group.id) && group.tasks.length === 0 && <p className="wb-nav-empty">暂无任务</p>}
+        {group.tasks.length === 0 && <p className="wb-nav-empty">暂无任务</p>}
+        </div></div>
       </section>
     );
   };
 
   return (
-    <aside className="wb-side" aria-label="工作台导航">
-      <div className="wb-search"><SearchBox state={state} onOpen={onSearch} /></div>
-      <nav className="wb-primary" aria-label="工作台入口">
-        {targetRow({ id: "overview", target: { kind: "overview" } }, "wb-primary-row", <><WorkbenchIcon name="overview" />总览{needs > 0 && <span className="wb-attention-count">{needs}</span>}</>)}
-        {targetRow(boardTab(), "wb-primary-row", <><WorkbenchIcon name="board" />全部任务</>)}
-        {targetRow({ id: "bots", target: { kind: "bots" } }, "wb-primary-row", <><WorkbenchIcon name="bots" />智能体</>)}
-        {targetRow({ id: "sources", target: { kind: "sources" } }, "wb-primary-row", <><WorkbenchIcon name="sources" />外部任务</>)}
-        {targetRow(pageTab({ kind: "canvas" }, scope), "wb-primary-row", <><WorkbenchIcon name="canvas" />画布</>)}
-        <button type="button" className="wb-primary-row" onClick={onDuty}><WorkbenchIcon name="clock" />值守</button>
-      </nav>
-      <div className="wb-project-heading"><span>项目</span><button type="button" className="wb-icon-button" title="管理项目与专题" aria-label="管理项目与专题" onClick={onManageProjects}><WorkbenchIcon name="settings" /></button></div>
-      <div className="wb-tree">
-        {projects.length > 0 && <div className="wb-device"><WorkbenchIcon name="computer" /><span>本机</span><span className="wb-tree-count">{projects.length}</span></div>}
-        {projects.map(renderGroup)}
-        {remote.map(renderGroup)}
-        {projects.length === 0 && remote.length === 0 && <button type="button" className="wb-primary-row" onClick={onManageProjects}><WorkbenchIcon name="plus" />登记工作区</button>}
+    <aside className="wb-side orca-side" aria-label="工作台导航">
+      <div className="orca-nav">
+        <div className="wb-search orca-search"><SearchBox state={state} onOpen={onSearch} /></div>
+        {navRow({ id: "overview", target: { kind: "overview" } }, "overview", "总览", needs > 0 ? <span className="orca-count">{needs}</span> : undefined)}
+        {navRow(boardTab(), "tasks", "全部任务")}
+        {navRow({ id: "bots", target: { kind: "bots" } }, "bots", "智能体")}
+        <button type="button" className="orca-nav-row" onClick={onDuty}><WorkbenchIcon name="clock" /><span>值守</span></button>
+        {navRow({ id: "sources", target: { kind: "sources" } }, "sources", "外部任务")}
+        {navRow(pageTab({ kind: "canvas" }, scope), "canvas", "画布")}
       </div>
-      <footer className="wb-side-footer">
-        <button type="button" className="wb-primary-row" onClick={onManageProjects}><WorkbenchIcon name="folder" />项目与专题</button>
-        <button type="button" className="wb-icon-button" aria-label="新建任务" title="新建任务" onClick={() => onOpen(pageTab({ kind: "new" }, scope))}><WorkbenchIcon name="plus" /></button>
-      </footer>
+      <div className="orca-section-header">
+        <span>项目</span>
+        <div className="orca-section-actions">
+          <button type="button" className="wb-icon-button" title="管理项目与专题" aria-label="管理项目与专题" onClick={onManageProjects}><WorkbenchIcon name="settings" size={14} /></button>
+          <button type="button" className="wb-icon-button" title="登记工作区" aria-label="登记工作区" onClick={onManageProjects}><WorkbenchIcon name="folderPlus" size={14} /></button>
+          <button type="button" className="wb-icon-button" title="新建任务" aria-label="新建任务" onClick={() => onOpen(pageTab({ kind: "new" }, scope))}><WorkbenchIcon name="plus" size={14} /></button>
+        </div>
+      </div>
+      <div className="wb-tree orca-tree">
+        {projects.length > 0 && <div className="orca-host"><WorkbenchIcon name="server" size={14} /><span>本机</span><span className="orca-count">{projects.length}</span></div>}
+        {projects.map(renderGroup)}
+        {remote.length > 0 && <div className="orca-host"><WorkbenchIcon name="computer" size={14} /><span>远程</span><span className="orca-count">{remote.length}</span></div>}
+        {remote.map(renderGroup)}
+        {projects.length === 0 && remote.length === 0 && <button type="button" className="orca-nav-row" onClick={onManageProjects}><WorkbenchIcon name="folderPlus" /><span>登记工作区</span></button>}
+      </div>
     </aside>
   );
+}
+
+/** Orca's agent rows say "2m", "3h", "4d" (compact-agent-row's short time). */
+function shortAgo(iso: string, now = Date.now()): string {
+  const minutes = Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60_000));
+  if (minutes < 1) return "刚刚";
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h`;
+  return `${Math.floor(hours / 24)}d`;
 }

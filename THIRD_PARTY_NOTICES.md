@@ -15,6 +15,8 @@ This file summarizes the principal components used by the current Windows applic
 | Lucide | <https://lucide.dev/> | ISC |
 | node-pty | <https://github.com/microsoft/node-pty> | MIT |
 | xterm.js and the Fit addon | <https://github.com/xtermjs/xterm.js> | MIT |
+| Orca (the Studio workbench's palette, sizes and layout, from `src/renderer/src/assets/main.css` and its sidebar, tab-bar and native-chat components at 15cbff3; Copyright (c) 2026 Lovecast Inc.) | <https://github.com/stablyai/orca> | MIT |
+| Geist font (via @fontsource-variable/geist) | <https://github.com/vercel/geist-font> | SIL Open Font License 1.1 |
 | Rust `windows` / `windows-sys` crates | <https://github.com/microsoft/windows-rs> | Apache-2.0 OR MIT |
 | Tauri Notification plugin | <https://github.com/tauri-apps/plugins-workspace> | Apache-2.0 OR MIT |
 | Tauri Global Shortcut plugin | <https://github.com/tauri-apps/plugins-workspace> | Apache-2.0 OR MIT |

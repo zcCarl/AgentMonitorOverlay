@@ -2,6 +2,7 @@ import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, u
 import { appendSessionQuote, readSessionDraft, SESSION_DRAFT_QUOTE, SESSION_DRAFTS_KEY, writeSessionDraft } from "./sessionDraft.js";
 import { WorkbenchPanelContext } from "../workbench/panelContext.js";
 import { WorkbenchDictation } from "../workbench/dictation/WorkbenchDictation.js";
+import { ArrowUp as OrcaSend, Plus as OrcaAttach, Square as OrcaStop } from "lucide-react";
 import type { Annotation, ApprovalDecision, DecisionRequest, ModelProfile, Session, SessionItem, SessionPreset, SlashCommand, SubsessionNote, SubsessionSetup, Task, Workspace } from "@amo-studio/protocol";
 import { call, copyText, HostApiError, type HostLink } from "../host/client.js";
 import { SessionOptionsBar } from "../chat/SessionOptionsBar.js";
@@ -397,6 +398,8 @@ export function Thread({ link, presets, session, firstMessage, profile, profiles
   const readOnly = !session || claudeSub || remoteSub || !!remote?.revoked || session.writer === "archived" || session.writer === "terminal-handoff";
   const workbenchFocus = useContext(WorkbenchPanelContext);
   const focusedPane = workbenchFocus ?? true;
+  const [glow, setGlow] = useState(false);
+  const glowTimer = useRef<number | undefined>(undefined);
   useEffect(() => {
     if (!sessionId || readOnly) return;
     const receive = (event: Event) => {
@@ -404,10 +407,17 @@ export function Thread({ link, presets, session, firstMessage, profile, profiles
       if (quote.defaultPrevented || quote.detail.sessionId !== sessionId) return;
       quote.preventDefault();
       setDraft((current) => appendSessionQuote(current, quote.detail.quote));
+      // Orca's composer glows for a moment when something is quoted into it (2026-12-08; workbench only).
+      if (workbenchFocus !== null) {
+        setGlow(true);
+        window.clearTimeout(glowTimer.current);
+        glowTimer.current = window.setTimeout(() => setGlow(false), 2000);
+      }
     };
     window.addEventListener(SESSION_DRAFT_QUOTE, receive);
     return () => window.removeEventListener(SESSION_DRAFT_QUOTE, receive);
-  }, [sessionId, readOnly, setDraft]);
+  }, [sessionId, readOnly, setDraft, workbenchFocus]);
+  useEffect(() => () => window.clearTimeout(glowTimer.current), []);
   // An archived session has no composer (stage 14): the task page's banner says so and restores it.
   const archived = !!session && (session.writer === "archived" || !!session.archivedAt);
   const generating = !!session && (session.status === "running" || session.status === "awaiting-approval" || session.status === "awaiting-answer");
@@ -819,7 +829,7 @@ ${d}` : back));
             />
           )}
           {!archived && (
-          <div className={`composer-card${readOnly ? " disabled" : ""}${dragging ? " dropping" : ""}`}>
+          <div className={`composer-card${readOnly ? " disabled" : ""}${dragging ? " dropping" : ""}${glow ? " orca-glow" : ""}`}>
             <AttachTray attach={attach} disabled={readOnly} />
             {annotationRefs && annotationRefs.list.length > 0 && !isRevising && <AnnotationRefChips refs={annotationRefs} annotations={annotations} />}
             <label className={mentions.names.length ? "chat-input marked" : "chat-input"}>
@@ -869,7 +879,7 @@ ${d}` : back));
                 disabled={readOnly}
                 onClick={() => picker.current?.click()}
               >
-                <IconPaperclip />
+                {workbenchFocus !== null ? <OrcaAttach size={16} strokeWidth={2} aria-hidden="true" /> : <IconPaperclip />}
               </button>
               <input
                 ref={picker}
@@ -900,7 +910,7 @@ ${d}` : back));
                   aria-label={halting === "stop" ? "正在停止" : "打断"}
                   title={halting === "stop" ? "正在停止：等模型收住手上的这一步" : unansweredPrompt(items) ? "停止生成：还没有回复，刚发的消息放回输入框" : "停止生成"}
                 >
-                  <IconStop />
+                  {workbenchFocus !== null ? <OrcaStop size={12} fill="currentColor" strokeWidth={0} aria-hidden="true" /> : <IconStop />}
                 </button>
               )}
               <button
@@ -911,7 +921,7 @@ ${d}` : back));
                 aria-label={isRevising ? "发送修改意见" : sendLabel}
                 title={isRevising ? "把修改意见发给 Claude" : generating ? `${queues ? "排队发送" : "插话发送"}${sendsNow ? "（Ctrl+Enter 立即发送：打断当前这一步）" : ""}` : "发送消息"}
               >
-                <IconArrowUp />
+                {workbenchFocus !== null ? <OrcaSend size={16} strokeWidth={2.25} aria-hidden="true" /> : <IconArrowUp />}
               </button>
             </div>
           </div>

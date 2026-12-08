@@ -67,7 +67,9 @@ test("runs a project terminal and keeps its output when switching workbench tabs
   const { page, app } = studio;
   await studio.api<Workspace>("POST", "/api/workspaces", { path: studio.workspace("local-terminal") });
   await page.getByRole("button", { name: "切换到工作台布局" }).click();
-  await page.getByRole("button", { name: "终端", exact: true }).click();
+  // Tools open from a pane's ＋, as Orca opens a terminal or a browser (2026-12-08).
+  await page.getByTestId("workbench-pane").last().getByRole("button", { name: "新建标签" }).click();
+  await page.getByRole("group", { name: "新标签类型" }).getByRole("button", { name: "终端", exact: true }).click();
   const terminal = page.getByRole("region", { name: "内嵌终端" });
   await expect(terminal.getByRole("status")).toHaveText("终端运行中");
   await terminal.locator(".xterm-helper-textarea").focus();
@@ -105,7 +107,9 @@ test("opens a local development page in an isolated browser tab", async () => {
     studio = await launchStudio();
     const { page, app } = studio;
     await page.getByRole("button", { name: "切换到工作台布局" }).click();
-    await page.getByRole("button", { name: "浏览器", exact: true }).click();
+    // Tools open from a pane's ＋, as Orca opens a terminal or a browser (2026-12-08).
+    await page.getByTestId("workbench-pane").last().getByRole("button", { name: "新建标签" }).click();
+    await page.getByRole("group", { name: "新标签类型" }).getByRole("button", { name: "浏览器", exact: true }).click();
     const address = page.getByRole("textbox", { name: "网页地址" });
     await address.fill(url);
     await address.press("Enter");
@@ -183,7 +187,9 @@ test("references a project file by dropping it into another pane's composer", as
   await page.getByRole("button", { name: "切换到工作台布局" }).click();
   await page.locator(".wb-tree-title").filter({ hasText: "文件验收" }).click();
   await page.getByRole("button", { name: "左右分屏" }).click();
-  await page.getByRole("button", { name: "文件", exact: true }).click();
+  // Tools open from a pane's ＋, as Orca opens a terminal or a browser (2026-12-08).
+  await page.getByTestId("workbench-pane").last().getByRole("button", { name: "新建标签" }).click();
+  await page.getByRole("group", { name: "新标签类型" }).getByRole("button", { name: "文件", exact: true }).click();
   const file = page.getByRole("button", { name: "review-checklist.md" });
   await file.dragTo(page.getByRole("textbox", { name: "输入消息" }));
   await expect(page.getByTestId("file-chip")).toContainText("review-checklist.md");

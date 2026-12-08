@@ -1,0 +1,170 @@
+/* Orca's palette, type and sizes for the workbench (2026-12-08, the user: 「和 orca 差太多了，直接挪过来」).
+   Values copied from Orca's src/renderer/src/assets/main.css at 15cbff3 (MIT, Copyright (c) 2026 Lovecast Inc.;
+   THIRD_PARTY_NOTICES.md). Orca names its tokens --border, --primary, --muted… as AMO does, so they are set only while
+   the workbench is on (App sets data-layout on the root): the classic layout keeps its own. Light is the root; dark is
+   data-theme="dark", or the system's when no theme is chosen. */
+@import "@fontsource-variable/geist";
+
+html:root:root:root[data-layout="workbench"] {
+  --app-font-family: "Geist Variable", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  --radius: 0.625rem;
+  --background: #fff;
+  --editor-surface: #ffffff;
+  --foreground: #0a0a0a;
+  --card: #fff;
+  --card-foreground: #0a0a0a;
+  --popover: #fff;
+  --popover-foreground: #0a0a0a;
+  --primary: #171717;
+  --primary-foreground: #fafafa;
+  --secondary: #f5f5f5;
+  --muted: #f5f5f5;
+  --muted-foreground: #696969;
+  --accent: #f5f5f5;
+  --accent-foreground: #171717;
+  --border: #e5e5e5;
+  --input: #e5e5e5;
+  --ring: #a1a1a1;
+  --destructive: #dc2626;
+  --agent-question: #ea580c;
+  --agent-working: #eab308;
+  --agent-working-text: #b45309;
+  --agent-question-text: #c2410c;
+  --agent-done: #16a34a;
+  --worktree-sidebar: #f5f5f5;
+  --worktree-sidebar-foreground: #0a0a0a;
+  --worktree-sidebar-accent: #eaeaea;
+  --worktree-sidebar-accent-foreground: #171717;
+  --worktree-sidebar-border: #e5e5e5;
+  --worktree-sidebar-ring: #a1a1a1;
+  --chat-canvas-mix: 0%;
+  --chat-foreground-mix: 88%;
+  --chat-strong-mix: 98%;
+  --chat-faint-mix: 100%;
+  --chat-hint-mix: 72%;
+  --chat-user-mix: 4%;
+  --chat-user-border-mix: 7%;
+  --chat-composer-mix: 0%;
+  --chat-composer-base: var(--chat-canvas);
+  --chat-composer-border-mix: 11%;
+  --tab-contrast-mix: 14%;
+  --pill-hover-mix: 5%;
+  --workspace-tab-row-height: 32px;
+  --tab-strip-gap: 6px;
+  --tab-strip-inset: 6px;
+  --pill-height: 26px;
+}
+
+html:root:root:root[data-layout="workbench"][data-theme="dark"] {
+  --background: #0a0a0a;
+  --editor-surface: #1e1e1e;
+  --foreground: #f0f0f0;
+  --card: #171717;
+  --card-foreground: #f0f0f0;
+  --popover: #171717;
+  --popover-foreground: #f0f0f0;
+  --primary: #e5e5e5;
+  --primary-foreground: #171717;
+  --secondary: #262626;
+  --muted: #262626;
+  --muted-foreground: #acacac;
+  --accent: #404040;
+  --accent-foreground: #f0f0f0;
+  --border: rgb(255 255 255 / 0.07);
+  --input: rgb(255 255 255 / 0.15);
+  --ring: #737373;
+  --destructive: #f87171;
+  --agent-question: #f97316;
+  --agent-working: #eab308;
+  --agent-working-text: #facc15;
+  --agent-question-text: #fdba74;
+  --agent-done: #4ade80;
+  --worktree-sidebar: #2a2a2a;
+  --worktree-sidebar-foreground: #f0f0f0;
+  --worktree-sidebar-accent: #353535;
+  --worktree-sidebar-accent-foreground: #f0f0f0;
+  --worktree-sidebar-border: rgb(255 255 255 / 0.07);
+  --worktree-sidebar-ring: #737373;
+  --chat-canvas-mix: 5%;
+  --chat-faint-mix: 83%;
+  --chat-hint-mix: 67%;
+  --chat-user-mix: 7%;
+  --chat-user-border-mix: 6%;
+  --chat-composer-mix: 4%;
+  --chat-composer-base: transparent;
+  --chat-composer-border-mix: 9%;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:root:root:root[data-layout="workbench"]:not([data-theme="light"]):not([data-theme="dark"]) {
+    --background: #0a0a0a;
+    --editor-surface: #1e1e1e;
+    --foreground: #f0f0f0;
+    --card: #171717;
+    --card-foreground: #f0f0f0;
+    --popover: #171717;
+    --popover-foreground: #f0f0f0;
+    --primary: #e5e5e5;
+    --primary-foreground: #171717;
+    --secondary: #262626;
+    --muted: #262626;
+    --muted-foreground: #acacac;
+    --accent: #404040;
+    --accent-foreground: #f0f0f0;
+    --border: rgb(255 255 255 / 0.07);
+    --input: rgb(255 255 255 / 0.15);
+    --ring: #737373;
+    --destructive: #f87171;
+    --agent-question: #f97316;
+    --agent-working: #eab308;
+    --agent-working-text: #facc15;
+    --agent-question-text: #fdba74;
+    --agent-done: #4ade80;
+    --worktree-sidebar: #2a2a2a;
+    --worktree-sidebar-foreground: #f0f0f0;
+    --worktree-sidebar-accent: #353535;
+    --worktree-sidebar-accent-foreground: #f0f0f0;
+    --worktree-sidebar-border: rgb(255 255 255 / 0.07);
+    --worktree-sidebar-ring: #737373;
+    --chat-canvas-mix: 5%;
+    --chat-faint-mix: 83%;
+    --chat-hint-mix: 67%;
+    --chat-user-mix: 7%;
+    --chat-user-border-mix: 6%;
+    --chat-composer-mix: 4%;
+    --chat-composer-base: transparent;
+    --chat-composer-border-mix: 9%;
+  }
+}
+
+/* Derived as Orca derives them (main.css, ":root, .dark, .native-chat-appearance"). */
+html:root:root:root[data-layout="workbench"] {
+  --chat-canvas: color-mix(in srgb, var(--foreground) var(--chat-canvas-mix), var(--background));
+  --chat-foreground: color-mix(in srgb, var(--foreground) var(--chat-foreground-mix), var(--chat-canvas));
+  --chat-foreground-strong: color-mix(in srgb, var(--foreground) var(--chat-strong-mix), var(--chat-canvas));
+  --chat-foreground-faint: color-mix(in srgb, var(--muted-foreground) var(--chat-faint-mix), var(--chat-canvas));
+  --chat-hint: color-mix(in srgb, var(--chat-foreground-faint) var(--chat-hint-mix), var(--chat-canvas));
+  --chat-user-surface: color-mix(in srgb, var(--foreground) var(--chat-user-mix), var(--chat-canvas));
+  --chat-user-border: color-mix(in srgb, var(--foreground) var(--chat-user-border-mix), transparent);
+  --chat-composer-surface: color-mix(in srgb, var(--foreground) var(--chat-composer-mix), var(--chat-composer-base));
+  --chat-composer-border: color-mix(in srgb, var(--foreground) var(--chat-composer-border-mix), transparent);
+  --chat-focus-ring: color-mix(in srgb, var(--foreground) 50%, var(--chat-canvas));
+  --tab-active: color-mix(in srgb, var(--foreground) var(--tab-contrast-mix), var(--background));
+  --pill-hover-bg: color-mix(in srgb, var(--foreground) var(--pill-hover-mix), transparent);
+  --strip-border: color-mix(in srgb, var(--foreground) 8%, transparent);
+  --card-active: color-mix(in srgb, var(--worktree-sidebar-foreground) 8%, transparent);
+  --card-active-border: color-mix(in srgb, var(--worktree-sidebar-border) 40%, transparent);
+  --card-hover: color-mix(in srgb, var(--worktree-sidebar-foreground) 4.5%, transparent);
+}
+html:root:root:root[data-layout="workbench"][data-theme="dark"] {
+  --card-active: color-mix(in srgb, var(--worktree-sidebar-foreground) 10%, transparent);
+  --card-active-border: color-mix(in srgb, var(--worktree-sidebar-foreground) 18%, var(--worktree-sidebar-border));
+  --card-hover: color-mix(in srgb, var(--worktree-sidebar-foreground) 5.5%, transparent);
+}
+@media (prefers-color-scheme: dark) {
+  html:root:root:root[data-layout="workbench"]:not([data-theme="light"]):not([data-theme="dark"]) {
+    --card-active: color-mix(in srgb, var(--worktree-sidebar-foreground) 10%, transparent);
+    --card-active-border: color-mix(in srgb, var(--worktree-sidebar-foreground) 18%, var(--worktree-sidebar-border));
+    --card-hover: color-mix(in srgb, var(--worktree-sidebar-foreground) 5.5%, transparent);
+  }
+}

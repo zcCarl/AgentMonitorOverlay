@@ -145,7 +145,7 @@ export function TerminalPane({ cwd, active = true, hostSession, ssh }: { cwd: st
     const size = new ResizeObserver(scheduleUpdate);
     size.observe(view);
     const appearance = new MutationObserver(() => { term.options.theme = themeFor(view); });
-    appearance.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class", "style"] });
+    appearance.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-layout", "class", "style"] });
     const appearanceMedia = matchMedia("(prefers-color-scheme: dark)");
     const updateTheme = () => { term.options.theme = themeFor(view); };
     appearanceMedia.addEventListener("change", updateTheme);

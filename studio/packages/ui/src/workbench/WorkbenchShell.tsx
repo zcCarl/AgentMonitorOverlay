@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useReducer, useRef, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
-import type { Session, Workspace } from "@amo-studio/protocol";
+import type { Session, SessionStatus, Workspace } from "@amo-studio/protocol";
 import { ScopeNav } from "../board/ScopeNav.js";
 import { UsageFooter } from "../board/UsageFooter.js";
 import { Modal } from "../lib/Modal.js";
@@ -11,7 +10,7 @@ import { showToast } from "../lib/toast.js";
 import type { SearchHit } from "../shell/search.js";
 import { withOrigin, type AnyViewDef, type View, type ViewContext, type ViewDef } from "../shell/views.js";
 import type { Scope } from "../board/Board.js";
-import { allPanes, boardTab, dockReducer, findPane, pageTab, persistedDock, readDock, type DockAction, type WorkbenchTab, type WorkbenchTarget } from "./dock.js";
+import { allPanes, boardTab, dockReducer, findPane, pageTab, persistedDock, readDock, topPanes, type DockAction, type WorkbenchTab, type WorkbenchTarget } from "./dock.js";
 import { DockTree } from "./DockTree.js";
 import { WorkbenchIcon, type WorkbenchIconName } from "./WorkbenchIcon.js";
 import { WorkbenchNav } from "./WorkbenchNav.js";
@@ -25,7 +24,8 @@ import { WorkbenchPanelContext } from "./panelContext.js";
 import { ConnectSshDialog } from "./ConnectSshDialog.js";
 import { WorkbenchBotsPane } from "./bots/WorkbenchBotsPane.js";
 import { WorkbenchSourcesPane } from "./sources/WorkbenchSourcesPane.js";
-import { WORKBENCH_TOPBAR_SLOT } from "./mode.js";
+import { WORKBENCH_SIDE_ACTIONS, WORKBENCH_SIDE_ACTIONS_EVENT } from "./mode.js";
+import "./orca/theme.css";
 import "./workbench.css";
 
 const STORAGE = "amo.workbench.layout";
@@ -43,9 +43,13 @@ interface WorkbenchProps {
   onDuty(): void;
   onSettings(): void;
   overlayOpen: boolean;
+  /** 后退 / 前进 (App's), in the sidebar's head. */
+  nav?: { canBack: boolean; canForward: boolean; go(dir: -1 | 1): void };
+  /** The app's mark (AMO 娘's while she is the 桌宠). */
+  mark?: string | undefined;
 }
 
-export function WorkbenchShell({ visible: shown, context, route, views, live, needs, onActivateView, onSearch, onDuty, onSettings, overlayOpen }: WorkbenchProps) {
+export function WorkbenchShell({ visible: shown, context, route, views, live, needs, onActivateView, onSearch, onDuty, onSettings, overlayOpen, nav, mark }: WorkbenchProps) {
   const [layout, dispatch] = useReducer(dockReducer, null, () => readDock(readStoredJson(STORAGE), pageTab(route, context.scope)));
   const [navShown, setNavShown] = useState(() => readStored(SIDEBAR) !== "hidden");
   const navWidth = useDragWidth("amo.workbench.navWidth", 244, 170, 390);
@@ -218,7 +222,8 @@ export function WorkbenchShell({ visible: shown, context, route, views, live, ne
     };
   }, [menu]);
 
-  const details = ({ target }: WorkbenchTab): { name: string; icon: WorkbenchIconName } => {
+  // A conversation's tab shows its session's state, as Orca's agent tabs do (2026-12-08).
+  const details = ({ target }: WorkbenchTab): { name: string; icon: WorkbenchIconName; status?: SessionStatus | null } => {
     switch (target.kind) {
       case "overview": return { name: "总览", icon: "overview" };
       case "bots": return { name: "智能体", icon: "bots" };
@@ -238,7 +243,8 @@ export function WorkbenchShell({ visible: shown, context, route, views, live, ne
         if (view.kind === "task") {
           const task = state.tasks.find((item) => item.id === view.taskId);
           const session = state.sessions.find((item) => item.id === view.sessionId);
-          return { name: session?.title || task?.title || "会话", icon: session ? "chat" : "task" };
+          const shown = session ?? state.sessions.find((item) => item.taskId === view.taskId && !item.archivedAt);
+          return { name: session?.title || task?.title || "会话", icon: session ? "chat" : "task", ...(shown ? { status: shown.status } : {}) };
         }
         if (view.kind === "new") return { name: "新建任务", icon: "plus" };
         if (view.kind === "canvas") return { name: "画布", icon: "canvas" };
@@ -310,35 +316,49 @@ export function WorkbenchShell({ visible: shown, context, route, views, live, ne
     }
   };
 
-  // The project and its tools sit in the app's top bar (2026-12-08): a bar of their own under it made four rows of
-  // chrome over every conversation. Icons with their names on hover, as Orca's.
-  const toolbar = <>
-    <button type="button" className="wb-icon-button" aria-pressed={navShown} aria-label={navShown ? "收起工作台导航" : "展开工作台导航"} title={navShown ? "收起导航" : "展开导航"} onClick={() => setNavShown((on) => !on)}><WorkbenchIcon name="left" /></button>
-    <span className="wb-topbar-project" title={project?.path}>{project?.name ?? "工作台"}</span>
-    <span className="wb-topbar-sep" aria-hidden="true" />
-    <button type="button" className="wb-icon-button" disabled={!project} title="文件" aria-label="文件" onClick={() => openTool("files", layout.activePaneId)}><WorkbenchIcon name="folder" /></button>
-    <button type="button" className="wb-icon-button" disabled={!project} title="Git" aria-label="Git" onClick={() => openTool("git", layout.activePaneId)}><WorkbenchIcon name="git" /></button>
-    <button type="button" className="wb-icon-button" disabled={!project} title="终端" aria-label="终端" onClick={() => openTool("terminal", layout.activePaneId)}><WorkbenchIcon name="terminal" /></button>
-    <button type="button" className="wb-icon-button" title="浏览器" aria-label="浏览器" onClick={() => openTool("browser", layout.activePaneId)}><WorkbenchIcon name="browser" /></button>
-    <button type="button" className="wb-icon-button" title="SSH 终端" aria-label="SSH 终端" onClick={() => setSshPane(layout.activePaneId)}><WorkbenchIcon name="computer" /></button>
-    {canAttach && <button type="button" className="wb-tool-btn" onClick={openSessionTerminal} title="在工作台的终端中继续当前 Codex 会话"><WorkbenchIcon name="terminal" />接入会话</button>}
-  </>;
-  const [slot, setSlot] = useState<HTMLElement | null>(null);
-  useLayoutEffect(() => setSlot(shown ? document.getElementById(WORKBENCH_TOPBAR_SLOT) : null), [shown]);
+  // Orca's window (2026-12-08): no title bar of its own. The sidebar's head (mark, sidebar toggle, 后退/前进) and the
+  // tab strips of the panes along the top are the title row: they drag the window. The app's bar keeps only its
+  // right-hand buttons in the top right corner; the pane there leaves them room (its width, measured).
+  const [cornerWidth, setCornerWidth] = useState(0);
+  useLayoutEffect(() => {
+    const corner = shown ? document.querySelector<HTMLElement>(".app > .topbar") : null;
+    if (!corner) return;
+    const measure = () => setCornerWidth(corner.offsetWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(corner);
+    return () => observer.disconnect();
+  }, [shown]);
+  const titleRow = topPanes(layout.root);
+  // The app bar's buttons move into the sidebar's foot while it is shown (shell/TopBar.tsx).
+  useLayoutEffect(() => { window.dispatchEvent(new Event(WORKBENCH_SIDE_ACTIONS_EVENT)); }, [shown, navShown]);
 
   return (
     <div className="wb-shell" ref={shell} data-testid="orca-workbench" hidden={!shown}>
       <div className="wb-frame">
         {shown && navShown && <>
           <div className="wb-side-width" style={{ width: navWidth.width }}>
+            <div className="orca-side-column">
+            <div className="orca-side-head">
+              <img className="orca-side-mark" src={mark ?? "./icon.svg"} alt="" aria-hidden="true" />
+              <span className="orca-side-name">AMO Studio</span>
+              <button type="button" className="wb-icon-button" aria-label="收起工作台导航" title="收起左栏" onClick={() => setNavShown(false)}><WorkbenchIcon name="left" /></button>
+              <span className="orca-side-head-gap" />
+              {nav && <>
+                <button type="button" className="wb-icon-button" disabled={!nav.canBack} onClick={() => nav.go(-1)} title="后退（Alt+←）" aria-label="后退" data-testid="nav-back"><WorkbenchIcon name="back" /></button>
+                <button type="button" className="wb-icon-button" disabled={!nav.canForward} onClick={() => nav.go(1)} title="前进（Alt+→）" aria-label="前进" data-testid="nav-forward"><WorkbenchIcon name="forward" /></button>
+              </>}
+            </div>
             <WorkbenchNav context={context} {...(active ? { activeId: active.id, activeTarget: active.target } : {})}
               onOpen={open} onSearch={onSearch} onManageProjects={() => setProjectsOpen(true)} onDuty={onDuty} needs={needs} />
+            <div className="orca-side-foot" id={WORKBENCH_SIDE_ACTIONS} />
+            </div>
           </div>
           {navWidth.handle("调整工作台项目栏宽度")}
         </>}
         <div className="wb-main">
-          {slot && createPortal(toolbar, slot)}
-          <DockTree layout={layout} dispatch={changeLayout} select={select} close={close} details={details} render={render}
+          <DockTree layout={layout} titleRow={titleRow} cornerWidth={cornerWidth}
+            leading={navShown ? undefined : <button type="button" className="wb-icon-button wb-nav-reopen" aria-label="展开工作台导航" title="展开左栏" onClick={() => setNavShown(true)}><WorkbenchIcon name="left" /></button>} dispatch={changeLayout} select={select} close={close} details={details} render={render}
             add={(paneId) => <div className="wb-add">
               <button type="button" className="wb-icon-button" aria-label="新建标签" title="新建标签" aria-expanded={menu === paneId} onClick={() => setMenu(menu === paneId ? null : paneId)}><WorkbenchIcon name="plus" /></button>
               {menu === paneId && <div className="wb-add-menu" role="group" aria-label="新标签类型" onKeyDown={(event) => { if (event.key === "Escape") setMenu(null); }}>
@@ -349,6 +369,7 @@ export function WorkbenchShell({ visible: shown, context, route, views, live, ne
                 <button type="button" onClick={() => openTool("browser", paneId)}><WorkbenchIcon name="browser" />浏览器</button>
                 <button type="button" disabled={!project} onClick={() => openTool("git", paneId)}><WorkbenchIcon name="git" />Git</button>
                 <button type="button" disabled={!project} onClick={() => openTool("files", paneId)}><WorkbenchIcon name="folder" />文件</button>
+                {canAttach && <button type="button" onClick={openSessionTerminal} title="在工作台的终端中继续当前 Codex 会话"><WorkbenchIcon name="terminal" />接入会话</button>}
               </div>}
             </div>} />
         </div>

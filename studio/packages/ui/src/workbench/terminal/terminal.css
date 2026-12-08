@@ -86,3 +86,7 @@
 .workbench-terminal-surface:focus-within {
   box-shadow: inset 0 -1px 0 var(--border);
 }
+
+/* xterm paints its viewport black and makes it 3px taller than the rows it scrolls: a black line under every light
+   terminal (2026-12-08). The surface under it has the terminal's colour already. */
+.workbench-terminal-surface .xterm-viewport { background-color: transparent !important; }

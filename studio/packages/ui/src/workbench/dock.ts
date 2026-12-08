@@ -61,6 +61,32 @@ export function findPane(root: DockNode, id: string): DockPane | undefined {
   return allPanes(root).find((pane) => pane.id === id);
 }
 
+/**
+ * The panes along the window's top edge, whose tab strips are the title row (2026-12-08, Orca's window): every pane
+ * there, the one at the top left (it takes the sidebar's toggle while the sidebar is hidden) and the one at the top
+ * right (it leaves the window buttons room).
+ */
+export function topPanes(node: DockNode): { top: Set<string>; left: string; right: string } {
+  if (node.kind === "pane") return { top: new Set([node.id]), left: node.id, right: node.id };
+  if (node.direction === "vertical") return topPanes(node.first);
+  const first = topPanes(node.first);
+  const second = topPanes(node.second);
+  return { top: new Set([...first.top, ...second.top]), left: first.left, right: second.right };
+}
+
+/**
+ * Panes side by side in one direction share it equally (2026-12-08): splitting halved only the pane split, so a fourth
+ * column came out at an eighth of the width. Each split's ratio is its first side's share of the panes in a row.
+ */
+export function balance(node: DockNode): DockNode {
+  if (node.kind === "pane") return node;
+  const along = (child: DockNode): number => (child.kind === "split" && child.direction === node.direction ? along(child.first) + along(child.second) : 1);
+  const first = balance(node.first);
+  const second = balance(node.second);
+  const ratio = along(node.first) / (along(node.first) + along(node.second));
+  return { ...node, first, second, ratio };
+}
+
 function editPane(node: DockNode, id: string, change: (pane: DockPane) => DockNode): DockNode {
   if (node.kind === "pane") return node.id === id ? change(node) : node;
   const first = editPane(node.first, id, change);
@@ -165,10 +191,10 @@ export function dockReducer(layout: DockLayout, action: DockAction): DockLayout 
     case "split":
       if (allPanes(root).length >= MAX_DOCK_PANES || !findPane(root, action.paneId)) return layout;
       return {
-        root: editPane(root, action.paneId, (first) => ({
+        root: balance(editPane(root, action.paneId, (first) => ({
           kind: "split", id: action.splitId, direction: action.direction, ratio: 0.5, first,
           second: { kind: "pane", id: action.newPaneId, tabs: [] },
-        })),
+        }))),
         activePaneId: action.newPaneId,
       };
     case "resize":

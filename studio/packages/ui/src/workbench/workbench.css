@@ -1,40 +1,28 @@
 /* Studio's classic layout and its other windows keep their own appearance. The palette is on the root while the
-   workbench is on (App sets data-layout, 2026-12-08): dialogs and menus open outside .app, in a portal, and took the
-   classic sand colours over the workbench's greys. html:root outweighs base.css's :root[data-theme] blocks. */
-html:root[data-layout="workbench"] {
-  --wb-base: #171717; --wb-side: #242424; --wb-raised: #202020; --wb-hover: #303030; --wb-selected: #383838;
-  --wb-line: #343434; --wb-edge: #555555; --wb-ink: #ededed; --wb-muted: #a9a9a9; --wb-soft: #818181;
-  --wb-focus: #7ca9df; --wb-shadow: rgb(0 0 0 / 26%);
-  --wb-bubble: #2a2a2a; --wb-tint: #262c33; --wb-tint-strong: #2f3843;
-  --text: var(--wb-ink); --text-dim: var(--wb-muted); --text-faint: var(--wb-soft);
-  --bg: var(--wb-base); --bg-nav: var(--wb-side); --bg-header: var(--wb-raised); --panel: var(--wb-raised);
-  --panel-raised: var(--wb-side); --chip: var(--wb-hover); --selected: var(--wb-selected);
-  --border: var(--wb-line); --border-strong: var(--wb-edge); --menu-bg: var(--wb-side); --menu-hover: var(--wb-selected);
-  /* One neutral palette inside the workbench (2026-12-08): the classic look's sand bubble and sand annotation tints
-     sat on Orca's greys as a second design. */
-  --chat-bubble: var(--wb-bubble); --tint: var(--wb-tint); --tint-strong: var(--wb-tint-strong);
-  --chat-code-banner: var(--wb-raised);
-  /* Orca's accent is the ink itself: black buttons on light, white on dark; blue only for focus. */
-  --primary: var(--wb-ink); --primary-hover: color-mix(in srgb, var(--wb-ink) 82%, var(--wb-base)); --on-primary: var(--wb-base);
-  --chat-panel: var(--wb-raised);
-  --font-ui: "Segoe UI", "Microsoft YaHei UI", sans-serif;
-  --font-display: var(--font-ui); --topbar-h: 37px; --fs-title: 14px; --r-btn: 6px; --r-l: 8px;
+   workbench is on (App sets data-layout, 2026-12-08), so dialogs and menus portaled out of .app take it too. Orca's own
+   tokens are in orca/theme.css; the names both use (--border, --primary) are Orca's here, the rest of AMO's and this
+   file's --wb-* derive from Orca's. html:root:root:root outweighs base.css's :root:not(…):not(…) blocks. */
+html:root:root:root[data-layout="workbench"] {
+  --wb-base: var(--background); --wb-side: var(--worktree-sidebar); --wb-raised: var(--card);
+  --wb-hover: var(--pill-hover-bg); --wb-selected: var(--worktree-sidebar-accent);
+  --wb-line: var(--border); --wb-edge: var(--input); --wb-ink: var(--foreground); --wb-muted: var(--muted-foreground);
+  --wb-soft: color-mix(in srgb, var(--muted-foreground) 75%, var(--background)); --wb-focus: var(--ring);
+  --wb-shadow: rgb(0 0 0 / 18%);
+  --wb-bubble: var(--chat-user-surface);
+  --wb-tint: color-mix(in srgb, var(--foreground) 5%, var(--background));
+  --wb-tint-strong: color-mix(in srgb, var(--foreground) 10%, var(--background));
+  --text: var(--foreground); --text-dim: var(--muted-foreground); --text-faint: var(--wb-soft);
+  --bg: var(--background); --bg-nav: var(--worktree-sidebar); --bg-header: var(--background); --panel: var(--card);
+  --panel-raised: var(--card); --chip: var(--muted); --selected: var(--worktree-sidebar-accent);
+  --border-strong: var(--input); --menu-bg: var(--popover); --menu-hover: var(--accent);
+  --chat-bubble: var(--chat-user-surface); --chat-label: var(--chat-foreground-strong);
+  --tint: var(--wb-tint); --tint-strong: var(--wb-tint-strong);
+  --chat-code-banner: var(--muted); --chat-panel: var(--card);
+  --primary-hover: color-mix(in srgb, var(--primary) 85%, var(--background)); --on-primary: var(--primary-foreground);
+  --font-ui: var(--app-font-family);
+  --font-display: var(--font-ui); --topbar-h: 36px; --fs-title: 13px; --r-btn: 6px; --r-l: 10px;
 }
-html:root[data-layout="workbench"] body, .app[data-workbench] { background: var(--wb-base); color: var(--wb-ink); font-family: var(--font-ui); }
-html:root[data-layout="workbench"][data-theme="light"] {
-  --wb-base: #fcfcfc; --wb-side: #f1f1f1; --wb-raised: #f7f7f7; --wb-hover: #e9e9e9; --wb-selected: #e1e1e1;
-  --wb-line: #dedede; --wb-edge: #b9b9b9; --wb-ink: #252525; --wb-muted: #5c5c5c; --wb-soft: #6c6c6c;
-  --wb-focus: #245fa6; --wb-shadow: rgb(0 0 0 / 13%);
-  --wb-bubble: #ececec; --wb-tint: #eef2f7; --wb-tint-strong: #dde6f0;
-}
-@media (prefers-color-scheme: light) {
-  html:root[data-layout="workbench"]:not([data-theme="light"]):not([data-theme="dark"]) {
-    --wb-base: #fcfcfc; --wb-side: #f1f1f1; --wb-raised: #f7f7f7; --wb-hover: #e9e9e9; --wb-selected: #e1e1e1;
-    --wb-line: #dedede; --wb-edge: #b9b9b9; --wb-ink: #252525; --wb-muted: #5c5c5c; --wb-soft: #6c6c6c;
-    --wb-focus: #245fa6; --wb-shadow: rgb(0 0 0 / 13%);
-    --wb-bubble: #ececec; --wb-tint: #eef2f7; --wb-tint-strong: #dde6f0;
-  }
-}
+html:root:root:root[data-layout="workbench"] body, .app[data-workbench] { background: var(--background); color: var(--foreground); font-family: var(--font-ui); }
 .app[data-workbench] .topbar { gap: 8px; padding-inline-start: 11px; border-bottom-width: 1px; }
 .app[data-workbench] .topbar .brand { min-width: 0; gap: 6px; white-space: nowrap; }
 .app[data-workbench] .topbar .brand-mark { width: 23px; height: 23px; margin: 0; }
@@ -299,3 +287,295 @@ html:root[data-layout="workbench"][data-theme="light"] {
 .wbs-row-title strong { font-size: 13px; }
 .wbs-field > span { font-size: 12px; color: var(--wb-muted); }
 .wbs-field .field { min-height: 30px; }
+
+/* ── Orca's sidebar (2026-12-08), from its components' Tailwind classes: chrome/SidebarNav.tsx (nav rows),
+   SidebarSectionHeader.tsx (the 项目 header), workspace-card/surface (the task card: rounded-lg, a border only when
+   active) and activity/worktree-card-compact-agent-row.tsx (h-6 rows, 11px, mono 3xs model, tabular time). ── */
+.orca-side { background: var(--worktree-sidebar); color: var(--worktree-sidebar-foreground); border-right: 0; font-size: 13px; }
+.orca-nav { display: flex; flex-direction: column; gap: 2px; padding: 8px 8px 4px; flex: none; }
+.orca-search.wb-search { display: flex; align-items: center; gap: 8px; height: 30px; margin: 0 0 2px; padding: 0 8px; border-radius: 6px;
+  background: color-mix(in srgb, var(--worktree-sidebar-foreground) 5%, transparent); color: color-mix(in srgb, var(--worktree-sidebar-foreground) 60%, transparent); }
+.orca-search.wb-search:hover { background: color-mix(in srgb, var(--worktree-sidebar-foreground) 8%, transparent); }
+.orca-search.wb-search .search-box { flex: 1; min-width: 0; }
+.orca-search.wb-search { padding: 0; }
+.orca-search.wb-search .search-box { display: flex; align-items: center; height: 30px; }
+.orca-search.wb-search .search-icon { margin: 0 8px 0 9px; stroke: currentColor; }
+.orca-search.wb-search .search-input { width: auto; height: 30px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-size: 13px; font-weight: 500; }
+.orca-search.wb-search .search-input::placeholder { color: inherit; }
+.orca-nav-row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; border: 0; border-radius: 6px; background: none;
+  color: color-mix(in srgb, var(--worktree-sidebar-foreground) 60%, transparent); font: inherit; font-size: 13px; font-weight: 500; letter-spacing: -0.01em; text-align: left; cursor: pointer; }
+.orca-nav-row:hover { background: color-mix(in srgb, var(--worktree-sidebar-foreground) 8%, transparent); }
+.orca-nav-row[aria-current] { background: var(--worktree-sidebar-accent); color: var(--worktree-sidebar-accent-foreground); }
+.orca-nav-row > svg { flex: none; opacity: 0.75; }
+.orca-nav-row[aria-current] > svg { opacity: 1; }
+.orca-nav-row > span:first-of-type { flex: 1; }
+.orca-count { margin-left: auto; min-width: 18px; padding: 0 6px; border-radius: 999px; background: color-mix(in srgb, var(--worktree-sidebar-foreground) 8%, transparent);
+  color: color-mix(in srgb, var(--worktree-sidebar-foreground) 70%, transparent); font-size: 11px; font-weight: 500; line-height: 18px; text-align: center; }
+.orca-nav-row .orca-count { flex: none; }
+.orca-section-header { display: flex; align-items: center; justify-content: space-between; gap: 6px; height: 32px; margin-top: 8px; padding: 0 8px; flex: none; }
+.orca-section-header > span { padding-left: 8px; color: color-mix(in srgb, var(--muted-foreground) 80%, transparent); font-size: 12px; font-weight: 600; user-select: none; }
+.orca-section-actions { display: flex; gap: 2px; }
+.orca-section-actions .wb-icon-button { width: 24px; height: 24px; border-radius: 6px; color: var(--muted-foreground); }
+.orca-tree.wb-tree { padding: 0 8px 12px; }
+.orca-host { display: flex; align-items: center; gap: 7px; height: 30px; margin: 4px 0 6px; padding: 0 8px; border: 1px solid var(--worktree-sidebar-border); border-radius: 8px;
+  background: color-mix(in srgb, var(--worktree-sidebar-foreground) 5%, transparent); font-size: 13px; font-weight: 600; }
+.orca-host > svg { color: var(--muted-foreground); flex: none; }
+.orca-host .orca-count { margin-left: 2px; }
+.orca-project { margin: 2px 0 8px; }
+.orca-project-row { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 4px 0 6px; border-radius: 6px; }
+.orca-project-fold { display: inline-grid; place-items: center; width: 18px; height: 18px; flex: none; padding: 0; border: 0; background: none; color: #d39b3f; cursor: pointer; }
+.orca-project-fold[aria-expanded="false"] { opacity: 0.7; }
+.orca-project-name { flex: 1; min-width: 0; overflow: hidden; padding: 0; border: 0; background: none; color: var(--worktree-sidebar-foreground);
+  font: inherit; font-size: 14px; font-weight: 600; text-align: left; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.orca-project-add { display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--muted-foreground); cursor: pointer; opacity: 0; }
+.orca-project-row:hover .orca-project-add, .orca-project-add:focus-visible { opacity: 1; }
+.orca-project-add:hover { background: var(--pill-hover-bg); color: var(--foreground); }
+.orca-card { position: relative; margin: 2px 0 4px 4px; padding: 6px 6px 6px 8px; border: 1px solid transparent; border-radius: 10px; }
+.orca-card:hover { background: var(--card-hover); }
+.orca-card[data-active] { border-color: var(--card-active-border); background: var(--card-active); box-shadow: 0 1px 2px color-mix(in srgb, var(--worktree-sidebar-foreground) 4%, transparent); }
+.orca-card-title.wb-tree-title { display: flex; align-items: center; gap: 7px; width: 100%; min-height: 0; padding: 1px 0; border-radius: 0; background: none; color: var(--worktree-sidebar-foreground); font-size: 13px; font-weight: 400; line-height: 20px; }
+.orca-card-title.wb-tree-title:hover, .orca-card-title.wb-tree-title[aria-current] { background: none; font-weight: 400; }
+.orca-card-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.orca-badge { flex: none; padding: 0 6px; border-radius: 4px; background: color-mix(in srgb, var(--worktree-sidebar-foreground) 8%, transparent); color: var(--muted-foreground); font-size: 11px; line-height: 17px; }
+.orca-card-sub { padding-left: 18px; overflow: hidden; color: var(--muted-foreground); font-size: 11px; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
+.orca-agents { display: grid; margin-top: 4px; }
+.orca-agent-row.wb-tree-session { display: flex; align-items: center; gap: 4px; width: 100%; height: 24px; min-height: 0; margin: 0; padding: 0 4px; border-radius: 4px;
+  color: var(--muted-foreground); font-size: 11px; font-weight: 400; line-height: 1; }
+.orca-agent-row.wb-tree-session:hover { background: color-mix(in srgb, var(--worktree-sidebar-foreground) 6%, transparent); color: var(--muted-foreground); }
+.orca-agent-row.wb-tree-session[aria-current] { background: var(--worktree-sidebar-accent); font-weight: 400; }
+.orca-agent-row .mark.small { width: 13px; height: 13px; min-width: 13px; border-radius: 3px; font-size: 8px; line-height: 13px; }
+.orca-agent-title { flex: 1; min-width: 0; overflow: hidden; color: color-mix(in srgb, var(--foreground) 80%, transparent); text-overflow: ellipsis; white-space: nowrap; }
+.orca-agent-row[aria-current] .orca-agent-title { color: var(--foreground); }
+.orca-agent-model { max-width: 96px; overflow: hidden; font-family: var(--font-code, ui-monospace, monospace); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.orca-agent-row time { min-width: 24px; margin: 0; font-size: 10px; font-variant-numeric: tabular-nums; text-align: right; color: color-mix(in srgb, var(--muted-foreground) 85%, transparent); }
+
+/* Orca's agent states (sidebar status icons): working a yellow spinning arc, waiting on you orange, done a green check. */
+.wb-state { border-color: color-mix(in srgb, var(--muted-foreground) 70%, transparent); }
+.wb-state[data-state="running"] { border: 1.5px solid color-mix(in srgb, var(--agent-working) 22%, transparent); border-top-color: var(--agent-working); border-right-color: var(--agent-working); }
+.wb-state[data-state^="awaiting-"] { border-color: var(--agent-question); background: var(--agent-question); }
+.wb-state[data-state="completed"] { color: var(--agent-done); border-color: var(--agent-done); }
+.wb-state[data-state="idle"] { background: color-mix(in srgb, var(--muted-foreground) 80%, transparent); }
+
+/* ── Orca's tab strip (tab-bar/strip): a 32px row on the pane's own colour, 6px apart and inset, 26px pills with 8px
+   corners; the shown tab a light fill (--tab-active), the rest bare until hovered, their × hidden till then. ── */
+.wb-pane-chrome { height: var(--workspace-tab-row-height); padding: 0 4px 0 0; border-bottom: 0; background: var(--background); }
+.wb-tab-strip { gap: var(--tab-strip-gap); padding-inline-start: var(--tab-strip-inset); align-items: center; scrollbar-width: none; }
+.wb-tab-strip::-webkit-scrollbar { display: none; }
+.wb-tab { position: relative; height: var(--pill-height); max-width: 220px; padding: 0 2px 0 8px; border: 1px solid transparent; border-right: 1px solid transparent; border-radius: 8px;
+  background: transparent; color: var(--muted-foreground); font-size: 12px; }
+.wb-tab:hover { background: var(--pill-hover-bg); color: var(--foreground); }
+.wb-tab[data-selected] { background: var(--tab-active); color: var(--foreground); box-shadow: none; }
+.wb-pane:not([data-active]) > .wb-pane-chrome .wb-tab[data-selected] { background: color-mix(in srgb, var(--tab-active) 35%, var(--background)); color: color-mix(in srgb, var(--foreground) 82%, transparent); }
+.wb-tab-main { gap: 6px; padding: 0; font-size: 12px; line-height: 1; }
+.wb-tab-main > svg { width: 14px; height: 14px; flex: none; opacity: 0.85; }
+.wb-tab-close.wb-icon-button { width: 18px; height: 18px; margin-left: 4px; border-radius: 4px; color: var(--muted-foreground); }
+.wb-tab:not([data-selected]) .wb-tab-close { opacity: 0; pointer-events: none; }
+.wb-tab:not([data-selected]):hover .wb-tab-close, .wb-tab-close:focus-visible { opacity: 1; pointer-events: auto; }
+.wb-tab-close.wb-icon-button:hover { background: var(--muted); color: var(--foreground); }
+.wb-pane-controls .wb-icon-button, .wb-add > .wb-icon-button { width: 26px; height: 26px; border-radius: 6px; color: var(--muted-foreground); }
+.wb-add-menu { top: 30px; border-color: var(--border); border-radius: 10px; background: var(--popover); box-shadow: 0 10px 30px var(--wb-shadow); }
+/* Split seams: a hairline, as Orca's split dividers between pane cards. */
+.wb-splitter { flex-basis: 1px; background: var(--border); position: relative; }
+.wb-splitter::after { content: ""; position: absolute; inset: 0 -3px; }
+.wb-split[data-direction="vertical"] > .wb-splitter::after { inset: -3px 0; }
+.wb-splitter:hover, .wb-splitter:focus-visible { background: var(--ring); }
+.wb-frame > .col-resize-gap { flex-basis: 1px; width: 1px; background: var(--worktree-sidebar-border); }
+
+/* ── Orca's conversation (native-chat): AMO's transcript and composer, keeping all they do, drawn in Orca's colours
+   and shapes. The chat tokens AMO's chat.css reads point at Orca's chat tokens. ── */
+html:root:root:root[data-layout="workbench"] {
+  --chat-label: var(--chat-foreground-strong); --chat-dim: var(--chat-foreground-faint); --chat-dim-hover: var(--chat-foreground);
+  --chat-caption: var(--chat-hint); --chat-hover: var(--pill-hover-bg);
+  --chat-code-bg: color-mix(in srgb, var(--foreground) 4%, var(--chat-canvas)); --chat-hairline: color-mix(in srgb, var(--foreground) 7%, transparent);
+  --chat-input-bg: var(--chat-composer-surface); --chat-input-border: var(--chat-composer-border);
+  --chat-elevation: 0 1px 2px rgb(0 0 0 / 5%); --chat-width: 760px;
+}
+.wb-tab-panel .taskpage, .wb-tab-panel .thread-col, .wb-tab-panel .task-body { background: var(--chat-canvas); }
+.wb-tab-panel .msg-user { padding: 10px 14px; border: 1px solid var(--chat-user-border); border-radius: 14px; background: var(--chat-user-surface); color: var(--chat-foreground-strong); font-size: 14px; line-height: 20px; max-width: 80%; }
+.wb-tab-panel .msg-agent { color: var(--chat-foreground); font-size: 14px; line-height: 20px; }
+.wb-tab-panel .turn-fold { color: var(--chat-foreground-faint); font-size: 14px; }
+.wb-tab-panel .turn-fold:hover { color: var(--chat-foreground); }
+
+/* The composer: Orca's rounded-xl card (p-1.5), the text, then one row — ＋, the permission, the rest of the options,
+   and at the end the model, the microphone and the round send. AMO's option bar is laid flat into that row
+   (display: contents) and ordered, so every option it has stays where Orca puts its own. */
+.wb-tab-panel .composer-dock { padding: 4px clamp(10px, 2.4vw, 24px) 14px; gap: 4px; }
+.wb-tab-panel .composer-card { position: relative; gap: 0; padding: 6px; border-radius: 14px; border-color: var(--chat-composer-border); background: var(--chat-composer-surface); box-shadow: var(--chat-elevation); }
+.wb-tab-panel .composer-card:focus-within { border-color: var(--chat-focus-ring); }
+.wb-tab-panel .chat-input textarea, .wb-tab-panel .mention-backdrop { padding: 6px 8px; font-size: 14px; line-height: 20px; }
+.wb-tab-panel .chat-input textarea { min-height: 40px; }
+.wb-tab-panel .chat-bar { gap: 2px; padding: 4px 0 0; flex-wrap: nowrap; }
+.wb-tab-panel .chat-bar .session-options, .wb-tab-panel .chat-bar .status-line { display: contents; }
+.wb-tab-panel .chat-bar > .attach { order: 0; }
+.wb-tab-panel .chat-bar [data-testid="switch-permission"] { order: 1; }
+.wb-tab-panel .chat-bar [data-testid="switch-mcp"] { order: 2; }
+.wb-tab-panel .chat-bar .preset-chip, .wb-tab-panel .chat-bar .applied, .wb-tab-panel .chat-bar .form-error { order: 3; }
+.wb-tab-panel .chat-bar > .composer-hint { order: 4; flex: 1 1 0; min-width: 0; padding: 0 6px; }
+.wb-tab-panel .chat-bar > .spacer { order: 5; flex: 0 0 0; }
+.wb-tab-panel .chat-bar [data-testid="switch-model"] { order: 6; }
+.wb-tab-panel .chat-bar .effort, .wb-tab-panel .chat-bar .fast-toggle { order: 7; }
+.wb-tab-panel .chat-bar > .workbench-dictation { order: 8; }
+.wb-tab-panel .chat-bar > .stop { order: 9; }
+.wb-tab-panel .chat-bar > .send { order: 10; }
+.wb-tab-panel .chat-bar .tray { z-index: 20; }
+.wb-tab-panel .chat-bar .seg-btn { height: 28px; padding: 0 8px; gap: 5px; border: 0; border-radius: 8px; background: none; color: var(--chat-foreground-faint); font-size: 13px; font-weight: 500; }
+.wb-tab-panel .chat-bar .seg-btn:hover:not(:disabled), .wb-tab-panel .chat-bar .seg-btn[aria-expanded="true"] { background: var(--pill-hover-bg); color: var(--chat-foreground); }
+.wb-tab-panel .chat-bar [data-testid="switch-model"]::after, .wb-tab-panel .chat-bar [data-testid="switch-permission"]::after {
+  content: ""; width: 5px; height: 5px; margin: -3px 0 0 2px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); opacity: 0.7; }
+.wb-tab-panel .chat-bar .round-btn.attach { width: 28px; height: 28px; border-radius: 8px; background: none; color: var(--chat-foreground-faint); }
+.wb-tab-panel .chat-bar .round-btn.attach:hover:not(:disabled) { background: var(--pill-hover-bg); color: var(--chat-foreground); }
+.wb-tab-panel .chat-bar .round-btn.send, .wb-tab-panel .chat-bar .round-btn.stop { width: 30px; height: 30px; }
+.wb-tab-panel .chat-bar .round-btn.send { background: var(--foreground); color: var(--background); }
+.wb-tab-panel .chat-bar .round-btn.send:disabled { background: color-mix(in srgb, var(--foreground) 35%, var(--chat-canvas)); color: var(--chat-canvas); }
+/* The turn's numbers (rounds, tokens, cache, context, 压缩) under the card: Orca shows none; here on hover or while typing. */
+.wb-tab-panel .composer-stats { min-height: 16px; opacity: 0; transition: opacity 120ms ease; color: var(--chat-hint); font-size: 11px; }
+.wb-tab-panel .composer-dock:hover .composer-stats, .wb-tab-panel .composer-dock:focus-within .composer-stats { opacity: 1; }
+
+/* No bar over the conversation (Orca has none): the session's and the task's actions float at its top right, quiet
+   until the conversation is pointed at. The tab says the name, the composer the model. */
+.wb-tab-panel .thread-col { position: relative; }
+.wb-tab-panel .thread-head.docked { position: absolute; top: 8px; right: 12px; z-index: 6; width: auto; min-height: 0; padding: 2px; gap: 1px;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--popover); box-shadow: 0 4px 14px var(--wb-shadow); opacity: 0.45; transition: opacity 120ms ease; }
+.wb-tab-panel .thread-col:hover > .thread-head.docked, .wb-tab-panel .thread-head.docked:focus-within { opacity: 1; }
+.wb-tab-panel .thread-head.docked :is(.thread-task-state, .thread-task-name, .thread-title, .thread-model, .thread-project, .spacer) { display: none; }
+.wb-tab-panel .thread-head.docked .thread-task-actions { margin: 0; padding-left: 3px; }
+.wb-tab-panel .thread-head.docked .writer { padding: 0 6px; font-size: 11px; }
+
+/* ── The title bar, as Orca's: the sidebar's colour, icons only on the right (their names on hover). ── */
+.app[data-workbench] .topbar { height: var(--topbar-h); background: var(--worktree-sidebar); border-bottom: 1px solid var(--border); }
+.app[data-workbench] .topbar .brand-name { font-size: 13px; font-weight: 600; }
+.app[data-workbench] .topbar .tb-btn:not(.icon):not(.wb-mode-toggle) { gap: 0; font-size: 0; padding: 0 7px; }
+.app[data-workbench] .topbar .tb-btn:not(.icon):not(.wb-mode-toggle) > svg { width: 16px; height: 16px; }
+.app[data-workbench] .topbar .tb-btn:not(.icon):not(.wb-mode-toggle) .settings-dot { margin-left: -4px; }
+.app[data-workbench] .topbar .needs { font-size: 12px; }
+.app[data-workbench] .topbar .tb-btn, .app[data-workbench] .topbar .tb-workbench .wb-icon-button { color: var(--muted-foreground); }
+.app[data-workbench] .topbar .tb-btn:hover:not(:disabled), .app[data-workbench] .topbar .tb-workbench .wb-icon-button:hover:not(:disabled) { background: var(--pill-hover-bg); color: var(--foreground); }
+.app[data-workbench] .wb-statusbar { background: var(--worktree-sidebar); border-top-color: var(--border); }
+/* Room above the first message for the floating actions (they otherwise sat on the person's first bubble). */
+.wb-tab-panel .thread-col .thread-inner { padding-top: 44px; }
+
+/* ── Every pane at every width (2026-12-08, the user: 分栏以后所有界面的适配要做好). Each pane is a size container;
+   what it shows narrows down before it runs out of room, in the steps Orca's composer takes (labels, then the least
+   used controls). Panes are never split below 280 × 220 (DockTree). ── */
+.wb-pane { container: pane / inline-size; }
+.wb-overview h1 { font-size: 22px; line-height: 28px; }
+.wb-files-list input { box-sizing: border-box; max-width: 100%; }
+@container pane (max-width: 560px) {
+  .wb-overview { padding: 16px 14px; }
+  .wb-overview > header { flex-direction: column; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
+  .wb-overview-row { grid-template-columns: 14px minmax(0, 1fr) auto; gap: 8px; }
+  .wb-overview-status { display: none; }
+  .wb-files { flex-direction: column; }
+  .wb-files-list { flex: 0 0 auto; max-height: 45%; min-width: 0; border-bottom: 1px solid var(--border); }
+  .wb-files > .file-preview { flex: 1 1 auto; }
+  .board { padding: 12px 12px 16px; grid-template-columns: repeat(4, minmax(200px, 1fr)); gap: 12px; }
+  /* The composer: the least used controls go first, the permission keeps only its shield. */
+  .wb-tab-panel .chat-bar [data-testid="switch-mcp"], .wb-tab-panel .chat-bar .effort, .wb-tab-panel .chat-bar .fast-toggle, .wb-tab-panel .chat-bar .preset-chip { display: none; }
+  .wb-tab-panel .chat-bar [data-testid="switch-permission"] > span:last-of-type { display: none; }
+  .wb-tab-panel .composer-dock { padding-inline: 10px; }
+  .wb-tab-panel .thread { padding: 12px 12px 8px; }
+  .wb-tab-panel .thread-inner { gap: 20px; }
+  .wb-tab-panel .composer-stats { display: none; }
+}
+@container pane (max-width: 380px) {
+  .wb-tab-panel .chat-bar [data-testid="switch-model"] > span:not(.mark) { display: none; }
+  .wb-tab-panel .chat-bar > .composer-hint { display: none; }
+  .wb-tab-panel .msg-user { max-width: 92%; }
+}
+/* The floating actions wrap to a second row in a narrow pane rather than run past its edge. */
+.wb-tab-panel .thread-head.docked { max-width: calc(100% - 24px); flex-wrap: wrap; justify-content: flex-end; }
+/* A narrow pane's tab strip: tabs give up width first, the split and close controls stay. */
+.wb-pane[data-narrow] .wb-tab { max-width: 150px; }
+.wb-pane[data-narrow] .wb-pane-controls { gap: 0; }
+.wb-pane[data-narrow] .wb-pane-controls .wb-icon-button, .wb-pane[data-narrow] .wb-add > .wb-icon-button { width: 22px; }
+
+/* ── Orca's window: one title row (2026-12-08). The sidebar's head and the top panes' tab strips drag the window;
+   the app's bar is reduced to its right-hand buttons, floating in the top right corner over the strip there. ── */
+html:root:root:root[data-layout="workbench"] { --workspace-tab-row-height: 36px; }
+.app[data-workbench] { position: relative; }
+.app[data-workbench] > .topbar { position: absolute; top: 0; right: 0; z-index: 30; height: var(--workspace-tab-row-height); gap: 2px; padding: 0 0 0 6px;
+  border: 0; background: transparent; }
+.app[data-workbench] > .topbar > .spacer { display: none; }
+.wb-title-row { -webkit-app-region: drag; }
+.wb-title-row :is(button, input, [role="tab"], .wb-tab, .wb-add, .wb-add-menu) { -webkit-app-region: no-drag; }
+.orca-side-column { display: flex; flex: 1; flex-direction: column; min-width: 0; background: var(--worktree-sidebar); }
+.orca-side-column > .wb-side { flex: 1; min-height: 0; }
+.orca-side-head { display: flex; align-items: center; gap: 4px; height: var(--workspace-tab-row-height); padding: 0 6px 0 12px; flex: none;
+  -webkit-app-region: drag; user-select: none; }
+.orca-side-head button { -webkit-app-region: no-drag; }
+.orca-side-head .wb-icon-button { width: 26px; height: 26px; border-radius: 6px; color: var(--muted-foreground); }
+.orca-side-head .wb-icon-button:hover:not(:disabled) { background: var(--pill-hover-bg); color: var(--foreground); }
+.orca-side-mark { width: 18px; height: 18px; flex: none; }
+.orca-side-name { margin: 0 2px 0 4px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.orca-side-head-gap { flex: 1; }
+.wb-nav-reopen.wb-icon-button { width: 26px; height: 26px; margin: 0 2px 0 6px; border-radius: 6px; color: var(--muted-foreground); }
+.app[data-workbench] > .topbar .win-controls { border-left: 0; }
+/* The sidebar's foot: the app bar's own buttons, icons with their names on hover (Orca's settings corner). */
+.orca-side-foot { display: flex; align-items: center; gap: 2px; padding: 6px 8px; border-top: 1px solid var(--worktree-sidebar-border); flex: none; }
+.orca-side-foot:empty { display: none; }
+.orca-side-foot .tb-btn { position: relative; height: 28px; gap: 0; padding: 0 7px; border: 0; border-radius: 6px; background: none; color: var(--muted-foreground); font-size: 0; }
+.orca-side-foot .tb-btn > svg { width: 16px; height: 16px; }
+.orca-side-foot .tb-btn:hover { background: var(--pill-hover-bg); color: var(--foreground); }
+.orca-side-foot .focus-toggle .focus-state { position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; }
+.orca-side-foot .remote-toggle .settings-dot { position: absolute; top: 5px; right: 5px; }
+.orca-side-foot .wb-mode-toggle { margin-left: auto; font-size: 12px; padding: 0 8px; }
+/* ＋'s menu opens rightward: from a tab strip's start it ran past the pane's left edge and was cut off. */
+.wb-add-menu { left: 0; right: auto; }
+
+/* ── Orca's motion (2026-12-08, the user: 动态效果等也要一起复刻), from its main.css, text-shimmer.css and components. ── */
+/* State marks (AgentStateDot / AgentWorkingSpinner). The earlier ring styles are reset here. */
+.wb-state, .wb-state[data-state] { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 12px; height: 12px;
+  border: 0; border-radius: 0; background: none; animation: none; box-shadow: none; transform: none; }
+.wb-state[data-size="sm"] { width: 10px; height: 10px; }
+.wb-state[data-state="completed"]::after { content: none; }
+.orca-spinner { display: block; width: 100%; height: 100%; box-sizing: border-box; border: 1.75px solid color-mix(in srgb, var(--agent-working-text) 25%, transparent);
+  border-top-color: var(--agent-working-text); border-radius: 50%; animation: orca-spinner-rotate 86400s steps(1036800, end) infinite; }
+.wb-state[data-size="sm"] .orca-spinner { border-width: 1.5px; }
+@keyframes orca-spinner-rotate { to { transform: rotate(86400turn); } }
+.orca-state-question { color: var(--agent-question); }
+.orca-state-done { color: #10b981; }
+.orca-state-dot { display: block; width: 6px; height: 6px; border-radius: 50%; background: color-mix(in srgb, #737373 40%, transparent); }
+.wb-state[data-size="md"] .orca-state-dot { width: 8px; height: 8px; }
+.wb-state[data-state="error"] .orca-state-dot { background: #ef4444; }
+.wb-state[data-state="interrupted"] .orca-state-dot { background: var(--muted-foreground); }
+.wb-state[data-state="none"] .orca-state-dot { background: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--muted-foreground) 50%, transparent); }
+
+/* Colour changes ease as Orca's (Tailwind's transition-colors: 150ms, cubic-bezier(0.4, 0, 0.2, 1)). */
+:is(.orca-nav-row, .orca-agent-row, .orca-card, .orca-project-add, .wb-tab, .wb-tab-close, .wb-icon-button, .seg-btn, .round-btn, .orca-search, .tb-btn, .wb-add-menu button, .turn-fold) {
+  transition: color 150ms cubic-bezier(0.4, 0, 0.2, 1), background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), border-color 150ms cubic-bezier(0.4, 0, 0.2, 1), opacity 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+/* A project's tasks fold as Orca's lists do: the rows' track closes (180ms, ease-out-expo), the content slides 2px. */
+.orca-project-body { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 180ms cubic-bezier(0.16, 1, 0.3, 1); }
+.orca-project-body[data-folded] { grid-template-rows: 0fr; }
+.orca-project-body > div { min-height: 0; overflow: hidden; }
+.orca-project-body:not([data-folded]) > div { animation: orca-reveal 180ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes orca-reveal { from { opacity: 0; transform: translateY(-2px); } to { opacity: 1; transform: translateY(0); } }
+/* A finished turn's work opening, and a session's rows appearing in its card. */
+.wb-tab-panel .turn-work, .orca-agents { animation: orca-reveal 180ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+/* Orca's text shimmer (shadcn's, MIT): a highlight a few characters wide sweeping the running text every 2s. */
+.wb-tab-panel .shimmer {
+  --_spread: calc(3ch + 40px);
+  --_highlight: color-mix(in oklch, currentColor 20%, transparent);
+  color: var(--chat-foreground-faint);
+  background-image: linear-gradient(110deg, currentColor calc(50% - var(--_spread)), color-mix(in oklch, var(--_highlight), currentColor 50%) calc(50% - var(--_spread) * 0.5),
+    var(--_highlight) 50%, color-mix(in oklch, var(--_highlight), currentColor 50%) calc(50% + var(--_spread) * 0.5), currentColor calc(50% + var(--_spread)));
+  background-size: calc(200% + var(--_spread) * 2) 100%; background-repeat: no-repeat; background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  animation: shimmer-sweep 2s linear infinite;
+}
+html[data-theme="dark"] .wb-tab-panel .shimmer { --_highlight: color-mix(in oklch, white 85%, currentColor); }
+@media (prefers-color-scheme: dark) { html:not([data-theme="light"]) .wb-tab-panel .shimmer { --_highlight: color-mix(in oklch, white 85%, currentColor); } }
+/* A quote handed to the composer: one bright ring and halo that hold for a second, then fade (native-chat-composer-glow). */
+.wb-tab-panel .composer-card.orca-glow { animation: orca-composer-glow 2s ease-out; }
+@keyframes orca-composer-glow { 0%, 50% { box-shadow: 0 0 0 1px var(--ring), 0 0 16px color-mix(in srgb, var(--chat-foreground) 35%, transparent); } }
+/* The ＋ menu and dialogs open as Orca's popovers: a fade with a slight rise and scale (150ms). */
+.wb-add-menu, :root[data-layout="workbench"] .modal { animation: orca-pop-in 150ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes orca-pop-in { from { opacity: 0; transform: translateY(4px) scale(0.985); } to { opacity: 1; transform: none; } }
+/* A finished turn's line: Orca's "Worked for …" row over a hairline that sets the reply apart. */
+.wb-tab-panel .turn-fold { align-self: stretch; justify-content: flex-start; height: auto; padding: 0 0 8px; border-bottom: 1px solid var(--chat-hairline); }
+.wb-tab-panel .turn-fold .turn-fold-chev { transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .orca-spinner, .wb-tab-panel .shimmer, .orca-agents, .wb-tab-panel .turn-work, .orca-project-body > div, .wb-add-menu,
+  :root[data-layout="workbench"] .modal, .wb-tab-panel .composer-card.orca-glow { animation: none; }
+  .orca-spinner { border-color: var(--agent-working-text); }
+  .orca-project-body { transition: none; }
+}

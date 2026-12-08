@@ -32,6 +32,26 @@ describe("workbench dock", () => {
     expect(findPane(other.root, "main")?.tabs).toHaveLength(3);
   });
 
+  it("gives panes in a row equal shares when one more is split off", () => {
+    let dock = createDock(boardTab());
+    dock = dockReducer(dock, { type: "split", paneId: "main", splitId: "s1", newPaneId: "p2", direction: "horizontal" });
+    dock = dockReducer(dock, { type: "split", paneId: "p2", splitId: "s2", newPaneId: "p3", direction: "horizontal" });
+    dock = dockReducer(dock, { type: "split", paneId: "p3", splitId: "s3", newPaneId: "p4", direction: "horizontal" });
+    const widths: number[] = [];
+    const walk = (node: typeof dock.root, share: number) => {
+      if (node.kind === "pane") { widths.push(share); return; }
+      walk(node.first, share * node.ratio);
+      walk(node.second, share * (1 - node.ratio));
+    };
+    walk(dock.root, 1);
+    expect(widths.map((w) => Math.round(w * 100))).toEqual([25, 25, 25, 25]);
+    // A top/bottom split inside one column leaves the columns as they are.
+    dock = dockReducer(dock, { type: "split", paneId: "p4", splitId: "s4", newPaneId: "p5", direction: "vertical" });
+    widths.length = 0;
+    walk(dock.root, 1);
+    expect(widths.slice(0, 3).map((w) => Math.round(w * 100))).toEqual([25, 25, 25]);
+  });
+
   it("moves and orders tabs across a split, collapsing empty panes on close", () => {
     let dock = createDock(boardTab());
     dock = dockReducer(dock, { type: "open", tab: task("a") });
