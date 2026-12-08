@@ -10,7 +10,7 @@ import { showToast } from "../lib/toast.js";
 import type { SearchHit } from "../shell/search.js";
 import { withOrigin, type AnyViewDef, type View, type ViewContext, type ViewDef } from "../shell/views.js";
 import type { Scope } from "../board/Board.js";
-import { allPanes, boardTab, dockReducer, findPane, pageTab, persistedDock, readDock, topPanes, type DockAction, type WorkbenchTab, type WorkbenchTarget } from "./dock.js";
+import { allPanes, boardTab, dockReducer, findConversationTab, findPane, pageTab, persistedDock, readDock, topPanes, type DockAction, type WorkbenchTab, type WorkbenchTarget } from "./dock.js";
 import { DockTree } from "./DockTree.js";
 import { WorkbenchIcon, type WorkbenchIconName } from "./WorkbenchIcon.js";
 import { WorkbenchNav } from "./WorkbenchNav.js";
@@ -302,11 +302,21 @@ export function WorkbenchShell({ visible: shown, context, route, views, live, ne
             if (view.kind === "new" && next.kind === "task") close(paneId, tab.id);
             open(pageTab(withOrigin(next, view), target.scope), paneId);
           },
-          dock: { focused: focused && shown, onSession: (sessionId) => {
-            if (view.kind !== "task" || !focused || !shown || sessionId === view.sessionId) return;
-            const next: WorkbenchTarget = { kind: "page", scope: target.scope, view: { ...view, sessionId } };
+          dock: { focused: focused && shown, onSession: (sessionId, itemId) => {
+            if (view.kind !== "task" || !shown || ((sessionId ?? undefined) === view.sessionId && !itemId)) return;
+            const { sessionId: _previous, passage: _passage, scroll: _scroll, ...taskView } = view;
+            const nextView = { ...taskView, ...(sessionId ? { sessionId } : {}),
+              ...(itemId ? { passage: { itemId, start: 0, end: 0, quote: "" }, nav: Date.now() } : {}),
+            };
+            const existing = sessionId ? findConversationTab(layout.root, nextView, tab.id) : undefined;
+            if (existing) {
+              if (itemId && existing.tab.target.kind === "page") open(pageTab(nextView, existing.tab.target.scope), existing.paneId);
+              else select(existing.paneId, existing.tab.id);
+              return;
+            }
+            const next: WorkbenchTarget = { kind: "page", scope: target.scope, view: nextView };
             dispatch({ type: "update", tabId: tab.id, target: next });
-            activate({ id: tab.id, target: next });
+            if (focused) activate({ id: tab.id, target: next });
           } },
         };
         return <WorkbenchPanelContext.Provider value={focused && shown}>

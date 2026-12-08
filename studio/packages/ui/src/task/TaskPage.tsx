@@ -53,6 +53,7 @@ import { useStoredIds } from "../lib/storedIds.js";
 import { ALSO_MINE_KEY, PINNED_KEY } from "../focus/pins.js";
 import { readStored, writeStored } from "../lib/stored.js";
 import { writeSessionDraft } from "./sessionDraft.js";
+import type { ViewContext } from "../shell/views.js";
 import { copySessionRef, copyTaskRef } from "../lib/copyRef.js";
 
 /** Whether the right column (进度、批注、留言…) shows; off by default, remembered per window. */
@@ -80,7 +81,7 @@ interface TaskPageProps {
   restoreScroll?: ReadPlace;
   /** Opened right after the task was made: the session list starts folded (2026-10-15). */
   justCreated?: boolean;
-  dock?: { focused: boolean; onSession(sessionId: string): void };
+  dock?: ViewContext["dock"];
   /** What "←" says: where it returns (看板 or 画布). */
   backLabel?: string;
   onBack(): void;
@@ -93,7 +94,16 @@ export function TaskPage({ link, task, sessions, tasks = [task], workspaces, top
   const own = sessions.filter((s) => s.taskId === task.id);
   // The first live session; in an archived task (or one whose sessions are all archived), the latest archived one.
   const firstSession = () => own.find((s) => !s.archivedAt) ?? [...own].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
-  const [selected, setSelected] = useState<string | null>(initialSessionId ?? firstSession()?.id ?? null);
+  const [classicSelection, setClassicSelection] = useState<string | null>(() => initialSessionId ?? firstSession()?.id ?? null);
+  // The dock owns this tab's selection so two panes cannot mount a composer for the same session.
+  const selected = dock ? initialSessionId ?? null : classicSelection;
+  const dockRef = useRef(dock);
+  dockRef.current = dock;
+  const dockFocused = dock?.focused;
+  const setSelected = (id: string | null, itemId?: string) => {
+    if (dockRef.current) dockRef.current.onSession(id, itemId);
+    else setClassicSelection(id);
+  };
   // Notices float over the window (lib/toast); null clears nothing, they go away by themselves.
   const setToast = (t: Toast) => void (t && showToast(t));
   const [busy, setBusy] = useState(false);
@@ -101,23 +111,19 @@ export function TaskPage({ link, task, sessions, tasks = [task], workspaces, top
   const [preview, setPreview] = useState<PreviewTarget | null>(null);
 
   useEffect(() => {
-    if (!selected || !own.some((s) => s.id === selected)) {
+    if (dockFocused !== false && (!selected || !own.some((s) => s.id === selected))) {
       const first = firstSession();
       if (first) setSelected(first.id);
     }
-  }, [selected, own]);
+  }, [selected, own, dockFocused]);
 
   const session = own.find((s) => s.id === selected) ?? null;
-  const dockRef = useRef(dock);
-  dockRef.current = dock;
-  const dockFocused = dock?.focused;
   // The session looked at here, for coming back to this task after a restart (shell/lastPlace).
   useEffect(() => {
     if (!session || dockFocused === false) return;
     rememberSession(task.id, session.id);
     // 后退 / 前进: another session of this task is another place.
     navHistory.pickSession(task.id, session.id);
-    dockRef.current?.onSession(session.id);
   }, [task.id, session?.id, dockFocused]);
   const settings = useSettings(link);
   const sessionData = useSessionData(link, session?.id ?? null);
@@ -324,10 +330,10 @@ export function TaskPage({ link, task, sessions, tasks = [task], workspaces, top
   function openFromTower(target: { sessionId?: string; itemId?: string }) {
     const host = session;
     const to = target.sessionId && target.sessionId !== host?.id ? target.sessionId : null;
-    if (to) setSelected(to);
+    if (to) setSelected(to, target.itemId);
     else if (host) setTowerPick((cur) => ({ ...cur, [host.id]: false }));
     // The conversation is drawn (or the other session loaded) a moment later: look for the row then.
-    if (target.itemId) window.setTimeout(() => revealRow(target.itemId!, 12), to ? 400 : 60);
+    if (target.itemId && (!to || !dock)) window.setTimeout(() => revealRow(target.itemId!, 12), to ? 400 : 60);
   }
 
   /** A card of the building picked (tower.pick): its session's conversation in the 会话弹窗 window, at its row. */
@@ -340,9 +346,10 @@ export function TaskPage({ link, task, sessions, tasks = [task], workspaces, top
   // 到对话里看 in a window (it closes): that session as a plain conversation here, at the row read there.
   const toChat = useRef<(t: { sessionId: string; towerFor: string; itemId?: string }) => void>(() => undefined);
   toChat.current = (t) => {
-    if (t.sessionId !== t.towerFor) setSelected(t.sessionId);
+    if (dock && session?.id !== t.towerFor) return;
+    if (t.sessionId !== t.towerFor) setSelected(t.sessionId, t.itemId);
     else setTowerPick((cur) => ({ ...cur, [t.sessionId]: false }));
-    if (t.itemId) window.setTimeout(() => revealRow(t.itemId!, 12), t.sessionId !== session?.id ? 400 : 60);
+    if (t.itemId && (!dock || t.sessionId === t.towerFor)) window.setTimeout(() => revealRow(t.itemId!, 12), t.sessionId !== session?.id ? 400 : 60);
   };
   useEffect(
     () =>

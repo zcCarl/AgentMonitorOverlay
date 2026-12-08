@@ -32,8 +32,9 @@ export type DockAction =
   | { type: "remove-pane"; paneId: string };
 
 export const MAX_DOCK_PANES = 6;
+export const MIN_SPLIT_RATIO = 1 / MAX_DOCK_PANES;
 const MAX_PERSISTED_TABS = 80;
-const clampRatio = (n: number) => Number.isFinite(n) ? Math.max(0.2, Math.min(0.8, n)) : 0.5;
+const clampRatio = (n: number) => Number.isFinite(n) ? Math.max(MIN_SPLIT_RATIO, Math.min(1 - MIN_SPLIT_RATIO, n)) : 0.5;
 const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value);
 const string = (value: unknown): value is string => typeof value === "string" && value.length > 0;
 
@@ -59,6 +60,21 @@ export function allPanes(node: DockNode): DockPane[] {
 
 export function findPane(root: DockNode, id: string): DockPane | undefined {
   return allPanes(root).find((pane) => pane.id === id);
+}
+
+function taskViewOf(target: WorkbenchTarget) {
+  return target.kind === "page" && target.view.kind === "task" ? target.view : undefined;
+}
+
+export function findConversationTab(root: DockNode, view: Extract<View, { kind: "task" }>, exceptId?: string) {
+  for (const pane of allPanes(root)) {
+    const tab = pane.tabs.find((tab) => {
+      const current = taskViewOf(tab.target);
+      return tab.id !== exceptId && current?.taskId === view.taskId
+        && (!view.sessionId || current.sessionId === view.sessionId);
+    });
+    if (tab) return { paneId: pane.id, tab };
+  }
 }
 
 /**
@@ -140,23 +156,25 @@ export function dockReducer(layout: DockLayout, action: DockAction): DockLayout 
   const { root, activePaneId } = layout;
   switch (action.type) {
     case "open": {
-      // A task tab keeps the id it was opened with while the session shown in it changes (dock.onSession), so the same
-      // task and session can come back under another id: from the nav's one-row task, or a session row. Use that tab.
-      const opened = action.tab.target;
-      const sameConversation = (tab: WorkbenchTab) => tab.target.kind === "page" && tab.target.view.kind === "task"
-        && opened.kind === "page" && opened.view.kind === "task" && tab.target.view.taskId === opened.view.taskId
-        && (!opened.view.sessionId || tab.target.view.sessionId === opened.view.sessionId);
-      const match = (tab: WorkbenchTab) => tab.id === action.tab.id;
-      const existing = allPanes(root).find((pane) => pane.tabs.some(match))
-        ?? allPanes(root).find((pane) => pane.tabs.some(sameConversation));
-      const paneId = existing?.id ?? findPane(root, action.paneId ?? activePaneId)?.id ?? activePaneId;
-      const found = existing?.tabs.find(match) ?? existing?.tabs.find(sameConversation);
-      const activeId = found?.id ?? action.tab.id;
-      return { root: editPane(root, paneId, (pane) => found
-        ? { ...pane, tabs: pane.tabs.map((tab) => tab.id !== activeId ? tab
-          // The task alone (no session named) brings its tab forward as it was, on the session shown there.
-          : { id: activeId, target: sameConversation(tab) && opened.kind === "page" && opened.view.kind === "task" && !opened.view.sessionId ? tab.target : action.tab.target }), activeId }
-        : withTab(pane, action.tab)), activePaneId: paneId };
+      // Portal keys stay stable when a task tab switches sessions. Match conversations by their current target.
+      const opened = taskViewOf(action.tab.target);
+      const panes = allPanes(root);
+      const byId = new Map(panes.flatMap((pane) => pane.tabs.map((tab) => [tab.id, { paneId: pane.id, tab }] as const)));
+      const exact = byId.get(action.tab.id);
+      const existing = opened?.sessionId ? findConversationTab(root, opened)
+        : exact ?? (opened ? findConversationTab(root, opened) : undefined);
+      const paneId = existing?.paneId ?? findPane(root, action.paneId ?? activePaneId)?.id ?? activePaneId;
+      if (existing) {
+        // A task link with no session brings the existing tab forward on the session it already shows.
+        const target = opened && !opened.sessionId ? existing.tab.target : action.tab.target;
+        const activeId = existing.tab.id;
+        return { root: editPane(root, paneId, (pane) => ({ ...pane, activeId,
+          tabs: pane.tabs.map((tab) => tab.id === activeId ? { ...tab, target } : tab),
+        })), activePaneId: paneId };
+      }
+      let id = action.tab.id;
+      for (let suffix = 2; byId.has(id); suffix++) id = `${action.tab.id}:${suffix}`;
+      return { root: editPane(root, paneId, (pane) => withTab(pane, { ...action.tab, id })), activePaneId: paneId };
     }
     case "select": {
       const pane = findPane(root, action.paneId);
@@ -167,6 +185,10 @@ export function dockReducer(layout: DockLayout, action: DockAction): DockLayout 
     case "update": {
       const pane = allPanes(root).find((p) => p.tabs.some((tab) => tab.id === action.tabId));
       if (!pane) return layout;
+      const view = taskViewOf(action.target);
+      const existing = view?.sessionId ? findConversationTab(root, view, action.tabId) : undefined;
+      if (existing) return pane.id === activePaneId && pane.activeId === action.tabId
+        ? dockReducer(layout, { type: "select", paneId: existing.paneId, tabId: existing.tab.id }) : layout;
       return { ...layout, root: editPane(root, pane.id, (item) => ({ ...item, tabs: item.tabs.map((tab) => tab.id === action.tabId ? { ...tab, target: action.target } : tab) })) };
     }
     case "close": {
@@ -271,6 +293,20 @@ export function readDock(value: unknown, initial: WorkbenchTab): DockLayout {
     return first && second ? { kind: "split", id: raw.id, direction: raw.direction, ratio: clampRatio(typeof raw.ratio === "number" ? raw.ratio : 0.5), first, second } : null;
   }
 
-  const root = readNode(value.root);
-  return root ? keepActive(root, string(value.activePaneId) ? value.activePaneId : "") : fallback;
+  let root = readNode(value.root);
+  if (!root) return fallback;
+  const panesByFocus = allPanes(root);
+  panesByFocus.sort((a, b) => Number(b.id === value.activePaneId) - Number(a.id === value.activePaneId));
+  const seen = new Set<string>();
+  for (const pane of panesByFocus) {
+    const tabsByFocus = [...pane.tabs].sort((a, b) => Number(b.id === pane.activeId) - Number(a.id === pane.activeId));
+    for (const tab of tabsByFocus) {
+      const view = taskViewOf(tab.target);
+      if (!view?.sessionId) continue;
+      const key = JSON.stringify([view.taskId, view.sessionId]);
+      if (seen.has(key)) root = editPane(root, pane.id, (item) => withoutTab(item, tab.id));
+      else seen.add(key);
+    }
+  }
+  return keepActive(root, string(value.activePaneId) ? value.activePaneId : "");
 }

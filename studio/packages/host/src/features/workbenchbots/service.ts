@@ -1,20 +1,8 @@
 import { DUTY_MIN_EVERY, WORKBENCH_BOT_CONTEXT_MAX, WORKBENCH_BOT_NAME_MAX, type DutyItem, type DutySchedule, type DutyState, type Id, type Task, type WorkbenchBot, type WorkbenchBotDraft, type WorkbenchBotSchedule, type WorkbenchBotScheduleInput, type WorkbenchBotSession } from "@amo-studio/protocol";
 import { Feature } from "../../core/feature.js";
 import { HostError } from "../../core/shared.js";
-import { writeWorkbenchBotRole } from "../../core/workbench-bot-role.js";
+import { BOTS_KEY, readWorkbenchBotProfiles, writeWorkbenchBotRole, type StoredBot } from "../../core/workbench-bot-role.js";
 import { newId } from "../../store/store.js";
-
-const BOTS_KEY = "workbench.bots";
-
-interface StoredBot extends WorkbenchBotDraft {
-  id: Id;
-  taskId: Id | null;
-  sessionId: Id | null;
-  pendingTitle?: string;
-  dutyId: Id | null;
-  createdAt: string;
-  updatedAt: string;
-}
 
 export class WorkbenchBotsFeature extends Feature<"duty" | "sessions" | "tasks"> {
   private readonly active = new Map<Id, Promise<void>>();
@@ -48,6 +36,7 @@ export class WorkbenchBotsFeature extends Feature<"duty" | "sessions" | "tasks">
       this.store.transaction(() => {
         // Approving a schedule for one project, model or permission must not enable runs for a different configuration.
         if (reconfigured && this.item(before)?.enabled && before.dutyId) this.f.duty.update(before.dutyId, { enabled: false });
+        if (moved && before.taskId) writeWorkbenchBotRole(this.store, before.taskId, null);
         this.save(bot);
         if (bot.taskId && this.store.getTask(bot.taskId)) writeWorkbenchBotRole(this.store, bot.taskId, bot);
       });
@@ -188,6 +177,7 @@ export class WorkbenchBotsFeature extends Feature<"duty" | "sessions" | "tasks">
       const task = this.store.createTask({ title: "智能体 · " + current.name, workspaceId: workspace.id, column: "todo" });
       const bot = { ...current, taskId: task.id, sessionId: null };
       delete bot.pendingTitle;
+      if (current.taskId) writeWorkbenchBotRole(this.store, current.taskId, null);
       this.save(bot);
       writeWorkbenchBotRole(this.store, task.id, bot);
       return { task, bot };
@@ -233,13 +223,9 @@ export class WorkbenchBotsFeature extends Feature<"duty" | "sessions" | "tasks">
   }
 
   private rows(): StoredBot[] {
-    const raw = this.store.getKv(BOTS_KEY)?.value;
-    if (!raw) return [];
-    try {
-      const bots: unknown = JSON.parse(raw);
-      if (Array.isArray(bots)) return bots as StoredBot[];
-    } catch { /* Corrupt persisted data must not be silently replaced by a later mutation. */ }
-    throw new HostError("internal", "智能体档案无法读取。");
+    const bots = readWorkbenchBotProfiles(this.store);
+    if (!bots) throw new HostError("internal", "智能体档案无法读取。");
+    return bots;
   }
 
   private save(bot: StoredBot) {

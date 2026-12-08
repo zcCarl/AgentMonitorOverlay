@@ -22,6 +22,65 @@ test("honors the initial workbench layout and a subsequent choice of classic", a
   await expect(page.getByTestId("orca-workbench")).toHaveCount(0);
 });
 
+test("selects the already open conversation from another pane without replacing either draft", async () => {
+  studio = await launchStudio({ env: { AMO_STUDIO_INITIAL_LAYOUT: "workbench" } });
+  const { page } = studio;
+  const workspace = await studio.api<Workspace>("POST", "/api/workspaces", { path: studio.workspace("split-drafts") });
+  const { task } = await studio.api<{ task: Task }>("POST", "/api/tasks", { title: "同一个任务", workspaceId: workspace.id });
+  for (const title of ["会话甲", "会话乙"]) {
+    await studio.api("POST", `/api/tasks/${task.id}/sessions`, { title, profileId: "codex-mock" });
+  }
+  const nav = page.getByRole("complementary", { name: "工作台导航" });
+  await nav.locator(".wb-tree-session").filter({ hasText: "会话甲" }).click();
+  await page.getByRole("button", { name: "左右分屏" }).click();
+  await nav.locator(".wb-tree-session").filter({ hasText: "会话乙" }).click();
+
+  const panes = page.getByTestId("workbench-pane");
+  const left = panes.nth(0);
+  const right = panes.nth(1);
+  const leftDraft = left.getByRole("textbox", { name: "输入消息" });
+  const rightDraft = right.getByRole("textbox", { name: "输入消息" });
+  await leftDraft.fill("甲的草稿");
+  await rightDraft.fill("乙的草稿");
+  await right.getByTestId("sessions-toggle").click();
+  await right.getByTestId("session-row").filter({ hasText: "会话甲" }).click();
+
+  await expect(left).toHaveAttribute("data-active", "true");
+  await expect(right.getByRole("tab", { name: "会话乙" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "会话甲" })).toHaveCount(1);
+  await expect(leftDraft).toHaveValue("甲的草稿");
+  await expect(rightDraft).toHaveValue("乙的草稿");
+  await page.reload();
+  await expect(leftDraft).toHaveValue("甲的草稿");
+  await expect(rightDraft).toHaveValue("乙的草稿");
+});
+
+test("keeps the minimum pane dimensions when a splitter is adjusted with the keyboard", async () => {
+  studio = await launchStudio({ env: { AMO_STUDIO_INITIAL_LAYOUT: "workbench" } });
+  const { page } = studio;
+  const panes = page.getByTestId("workbench-pane");
+  await page.getByRole("button", { name: "左右分屏" }).click();
+  await panes.first().getByRole("button", { name: "上下分屏" }).click();
+  const splitter = (orientation: "horizontal" | "vertical") =>
+    page.getByRole("separator", { name: "调整分屏大小" }).and(page.locator(`[aria-orientation=${orientation}]`));
+  for (let step = 0; step < 8; step++) await splitter("vertical").press("ArrowLeft");
+  for (let step = 0; step < 8; step++) await splitter("horizontal").press("ArrowUp");
+  await expect.poll(async () => (await panes.first().boundingBox())!.width).toBeGreaterThanOrEqual(280);
+  await expect.poll(async () => (await panes.first().boundingBox())!.height).toBeGreaterThanOrEqual(220);
+  for (let step = 0; step < 16; step++) await splitter("vertical").press("ArrowRight");
+  for (let step = 0; step < 16; step++) await splitter("horizontal").press("ArrowDown");
+  await expect.poll(async () => (await panes.nth(2).boundingBox())!.width).toBeGreaterThanOrEqual(280);
+  await expect.poll(async () => (await panes.nth(1).boundingBox())!.height).toBeGreaterThanOrEqual(220);
+
+  await splitter("vertical").dblclick();
+  await panes.nth(2).getByRole("button", { name: "左右分屏" }).click();
+  await expect(panes).toHaveCount(4);
+  for (let step = 0; step < 8; step++) await splitter("vertical").last().press("ArrowRight");
+  await expect.poll(async () => (await panes.last().boundingBox())!.width).toBeGreaterThanOrEqual(280);
+  for (let step = 0; step < 8; step++) await splitter("vertical").first().press("ArrowRight");
+  await expect.poll(async () => (await panes.last().boundingBox())!.width).toBeGreaterThanOrEqual(280);
+});
+
 test("opens real AMO sessions in separate panes and restores the layout", async () => {
   studio = await launchStudio();
   const { page, app } = studio;

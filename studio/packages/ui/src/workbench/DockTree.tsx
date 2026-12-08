@@ -1,7 +1,7 @@
 import type { SessionStatus } from "@amo-studio/protocol";
 import { useLayoutEffect, useRef, useState, type DragEvent, type PointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { allPanes, MAX_DOCK_PANES, type DockAction, type DockLayout, type DockNode, type DockPane, type DockSplit, type WorkbenchTab } from "./dock.js";
+import { allPanes, MAX_DOCK_PANES, MIN_SPLIT_RATIO, type DockAction, type DockLayout, type DockNode, type DockPane, type DockSplit, type WorkbenchTab } from "./dock.js";
 import { WorkbenchStatus } from "./WorkbenchStatus.js";
 import { WorkbenchIcon, type WorkbenchIconName } from "./WorkbenchIcon.js";
 
@@ -71,42 +71,49 @@ function DockBranch(props: BranchProps & { node: DockNode }) {
 }
 
 function SplitHandle({ node, dispatch }: { node: DockSplit; dispatch: DockTreeProps["dispatch"] }) {
-  const drag = useRef<{ start: number; ratio: number; size: number } | null>(null);
+  const drag = useRef<{ start: number; ratio: number } | null>(null);
   const axis = node.direction === "horizontal" ? "x" : "y";
   const coord = (e: PointerEvent) => axis === "x" ? e.clientX : e.clientY;
-  // Dragged, each side keeps the panes in a row on it at their least size; a double click shares the row out equally.
+  const length = (element: HTMLElement) => axis === "x" ? element.getBoundingClientRect().width : element.getBoundingClientRect().height;
+  const trackSize = (handle: HTMLElement) => handle.parentElement ? length(handle.parentElement) - length(handle) : 0;
   const along = (child: DockNode): number => (child.kind === "split" && child.direction === node.direction ? along(child.first) + along(child.second) : 1);
   const least = axis === "x" ? MIN_PANE_WIDTH : MIN_PANE_HEIGHT;
-  const change = (ratio: number, size?: number) => {
-    let next = ratio;
-    if (size) {
-      const low = Math.min(0.5, (least * along(node.first)) / size);
-      const high = Math.max(0.5, 1 - (least * along(node.second)) / size);
-      next = Math.min(high, Math.max(low, ratio));
-    }
+  const change = (handle: HTMLElement, ratio: number) => {
+    const size = trackSize(handle);
+    if (size <= 0) return;
+    const gap = length(handle);
+    // A perpendicular split still needs enough space for its widest or tallest descendant on this axis.
+    const minimum = (child: DockNode): number => {
+      if (child.kind === "pane") return least;
+      const first = minimum(child.first);
+      const second = minimum(child.second);
+      // Keep the descendant's ratio while resizing its ancestor, even when one of its panes was already at the limit.
+      return child.direction === node.direction ? gap + Math.max(first / child.ratio, second / (1 - child.ratio)) : Math.max(first, second);
+    };
+    const first = minimum(node.first);
+    const second = minimum(node.second);
+    const next = first + second > size ? first / (first + second) : Math.min(1 - second / size, Math.max(first / size, ratio));
     dispatch({ type: "resize", splitId: node.id, ratio: next });
   };
   return (
-    <div className="wb-splitter" tabIndex={0} role="separator" aria-label="调整分屏大小" aria-orientation={axis === "x" ? "vertical" : "horizontal"} aria-valuemin={20} aria-valuemax={80} aria-valuenow={Math.round(node.ratio * 100)}
+    <div className="wb-splitter" tabIndex={0} role="separator" aria-label="调整分屏大小" aria-orientation={axis === "x" ? "vertical" : "horizontal"} aria-valuemin={Math.round(MIN_SPLIT_RATIO * 100)} aria-valuemax={Math.round((1 - MIN_SPLIT_RATIO) * 100)} aria-valuenow={Math.round(node.ratio * 100)}
       onPointerDown={(e) => {
-        if (e.button !== 0) return;
-        const rect = e.currentTarget.parentElement?.getBoundingClientRect();
-        const size = axis === "x" ? rect?.width : rect?.height;
-        if (!size) return;
+        if (e.button !== 0 || trackSize(e.currentTarget) <= 0) return;
         e.currentTarget.setPointerCapture(e.pointerId);
-        drag.current = { start: coord(e), ratio: node.ratio, size };
+        drag.current = { start: coord(e), ratio: node.ratio };
       }}
       onPointerMove={(e) => {
-        if (drag.current) change(drag.current.ratio + (coord(e) - drag.current.start) / drag.current.size, drag.current.size);
+        const size = trackSize(e.currentTarget);
+        if (drag.current && size > 0) change(e.currentTarget, drag.current.ratio + (coord(e) - drag.current.start) / size);
       }}
       onLostPointerCapture={() => { drag.current = null; }}
-      onDoubleClick={() => change(along(node.first) / (along(node.first) + along(node.second)))}
+      onDoubleClick={(e) => change(e.currentTarget, along(node.first) / (along(node.first) + along(node.second)))}
       onKeyDown={(e) => {
         const arrows = axis === "x" ? ["ArrowLeft", "ArrowRight"] : ["ArrowUp", "ArrowDown"];
         const direction = arrows.indexOf(e.key);
         if (direction < 0) return;
         e.preventDefault();
-        change(node.ratio + (direction === 0 ? -0.05 : 0.05));
+        change(e.currentTarget, node.ratio + (direction === 0 ? -0.05 : 0.05));
       }}
     />
   );

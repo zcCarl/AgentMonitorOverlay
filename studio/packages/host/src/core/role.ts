@@ -126,7 +126,7 @@ export function roleUpdate(host: RoleHost, sessionId: Id): { lines: string[]; to
   const lines = before ? changes(before, now) : [];
   if ((before?.bot ?? null) !== now.bot) {
     if (facts.bot) lines.push(workbenchBotRoleText(facts.bot));
-    else if (before?.bot) lines.push("这个智能体档案已删除，后续按当前任务和会话的指令工作。");
+    else if (before?.bot) lines.push("当前任务已不再绑定原智能体档案，后续按当前任务和会话的指令工作。");
   }
   const told = () => {
     if (!before || lines.length) host.store.setKv(stampKey(sessionId), JSON.stringify(now));

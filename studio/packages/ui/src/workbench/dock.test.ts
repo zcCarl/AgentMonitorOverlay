@@ -52,6 +52,29 @@ describe("workbench dock", () => {
     expect(widths.slice(0, 3).map((w) => Math.round(w * 100))).toEqual([25, 25, 25]);
   });
 
+  it("opens a session again after its original tab began showing a different session", () => {
+    let dock = createDock(task("a", "s"));
+    dock = dockReducer(dock, { type: "update", tabId: "task:a:s", target: task("a", "t").target });
+    dock = dockReducer(dock, { type: "open", tab: task("a", "s") });
+    const tabs = findPane(dock.root, "main")!.tabs;
+    expect(tabs.map((tab) => tab.target)).toEqual([task("a", "t").target, task("a", "s").target]);
+    expect(new Set(tabs.map((tab) => tab.id)).size).toBe(2);
+  });
+
+  it("restores only one copy of a conversation, preferring the focused tab", () => {
+    const first = task("a", "s");
+    const duplicate = { ...first, id: "task:a:t" };
+    const restored = readDock({
+      root: { kind: "split", id: "split", direction: "horizontal", ratio: 0.5,
+        first: { kind: "pane", id: "main", tabs: [boardTab(), first], activeId: first.id },
+        second: { kind: "pane", id: "right", tabs: [duplicate], activeId: duplicate.id },
+      }, activePaneId: "right",
+    }, boardTab());
+    expect(findPane(restored.root, "main")).toMatchObject({ tabs: [boardTab()], activeId: boardTab().id });
+    expect(findPane(restored.root, "right")).toMatchObject({ tabs: [duplicate], activeId: duplicate.id });
+    expect(restored.activePaneId).toBe("right");
+  });
+
   it("moves and orders tabs across a split, collapsing empty panes on close", () => {
     let dock = createDock(boardTab());
     dock = dockReducer(dock, { type: "open", tab: task("a") });
@@ -74,7 +97,10 @@ describe("workbench dock", () => {
 
   it("clamps resized panels so both stay reachable", () => {
     const dock = dockReducer(createDock(boardTab()), { type: "split", paneId: "main", splitId: "s", newPaneId: "right", direction: "horizontal" });
-    expect(dockReducer(dock, { type: "resize", splitId: "s", ratio: 2 }).root).toMatchObject({ ratio: 0.8 });
-    expect(dockReducer(dock, { type: "resize", splitId: "s", ratio: -2 }).root).toMatchObject({ ratio: 0.2 });
+    const enlarged = dockReducer(dock, { type: "resize", splitId: "s", ratio: 2 });
+    const reduced = dockReducer(dock, { type: "resize", splitId: "s", ratio: -2 });
+    expect(enlarged.root).toMatchObject({ ratio: 5 / 6 });
+    expect(reduced.root).toMatchObject({ ratio: 1 / 6 });
+    expect(readDock(reduced, boardTab())).toEqual(reduced);
   });
 });

@@ -78,6 +78,36 @@ it("supplies full role and memory to the real task and reports later changes", a
   expect(store.getSession(link.sessionId)?.taskId).toBe(link.taskId);
 });
 
+it("unlinks the old task's role when a bot moves to another workspace", async () => {
+  const { bots, host, store, workspace } = setup();
+  const draft = input(workspace.id);
+  const bot = await bots.create(draft);
+  const old = await bots.open(bot.id);
+  host.sessions.roleUpdate(old.sessionId).told();
+  const other = store.addWorkspace({ path: workspace.path + "-other", name: "另一个项目" });
+
+  await bots.update(bot.id, { ...draft, workspaceId: other.id });
+  expect(store.getKv("workbench-bot-role:" + old.taskId)).toBeUndefined();
+  expect(host.sessions.roleUpdate(old.sessionId).lines.join("\n")).toContain("不再绑定");
+  expect(store.getTask(old.taskId)).toBeDefined();
+});
+
+it("ignores a role left in the database by an older version after a bot moved or was deleted", async () => {
+  const { bots, host, store, workspace } = setup();
+  const draft = input(workspace.id);
+  const bot = await bots.create(draft);
+  const current = await bots.open(bot.id);
+  const old = store.createTask({ title: "旧项目任务", workspaceId: workspace.id, column: "todo" });
+  const oldRole = { name: bot.name, instructions: draft.instructions, memory: "仅属于旧项目的记忆" };
+  store.setKv("workbench-bot-role:" + old.id, JSON.stringify(oldRole));
+  const card = (taskId: string) => roleCardFor(host, { taskId, topicId: null, kind: "main", workspaceId: workspace.id, runtime: "codex" });
+
+  expect(card(current.taskId)).toContain(draft.memory);
+  expect(card(old.id)).not.toContain(oldRole.memory);
+  await bots.remove(bot.id);
+  expect(card(old.id)).not.toContain(oldRole.memory);
+});
+
 it("stores one explicitly enabled Duty item and runs it in the bot's task", async () => {
   const { bots, host, store, workspace } = setup();
   const bot = await bots.create(input(workspace.id));
