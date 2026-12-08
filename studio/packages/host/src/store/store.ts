@@ -168,13 +168,14 @@ export class Store extends DocumentStore {
   // Tasks
 
   /** `id` and `remote`: 远程 step 2, this computer's copy of a paired device's task, under that task's own id. */
-  createTask(input: { title: string; workspaceId: Id; topicId?: Id | null; column?: TaskColumn; lead?: boolean; id?: Id; remote?: TaskRemote; firstMessage?: string }): Task {
+  createTask(input: { title: string; description?: string; workspaceId: Id; topicId?: Id | null; column?: TaskColumn; lead?: boolean; id?: Id; remote?: TaskRemote; firstMessage?: string }): Task {
     const at = this.timestamp();
+    const description = input.description?.trim() || "";
     const firstMessage = input.firstMessage?.trim() || "";
-    const task: Task = { id: input.id ?? newId("task"), title: input.title, workspaceId: input.workspaceId, topicId: input.topicId ?? null, column: input.column ?? "todo", ...(firstMessage ? { firstMessage } : {}), ...(input.lead ? { lead: true } : {}), ...(input.remote ? { remote: input.remote } : {}), createdAt: at, updatedAt: at, archivedAt: null };
+    const task: Task = { id: input.id ?? newId("task"), title: input.title, workspaceId: input.workspaceId, topicId: input.topicId ?? null, column: input.column ?? "todo", ...(description ? { description } : {}), ...(firstMessage ? { firstMessage } : {}), ...(input.lead ? { lead: true } : {}), ...(input.remote ? { remote: input.remote } : {}), createdAt: at, updatedAt: at, archivedAt: null };
     this.db
-      .prepare("INSERT INTO tasks (id, title, workspace_id, topic_id, column_name, lead, remote, first_message, created_at, updated_at, archived_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)")
-      .run(task.id, task.title, task.workspaceId, task.topicId, task.column, input.lead ? 1 : 0, input.remote ? JSON.stringify(input.remote) : null, firstMessage || null, at, at);
+      .prepare("INSERT INTO tasks (id, title, workspace_id, topic_id, column_name, lead, remote, description, first_message, created_at, updated_at, archived_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)")
+      .run(task.id, task.title, task.workspaceId, task.topicId, task.column, input.lead ? 1 : 0, input.remote ? JSON.stringify(input.remote) : null, description || null, firstMessage || null, at, at);
     return task;
   }
 

@@ -27,6 +27,16 @@ export interface Workspace {
 export const TASK_COLUMNS = ["todo", "doing", "review", "done"] as const;
 export type TaskColumn = (typeof TASK_COLUMNS)[number];
 
+/** Stable provider identity for an issue filed as a local task. */
+export type TaskIssueSource = { provider: "github" | "linear"; id: string };
+
+export function issueTaskId(source: unknown): Id | null {
+  if (!source || typeof source !== "object" || !("provider" in source) || !("id" in source) || typeof source.id !== "string") return null;
+  if (source.provider === "github" && /^[1-9][0-9]{0,19}$/.test(source.id)) return "task-github-" + source.id;
+  if (source.provider === "linear" && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(source.id)) return "task-linear-" + source.id.toLowerCase();
+  return null;
+}
+
 /**
  * A task runs in exactly one workspace (the common space when no project was picked; fixed once it has sessions) and
  * sits in at most one topic. See design/structure.md for the rules.

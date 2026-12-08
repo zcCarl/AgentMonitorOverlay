@@ -117,7 +117,7 @@
       "label": "任务和看板",
       "aliases": ["task", "TasksFeature", "看板", "board", "任务页", "说明", "交接", "handoff", "worktree", "项目", "工程", "project_add", "project_remove", "项目分组", "project_group_save"],
       "category": "host",
-      "purpose": "任务（一个项目里的一件事，有自己的会话、看板列、说明、进度、交接）和项目、看板。Studio 从不替人建分支或合并（用户 10 月定）。项目：左栏右键「归档项目」= 任务和会话一起归档、文件夹不动；agent 用 project_add / project_remove / project_group_save / project_group_delete 加、移除项目和整理项目分组（每次人批准，2026-11-18），remove 就是归档项目，有会话在跑时拒绝。",
+      "purpose": "任务（一个项目里的一件事，有自己的会话、看板列、说明、进度、交接）和项目、看板。工作台可在人明确确认后执行本次工作树或 Git 操作（用户 2026-12-08 定）。项目：左栏右键「归档项目」= 任务和会话一起归档、文件夹不动；agent 用 project_add / project_remove / project_group_save / project_group_delete 加、移除项目和整理项目分组（每次人批准，2026-11-18），remove 就是归档项目，有会话在跑时拒绝。",
       "anchors": [
         { "label": "TasksFeature", "path": "studio/packages/host/src/features/tasks/service.ts", "anchor": "export class TasksFeature" },
         { "label": "ProjectsFeature", "path": "studio/packages/host/src/features/projects/service.ts", "anchor": "export class ProjectsFeature" },
@@ -691,8 +691,24 @@
         { "label": "调路由", "path": "studio/packages/ui/src/host/client.ts" },
         { "label": "弹窗外壳", "path": "studio/packages/ui/src/lib/Modal.tsx" }
       ],
-      "related": ["ui.chat", "ui.focus", "workflow.newRoute"],
+      "related": ["ui.chat", "ui.focus", "ui.workbench", "workflow.newRoute"],
       "next": ["studio/plans/done/cleanup-2026-11.md"]
+    },
+    {
+      "id": "ui.workbench",
+      "label": "工作台布局、标签、分屏和项目工具",
+      "aliases": ["Orca", "工作台布局", "分屏", "工作树", "内嵌终端", "内嵌浏览器"],
+      "category": "ui",
+      "purpose": "工作台布局与经典布局共用 AMO 的会话、任务和项目。标签和分屏保存在本机，终端、浏览器和 Git 工作树由桌面主进程提供。Git 写入由人确认。",
+      "anchors": [
+        { "label": "工作台界面", "path": "studio/packages/ui/src/workbench/WorkbenchShell.tsx", "anchor": "export function WorkbenchShell" },
+        { "label": "标签和分屏", "path": "studio/packages/ui/src/workbench/dock.ts", "anchor": "export function dockReducer" },
+        { "label": "终端接线", "path": "studio/packages/app/src/workbench-terminal/index.ts", "anchor": "export function installWorkbenchTerminal" },
+        { "label": "浏览器接线", "path": "studio/packages/app/src/workbench-browser/index.ts", "anchor": "export function installWorkbenchBrowser" },
+        { "label": "Git 写入确认", "path": "studio/packages/app/src/workbench-git/ipc.ts", "anchor": "export function installWorkbenchGit" }
+      ],
+      "related": ["ui.shell", "ui.chat", "studio.gitReview", "studio.cli"],
+      "next": ["studio/plans/orca-workbench.md"]
     },
     {
       "id": "ui.chat",

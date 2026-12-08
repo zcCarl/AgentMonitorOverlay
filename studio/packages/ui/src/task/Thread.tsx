@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type ReactNode, type SetStateAction } from "react";
-import { readSessionDraft, SESSION_DRAFTS_KEY, writeSessionDraft } from "./sessionDraft.js";
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type ReactNode, type SetStateAction } from "react";
+import { appendSessionQuote, readSessionDraft, SESSION_DRAFT_QUOTE, SESSION_DRAFTS_KEY, writeSessionDraft } from "./sessionDraft.js";
+import { WorkbenchPanelContext } from "../workbench/panelContext.js";
+import { WorkbenchDictation } from "../workbench/dictation/WorkbenchDictation.js";
 import type { Annotation, ApprovalDecision, DecisionRequest, ModelProfile, Session, SessionItem, SessionPreset, SlashCommand, SubsessionNote, SubsessionSetup, Task, Workspace } from "@amo-studio/protocol";
 import { call, copyText, HostApiError, type HostLink } from "../host/client.js";
 import { SessionOptionsBar } from "../chat/SessionOptionsBar.js";
@@ -393,6 +395,19 @@ export function Thread({ link, presets, session, firstMessage, profile, profiles
   // The copy's own computer (远程选 MCP, 2026-11-17: the composer's MCP is that one's).
   const copyRemote = isRemote && session?.taskId ? tasks?.find((t) => t.id === session.taskId)?.remote : undefined;
   const readOnly = !session || claudeSub || remoteSub || !!remote?.revoked || session.writer === "archived" || session.writer === "terminal-handoff";
+  const workbenchFocus = useContext(WorkbenchPanelContext);
+  const focusedPane = workbenchFocus ?? true;
+  useEffect(() => {
+    if (!sessionId || readOnly) return;
+    const receive = (event: Event) => {
+      const quote = event as CustomEvent<{ sessionId: string; quote: string }>;
+      if (quote.defaultPrevented || quote.detail.sessionId !== sessionId) return;
+      quote.preventDefault();
+      setDraft((current) => appendSessionQuote(current, quote.detail.quote));
+    };
+    window.addEventListener(SESSION_DRAFT_QUOTE, receive);
+    return () => window.removeEventListener(SESSION_DRAFT_QUOTE, receive);
+  }, [sessionId, readOnly, setDraft]);
   // An archived session has no composer (stage 14): the task page's banner says so and restores it.
   const archived = !!session && (session.writer === "archived" || !!session.archivedAt);
   const generating = !!session && (session.status === "running" || session.status === "awaiting-approval" || session.status === "awaiting-answer");
@@ -414,7 +429,7 @@ export function Thread({ link, presets, session, firstMessage, profile, profiles
   const loaded = !!session && items.length > 0 && items[items.length - 1]!.sessionId === session.id;
   const turnStart = useTurnStartHint(scroller, sessionId, generating, arrival.current.id === sessionId && arrival.current.awaits, loaded);
   // Focus lists replies that ended while the person was elsewhere; looking at the session here clears them there.
-  useMarkSessionSeen(session);
+  useMarkSessionSeen(focusedPane ? session : null);
   // Codex steers the running turn at once; Claude reads it after the next tool call, or as the next turn; DSH only
   // after the turn (stage 17: one prompt at a time).
   const queues = session?.runtime === "claude" || session?.runtime === "dsh";
@@ -548,7 +563,7 @@ ${d}` : back));
   const askCommit = mentions.askCommit;
   useEffect(() => {
     // A remote session's files are on its own computer (step 3).
-    if (readOnly || isRemote) return;
+    if (readOnly || isRemote || !focusedPane) return;
     const onKey = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== "p") return;
       if (document.querySelector('[role="dialog"]')) return;
@@ -559,7 +574,7 @@ ${d}` : back));
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [readOnly, askCommit, isRemote]);
+  }, [readOnly, askCommit, isRemote, focusedPane]);
 
   // Files dragged in from Explorer (or anywhere) over the conversation or the composer. Into a remote session too since
   // 2026-10-29 evening: this computer's Host sends them to the computer it runs on before the message.
@@ -874,6 +889,8 @@ ${d}` : back));
                 {...(sending && sending === session?.id && !blocked && !attachHold ? { title: `Host 还没回应这条消息；${SEND_GIVE_UP_MS / 1000} 秒内还没有，文字会放回输入框` } : halting && !blocked && !attachHold ? { title: "模型手上的命令或回复收住可能要几秒，这一轮结束前会一直显示" } : {})}
               >{blocked || attachHold || (sending && sending === session?.id ? "正在发送…" : "") || (halting === "stop" ? "正在停止…" : halting === "now" ? "正在打断，停下后马上发出…" : "") || (generating && !readOnly && !planReview ? (session?.runtime === "dsh" ? "本轮结束后发出 · Ctrl+Enter 立即发送" : `${sendsNow ? "" : "生成中："}${queues ? "工具调用后或本轮结束后读到" : "发送会插入到当前回合"}${sendsNow ? " · Ctrl+Enter 立即发送" : ""}`) : "")}</span>
               <span className="spacer" />
+              {workbenchFocus !== null && <WorkbenchDictation key={sessionId} disabled={!focusedPane || readOnly}
+                onText={(text) => setDraft((current) => current && !/\s$/.test(current) ? current + " " + text : current + text)} />}
               {generating && !readOnly && !blocked && (
                 <button
                   type="button"

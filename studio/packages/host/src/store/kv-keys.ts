@@ -60,6 +60,7 @@ export const KV_KEYS: readonly KvKey[] = [
   { key: "duty.runs", scope: "global", owner: "features/duty/service.ts", what: "值守的运行记录" },
   { key: "duty.found", scope: "global", owner: "features/duty/service.ts", what: "值守检查上次找到的" },
   { key: "duty.sessions", scope: "global", owner: "features/duty/service.ts", what: "值守开的会话 → 值守项（留最近 300 个）" },
+  { key: "workbench.bots", scope: "global", owner: "features/workbenchbots/service.ts", what: "工作台的智能体档案、常驻会话和定时项" },
   { key: "issues.sessions", scope: "global", owner: "features/issues/service.ts", what: "问题页：每个问题最后写它的会话（留最近 300 个）" },
   { key: "sessions.inbox", scope: "global", owner: "features/sessions/inbox.ts", what: "收件箱里有待送消息的会话" },
   { key: "sessions.peer-queue", scope: "global", owner: "features/sessions/inbox.ts", what: "收件箱以前 session_send 的队列（启动时迁进收件箱，过一两个版本删）" },
@@ -88,6 +89,7 @@ export const KV_KEYS: readonly KvKey[] = [
   { key: "remote.images", scope: "global", owner: "features/remote/copy-images.ts", what: "远程会话里的图片 → 本机的附件" },
   // Per session, task, project: deleted with it (Store.purge)
   { key: "role-stamp:", scope: "session", owner: "core/role.ts", what: "会话上次看到的角色卡" },
+  { key: "workbench-bot-role:", scope: "task", owner: "core/workbench-bot-role.ts", what: "当前任务的智能体身份、角色指令和用户记忆" },
   { key: "annotation-seq:", scope: "session", owner: "features/review/service.ts", what: "批注编号" },
   { key: "report-turn:", scope: "session", owner: "features/sessions/service.ts", what: "已汇报过的那一轮" },
   { key: "claude.login:", scope: "session", owner: "runtime/claude/claude-login.ts", what: "会话用的 Claude 登录方式" },

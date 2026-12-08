@@ -1,11 +1,13 @@
 // Host API: REST requests/responses and the WS event stream. Host listens on 127.0.0.1 only.
 import type { AccountUsage, Annotation, FolderAccessStatus, CanvasDoc, ChecklistItem, ScheduleProposal, DecisionRequest, Id, MailMessage, MailRecipient, ModelProfile, TaskNote, TodoItem, Session, SessionItem, SessionOptions, Task, TaskColumn, TaskPlan, PlannedTask, Relay, Timestamp, Topic, TurnState, TopicDoc, Workspace } from "./entities.js";
+import type { TaskIssueSource } from "./entities.js";
 import type { CanvasRoutes } from "./canvas.js";
 import type { ChannelRoutes } from "./channels.js";
 import type { ChatFileRoutes } from "./chatfiles.js";
 import type { CliRoutes } from "./cli.js";
 import type { DataRoutes } from "./datamgmt.js";
 import type { DutyRoutes } from "./duty.js";
+import type { WorkbenchBotRoutes } from "./workbench-bots.js";
 import type { FileRoutes } from "./files.js";
 import type { GitReviewRoutes } from "./gitreview.js";
 import type { MaintenanceRoutes } from "./maintenance.js";
@@ -210,6 +212,10 @@ export interface NewAnnotationInput {
 }
 
 /** What "open in terminal" produced. The token travels only through the named env var, never in `command`. */
+export type EmbeddedTerminalEvent =
+  | { type: "data"; data: string; sequence: number }
+  | { type: "exit"; exitCode: number };
+
 export interface TerminalAttach {
   command: string;
   envVar: string | null;
@@ -700,7 +706,8 @@ export interface HostRoutes
     PromptTemplateRoutes,
     QuestionRoutes,
     RemoteRoutes,
-    ViewPackRoutes {
+    ViewPackRoutes,
+    WorkbenchBotRoutes {
   "GET /api/state": { req: void; res: StateSnapshot };
   /**
    * Whether the Host answers (the shell's keepalive). No token needed (2026-10-28). `running`: sessions at work, counted
@@ -803,8 +810,9 @@ export interface HostRoutes
    */
   "POST /api/tasks": {
     /** `firstMessage`: filed without a session (放进待办), the sentence its first session will start from. */
-    req: { title?: string; workspaceId?: Id | null; topicId?: Id | null; column?: TaskColumn; lead?: boolean; firstSession?: NewSessionInput; firstMessage?: string };
-    res: { task: Task; session: Session | null };
+    req: { title?: string; description?: string; workspaceId?: Id | null; topicId?: Id | null; column?: TaskColumn; lead?: boolean; firstSession?: NewSessionInput; firstMessage?: string; issueSource?: TaskIssueSource };
+    /** issueSource files the issue once across projects. created is reported for these requests. */
+    res: { task: Task; session: Session | null; created?: boolean };
   };
   /**
    * `workspaceId` (null: the common space) only while the task has no sessions. `topicId` moves the task to another
@@ -917,6 +925,11 @@ export interface HostRoutes
   "POST /api/sessions/:id/archive": { req: void; res: Session[] };
   "POST /api/sessions/:id/unarchive": { req: void; res: Session[] };
   "POST /api/sessions/:id/terminal": { req: { launch: boolean }; res: TerminalAttach };
+  "POST /api/sessions/:id/embedded-terminal": { req: { cols: number; rows: number }; res: { terminalId: Id; cwd: string } };
+  "POST /api/sessions/:id/embedded-terminal/:terminalId/read": { req: { ack: number | null }; res: { event: EmbeddedTerminalEvent | null } };
+  "POST /api/sessions/:id/embedded-terminal/:terminalId/input": { req: { data: string }; res: { ok: true } };
+  "POST /api/sessions/:id/embedded-terminal/:terminalId/resize": { req: { cols: number; rows: number }; res: { ok: true } };
+  "DELETE /api/sessions/:id/embedded-terminal/:terminalId": { req: void; res: { ok: true } };
   "POST /api/sessions/:id/reclaim": { req: void; res: Session };
   "POST /api/approvals/:approvalId": { req: { sessionId: Id; decision: ApprovalDecision }; res: { ok: true } };
   "GET /api/sessions/:id/annotations": { req: void; res: Annotation[] };
@@ -1136,6 +1149,7 @@ export type HostEvent = { seq: number } & (
   | { type: "remote.catalog"; account: string; device: string; catalog: import("./remote.js").RemoteCatalog }
   /** 值守 (2026-10-31): its items, runs or what runs now changed. Not kept in the log. */
   | { type: "duty.updated"; duty: import("./duty.js").DutyState }
+  | { type: "workbench-bots.updated" }
 );
 
 export type HostEventType = HostEvent["type"];

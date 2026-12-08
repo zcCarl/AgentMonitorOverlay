@@ -4,7 +4,7 @@ import { backTo, type ViewDef } from "../shell/views.js";
 /** One task: its sessions and conversation, notes, mail, decisions and checklist. "←" returns where it was opened from. */
 export const taskView: ViewDef<"task"> = {
   kind: "task",
-  render: (view, { link, state, data, setView }) => {
+  render: (view, { link, state, data, dock, setView }) => {
     const task = state.tasks.find((t) => t.id === view.taskId);
     if (!task) return <div className="placeholder">任务不存在或已被删除。</div>;
     const back = backTo(view.back);
@@ -23,6 +23,7 @@ export const taskView: ViewDef<"task"> = {
         {...(view.passage ? { passage: view.passage } : {})}
         {...(view.scroll !== undefined ? { restoreScroll: view.scroll } : {})}
         justCreated={!!view.created}
+        {...(dock ? { dock } : {})}
         backLabel={back.label}
         onBack={() => setView(back.view)}
       />

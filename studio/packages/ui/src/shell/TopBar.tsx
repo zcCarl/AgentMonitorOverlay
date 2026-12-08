@@ -5,6 +5,7 @@ import { showToast } from "../lib/toast.js";
 import type { AnyViewDef, View } from "./views.js";
 import { RemoteIcon } from "./BackButton.js";
 import { WindowControls } from "./WindowControls.js";
+import { WORKBENCH_TOPBAR_SLOT } from "../workbench/mode.js";
 
 /** Focus window on/off, mirrored from the Electron shell (absent in a plain browser). */
 export function useFocusToggle(): { on: boolean; available: boolean; set(on: boolean): void } {
@@ -32,7 +33,9 @@ export function TopBar({
   mark = "./icon.svg",
   remote,
   duty,
+  layoutToggle,
 }: {
+  layoutToggle?: { current: boolean; toggle(): void };
   /** 值守 (2026-10-31): shown once there are items — how many are on, ◐ while one runs; opens the 值守 dialog. */
   duty?: { on: number; total: number; running: boolean; open(): void };
   /** 远程 (2026-10-29): the button that opens the remote page (remote/remote.ts remoteButton says what it shows). */
@@ -61,6 +64,12 @@ export function TopBar({
           </>
         )}
       </div>
+      {layoutToggle && (
+        <button type="button" className="tb-btn wb-mode-toggle" aria-pressed={layoutToggle.current}
+          aria-label={layoutToggle.current ? "切回经典布局" : "切换到工作台布局"} onClick={layoutToggle.toggle}>
+          {layoutToggle.current ? "切回经典" : "工作台布局"}
+        </button>
+      )}
       {nav && (
         <div className="tb-nav" role="group" aria-label="后退和前进">
           <button type="button" className="tb-btn icon" disabled={!nav.canBack} onClick={() => nav.go(-1)} title="后退（Alt+←）" aria-label="后退" data-testid="nav-back">
@@ -75,6 +84,8 @@ export function TopBar({
           </button>
         </div>
       )}
+      {/* The workbench's project and tools (2026-12-08): in this bar, not one more bar under it (WorkbenchShell portals in). */}
+      {layoutToggle?.current && <div className="tb-workbench" id={WORKBENCH_TOPBAR_SLOT} />}
       <div className="spacer" />
       {needs > 0 && (
         <button type="button" className="needs" onClick={() => onView({ kind: "board" })} data-testid="needs-you">

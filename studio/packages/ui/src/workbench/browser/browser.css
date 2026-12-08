@@ -1,0 +1,17 @@
+.workbench-browser { flex: 1; width: 100%; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--wb-surface, var(--panel)); color: var(--text); }
+.workbench-browser-controls { display: flex; flex: none; align-items: center; gap: 5px; min-height: 38px; padding: 4px 8px; border-bottom: 1px solid var(--border); background: var(--wb-chrome, var(--bg-header)); }
+.workbench-browser-controls button, .workbench-browser-icon { min-height: 26px; border: 1px solid transparent; border-radius: 5px; background: transparent; color: var(--text-dim); cursor: pointer; }
+.workbench-browser-icon { width: 26px; flex: none; font-size: 17px; line-height: 1; padding: 2px; }
+.workbench-browser-inspect { flex: none; padding: 2px 7px; font: inherit; font-size: 12px; }
+.workbench-browser-controls button:disabled { opacity: .4; cursor: default; }
+.workbench-browser-controls button:hover:not(:disabled), .workbench-browser-controls button[aria-pressed="true"], .workbench-browser-icon:hover { background: var(--chip); color: var(--text); }
+.workbench-browser-controls button:focus-visible, .workbench-browser-address:focus-visible, .workbench-browser-icon:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+.workbench-browser-address { width: 0; flex: 1; min-width: 30px; height: 26px; padding: 0 8px; border: 1px solid var(--border); border-radius: 5px; background: var(--wb-surface, var(--panel)); color: inherit; font: inherit; }
+.workbench-browser-notice { margin: 0; flex: none; padding: 4px 10px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 6px; color: var(--text-dim); }
+.workbench-browser-inspection { max-height: 42%; overflow: auto; flex: none; border-bottom: 1px solid var(--border); padding: 4px 10px 6px; color: var(--text-dim); }
+.workbench-browser-selection { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+.workbench-browser-selection code { flex: 1 1 80px; min-width: 0; overflow: hidden; color: var(--text); text-overflow: ellipsis; white-space: nowrap; }
+.workbench-browser-inspection summary { cursor: pointer; }
+.workbench-browser-inspection pre { margin: 5px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.workbench-browser-viewport { flex: 1; min-height: 0; overflow: hidden; display: grid; place-items: center; text-align: center; color: var(--text-dim); }
+.workbench-browser-viewport p { margin: 8px; pointer-events: none; }

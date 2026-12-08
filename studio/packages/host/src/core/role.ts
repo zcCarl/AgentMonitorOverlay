@@ -1,5 +1,7 @@
+import { createHash } from "node:crypto";
 import type { Id, Session, Task, Topic } from "@amo-studio/protocol";
 import type { Store } from "../store/store.js";
+import { readWorkbenchBotRole, workbenchBotRoleText, type WorkbenchBotRole } from "./workbench-bot-role.js";
 
 // Who a session is in AMO — 主控, 执行, a topic's own session or a branch — and what it was last told of it: the judgment
 // several features make (relays, task plans, the inbox's role updates), here since 2026-11-06 (plans/host-structure.md
@@ -21,6 +23,7 @@ export interface RoleFacts {
   topic: Topic | null;
   /** Other topics whose canvases show the task as a reference card. */
   refTopics: Topic[];
+  bot: WorkbenchBotRole | null;
 }
 
 /** What the session is: 主控 (its task is marked so, or it is a topic's own session), 执行, or a branch of one. */
@@ -36,7 +39,7 @@ export function subjectFacts(host: RoleHost, session: RoleSubject): RoleFacts {
   const topicId = session.topicId ?? task?.topicId ?? null;
   const topic = topicId ? (host.store.getTopic(topicId) ?? null) : null;
   const role: AmoRole = !task ? "topic" : session.kind === "fork" ? "fork" : task.lead ? "lead" : "worker";
-  return { sessionId: session.id ?? null, role, session, task, topic, refTopics: task ? refTopics(host, task) : [] };
+  return { sessionId: session.id ?? null, role, session, task, topic, refTopics: task ? refTopics(host, task) : [], bot: readWorkbenchBotRole(host.store, task?.id ?? null) };
 }
 
 /** The topics, other than its own, whose canvases show the task as a reference card. */
@@ -71,6 +74,7 @@ interface RoleStamp {
   topic: { id: Id; title: string } | null;
   refs: Array<{ id: Id; title: string }>;
   description: string;
+  bot?: string | null;
 }
 
 const stampKey = (sessionId: Id) => `role-stamp:${sessionId}`;
@@ -81,6 +85,7 @@ function stampOf(f: RoleFacts): RoleStamp {
     topic: f.topic ? { id: f.topic.id, title: f.topic.title } : null,
     refs: f.refTopics.map((t) => ({ id: t.id, title: t.title })),
     description: f.task?.description ?? "",
+    bot: f.bot ? createHash("sha256").update(JSON.stringify(f.bot)).digest("hex") : null,
   };
 }
 
@@ -110,7 +115,8 @@ export function noteOwnDescription(host: RoleHost, sessionId: Id): void {
  */
 export function roleUpdate(host: RoleHost, sessionId: Id): { lines: string[]; told: () => void } {
   const raw = host.store.getKv(stampKey(sessionId))?.value;
-  const now = stampOf(roleFacts(host, sessionId));
+  const facts = roleFacts(host, sessionId);
+  const now = stampOf(facts);
   let before: RoleStamp | null = null;
   try {
     before = raw ? (JSON.parse(raw) as RoleStamp) : null;
@@ -118,6 +124,10 @@ export function roleUpdate(host: RoleHost, sessionId: Id): { lines: string[]; to
     before = null;
   }
   const lines = before ? changes(before, now) : [];
+  if ((before?.bot ?? null) !== now.bot) {
+    if (facts.bot) lines.push(workbenchBotRoleText(facts.bot));
+    else if (before?.bot) lines.push("这个智能体档案已删除，后续按当前任务和会话的指令工作。");
+  }
   const told = () => {
     if (!before || lines.length) host.store.setKv(stampKey(sessionId), JSON.stringify(now));
   };

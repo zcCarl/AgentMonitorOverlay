@@ -1,8 +1,8 @@
 import { mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import type { CanvasDoc, Id, NewSessionInput, OutsideSessionList, OutsideSessionPreview, Session, SessionOptions, Task, TaskColumn, Workspace } from "@amo-studio/protocol";
-import { inTurn, isCommon, MAIN_CANVAS_ID, removeTask, sessionSiblings, TASK_COLUMNS, TASK_DESCRIPTION_MAX, TASK_FIRST_MESSAGE_MAX } from "@amo-studio/protocol";
+import type { CanvasDoc, Id, NewSessionInput, OutsideSessionList, OutsideSessionPreview, Session, SessionOptions, Task, TaskColumn, TaskIssueSource, Workspace } from "@amo-studio/protocol";
+import { inTurn, isCommon, issueTaskId, MAIN_CANVAS_ID, removeTask, sessionSiblings, TASK_COLUMNS, TASK_DESCRIPTION_MAX, TASK_FIRST_MESSAGE_MAX } from "@amo-studio/protocol";
 import { HostError, sessionOptions, sessionMoving, LEGACY_COMMON_WORKSPACE_KEY, COMMON_NAME, SCHEDULER_TASK_KEY } from "../../core/shared.js";
 import { Feature } from "../../core/feature.js";
 import { fillDefaults, readModelPrefs } from "../../core/model-prefs.js";
@@ -136,6 +136,7 @@ export class TasksFeature extends Feature<"canvases" | "config" | "mcp" | "remot
    */
   async createTask(input: {
     title?: string;
+    description?: string;
     workspaceId?: Id | null;
     topicId?: Id | null;
     column?: TaskColumn;
@@ -143,7 +144,17 @@ export class TasksFeature extends Feature<"canvases" | "config" | "mcp" | "remot
     firstSession?: NewSessionInput;
     /** Filed without a session: the sentence its first session will take (2026-11-05). */
     firstMessage?: string;
-  }): Promise<{ task: Task; session: Session | null }> {
+    issueSource?: TaskIssueSource;
+  }): Promise<{ task: Task; session: Session | null; created?: boolean }> {
+    const issueId = issueTaskId(input.issueSource);
+    if (input.issueSource !== undefined && (!issueId || input.firstSession)) throw new HostError("bad_request", "事项来源无效，或尝试在导入时启动会话。");
+    // Filing the same upstream issue is idempotent across project selectors, retries and edits to the task's description.
+    // This branch has no await before the INSERT, and the Host is the only database writer.
+    const imported = issueId ? this.store.getTask(issueId) : undefined;
+    if (imported) return { task: imported, session: null, created: false };
+    if (input.description !== undefined && typeof input.description !== "string") throw new HostError("bad_request", "a description must be text");
+    const description = input.description?.trim();
+    if (description && description.length > TASK_DESCRIPTION_MAX) throw new HostError("bad_request", "a description is limited to " + TASK_DESCRIPTION_MAX + " characters");
     const workspace = input.workspaceId ? this.requireLiveWorkspace(input.workspaceId) : this.commonWorkspace();
     const topic = input.topicId ? this.requireLiveTopic(input.topicId) : null;
     if (input.firstSession) {
@@ -161,12 +172,12 @@ export class TasksFeature extends Feature<"canvases" | "config" | "mcp" | "remot
     const firstMessage = input.firstSession ? "" : firstMessageOf(input.firstMessage);
     const title = input.title?.trim() || input.firstSession?.text?.trim().slice(0, 60) || firstMessage.split("\n")[0]!.slice(0, 60);
     const column = input.firstSession ? "doing" : (input.column ?? "todo");
-    const task = this.store.createTask({ title, workspaceId: workspace.id, topicId: topic?.id ?? null, column, lead: input.lead === true, ...(firstMessage ? { firstMessage } : {}) });
+    const task = this.store.createTask({ title, description, workspaceId: workspace.id, topicId: topic?.id ?? null, column, lead: input.lead === true, ...(firstMessage ? { firstMessage } : {}), ...(issueId ? { id: issueId } : {}) });
     this.publish({ type: "task.upserted", task });
     const { subsessions: _setups, ...first } = input.firstSession ?? { profileId: "" };
     const session = input.firstSession ? await this.startSession({ taskId: task.id, topicId: null }, workspace, first) : null;
     if (session && setups.length) this.f.sessions.rememberSetups(session.id, setups);
-    return { task: this.store.getTask(task.id)!, session };
+    return { task: this.store.getTask(task.id)!, session, ...(issueId ? { created: true } : {}) };
   }
 
   /**

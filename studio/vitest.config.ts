@@ -13,6 +13,7 @@ export default defineConfig({
       "@amo-studio/locate/download": fileURLToPath(new URL("./packages/locate/src/download.ts", import.meta.url)),
       "@amo-studio/locate": src("locate"),
       "@amo-studio/traymenu": src("traymenu"),
+      "@amo-studio/host/embedded-terminal": fileURLToPath(new URL("./packages/host/src/terminal/embedded/index.ts", import.meta.url)),
       "@amo-studio/host": src("host"),
       "@amo-studio/reviewer": src("reviewer"),
       // Before the package itself: an alias matches as a prefix.

@@ -7,6 +7,49 @@ type Passage = { itemId: string; start: number; end: number; quote: string };
 
 electron.contextBridge.exposeInMainWorld("amo", {
   host: (): Promise<{ url: string; token: string } | null> => electron.ipcRenderer.invoke("amo:host"),
+  workbenchGit: {
+    read: (id: string): Promise<unknown> => electron.ipcRenderer.invoke("amo:workbench-git-read", id),
+    execute: (id: string, action: unknown): Promise<unknown> => electron.ipcRenderer.invoke("amo:workbench-git-execute", id, action),
+  },
+  workbenchSources: {
+    status: (): Promise<unknown> => electron.ipcRenderer.invoke("amo:workbench-sources-status"),
+    connectLinear: (key: string): Promise<unknown> => electron.ipcRenderer.invoke("amo:workbench-sources-linear-connect", key),
+    disconnectLinear: (): Promise<unknown> => electron.ipcRenderer.invoke("amo:workbench-sources-linear-disconnect"),
+    teams: (cursor?: string): Promise<unknown> => electron.ipcRenderer.invoke("amo:workbench-sources-teams", cursor),
+    list: (query: unknown): Promise<unknown> => electron.ipcRenderer.invoke("amo:workbench-sources-list", query),
+    importIssue: (input: unknown): Promise<unknown> => electron.ipcRenderer.invoke("amo:workbench-sources-import", input),
+  },
+  workbenchDictation: {
+    list: (): Promise<unknown> => electron.ipcRenderer.invoke("amo:workbench-dictation:list"),
+    start: (input: unknown): Promise<unknown> => electron.ipcRenderer.invoke("amo:workbench-dictation:start", input),
+    stop: (id: string): Promise<unknown> => electron.ipcRenderer.invoke("amo:workbench-dictation:stop", id),
+    cancel: (id: string): Promise<unknown> => electron.ipcRenderer.invoke("amo:workbench-dictation:cancel", id),
+    onEvent: (callback: (data: unknown) => void): (() => void) => {
+      const handler = (_event: unknown, data: unknown) => callback(data);
+      electron.ipcRenderer.on("amo:workbench-dictation:event", handler);
+      return () => electron.ipcRenderer.removeListener("amo:workbench-dictation:event", handler);
+    },
+  },
+  workbenchTerminal: {
+    start: (input: unknown): Promise<unknown> => electron.ipcRenderer.invoke("amo:workbench-terminal:start", input),
+    write: (id: string, data: string): Promise<unknown> => electron.ipcRenderer.invoke("amo:workbench-terminal:write", id, data),
+    resize: (id: string, cols: number, rows: number): Promise<unknown> => electron.ipcRenderer.invoke("amo:workbench-terminal:resize", id, cols, rows),
+    close: (id: string): Promise<unknown> => electron.ipcRenderer.invoke("amo:workbench-terminal:close", id),
+    ack: (id: string, sequence: number): Promise<unknown> => electron.ipcRenderer.invoke("amo:workbench-terminal:ack", id, sequence),
+    onEvent: (callback: (data: unknown) => void): (() => void) => {
+      const handler = (_event: unknown, data: unknown) => callback(data);
+      electron.ipcRenderer.on("amo:workbench-terminal:event", handler);
+      return () => electron.ipcRenderer.removeListener("amo:workbench-terminal:event", handler);
+    },
+  },
+  workbenchBrowser: {
+    request: (input: unknown): Promise<unknown> => electron.ipcRenderer.invoke("amo:workbench-browser", input),
+    onState: (callback: (data: unknown) => void): (() => void) => {
+      const handler = (_event: unknown, data: unknown) => callback(data);
+      electron.ipcRenderer.on("amo:workbench-browser-state", handler);
+      return () => electron.ipcRenderer.removeListener("amo:workbench-browser-state", handler);
+    },
+  },
   pickDirectory: (start?: string | null): Promise<string | null> => electron.ipcRenderer.invoke("amo:pick-directory", start ?? undefined),
   /** Studio's own folder picker (2026-10-25): this machine's disks only; each call answers { ok, value } or { ok, error }. */
   folders: {

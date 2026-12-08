@@ -43,6 +43,7 @@ const GRAPH: Record<string, string[]> = {
   tracks: ["remote", "teamrelay"],
   viewpacks: ["remote"],
   whiteboard: [],
+  workbenchbots: ["duty", "sessions", "tasks"],
 };
 
 /**

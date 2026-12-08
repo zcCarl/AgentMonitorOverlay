@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { Session } from "@amo-studio/protocol";
 import { HostApiError, type HostLink } from "../host/client.js";
 import { openMarks } from "../marks/open.js";
@@ -42,6 +42,8 @@ export function SessionHead({
   onBindTodo,
   onCowork,
   onCopyRef,
+  lead,
+  extra,
 }: {
   link: HostLink;
   session: Session;
@@ -75,6 +77,12 @@ export function SessionHead({
   onCowork?(): void;
   /** 复制会话引用 (2026-11-23, lib/copyRef.ts): absent for a remote task's copy (the line names this computer's device). */
   onCopyRef?(): void;
+  /**
+   * The workbench's one-line head (2026-12-08): the task's state and name before the session's, and the task's own
+   * actions after its ⋯. With them, the ids stay in ⋯ (复制会话引用) instead of on the bar.
+   */
+  lead?: ReactNode;
+  extra?: ReactNode;
 }) {
   const [sessionMenu, setSessionMenu] = useState<Anchor | null>(null);
   const writer = WRITER[session.writer];
@@ -94,7 +102,8 @@ export function SessionHead({
     f();
   };
   return (
-    <div className="thread-head" data-testid="thread-head">
+    <div className={lead || extra ? "thread-head docked" : "thread-head"} data-testid="thread-head">
+      {lead}
       <span className="thread-title">
         <EditableName
           value={session.title}
@@ -114,7 +123,7 @@ ${dir}` : ""}` : `在公共目录里运行${dir ? `：${dir}` : ""}`} data-testi
           <span className="thread-project-name">{project ?? "未指定项目"}</span>
         </span>
       )}
-      <CopyId id={session.id} label="会话" className="thread-id" testId="session-id" />
+      {!lead && <CopyId id={session.id} label="会话" className="thread-id" testId="session-id" />}
       {/* 仅工作台 is the usual case and says nothing; the other writers matter. */}
       {writer && !session.archivedAt && session.writer !== "workbench" && (
         <span className="writer" style={{ color: writer.color }} data-testid="writer">
@@ -164,6 +173,7 @@ ${dir}` : ""}` : `在公共目录里运行${dir ? `：${dir}` : ""}`} data-testi
           <circle cx="12.5" cy="8" r="1.3" />
         </svg>
       </button>
+      {extra}
       {sessionMenu && (
         <PopMenu at={sessionMenu} label="会话" onClose={() => setSessionMenu(null)} testId="session-menu">
           {/* 分支 (on the bar until 2026-11-10): from the latest turn; each turn has its own under its reply. */}

@@ -65,6 +65,8 @@ const NOT_RUN_FILE = [
   /^\.(eslintrc|nycrc|editorconfig|prettierrc|prettierignore|nvmrc|npmignore|travis\.yml|runkit_example\.js)/,
   /^tsconfig.*\.json$/,
   /^eslint\.config\.[cm]?js$/,
+  // Tests kept beside the code, not in a test folder (node-pty's lib/*.test.js import its dev dependencies, 2026-12-08).
+  /\.(test|spec)\.[cm]?js$/i,
 ];
 /** Whether a file or folder goes into the program folder; `packageRoot`: a third-party package the path is in. */
 function shipped(path, packageRoot) {

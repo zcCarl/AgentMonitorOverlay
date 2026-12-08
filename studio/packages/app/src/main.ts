@@ -3,7 +3,12 @@ import { app, BrowserWindow, clipboard, crashReporter, dialog, ipcMain, Menu, na
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { connectHost, HostStartError, keepHostAlive, putHostJson, readHostJson, requestShutdown, stopHost, waitForExit, type HostConnection, type HostLinkOptions } from "./host-link.js";
-import { remoteInUse, remoteQuitNote, type RemoteState } from "@amo-studio/protocol";
+import { remoteInUse, remoteQuitNote, type RemoteState, type StateSnapshot } from "@amo-studio/protocol";
+import { installWorkbenchGit } from "./workbench-git/ipc.js";
+import { installWorkbenchTerminal } from "./workbench-terminal/index.js";
+import { installWorkbenchBrowser } from "./workbench-browser/index.js";
+import { installWorkbenchSources } from "./workbench-sources/ipc.js";
+import { installWorkbenchDictation } from "./workbench-dictation/index.js";
 import { createFocusWindow, displays, focusResizer, letTitleDragsMove, mainBounds, pagePressed, recoverLostClicks, refitFocusWindow, rescaleFocusWindow, setFocusActivatable, ShellPrefs, UI_SCALES, uiScaleOk } from "./focus-window.js";
 import { centreIn, displayFor } from "./placement.js";
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -29,6 +34,7 @@ import { installFolderIpc } from "./folders.js";
 //                         data/ next to the exe, see paths.ts)
 //   AMO_STUDIO_PORTABLE_DIR  tests: behave as the portable build installed in this folder
 //   AMO_STUDIO_DEV_URL    load the UI from the Vite dev server instead of the Host
+//   AMO_STUDIO_INITIAL_LAYOUT=workbench  use the workbench when this profile has no saved layout
 //   AMO_STUDIO_TEST=1     test mode: hidden window that never takes focus, Host stops with the app, no tray icon (its
 //                         menu is reached through globals instead)
 //   AMO_STUDIO_PORT       Host port (tests use 0)
@@ -373,6 +379,15 @@ if (!app.requestSingleInstanceLock() || quitAsked(process.argv)) {
   });
 
   ipcMain.handle("amo:host", () => (host ? { url: host.url, token: host.token } : null));
+  installWorkbenchGit({
+    mainWindow: () => mainWindow,
+    readState: async () => host ? readHostJson<Pick<StateSnapshot, "workspaces" | "tasks" | "sessions">>(host, "/api/state") : null,
+    auditPath: join(dataDir, "logs", "workbench-git.jsonl"),
+  });
+  installWorkbenchTerminal((sender) => sender === mainWindow?.webContents);
+  installWorkbenchBrowser(() => mainWindow);
+  installWorkbenchSources({ mainWindow: () => mainWindow, currentHost: () => host, dataDir });
+  installWorkbenchDictation((sender) => sender === mainWindow?.webContents);
   // The pages draw the title bar and its window buttons (minimise, maximise / restore, close), each for its own window
   // (2026-10-29: 书签, the 画布小窗, Git Review, the viewer and the setup too). The workbench's × only hides it: its
   // close handler (createMainWindow) does that.
@@ -884,7 +899,9 @@ function createMainWindow(conn: HostConnection): BrowserWindow {
     win.on("unmaximize", later);
     win.on("close", remember);
   }
-  void win.loadURL(process.env.AMO_STUDIO_DEV_URL ?? `${conn.url}/`);
+  const location = new URL(process.env.AMO_STUDIO_DEV_URL ?? `${conn.url}/`);
+  if (process.env.AMO_STUDIO_INITIAL_LAYOUT === "workbench") location.searchParams.set("layout", "workbench");
+  void win.loadURL(location.href);
   return win;
 }
 

@@ -30,6 +30,7 @@
 
 | 事项 | 状态（2026-11-06 核对） |
 |---|---|
+| Orca 工作台 | 12-08 用户选定 Orca 界面与独有能力、参考 Antumi 状态动画、保留现有 AMO 功能。Git 写入需人明确确认。开发与验收范围见 `plans/orca-workbench.md`。 |
 | 文档整理（Archify 三层） | 11-06 用户审过，合进 master：HANDOFF 瘦身、导航索引 `docs/nav/`（`node scripts/nav.mjs`）+ 锚点测试、plans 只留决定、`plans/later/` 放以后推进的。维护办法和对比实验在 `plans/doc-architecture.md`；以后每批文档改动后用里面的 3 个问题复测 |
 | Host 结构 | `plans/host-structure.md`：8a–8c 已合进 master；剩一个 feature 环组 {collab、gitreview、projects、remote、review、sessions、tasks、viewpacks}，拆法写在方案里，没开工。项目梳理总表 `plans/done/cleanup-2026-11.md` |
 | 中间层主线（11-19 定） | 用户定「AI 写结构化状态、人看和批注」先只试白板，别的版本停下或并进白板（盘点在主工作区 `out/html/amo-iteration-inventory.html`，不进仓库）。由「AMO迭代」专题的主控会话推进，决定记在专题文档「决定记录」。全景挪进了 `plans/later/userlayer/`（分支 `studio/panorama` 多 4 个提交，不合、不删） |

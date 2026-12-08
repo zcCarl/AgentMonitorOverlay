@@ -60,6 +60,7 @@ export interface ViewContext {
   disabled: readonly OptionalFeature[];
   /** Features being tried out that are turned on (设置 → 测试功能). */
   experimental: readonly ExperimentalFeature[];
+  dock?: { focused: boolean; onSession(sessionId: string): void };
   setView(view: View): void;
 }
 

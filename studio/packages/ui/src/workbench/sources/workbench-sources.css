@@ -1,0 +1,58 @@
+.wbs-pane {
+  display: flex; flex: 1; flex-direction: column; height: 100%; min-height: 0; min-width: 0; overflow: auto;
+  background: var(--panel); color: var(--text); font-size: var(--fs-sm);
+  container: workbench-sources / inline-size;
+}
+.wbs-head, .wbs-search-form, .wbs-issue-head, .wbs-issue-actions {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
+  padding: 10px 12px; border-bottom: 1px solid var(--border);
+}
+.wbs-head { gap: 16px; }
+.wbs-tabs, .wbs-connection-row { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.wbs-linear {
+  display: flex; align-items: flex-end; flex-wrap: wrap; gap: 8px 10px;
+  padding: 8px 12px; background: var(--bg); border-bottom: 1px solid var(--border);
+}
+.wbs-linear-connect { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 8px; }
+.wbs-linear .wbs-muted { align-self: center; }
+.wbs-tabs button, .wbs-button {
+  color: var(--text); font: inherit; cursor: pointer; border: 1px solid var(--border); border-radius: 5px;
+  min-height: 28px; background: var(--bg); padding: 4px 9px; white-space: nowrap;
+}
+.wbs-tabs button, .wbs-button.subtle { background: transparent; border-color: transparent; color: var(--text-dim); }
+.wbs-tabs button[aria-current="page"], .wbs-tabs button:hover, .wbs-button:not(:disabled):hover { color: var(--text); background: var(--selected); }
+.wbs-button.primary { color: var(--on-primary); background: var(--primary); border-color: transparent; }
+.wbs-button.primary:not(:disabled):hover { color: var(--on-primary); background: var(--primary-hover); }
+.wbs-pane button:disabled { cursor: default; opacity: .58; }
+.wbs-pane :is(button,input,select):focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.wbs-search-form { align-items: flex-end; background: var(--bg); }
+.wbs-field { display: grid; gap: 3px; min-width: 0; }
+.wbs-field > span { color: var(--text-dim); font-size: 11px; }
+.wbs-field .field { min-width: 84px; min-height: 28px; border-radius: 5px; }
+.wbs-search-form .wbs-field:first-child { flex: 1 1 145px; }
+.wbs-search-form .wbs-field:has(input[type="search"]) { flex: 2 1 185px; }
+.wbs-error, .wbs-notice, .wbs-muted { margin: 0; padding: 8px 12px; overflow-wrap: anywhere; color: var(--text-dim); }
+.wbs-error { color: var(--error-text); background: var(--error-bg); }
+.wbs-notice { color: var(--running-text); background: var(--bg); }
+.wbs-split { display: grid; grid-template-columns: minmax(165px, 37%) minmax(0, 1fr); flex: 1 1 auto; min-height: 180px; }
+.wbs-list { overflow: auto; min-height: 0; min-width: 0; border-inline-end: 1px solid var(--border); background: var(--bg); }
+.wbs-row { width: 100%; display: grid; gap: 4px; color: var(--text); background: transparent; border: 0; border-bottom: 1px solid var(--border); padding: 8px 10px; text-align: start; cursor: pointer; }
+.wbs-row[aria-pressed="true"], .wbs-row:hover { background: var(--selected); }
+.wbs-row-title, .wbs-row-meta { display: flex; align-items: center; min-width: 0; gap: 5px 8px; }
+.wbs-row-title strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.wbs-row code, .wbs-row-meta { font-size: 11px; color: var(--text-dim); }
+.wbs-row time { margin-inline-start: auto; white-space: nowrap; }
+.wbs-imported { font-size: 11px; color: var(--running-text); }
+.wbs-button.more { margin: 8px 10px; }
+.wbs-issue { display: flex; flex-direction: column; overflow: auto; min-width: 0; min-height: 0; }
+.wbs-issue-head { justify-content: space-between; align-items: flex-start; }
+.wbs-issue-head h2 { margin: 2px 0 0; color: var(--text); font-size: 17px; overflow-wrap: anywhere; }
+.wbs-issue-head code { color: var(--text-dim); }
+.wbs-issue-body { flex: 1; white-space: pre-wrap; overflow-wrap: anywhere; padding: 12px; line-height: 1.55; }
+.wbs-issue-actions { border-top: 1px solid var(--border); border-bottom: 0; align-items: flex-end; background: var(--bg); }
+.wbs-issue-actions .wbs-muted { padding: 0; }
+
+@container workbench-sources (max-width: 530px) {
+  .wbs-split { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(85px, 32%) minmax(0, 1fr); min-height: 265px; }
+  .wbs-list { border-inline-end: 0; border-bottom: 1px solid var(--border); }
+}

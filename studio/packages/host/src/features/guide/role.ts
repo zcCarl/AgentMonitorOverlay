@@ -1,6 +1,7 @@
 import { isCommon, type Id, type Task } from "@amo-studio/protocol";
 import type { FeatureHost } from "../../core/feature.js";
 import { ROLE_DUTY, ROLE_NAME, roleFacts, subjectFacts, type RoleFacts, type RoleSubject } from "../../core/role.js";
+import { workbenchBotRoleText } from "../../core/workbench-bot-role.js";
 
 // Who a session is in AMO (stage 16, from the stage 15 design): its role card. Claude sessions get it in their MCP
 // server's instructions (each Claude session has its own in-process server); Codex threads get it as developer
@@ -37,6 +38,7 @@ export function roleCardFor(service: CardHost, subject: RoleSubject): string {
 function cardOf(service: CardHost, f: RoleFacts): string {
   const ws = service.store.getWorkspace(f.session.workspaceId);
   const lines: string[] = [`## 你在 AMO Studio 里的角色：${ROLE_NAME[f.role]}`, "", ROLE_DUTY[f.role], ""];
+  if (f.bot) lines.push(workbenchBotRoleText(f.bot), "");
   lines.push(`- 会话：${f.session.title || "（未命名）"}（${f.sessionId ?? "新会话"}，${f.session.runtime}）`);
   if (f.task) {
     lines.push(`- 任务：${taskName(f.task)}（${f.task.id}）· 状态 ${f.task.column}${f.task.lead ? " · 主控" : ""}`);

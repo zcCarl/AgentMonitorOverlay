@@ -104,6 +104,8 @@ test("分支 from a chosen turn: the dialog's turn, 平级会话, title and effo
   studio = await launchStudio();
   const { page, app } = studio;
   const { session } = await openTaskWithReply(studio);
+  // The reply shows before its turn ends; sent then, Codex steers the message into that turn (one turn, not two).
+  await expect(page.getByRole("button", { name: "发送" })).toBeVisible({ timeout: 30_000 });
   const composer = page.getByLabel("输入消息");
   await composer.fill("再改一下导出");
   await composer.press("Enter");

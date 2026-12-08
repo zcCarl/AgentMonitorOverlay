@@ -1,0 +1,301 @@
+/* Studio's classic layout and its other windows keep their own appearance. The palette is on the root while the
+   workbench is on (App sets data-layout, 2026-12-08): dialogs and menus open outside .app, in a portal, and took the
+   classic sand colours over the workbench's greys. html:root outweighs base.css's :root[data-theme] blocks. */
+html:root[data-layout="workbench"] {
+  --wb-base: #171717; --wb-side: #242424; --wb-raised: #202020; --wb-hover: #303030; --wb-selected: #383838;
+  --wb-line: #343434; --wb-edge: #555555; --wb-ink: #ededed; --wb-muted: #a9a9a9; --wb-soft: #818181;
+  --wb-focus: #7ca9df; --wb-shadow: rgb(0 0 0 / 26%);
+  --wb-bubble: #2a2a2a; --wb-tint: #262c33; --wb-tint-strong: #2f3843;
+  --text: var(--wb-ink); --text-dim: var(--wb-muted); --text-faint: var(--wb-soft);
+  --bg: var(--wb-base); --bg-nav: var(--wb-side); --bg-header: var(--wb-raised); --panel: var(--wb-raised);
+  --panel-raised: var(--wb-side); --chip: var(--wb-hover); --selected: var(--wb-selected);
+  --border: var(--wb-line); --border-strong: var(--wb-edge); --menu-bg: var(--wb-side); --menu-hover: var(--wb-selected);
+  /* One neutral palette inside the workbench (2026-12-08): the classic look's sand bubble and sand annotation tints
+     sat on Orca's greys as a second design. */
+  --chat-bubble: var(--wb-bubble); --tint: var(--wb-tint); --tint-strong: var(--wb-tint-strong);
+  --chat-code-banner: var(--wb-raised);
+  /* Orca's accent is the ink itself: black buttons on light, white on dark; blue only for focus. */
+  --primary: var(--wb-ink); --primary-hover: color-mix(in srgb, var(--wb-ink) 82%, var(--wb-base)); --on-primary: var(--wb-base);
+  --chat-panel: var(--wb-raised);
+  --font-ui: "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  --font-display: var(--font-ui); --topbar-h: 37px; --fs-title: 14px; --r-btn: 6px; --r-l: 8px;
+}
+html:root[data-layout="workbench"] body, .app[data-workbench] { background: var(--wb-base); color: var(--wb-ink); font-family: var(--font-ui); }
+html:root[data-layout="workbench"][data-theme="light"] {
+  --wb-base: #fcfcfc; --wb-side: #f1f1f1; --wb-raised: #f7f7f7; --wb-hover: #e9e9e9; --wb-selected: #e1e1e1;
+  --wb-line: #dedede; --wb-edge: #b9b9b9; --wb-ink: #252525; --wb-muted: #5c5c5c; --wb-soft: #6c6c6c;
+  --wb-focus: #245fa6; --wb-shadow: rgb(0 0 0 / 13%);
+  --wb-bubble: #ececec; --wb-tint: #eef2f7; --wb-tint-strong: #dde6f0;
+}
+@media (prefers-color-scheme: light) {
+  html:root[data-layout="workbench"]:not([data-theme="light"]):not([data-theme="dark"]) {
+    --wb-base: #fcfcfc; --wb-side: #f1f1f1; --wb-raised: #f7f7f7; --wb-hover: #e9e9e9; --wb-selected: #e1e1e1;
+    --wb-line: #dedede; --wb-edge: #b9b9b9; --wb-ink: #252525; --wb-muted: #5c5c5c; --wb-soft: #6c6c6c;
+    --wb-focus: #245fa6; --wb-shadow: rgb(0 0 0 / 13%);
+    --wb-bubble: #ececec; --wb-tint: #eef2f7; --wb-tint-strong: #dde6f0;
+  }
+}
+.app[data-workbench] .topbar { gap: 8px; padding-inline-start: 11px; border-bottom-width: 1px; }
+.app[data-workbench] .topbar .brand { min-width: 0; gap: 6px; white-space: nowrap; }
+.app[data-workbench] .topbar .brand-mark { width: 23px; height: 23px; margin: 0; }
+.app[data-workbench] .topbar .brand-mark.mascot { width: 30px; height: 30px; }
+.app[data-workbench] .topbar .brand-sep, .app[data-workbench] .topbar .brand-sep + span { display: none; }
+.app[data-workbench] .topbar .tb-btn { font-size: 12px; }
+.app[data-workbench] .wb-mode-toggle { color: var(--wb-muted); }
+
+.wb-shell, .wb-frame, .wb-main, .wb-split, .wb-split-side, .wb-pane, .wb-pane-body, .wb-tab-panel, .wb-tab-content {
+  display: flex; flex: 1 1 auto; min-width: 0; min-height: 0;
+}
+.wb-shell, .wb-main, .wb-pane, .wb-tab-panel, .wb-tab-content { flex-direction: column; }
+.wb-shell { overflow: hidden; }
+.wb-frame, .wb-pane-body, .wb-split-side { overflow: hidden; }
+.wb-shell[hidden], .wb-tab-panel[hidden] { display: none !important; }
+.wb-split[data-direction="vertical"] { flex-direction: column; }
+.wb-split-side { flex-grow: 1; flex-shrink: 1; }
+.wb-splitter { flex: 0 0 5px; background: var(--wb-line); cursor: col-resize; touch-action: none; }
+.wb-split[data-direction="vertical"] > .wb-splitter { cursor: row-resize; }
+.wb-splitter:hover, .wb-splitter:focus-visible { background: var(--wb-focus); }
+.wb-shell button:focus-visible, .wb-shell input:focus-visible, .wb-shell summary:focus-visible {
+  outline: 2px solid var(--wb-focus); outline-offset: -2px;
+}
+.wb-shell button:disabled { opacity: 0.5; cursor: default; }
+.wb-icon-button, .wb-primary-row, .wb-tool-btn, .wb-tree-title, .wb-tree-session, .wb-tab-main, .wb-overview-row {
+  min-width: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer;
+}
+.wb-icon-button { display: inline-grid; place-items: center; width: 27px; height: 27px; flex: 0 0 auto; border-radius: 5px; color: var(--wb-muted); }
+.wb-icon-button:hover:not(:disabled), .wb-tool-btn:hover:not(:disabled), .wb-primary-row:hover, .wb-tree-title:hover, .wb-tree-session:hover { background: var(--wb-hover); color: var(--wb-ink); }
+.wb-icon-button svg, .wb-primary-row svg, .wb-tab-main svg, .wb-tool-btn svg { flex: 0 0 auto; }
+
+.wb-side-width { display: flex; flex: none; max-width: 42vw; }
+.wb-side { display: flex; flex: 1; flex-direction: column; min-width: 0; background: var(--wb-side); border-right: 1px solid var(--wb-line); }
+/* The browser is a native child view. Keep the resize target wholly outside its viewport. */
+.wb-frame > .col-resize-gap { flex: 0 0 6px; width: 6px; background: var(--wb-line); }
+.wb-frame > .col-resize-gap > .col-resize { left: 0; width: 100%; }
+.wb-search { padding: 10px 10px 5px; flex: none; }
+.wb-search .search-box { width: 100%; margin: 0; }
+.wb-search .search-input { width: 100%; height: 31px; background: var(--wb-hover); border: 1px solid transparent; border-radius: 7px; padding-right: 42px; }
+.wb-search .search-pop { left: 0; right: auto; min-width: min(400px, calc(100vw - 24px)); }
+.wb-primary { display: grid; gap: 3px; padding: 3px 10px 10px; flex: none; }
+.wb-primary-row { display: flex; align-items: center; gap: 8px; min-height: 31px; padding: 5px 8px; border-radius: 6px; text-align: left; font-size: 13px; }
+.wb-primary-row svg { color: var(--wb-muted); }
+.wb-primary-row[aria-current], .wb-tree-title[aria-current], .wb-tree-session[aria-current] { color: var(--wb-ink); background: var(--wb-selected); font-weight: 600; }
+.wb-attention-count { margin-left: auto; min-width: 20px; padding: 0 5px; border-radius: 20px; text-align: center; background: var(--attention-bg); color: var(--attention); }
+.wb-project-heading, .wb-side-footer, .wb-device, .wb-tree-heading { display: flex; align-items: center; min-width: 0; }
+.wb-project-heading { padding: 2px 12px 2px 16px; justify-content: space-between; color: var(--wb-muted); font-size: 12px; }
+.wb-tree { flex: 1; min-height: 0; overflow: auto; padding: 0 10px 9px; }
+.wb-device { margin: 2px 0 3px; min-height: 28px; padding: 0 7px; gap: 7px; border: 1px solid var(--wb-line); border-radius: 7px; background: var(--wb-hover); font-size: 12px; }
+.wb-project { margin: 5px 0; }
+.wb-tree-heading { gap: 2px; min-height: 28px; }
+.wb-tree-expander { width: 21px; height: 25px; }
+.wb-tree-expander svg { width: 12px; height: 12px; }
+.wb-tree-title, .wb-tree-session { display: flex; flex: 1; align-items: center; gap: 6px; text-align: left; border-radius: 5px; min-height: 26px; font-size: 13px; }
+.wb-tree-title { padding: 3px 6px; }
+.wb-tree-title > span:nth-last-child(1), .wb-tree-session > span:nth-child(2), .wb-tab-main > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-tree-title > svg { width: 15px; flex: 0 0 auto; color: var(--wb-muted); }
+.wb-tree-count { margin-left: auto; font-size: 11px; color: var(--wb-soft); }
+.wb-task { margin: 0 0 1px 11px; }
+.wb-task-heading:not(:has(.wb-tree-expander)) { padding-inline-start: 23px; }
+.wb-tree-session { width: calc(100% - 24px); margin-left: 24px; padding: 2px 6px; font-size: 12px; font-weight: 400; }
+.wb-tree-session time { margin-left: auto; font-size: 11px; color: var(--wb-muted); white-space: nowrap; }
+.wb-nav-empty { margin: 5px 6px; color: var(--wb-muted); font-size: 12px; }
+.wb-side-footer { padding: 5px 10px; border-top: 1px solid var(--wb-line); gap: 4px; }
+.wb-side-footer .wb-primary-row { flex: 1; }
+
+.wb-state { display: inline-grid; place-items: center; flex: 0 0 11px; width: 11px; height: 11px; border: 1px solid var(--wb-soft); border-radius: 50%; }
+.wb-state[data-state="running"] { border: 1.5px solid color-mix(in srgb, var(--running) 25%, transparent); border-top-color: var(--running); border-right-color: var(--running); animation: wb-spin 1.15s linear infinite; }
+.wb-state[data-state^="awaiting-"] { border-color: var(--attention); background: var(--attention); animation: wb-wait 2.3s ease-in-out infinite; }
+.wb-state[data-state="completed"] { color: var(--running-text); border-color: var(--running); }
+.wb-state[data-state="completed"]::after { content: ""; width: 4px; height: 2px; border-left: 1px solid currentColor; border-bottom: 1px solid currentColor; transform: rotate(-45deg); margin-top: -1px; }
+.wb-state[data-completion] { animation: wb-done 0.52s ease-out; }
+.wb-state[data-state="error"], .wb-state[data-state="interrupted"] { border-color: var(--error); background: color-mix(in srgb, var(--error) 55%, transparent); }
+@keyframes wb-spin { to { transform: rotate(360deg); } }
+@keyframes wb-wait { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--attention) 22%, transparent); } }
+@keyframes wb-done { 40% { transform: scale(1.31); } }
+@media (prefers-reduced-motion: reduce) {
+  .wb-state { animation: none !important; }
+}
+
+.wb-workspace-bar, .wb-pane-chrome { display: flex; align-items: center; gap: 4px; min-width: 0; flex: 0 0 auto; border-bottom: 1px solid var(--wb-line); }
+.wb-workspace-bar { padding: 3px 8px; min-height: 34px; background: var(--wb-raised); color: var(--wb-muted); font-size: 13px; }
+.wb-workspace-bar > span { margin-left: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-workspace-actions { display: flex; gap: 2px; min-width: 0; margin-left: auto; overflow-x: auto; }
+.wb-tool-btn { display: flex; gap: 5px; padding: 3px 7px; align-items: center; white-space: nowrap; border-radius: 5px; }
+.wb-tool-btn svg { width: 15px; height: 15px; }
+.wb-pane-chrome { height: 37px; position: relative; padding: 0 4px 0 0; background: var(--wb-raised); z-index: 3; }
+.wb-tab-strip { display: flex; min-width: 0; max-width: 100%; align-self: stretch; overflow-x: auto; scrollbar-width: thin; }
+.wb-tab { display: flex; align-items: center; flex: 0 0 auto; max-width: 230px; min-width: 0; padding-inline: 3px; border-right: 1px solid var(--wb-line); color: var(--wb-muted); }
+.wb-tab[data-selected] { background: var(--wb-base); color: var(--wb-ink); box-shadow: inset 0 1px 0 var(--wb-focus); }
+.wb-pane:not([data-active]) > .wb-pane-chrome .wb-tab[data-selected] { box-shadow: none; }
+.wb-tab-main { flex: 1; display: flex; align-items: center; text-align: left; gap: 6px; padding: 4px 5px; line-height: 1.4; font-size: 13px; }
+.wb-tab-main svg { width: 15px; }
+.wb-tab-close { width: 23px; height: 23px; }
+.wb-tab-close svg { width: 13px; height: 13px; }
+.wb-pane-controls { margin-left: auto; flex: none; display: flex; align-items: center; gap: 2px; }
+.wb-add { position: relative; }
+.wb-add-menu { position: absolute; top: 29px; right: 0; z-index: 12; min-width: 150px; padding: 4px; border: 1px solid var(--wb-line); border-radius: 8px; background: var(--wb-side); box-shadow: 0 8px 20px var(--wb-shadow); }
+.wb-add-menu button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 8px; color: inherit; background: none; cursor: pointer; border: 0; font: inherit; border-radius: 4px; text-align: left; white-space: nowrap; }
+.wb-add-menu button:hover:not(:disabled) { background: var(--wb-hover); }
+.wb-empty-pane { display: grid; place-content: center; justify-items: center; width: 100%; padding: 15px; color: var(--wb-muted); text-align: center; }
+.wb-empty-pane > svg { width: 29px; height: 29px; }
+.wb-statusbar { position: relative; display: flex; align-items: center; gap: 5px; flex: none; min-width: 0; min-height: 28px; padding: 0 8px; background: var(--wb-raised); border-top: 1px solid var(--wb-line); }
+.wb-statusbar .nav-footer { flex: 1; min-width: 0; border: 0; padding: 0; }
+.wb-statusbar .usage-toggle { padding: 2px 3px; min-height: 23px; border: 0; background: transparent; }
+.wb-statusbar .usage-list { position: absolute; bottom: 29px; left: 7px; z-index: 30; min-width: min(470px, 90vw); max-height: min(480px, 65vh); overflow: auto; box-shadow: 0 5px 20px var(--wb-shadow); background: var(--wb-raised); }
+
+.wb-overview { width: 100%; max-width: 900px; margin: 0 auto; padding: 24px clamp(14px, 3vw, 35px); overflow: auto; }
+.wb-overview > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+.wb-overview > header > button { display: flex; align-items: center; gap: 5px; flex: none; }
+.wb-overview h1, .wb-overview > header p { margin: 0; }
+.wb-overview > header p { color: var(--wb-muted); margin-top: 4px; font-size: 13px; }
+.wb-overview-section { margin-block: 12px 20px; }
+.wb-overview-section h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 4px; padding: 0 6px; font-size: 15px; }
+.wb-overview-section h2 > span { font-size: 11px; font-weight: 400; color: var(--wb-muted); }
+.wb-overview-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto auto; align-items: center; gap: 10px; width: 100%; min-height: 43px; padding: 5px 8px; border-radius: 6px; text-align: left; }
+.wb-overview-row:hover { background: var(--wb-hover); }
+.wb-overview-row strong, .wb-overview-row small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-overview-row time, .wb-overview-status, .wb-overview-row small { color: var(--wb-muted); font-size: 12px; }
+
+.wb-tab-panel .taskpage { min-width: 0; background: var(--wb-base); container-type: inline-size; }
+.wb-tab-panel .task-head {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 8px; align-items: center;
+  background: var(--wb-base); padding: 6px 12px;
+}
+.wb-tab-panel .task-head-main { min-width: 0; }
+.wb-tab-panel .task-head .task-title, .wb-tab-panel .task-head .task-title-btn { font-size: 15px; font-family: var(--font-ui); }
+.wb-tab-panel .task-title { display: flex; align-items: center; min-width: 0; }
+.wb-tab-panel .task-title-btn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-tab-panel .task-copy-ref { flex: none; }
+.wb-tab-panel .task-head-actions { grid-column: 1 / -1; flex-wrap: wrap; justify-content: flex-start; gap: 3px; }
+.wb-tab-panel .task-head-actions .btn-ghost { padding-inline: 6px; }
+.wb-tab-panel .thread-head { min-height: 36px; padding: 3px 12px; flex-wrap: wrap; gap: 3px 7px; }
+.wb-tab-panel .thread-title { flex: 1 1 auto; min-width: 110px; overflow: hidden; text-overflow: ellipsis; }
+.wb-tab-panel .composer-card { border-radius: 12px; background: var(--wb-raised); border-color: var(--wb-edge); }
+.wb-tab-panel .composer-card:focus-within { border-color: var(--wb-focus); }
+.wb-tab-panel .composer-dock { padding-inline: clamp(8px, 2.4vw, 28px); }
+.wb-tab-panel .thread-col, .wb-tab-panel .task-body { min-width: 0; position: relative; }
+.wb-tab-panel .chat-bar { flex-wrap: wrap; gap: 4px; }
+.wb-tab-panel .composer-stats { flex-wrap: wrap; gap: 3px 8px; }
+@container (max-width: 730px) {
+  .wb-tab-panel .task-body > .anno-panel {
+    position: absolute; inset: 0 0 0 auto; z-index: 2; width: min(335px, 94%); min-width: 0;
+    background: var(--wb-raised); box-shadow: -8px 0 20px var(--wb-shadow);
+  }
+  .wb-tab-panel .task-body > .file-preview {
+    position: absolute; inset: 0 0 0 auto; z-index: 3; width: min(520px, 100%); min-width: 0;
+  }
+}
+.wb-files { height: 100%; display: flex; overflow: hidden; }
+.wb-files-list { flex: 1; min-width: 160px; overflow: auto; padding: 8px; }
+.wb-files-list > header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; }
+.wb-files-list input { width: 100%; }
+.wb-files > .file-preview { flex: 1 1 63%; min-width: 0; }
+.wb-file-tree { padding: 2px 0 2px 13px; margin: 0; list-style: none; }
+.wb-file-tree summary { display: flex; align-items: center; gap: 6px; cursor: pointer; color: var(--wb-muted); font-size: 13px; min-height: 26px; }
+.wb-file-tree button { width: 100%; padding-inline: 4px; }
+.wb-file-tree button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-project-dialog { display: flex; flex-direction: column; width: min(560px, 90vw); height: min(660px, 85vh); }
+.wb-project-dialog .scope-nav { flex: 1; width: 100%; padding: 4px 0; border-right: 0; }
+.wb-ssh-dialog { width: min(460px, 92vw); }
+.wb-ssh-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-block: 10px 16px; }
+.wb-ssh-fields label { display: grid; gap: 5px; min-width: 0; color: var(--text-dim); }
+.wb-ssh-fields label:first-child, .wb-ssh-fields label:last-child { grid-column: 1 / -1; }
+.wb-ssh-fields .field { width: 100%; }
+
+@media (max-width: 960px) {
+  .wb-tree-session time { display: none; }
+  .wb-pane-controls { gap: 0; }
+  .wb-pane-controls > button { width: 23px; }
+}
+@media (max-width: 690px) {
+  .wb-overview-row { gap: 6px; }
+  .wb-overview-status { display: none; }
+  .wb-overview-row { grid-template-columns: 13px minmax(0, 1fr) auto; }
+}
+
+/* The project and its tools in the app's top bar (WorkbenchShell portals them into TopBar's slot). */
+.tb-workbench { display: flex; align-items: center; gap: 1px; min-width: 0; margin-left: 4px; }
+.tb-workbench:empty { display: none; }
+.tb-workbench .wb-icon-button { width: 28px; height: 28px; }
+.tb-workbench .wb-icon-button svg { width: 16px; height: 16px; }
+.tb-workbench .wb-icon-button[aria-pressed="true"] { color: var(--wb-ink); }
+.wb-topbar-project { min-width: 0; max-width: 220px; margin: 0 4px 0 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--wb-ink); font-size: 13px; font-weight: 600; }
+.wb-topbar-sep { flex: none; width: 1px; height: 16px; margin: 0 4px; background: var(--wb-line); }
+.tb-workbench .wb-tool-btn { margin-left: 4px; font-size: 12px; color: var(--wb-muted); }
+.app[data-workbench] .topbar .wb-mode-toggle { padding-inline: 7px; border-radius: 5px; }
+
+/* The nav's one-row task (2026-12-08): its time on the right, as a session row's. */
+.wb-tree-title time { margin-left: auto; padding-left: 6px; font-size: 11px; font-weight: 400; color: var(--wb-muted); white-space: nowrap; }
+.wb-tree-title .wb-tree-count { margin-left: 4px; }
+.wb-tree-title time + .wb-tree-count, .wb-tree-title .wb-tree-count + time { margin-left: 6px; }
+.wb-state[data-state="idle"] { border: 0; background: var(--wb-soft); transform: scale(0.55); }
+
+/* A conversation's tab has one head line (TaskPage docked): task state, names, model and project, then actions. */
+.wb-tab-panel .thread-head.docked { flex-wrap: nowrap; gap: 6px; min-height: 38px; padding: 4px 8px 4px 12px; border-bottom: 1px solid var(--wb-line); background: var(--wb-base); }
+/* The session's name keeps its room; the model shrinks first and the project (in the top bar already) is left out. */
+.wb-tab-panel .thread-head.docked .thread-title { flex: 0 0 auto; min-width: 0; max-width: 45%; font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.wb-tab-panel .thread-head.docked .thread-model { flex: 0 1 auto; min-width: 0; max-width: none; padding: 1px 8px; }
+.wb-tab-panel .thread-head.docked .thread-project { display: none; }
+.wb-tab-panel .thread-head.docked .spacer { flex: 1 1 0; min-width: 4px; }
+.wb-tab-panel .thread-head.docked .bar-label { display: none; }
+.wb-tab-panel .thread-head.docked .bar-btn { height: 28px; min-width: 28px; padding: 0 5px; }
+.wb-tab-panel .thread-head.docked .bar-btn svg { width: 16px; height: 16px; }
+/* Red only when about to act: a row of quiet icons, as Orca's. */
+.wb-tab-panel .thread-head.docked .bar-btn.soft-danger:not(:hover), .wb-tab-panel .thread-head.docked .bar-btn.soft-danger:not(:hover) svg { color: var(--wb-muted); }
+.thread-task-state { display: inline-flex; align-items: center; gap: 5px; flex: none; height: 24px; padding: 0 7px 0 6px; border: 1px solid var(--wb-line); border-radius: 12px; background: none; color: var(--wb-muted); font: inherit; font-size: 12px; cursor: pointer; }
+.thread-task-state:hover:not(:disabled) { background: var(--wb-hover); color: var(--wb-ink); }
+.thread-task-state .meta-dot { width: 7px; height: 7px; border-radius: 50%; }
+.thread-task-name { flex: 0 1 auto; min-width: 0; max-width: 32%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--wb-muted); font-size: 13px; }
+.thread-crumb { margin-left: 6px; color: var(--wb-soft); }
+.thread-task-actions { display: flex; align-items: center; flex: none; gap: 1px; padding-left: 5px; margin-left: 2px; border-left: 1px solid var(--wb-line); }
+.thread-task-actions .btn-ghost.small { display: inline-flex; align-items: center; gap: 3px; height: 28px; min-width: 28px; justify-content: center; padding: 0 5px; color: var(--wb-muted); }
+.thread-task-actions .btn-ghost.small:hover:not(:disabled) { color: var(--wb-ink); }
+.thread-task-actions .btn-ghost.small[aria-pressed="true"] { color: var(--wb-ink); background: var(--wb-hover); }
+.thread-task-actions .btn-label { display: none; }
+.thread-task-actions .head-sep { display: none; }
+.thread-task-actions .sidebar-count { margin-left: 1px; }
+@container (max-width: 520px) {
+  .wb-tab-panel .thread-head.docked .thread-model, .thread-task-name { display: none; }
+  .thread-task-state .btn-label { display: none; }
+}
+
+/* Git: the repository picker as the other controls, not the system's own drop-down; a note's edge in the focus colour. */
+.wbg-pane select { height: 28px; padding: 0 26px 0 9px; border: 1px solid var(--wb-line); border-radius: 6px; background: var(--wb-raised); color: var(--wb-ink); font: inherit; }
+.wbg-pane select:hover { border-color: var(--wb-edge); }
+.wb-tab-panel .gr-comment, .wb-tab-panel .gr-draft { border-color: color-mix(in srgb, var(--wb-focus) 35%, var(--wb-line)); }
+
+/* Controls inside the workbench and its dialogs (2026-12-08): one size and one look. The system's drop-down arrow and
+   the classic navy buttons stood out on the grey panes (智能体, 外部任务, Git). */
+:root[data-layout="workbench"] :is(.wb-shell, .modal) :is(.field, select) {
+  height: 30px; border: 1px solid var(--wb-line); border-radius: 6px; background-color: var(--wb-raised); color: var(--wb-ink); font: inherit; font-size: 13px;
+}
+:root[data-layout="workbench"] :is(.wb-shell, .modal) textarea.field { height: auto; padding: 7px 9px; line-height: 1.5; }
+:root[data-layout="workbench"] :is(.wb-shell, .modal) select {
+  appearance: none; padding: 0 28px 0 9px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--wb-muted) 50%), linear-gradient(135deg, var(--wb-muted) 50%, transparent 50%);
+  background-position: calc(100% - 14px) 50%, calc(100% - 10px) 50%; background-size: 4px 4px; background-repeat: no-repeat;
+}
+:root[data-layout="workbench"] :is(.wb-shell, .modal) :is(.field, select):hover:not(:disabled) { border-color: var(--wb-edge); }
+:root[data-layout="workbench"] :is(.wb-shell, .modal) :is(.field, select):focus-visible { outline: 2px solid var(--wb-focus); outline-offset: -1px; border-color: transparent; }
+:root[data-layout="workbench"] :is(.wb-shell, .modal) :is(.btn-primary, .btn-ghost) { display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 30px; padding: 0 12px; border-radius: 6px; font-size: 13px; font-weight: 500; }
+:root[data-layout="workbench"] :is(.wb-shell, .modal) :is(.btn-primary, .btn-ghost).small { height: 28px; padding: 0 10px; font-size: 12.5px; }
+:root[data-layout="workbench"] :is(.wb-shell, .modal) .btn-ghost { border-color: var(--wb-line); background: var(--wb-raised); color: var(--wb-ink); }
+:root[data-layout="workbench"] :is(.wb-shell, .modal) .btn-ghost:hover:not(:disabled) { background: var(--wb-hover); }
+/* The task head's ghost buttons stay borderless icons (the rules above are for forms and dialogs). */
+:root[data-layout="workbench"] .wb-shell .thread-task-actions .btn-ghost.small { height: 28px; min-width: 28px; padding: 0 5px; border-color: transparent; background: none; color: var(--wb-muted); }
+:root[data-layout="workbench"] .wb-shell .thread-task-actions .btn-ghost.small:hover:not(:disabled) { background: var(--wb-hover); color: var(--wb-ink); }
+:root[data-layout="workbench"] .wb-shell .thread-task-actions .btn-ghost.small[aria-pressed="true"] { background: var(--wb-hover); color: var(--wb-ink); }
+:root[data-layout="workbench"] .modal { background: var(--wb-raised); border-color: var(--wb-line); box-shadow: 0 16px 40px var(--wb-shadow); }
+
+/* 智能体 and 外部任务: lists as the nav's rows, forms with room to breathe. */
+.wb-bot-list { background: var(--wb-side); }
+.wb-bot-list-row { min-height: 40px; }
+.wb-bot-form { gap: 12px; }
+.wb-bot-form label { gap: 5px; color: var(--wb-muted); }
+.wb-bot-head h2 { font-size: 16px; }
+.wbs-pane { background: var(--wb-base); }
+.wbs-search-form, .wbs-linear, .wbs-list, .wbs-issue-actions { background: var(--wb-base); }
+.wbs-tabs button[aria-current="page"] { background: var(--wb-selected); color: var(--wb-ink); }
+.wbs-row { padding: 9px 12px; }
+.wbs-row-title strong { font-size: 13px; }
+.wbs-field > span { font-size: 12px; color: var(--wb-muted); }
+.wbs-field .field { min-height: 30px; }

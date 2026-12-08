@@ -2,9 +2,14 @@ import type { HostService } from "../../service.js";
 import { route, type Route, str, obj } from "../../http/route.js";
 import { HostError } from "../../core/shared.js";
 import { checkSetups } from "./setups.js";
+import { CodexEmbeddedTerminals } from "./embedded-terminal.js";
 
 /** The HTTP routes of this feature (see protocol/src/api.ts for each route's request and response). */
 export function sessionsRoutes(service: HostService): Route[] {
+  const embedded = new CodexEmbeddedTerminals(service.store, service.runtime);
+  service.on("event", (event) => {
+    if (event.type === "session.upserted" && event.session.archivedAt) void embedded.closeFor(event.session.id);
+  });
   return [
     route("PATCH /api/sessions/:id/options", ({ params, body }) => service.sessions.updateSessionOptions(params.id!, body)),
     // 远程副本 (remoteCopy, http/route.ts): renamed on A (RemoteCopies.renameSession, 2026-10-30); its options are A's.
@@ -35,8 +40,27 @@ export function sessionsRoutes(service: HostService): Route[] {
     // 归档 / 恢复 one session of a copy (2026-10-30): done on A (RemoteCopies.archive); archiving the task deletes the copy.
     route("POST /api/sessions/:id/archive", ({ params }) => service.sessions.archive(params.id!), { remoteCopy: "forward" }),
     route("POST /api/sessions/:id/unarchive", ({ params }) => service.sessions.unarchive(params.id!), { remoteCopy: "forward" }),
-    route("POST /api/sessions/:id/terminal", ({ params, body }) => service.sessions.terminal(params.id!, obj(body).launch === true)),
-    route("POST /api/sessions/:id/reclaim", ({ params }) => service.sessions.reclaim(params.id!)),
+    route("POST /api/sessions/:id/terminal", ({ params, body }) => obj(body).launch === true
+      ? embedded.runExternal(params.id!, () => service.sessions.terminal(params.id!, true))
+      : service.sessions.terminal(params.id!, false)),
+    route("POST /api/sessions/:id/embedded-terminal", ({ params, body }) => embedded.start(params.id!, body)),
+    route("POST /api/sessions/:id/embedded-terminal/:terminalId/read", ({ params, body }) => embedded.read(params.id!, params.terminalId!, obj(body).ack)),
+    route("POST /api/sessions/:id/embedded-terminal/:terminalId/input", ({ params, body }) => {
+      embedded.input(params.id!, params.terminalId!, obj(body).data);
+      return { ok: true };
+    }),
+    route("POST /api/sessions/:id/embedded-terminal/:terminalId/resize", ({ params, body }) => {
+      embedded.resize(params.id!, params.terminalId!, body);
+      return { ok: true };
+    }),
+    route("DELETE /api/sessions/:id/embedded-terminal/:terminalId", async ({ params }) => {
+      await embedded.close(params.id!, params.terminalId!);
+      return { ok: true };
+    }),
+    route("POST /api/sessions/:id/reclaim", async ({ params }) => {
+      await embedded.closeFor(params.id!);
+      return service.sessions.reclaim(params.id!);
+    }),
     route("POST /api/sessions/:id/questions/:itemId/answer", async ({ params, body }) => (await service.sessions.answerQuestion(params.id!, params.itemId!, body), { ok: true }), { remoteCopy: "forward" }),
     route("POST /api/approvals/:approvalId", async ({ params, body }) => {
       const b = obj(body);

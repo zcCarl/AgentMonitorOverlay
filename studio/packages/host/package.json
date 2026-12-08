@@ -9,6 +9,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./embedded-terminal": {
+      "types": "./dist/terminal/embedded/index.d.ts",
+      "default": "./dist/terminal/embedded/index.js"
     }
   },
   "dependencies": {
@@ -20,6 +24,7 @@
     "@anthropic-ai/sdk": "0.133.0",
     "@modelcontextprotocol/sdk": "1.32.1",
     "@types/ws": "8.18.2",
+    "node-pty": "1.1.0",
     "ws": "8.21.3",
     "zod": "4.6.6"
   },

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ForkRequest, ForkTurn, McpSessionState, ModelProfile, Session } from "@amo-studio/protocol";
 import { call, HostApiError, type HostLink } from "../host/client.js";
+import { useLiveResource } from "../host/live.js";
 import { Modal } from "../lib/Modal.js";
 import { activeModel, effortLabel, useProfileChoices } from "../lib/choices.js";
 import { EffortBars, FastToggle, Mark, PermissionTiles } from "../chat/pickers.js";
@@ -23,7 +24,6 @@ const defaultTitle = (session: Session, turn: ForkTurn | undefined) => `${sessio
  * there, where that computer said.
  */
 export function ForkDialog({ link, session, profile, turnId, remote, onClose, onForked }: { link: HostLink; session: Session; profile: ModelProfile | undefined; turnId?: string; remote?: { name: string; runtime?: Session["runtime"]; /** That computer lists its MCP to pick from (2026-11-17). */ mcp?: boolean }; onClose(): void; onForked(s: Session): void }) {
-  const [turns, setTurns] = useState<ForkTurn[] | null>(null);
   const [picked, setPicked] = useState<string | undefined>(turnId);
   const [mode, setMode] = useState<Mode>("sub");
   const [title, setTitle] = useState<string | null>(null);
@@ -37,17 +37,26 @@ export function ForkDialog({ link, session, profile, turnId, remote, onClose, on
   const [mcpWant, setMcpWant] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [readError, setReadError] = useState<string | null>(null);
   const { choices } = useProfileChoices(link, session.profileId);
   const claude = (remote ? remote.runtime : session.runtime) === "claude";
 
+  // Reply text can arrive before its turn is final. Keep the dialog in sync while the person reads it.
+  const [turns] = useLiveResource<ForkTurn[] | null>({
+    initial: null,
+    reset: true,
+    load: () => call(link, "GET /api/sessions/:id/fork-turns", { id: session.id }).then((list) => {
+      setReadError(null);
+      return list;
+    }),
+    reloadOn: (event) => ((event.type === "item.appended" || event.type === "item.updated") && event.item.sessionId === session.id && event.item.type === "turn")
+      || (event.type === "items.reloaded" && event.sessionId === session.id)
+      || (event.type === "session.upserted" && event.session.id === session.id),
+    reloadDelay: 45,
+    onError: (err) => setReadError(err instanceof HostApiError ? err.message : String(err)),
+  }, [link, session.id]);
+
   useEffect(() => {
-    call(link, "GET /api/sessions/:id/fork-turns", { id: session.id })
-      .then((list) => {
-        setTurns(list);
-        // From ⋯ (no turn given), or a turn that cannot be: the latest one that can.
-        setPicked((t) => (list.some((x) => x.turnId === t && x.forkable) ? t : [...list].reverse().find((x) => x.forkable)?.turnId));
-      })
-      .catch((err: unknown) => setError(err instanceof HostApiError ? err.message : String(err)));
     // Codex's MCP is fixed when its app-server starts: a branch has the session's. A copy's is read on the computer it
     // runs on (an older Studio there has none to give).
     if (claude && (!remote || remote.mcp))
@@ -57,7 +66,8 @@ export function ForkDialog({ link, session, profile, turnId, remote, onClose, on
       );
   }, [link, session.id, claude, !remote, !!remote?.mcp]);
 
-  const turn = turns?.find((t) => t.turnId === picked);
+  const turn = turns?.find((item) => item.turnId === picked && item.forkable)
+    ?? turns?.slice().reverse().find((item) => item.forkable);
   const current = useMemo(() => (choices ? activeModel(choices, { ...session.options, ...(model ? { model } : {}) }) : undefined), [choices, model, session.options]);
   const mcpSend = mcpToSend(mcp, mcpWant);
   const mcpCount = mcp && "list" in mcp ? mcp.list.entries.filter((e) => mcpWant[e.name] ?? e.on).length : null;
@@ -83,7 +93,7 @@ export function ForkDialog({ link, session, profile, turnId, remote, onClose, on
     setBusy(true);
     setError(null);
     try {
-      const body: ForkRequest = { ...(picked ? { turnId: picked } : {}), as: mode, ...(title !== null && title.trim() ? { title: title.trim() } : {}), ...(changed ? { options } : {}) };
+      const body: ForkRequest = { ...(turn ? { turnId: turn.turnId } : {}), as: mode, ...(title !== null && title.trim() ? { title: title.trim() } : {}), ...(changed ? { options } : {}) };
       const s = await call(link, "POST /api/sessions/:id/fork", { id: session.id }, body);
       onForked(s);
     } catch (err) {
@@ -103,7 +113,7 @@ export function ForkDialog({ link, session, profile, turnId, remote, onClose, on
       <div className="fork-field">
         <span className="fork-label">从哪轮</span>
         <div>
-          <select className="fork-select" aria-label="从哪一轮分支" value={picked ?? ""} disabled={!turns?.length} onChange={(e) => setPicked(e.target.value)} data-testid="fork-turn">
+          <select className="fork-select" aria-label="从哪一轮分支" value={turn?.turnId ?? ""} disabled={!turns?.length} onChange={(e) => setPicked(e.target.value)} data-testid="fork-turn">
             {!turns && <option value="">正在读取…</option>}
             {turns && !turns.length && <option value="">还没有对话</option>}
             {turns?.map((t) => (
@@ -192,9 +202,9 @@ export function ForkDialog({ link, session, profile, turnId, remote, onClose, on
           </div>
         </div>
       )}
-      {error && (
+      {(error || readError) && (
         <span className="form-error" role="alert">
-          {error}
+          {error || readError}
         </span>
       )}
       <div className="fork-actions">

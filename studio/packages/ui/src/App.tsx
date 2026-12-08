@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { lazy, Suspense, useEffect, useState, useRef } from "react";
 import { OPEN_SETTINGS_EVENT } from "./mcp/shared.js";
 import type { Scope } from "./board/Board.js";
 import { ScopeNav } from "./board/ScopeNav.js";
@@ -38,19 +38,29 @@ import { useMascotIcon } from "./focus/mascot.js";
 import { useSessionSeen, withGrants } from "./lib/sessionSeen.js";
 import { remoteButton, useRemote } from "./remote/remote.js";
 import { RemoteDialog } from "./remote/RemoteDialog.js";
+import { WORKBENCH_MODE } from "./workbench/mode.js";
+import { readStored, writeStored } from "./lib/stored.js";
 
 // The shell: the Host connection, the scope and the view in front, the top bar and the left column. Pages come from
 // the features (features.ts); the data several of them share is loaded here once.
 
 /** Placeholder until the Host is connected (hooks run before the early return). */
 const NO_LINK = { url: "", token: "" };
+const WorkbenchShell = lazy(() => import("./workbench/WorkbenchShell.js").then(({ WorkbenchShell: workbench }) => ({ default: workbench })));
 
 export function App() {
   const host = useHostState();
+  const [workbench, setWorkbench] = useState(() => (readStored(WORKBENCH_MODE) ?? new URLSearchParams(location.search).get("layout")) === "workbench");
+  const [workbenchOpened, setWorkbenchOpened] = useState(workbench);
   // Where the workbench was left, again after a restart or reload (2026-10-15; shell/lastPlace).
   const [scope, setScope] = useState<Scope>(() => readPlace().scope);
   const [view, setShownView] = useState<View>(() => readPlace().view);
   useEffect(() => savePlace(view, scope), [view, scope]);
+  // The workbench's palette (workbench.css) is on the root, so dialogs portaled out of .app take it too (2026-12-08).
+  useEffect(() => {
+    if (workbench) document.documentElement.dataset.layout = "workbench";
+    else delete document.documentElement.dataset.layout;
+  }, [workbench]);
   // 后退 / 前进 (2026-10-19): every place shown is a step, except the one a step back or forward just restored.
   const restoring = useRef(false);
   useEffect(() => {
@@ -295,7 +305,7 @@ export function App() {
 
   return (
     <FeaturesProvider disabled={disabled}>
-    <div className="app">
+    <div className="app" data-workbench={workbench || undefined}>
       <TopBar
         mark={mascot?.src}
         onView={setView}
@@ -306,9 +316,19 @@ export function App() {
         nav={{ ...nav, go }}
         remote={{ ...remoteButton(remoteState), current: remoteOpen, open: () => setRemoteOpen(true) }}
         duty={{ on: duty?.items.filter((i) => i.enabled).length ?? 0, total: duty?.items.length ?? 0, running: (duty?.running.length ?? 0) > 0, open: () => setDutyOpen(true) }}
+        layoutToggle={{ current: workbench, toggle: () => {
+          writeStored(WORKBENCH_MODE, workbench ? "classic" : "workbench");
+          setWorkbenchOpened(true);
+          setWorkbench(!workbench);
+        } }}
       />
       <DevUiBar link={link} dir={settings?.devUiDir ?? null} />
-      <div className="body">
+      {workbenchOpened && <Suspense fallback={workbench ? <div className="placeholder">正在加载工作台…</div> : null}>
+        <WorkbenchShell visible={workbench} context={ctx} route={shown} views={views} live={live} needs={needs} overlayOpen={!!settingsOpen || dutyOpen || remoteOpen || quickOpen}
+        onActivateView={(next, nextScope) => { setScope(nextScope); setShownView(next); }}
+        onSearch={openHit} onDuty={() => setDutyOpen(true)} onSettings={() => setSettingsOpen({ at: Date.now() })} />
+      </Suspense>}
+      {!workbench && <div className="body">
         <ScopeNav
           link={link}
           workspaces={state.workspaces}
@@ -339,7 +359,7 @@ export function App() {
             <PaneBoundary resetKey={JSON.stringify(shown)}>{def?.render(shown as never, ctx)}</PaneBoundary>
           </main>
         </div>
-      </div>
+      </div>}
       <HostErrorToast />
       {settingsOpen && (
         <SettingsDialog

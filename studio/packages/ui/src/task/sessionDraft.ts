@@ -6,9 +6,19 @@ import { readStoredJson, writeStoredJson } from "../lib/stored.js";
 const KEY = "amo.sessionDrafts";
 /** The storage key: another window of the same session (the 会话弹窗, 2026-11-16) hears its draft change by it. */
 export const SESSION_DRAFTS_KEY = KEY;
+export const SESSION_DRAFT_QUOTE = "amo:session-draft-quote";
 const MAX = 50;
 
 type Drafts = Record<string, { text: string; at: number }>;
+
+export function addSessionDraftQuote(sessionId: string, quote: string): void {
+  const event = new CustomEvent(SESSION_DRAFT_QUOTE, { cancelable: true, detail: { sessionId, quote } });
+  if (window.dispatchEvent(event)) writeSessionDraft(sessionId, appendSessionQuote(readSessionDraft(sessionId), quote));
+}
+
+export function appendSessionQuote(draft: string, quote: string): string {
+  return draft.trimEnd() ? `${draft.trimEnd()}\n\n${quote}` : quote;
+}
 
 function readAll(): Drafts {
   const v = readStoredJson(KEY);

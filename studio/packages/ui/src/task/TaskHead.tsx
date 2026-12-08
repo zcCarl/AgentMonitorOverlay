@@ -10,7 +10,7 @@ import { dutyOfTask, openDuty, useDuty } from "../duty/duty.js";
 // project, branch, topic — each a word that opens its own small picker. No boxes until hovered.
 
 /** The status colours of the line under the title (the board's columns). */
-const STATUS_DOT: Record<TaskColumn, string> = { todo: "var(--muted-dot)", doing: "var(--running)", review: "var(--attention)", done: "var(--text-dim)" };
+export const STATUS_DOT: Record<TaskColumn, string> = { todo: "var(--muted-dot)", doing: "var(--running)", review: "var(--attention)", done: "var(--text-dim)" };
 
 /** The current branch of a git project, asked again when the window comes back (it changes outside Studio). */
 export function useGitBranch(link: HostLink, workspaceId: string | null | undefined): { repo: boolean; branch: string | null } {

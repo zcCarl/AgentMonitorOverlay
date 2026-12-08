@@ -13,6 +13,8 @@ This file summarizes the principal components used by the current Windows applic
 | Tauri | <https://tauri.app/> | Apache-2.0 OR MIT |
 | React and React DOM | <https://react.dev/> | MIT |
 | Lucide | <https://lucide.dev/> | ISC |
+| node-pty | <https://github.com/microsoft/node-pty> | MIT |
+| xterm.js and the Fit addon | <https://github.com/xtermjs/xterm.js> | MIT |
 | Rust `windows` / `windows-sys` crates | <https://github.com/microsoft/windows-rs> | Apache-2.0 OR MIT |
 | Tauri Notification plugin | <https://github.com/tauri-apps/plugins-workspace> | Apache-2.0 OR MIT |
 | Tauri Global Shortcut plugin | <https://github.com/tauri-apps/plugins-workspace> | Apache-2.0 OR MIT |

@@ -31,7 +31,8 @@ import type { PreviewTarget } from "../files/FileLinks.js";
 import { FilePreview } from "../files/FilePreview.js";
 import { ArchiveIcon, formatDay, TaskArchivedDialog } from "./Archived.js";
 import { BackButton } from "../shell/BackButton.js";
-import { PopMenu, StatusMenu, TaskMeta, TopicPicker, below, useGitBranch, type Anchor } from "./TaskHead.js";
+import { PopMenu, STATUS_DOT, StatusMenu, TaskMeta, TopicPicker, below, useGitBranch, type Anchor } from "./TaskHead.js";
+import { COLUMN_NAMES } from "../lib/status.js";
 import { SessionBanners, SessionHead } from "./SessionHead.js";
 import { DescriptionDialog } from "./DescriptionDialog.js";
 import { canBindTodo, loadTodoForBind, TodoBindDialog, type TodoBindTarget } from "./TodoBindDialog.js";
@@ -79,6 +80,7 @@ interface TaskPageProps {
   restoreScroll?: ReadPlace;
   /** Opened right after the task was made: the session list starts folded (2026-10-15). */
   justCreated?: boolean;
+  dock?: { focused: boolean; onSession(sessionId: string): void };
   /** What "←" says: where it returns (看板 or 画布). */
   backLabel?: string;
   onBack(): void;
@@ -87,7 +89,7 @@ interface TaskPageProps {
 type Toast = { text: string; command?: string; error?: boolean } | null;
 
 /** Task page: session tree | conversation with composer. Annotations and the scratchpad join in stage 2. */
-export function TaskPage({ link, task, sessions, tasks = [task], workspaces, topics = [], profiles, checklist = [], initialSessionId, passage, restoreScroll, justCreated = false, backLabel = "看板", onBack }: TaskPageProps) {
+export function TaskPage({ link, task, sessions, tasks = [task], workspaces, topics = [], profiles, checklist = [], initialSessionId, passage, restoreScroll, justCreated = false, dock, backLabel = "看板", onBack }: TaskPageProps) {
   const own = sessions.filter((s) => s.taskId === task.id);
   // The first live session; in an archived task (or one whose sessions are all archived), the latest archived one.
   const firstSession = () => own.find((s) => !s.archivedAt) ?? [...own].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
@@ -106,12 +108,17 @@ export function TaskPage({ link, task, sessions, tasks = [task], workspaces, top
   }, [selected, own]);
 
   const session = own.find((s) => s.id === selected) ?? null;
+  const dockRef = useRef(dock);
+  dockRef.current = dock;
+  const dockFocused = dock?.focused;
   // The session looked at here, for coming back to this task after a restart (shell/lastPlace).
   useEffect(() => {
-    if (session) rememberSession(task.id, session.id);
+    if (!session || dockFocused === false) return;
+    rememberSession(task.id, session.id);
     // 后退 / 前进: another session of this task is another place.
-    if (session) navHistory.pickSession(task.id, session.id);
-  }, [task.id, session?.id]);
+    navHistory.pickSession(task.id, session.id);
+    dockRef.current?.onSession(session.id);
+  }, [task.id, session?.id, dockFocused]);
   const settings = useSettings(link);
   const sessionData = useSessionData(link, session?.id ?? null);
   const { items, annotations, annotationRefs } = sessionData;
@@ -185,17 +192,17 @@ export function TaskPage({ link, task, sessions, tasks = [task], workspaces, top
   }, [towerId]);
   // While one shows the building's own session, the composer is there: here a line says so (and brings it forward).
   const composerAway = !!towerId && composerInWindow(rounds, towerId);
-  const [sidebar, setSidebarState] = useState(() => readFlag(SIDEBAR_KEY));
+  const [sidebar, setSidebarState] = useState(() => dock ? readStored("amo.workbench.inspector") === "1" : readFlag(SIDEBAR_KEY));
   const setSidebar = (on: boolean) => {
     setSidebarState(on);
-    writeFlag(SIDEBAR_KEY, on);
+    writeFlag(dock ? "amo.workbench.inspector" : SIDEBAR_KEY, on);
   };
   // A task just made opens with its list hidden (it has one session: nothing to choose between); otherwise the list is
   // as the person last left it. The page is keyed by task, so this is read once per task opened.
-  const [sessionsHidden, setSessionsHiddenState] = useState(() => justCreated || readFlag(SESSIONS_KEY));
+  const [sessionsHidden, setSessionsHiddenState] = useState(() => dock ? readStored("amo.workbench.sessions") !== "0" : justCreated || readFlag(SESSIONS_KEY));
   const setSessionsHidden = (on: boolean) => {
     setSessionsHiddenState(on);
-    writeFlag(SESSIONS_KEY, on);
+    writeFlag(dock ? "amo.workbench.sessions" : SESSIONS_KEY, on);
   };
   // The 新会话 dialog (2026-11-17; before, a form in the session list), opened from 新会话 in the head.
   const [creating, setCreating] = useState(false);
@@ -391,10 +398,102 @@ export function TaskPage({ link, task, sessions, tasks = [task], workspaces, top
   // The session's project (2026-11-09): a copy's as its own computer names it (its workspace here is the common folder).
   const sessionProject: string | null | undefined = !head ? undefined : task.remote ? (task.remote.sessionProjects?.[head.id] !== undefined ? task.remote.sessionProjects[head.id] : task.remote.project) : headWorkspace && !isCommon(headWorkspace) ? headWorkspace.name : null;
   const showError = (text: string) => setToast({ text, error: true });
+  // In the workbench (2026-12-08) a conversation's tab has one head line: the session's bar, with the task's state and
+  // name before it and the task's actions after it. The page head's own row (←, title, 复制编号, meta) is the tab's
+  // name and the nav's row there; 复制编号, 书签 and 归档任务 are in the task's ⋯. Without a session the page head stays.
+  const docked = !!dock && !!head;
+  const headActions = (
+    <>
+          {!task.archivedAt && !(copy && copy.state === "revoked") && (
+            <button
+              type="button"
+              className="btn-ghost small with-icon"
+              aria-haspopup="dialog"
+              title={copy ? `在这个任务里开一个新会话（在 ${copy.name} 上跑，只能选那边允许的模型）` : "在这个任务里开一个新会话"}
+              onClick={() => setCreating(true)}
+              data-testid="new-session-toggle"
+            >
+              <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z" />
+                <path d="M8 5.2v3.6M6.2 7h3.6" />
+              </svg>
+              <span className="btn-label">新会话</span>
+            </button>
+          )}
+          {gitRepo && (
+            <button
+              type="button"
+              className="btn-ghost small with-icon"
+              title="Git Review：查看项目的改动并逐行批注，批注发回当前会话"
+              onClick={() => {
+                const target = session && !session.archivedAt ? session : latestMainSession(sessions, task.id);
+                openReview({ workspaceId: task.workspaceId, ...(target ? { sessionId: target.id } : {}) });
+              }}
+              data-testid="task-review"
+            >
+              <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M3 2.5h7l3 3v8H3z" />
+                <path d="M6 7.5h4M8 5.5v4M6 11.5h4" />
+              </svg>
+              <span className="btn-label">Review</span>
+            </button>
+          )}
+          {!copy && !docked && (
+          <button type="button" className="btn-ghost small with-icon" title="书签：这个专题记下的文件和对话片段（Ctrl+Shift+M）" onClick={() => openMarks({ topicId: task.topicId ?? "none", workspaceId: task.workspaceId, taskId: task.id })} data-testid="task-marks">
+            <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M4.5 2.5h7v11l-3.5-2.6-3.5 2.6z" />
+            </svg>
+            <span className="btn-label">书签</span>
+          </button>
+          )}
+          {/* 归档 on its own, left of ⋯ (2026-10-23). */}
+          {!task.archivedAt && !docked && (
+            <button type="button" className="btn-ghost small with-icon soft-danger" title={copy ? `归档：清掉这台电脑上的副本（任务在 ${copy.name} 上照常${copy.state === "revoked" ? "" : "；以后那边重新授权才会再出现"}）` : "归档任务：任务和它的会话变成只读，之后可以恢复"} disabled={busy} onClick={() => void archiveTask()} data-testid="task-archive">
+              <ArchiveIcon size={15} />
+              <span className="btn-label">归档</span>
+            </button>
+          )}
+          <button type="button" className={docked ? "btn-ghost small with-icon" : "btn-ghost small icon-only"} aria-label="任务的更多操作" title={docked ? "任务：复制编号、书签、说明、归档任务…" : "更多"} onClick={(e) => setTaskMenu(below(e.currentTarget))} data-testid="task-more">
+            {/* Beside the session's own ⋯ in the workbench: this one says it is the task's. */}
+            {docked ? <><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="1.5" /><path d="m5.5 8 1.8 1.8 3.4-3.6" /></svg><span className="btn-label">任务</span></> : "⋯"}
+          </button>
+          <span className="head-sep" aria-hidden="true" />
+          <button
+            type="button"
+            className="btn-ghost small sidebar-toggle"
+            aria-pressed={!sessionsHidden}
+            title={sessionsHidden ? "显示会话列表" : "隐藏会话列表"}
+            onClick={() => setSessionsHidden(!sessionsHidden)}
+            data-testid="sessions-toggle"
+          >
+            <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+              <rect x="2" y="2.5" width="12" height="11" rx="1" />
+              <path d="M6 2.5v11" />
+            </svg>
+            <span className="btn-label">会话</span>
+            {sessionsHidden && liveCount > 1 && <span className="sidebar-count">{liveCount}</span>}
+          </button>
+          <button
+            type="button"
+            className="btn-ghost small sidebar-toggle"
+            aria-pressed={sidebar}
+            title={sidebar ? "收起侧栏" : "显示侧栏：进度、批注、留言、清单"}
+            onClick={() => setSidebar(!sidebar)}
+            data-testid="sidebar-toggle"
+          >
+            <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+              <rect x="2" y="2.5" width="12" height="11" rx="1" />
+              <path d="M10 2.5v11" />
+            </svg>
+            <span className="btn-label">{dock ? "检查器" : "侧栏"}</span>
+            {!sidebar && sideCount > 0 && <span className="sidebar-count">{sideCount}</span>}
+          </button>
+    </>
+  );
 
   return (
     <section className="taskpage" aria-label="任务">
-      <div className="page-head task-head">
+      {!docked && <div className="page-head task-head">
         <BackButton label={backLabel} onClick={onBack} />
         <div className="task-head-main">
           <div className="task-title-row">
@@ -428,92 +527,8 @@ export function TaskPage({ link, task, sessions, tasks = [task], workspaces, top
             onTopic={() => setPicking("topic")}
           />
         </div>
-        <div className="task-head-actions">
-          {!task.archivedAt && !(copy && copy.state === "revoked") && (
-            <button
-              type="button"
-              className="btn-ghost small with-icon"
-              aria-haspopup="dialog"
-              title={copy ? `在这个任务里开一个新会话（在 ${copy.name} 上跑，只能选那边允许的模型）` : "在这个任务里开一个新会话"}
-              onClick={() => setCreating(true)}
-              data-testid="new-session-toggle"
-            >
-              <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z" />
-                <path d="M8 5.2v3.6M6.2 7h3.6" />
-              </svg>
-              新会话
-            </button>
-          )}
-          {gitRepo && (
-            <button
-              type="button"
-              className="btn-ghost small with-icon"
-              title="Git Review：查看项目的改动并逐行批注，批注发回当前会话"
-              onClick={() => {
-                const target = session && !session.archivedAt ? session : latestMainSession(sessions, task.id);
-                openReview({ workspaceId: task.workspaceId, ...(target ? { sessionId: target.id } : {}) });
-              }}
-              data-testid="task-review"
-            >
-              <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M3 2.5h7l3 3v8H3z" />
-                <path d="M6 7.5h4M8 5.5v4M6 11.5h4" />
-              </svg>
-              Review
-            </button>
-          )}
-          {!copy && (
-          <button type="button" className="btn-ghost small with-icon" title="书签：这个专题记下的文件和对话片段（Ctrl+Shift+M）" onClick={() => openMarks({ topicId: task.topicId ?? "none", workspaceId: task.workspaceId, taskId: task.id })} data-testid="task-marks">
-            <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M4.5 2.5h7v11l-3.5-2.6-3.5 2.6z" />
-            </svg>
-            书签
-          </button>
-          )}
-          {/* 归档 on its own, left of ⋯ (2026-10-23). */}
-          {!task.archivedAt && (
-            <button type="button" className="btn-ghost small with-icon soft-danger" title={copy ? `归档：清掉这台电脑上的副本（任务在 ${copy.name} 上照常${copy.state === "revoked" ? "" : "；以后那边重新授权才会再出现"}）` : "归档任务：任务和它的会话变成只读，之后可以恢复"} disabled={busy} onClick={() => void archiveTask()} data-testid="task-archive">
-              <ArchiveIcon size={15} />
-              归档
-            </button>
-          )}
-          <button type="button" className="btn-ghost small icon-only" aria-label="任务的更多操作" title="更多" onClick={(e) => setTaskMenu(below(e.currentTarget))} data-testid="task-more">
-            ⋯
-          </button>
-          <span className="head-sep" aria-hidden="true" />
-          <button
-            type="button"
-            className="btn-ghost small sidebar-toggle"
-            aria-pressed={!sessionsHidden}
-            title={sessionsHidden ? "显示会话列表" : "隐藏会话列表"}
-            onClick={() => setSessionsHidden(!sessionsHidden)}
-            data-testid="sessions-toggle"
-          >
-            <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
-              <rect x="2" y="2.5" width="12" height="11" rx="1" />
-              <path d="M6 2.5v11" />
-            </svg>
-            会话
-            {sessionsHidden && liveCount > 1 && <span className="sidebar-count">{liveCount}</span>}
-          </button>
-          <button
-            type="button"
-            className="btn-ghost small sidebar-toggle"
-            aria-pressed={sidebar}
-            title={sidebar ? "收起侧栏" : "显示侧栏：进度、批注、留言、清单"}
-            onClick={() => setSidebar(!sidebar)}
-            data-testid="sidebar-toggle"
-          >
-            <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
-              <rect x="2" y="2.5" width="12" height="11" rx="1" />
-              <path d="M10 2.5v11" />
-            </svg>
-            侧栏
-            {!sidebar && sideCount > 0 && <span className="sidebar-count">{sideCount}</span>}
-          </button>
-        </div>
-      </div>
+        <div className="task-head-actions">{headActions}</div>
+      </div>}
       {statusAt && <StatusMenu at={statusAt} value={task.column} onPick={(c) => void setColumn(c)} onClose={() => setStatusAt(null)} />}
       {picking === "topic" && (
         <TopicPicker topics={topics} tasks={tasks} current={task.topicId} onPick={(id) => void setTopic(id)} onCreate={(title) => void newTopic(title)} onClose={() => setPicking(null)} />
@@ -521,6 +536,21 @@ export function TaskPage({ link, task, sessions, tasks = [task], workspaces, top
       {taskMenu && (
         <PopMenu at={taskMenu} label="任务" onClose={() => setTaskMenu(null)} testId="task-menu">
           {copy && <span className="menu-note">远程任务：名字、状态、说明在 {copy.name} 上改</span>}
+          {docked && (
+            <>
+              <button type="button" role="menuitem" title={`复制「${taskRefText(task.title, task.id)}」，贴给 AI 或别人`} onClick={() => { setTaskMenu(null); void copyTaskRef(task.title, task.id); }} data-testid="task-copy-ref">
+                复制任务编号
+              </button>
+              {!copy && (
+                <button type="button" role="menuitem" title="这个专题记下的文件和对话片段（Ctrl+Shift+M）" onClick={() => { setTaskMenu(null); openMarks({ topicId: task.topicId ?? "none", workspaceId: task.workspaceId, taskId: task.id }); }} data-testid="task-marks">
+                  书签
+                </button>
+              )}
+              <button type="button" role="menuitem" disabled={!!task.archivedAt || busy || !!copy} onClick={() => { setTaskMenu(null); setPicking("topic"); }} data-testid="task-topic">
+                {taskTopic ? `专题：${taskTopic.title}…` : "放进专题…"}
+              </button>
+            </>
+          )}
           {!task.archivedAt && !copy && (
             <button
               type="button"
@@ -610,6 +640,14 @@ export function TaskPage({ link, task, sessions, tasks = [task], workspaces, top
             </button>
           )}
           {task.topicId && !copy && <OnCanvasToggle key={task.topicId} link={link} taskId={task.id} topicId={task.topicId} disabled={!!task.archivedAt} onError={(text) => setToast({ text, error: true })} />}
+          {docked && !task.archivedAt && (
+            <>
+              <div className="menu-sep" role="separator" />
+              <button type="button" role="menuitem" className="soft-danger" disabled={busy} title={copy ? `清掉这台电脑上的副本（任务在 ${copy.name} 上照常）` : "任务和它的会话变成只读，之后可以恢复"} onClick={() => { setTaskMenu(null); void archiveTask(); }} data-testid="task-archive">
+                归档任务
+              </button>
+            </>
+          )}
           {task.archivedAt && <span className="menu-note">任务已归档</span>}
         </PopMenu>
       )}
@@ -744,6 +782,17 @@ export function TaskPage({ link, task, sessions, tasks = [task], workspaces, top
               {...(!copy && canBindTodo() ? { onBindTodo: () => bindTodo({ taskId: task.id, taskTitle: task.title, sessionId: head.id, sessionTitle: head.title }) } : {})}
               {...(!copy && !head.archivedAt && head.kind !== "sub" ? { onCowork: () => setCoworking(head.id) } : {})}
               {...(!copy ? { onCopyRef: () => void copySessionRef(link, head.id) } : {})}
+              {...(docked ? {
+                lead: <>
+                  <button type="button" className="thread-task-state" disabled={!!task.archivedAt || busy || !!copy} title={`任务状态：${COLUMN_NAMES[task.column]}（点击修改）`} aria-label={`任务状态：${COLUMN_NAMES[task.column]}`} onClick={(e) => setStatusAt(below(e.currentTarget))} data-testid="task-status">
+                    <span className="meta-dot" style={{ background: STATUS_DOT[task.column] }} />
+                    <span className="btn-label">{COLUMN_NAMES[task.column]}</span>
+                  </button>
+                  {/* The task's name only where the session's says something else (most tasks have one session of the same name). */}
+                  {task.title && task.title !== head.title && <span className="thread-task-name" title={`任务：${task.title}`} data-testid="task-title">{task.title}<span className="thread-crumb" aria-hidden="true">/</span></span>}
+                </>,
+                extra: <span className="thread-task-actions">{headActions}</span>,
+              } : {})}
             />
           )}
           {head && <SessionBanners session={head} taskArchived={!!task.archivedAt} busy={busy} onRestore={() => void restore(head.id)} onReclaim={() => void reclaim(head.id)} />}
