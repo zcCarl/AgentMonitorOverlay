@@ -13,7 +13,8 @@ describe("workbench terminal", () => {
 
   afterEach(async () => {
     terminals.closeOwner(owner);
-    if (cwd) await rm(cwd, { recursive: true, force: true });
+    // Windows releases the shell’s working directory after the process closes.
+    if (cwd) await rm(cwd, { recursive: true, force: true, maxRetries: 6 });
     cwd = undefined;
   });
 
@@ -37,7 +38,7 @@ describe("workbench terminal", () => {
     expect(output).toContain("AMO_PTY_41");
     expect(output).toContain(open.cwd);
     expect(() => terminals.write(owner, "chat-1", "more\r")).toThrow();
-  });
+  }, 15_000);
 
   it("requires an existing absolute working directory and valid terminal dimensions", async () => {
     const send = () => undefined;

@@ -13,7 +13,7 @@
     <div class="s-nav-row" data-k="newProject" data-off>▭ MyGame<span class="n">0</span></div>`;
   const draft = `
     <div class="s-draft" data-k="draft" data-off>
-      <div class="s-crumb"><span class="s-btn ghost">‹ 看板</span>/ 新任务<span class="s-sp"></span><span class="s-hide-narrow">草稿自动保存，离开也不会丢</span></div>
+      <div class="s-crumb"><span class="s-btn ghost">‹ 看板</span>/ 新任务</div>
       <div class="s-ask">要推进什么？</div>
       <div class="s-pick"><span class="l">专题</span><span class="s-row"><span class="s-chip sel">不选</span></span></div>
       <div class="s-pick"><span class="l">项目</span><span class="s-row"><span class="s-chip">不选</span><span class="s-chip sel" data-k="chipProject">MyGame</span><span class="s-chip add s-hide-narrow">+ 添加项目</span></span></div>
@@ -36,7 +36,7 @@
     title: "登记项目，新建任务",
     height: 380,
     narrowHeight: 430,
-    ui: ["选择文件夹…", "或输入路径", "登记", "取消", "‹ 看板|看板", "/ 新任务|新任务", "草稿自动保存，离开也不会丢", "要推进什么？", "不选", "全部型号", "每次询问", "帮我审批", "自动接受编辑", "放进待办", "开始", "正在启动", "高", "在 MyGame 里运行|里运行"],
+    ui: ["选择文件夹…", "或输入路径", "登记", "取消", "‹ 看板|看板", "/ 新任务|新任务", "要推进什么？", "不选", "全部型号", "每次询问", "帮我审批", "自动接受编辑", "放进待办", "开始", "正在启动", "高", "在 MyGame 里运行|里运行"],
     html: P.studio({
       withNav: true,
       nav: P.nav({ projects: [], extra: form }),
