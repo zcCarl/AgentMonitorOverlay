@@ -5,6 +5,7 @@ import { useChoicesFor } from "../lib/choices.js";
 import { commonPicks, normalPick, samePick, tileCount, type ModelPick } from "../lib/recents.js";
 import { pickable } from "../lib/profiles.js";
 import { Mark, ModelMenu, ModelTile, pickLabel } from "../chat/pickers.js";
+import { AntigravityConnect } from "../settings/AntigravityConnect.js";
 
 /** The 常用 tiles: recent picks first; the current pick always among them. */
 export function tilePicks(profiles: readonly ModelProfile[], current: ModelPick, count = tileCount()): ModelPick[] {
@@ -47,6 +48,7 @@ export function ModelRow({
           <ModelTile
             key={`${t.profileId}/${t.model ?? ""}`}
             profile={profile(t.profileId)}
+            model={t.model ?? choices.get(t.profileId)?.models.find((m) => m.isDefault)?.id}
             label={pickLabel(profile(t.profileId), t.model, choices.get(t.profileId)?.models)}
             pressed={samePick(t, normalPick(pick))}
             small={small}
@@ -105,6 +107,7 @@ export function ModelRow({
               </div>
             );
           })}
+          <AntigravityConnect link={link} profiles={profiles} />
           <span className="drawer-note [font-size:var(--fs-cap)] [color:var(--text-faint)]">常用的四个按最近用过的排在最前；在 设置 → 常用预设 里可以存下整套组合。</span>
         </div>
       )}

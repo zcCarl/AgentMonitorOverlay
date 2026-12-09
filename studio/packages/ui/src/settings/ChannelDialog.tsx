@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { AMO_CHANNEL_KEYS, BALANCE_TEMPLATES, CHANNEL_KIND_LABEL, DSH_IMAGE_MODEL_NAMES, type BalanceConfig, type BalanceTemplate, type ChannelBalance, type ChannelInput, type ChannelKind, type ModelChannel } from "@amo-studio/protocol";
+import { AMO_CHANNEL_KEYS, BALANCE_TEMPLATES, CHANNEL_KIND_LABEL, DSH_IMAGE_MODEL_NAMES, isModelIcon, type BalanceConfig, type BalanceTemplate, type ChannelBalance, type ChannelInput, type ChannelKind, type ModelChannel, type ModelIcon } from "@amo-studio/protocol";
 import { call, HostApiError, type HostLink } from "../host/client.js";
 import { balanceText } from "../lib/balance.js";
 import { Modal } from "../lib/Modal.js";
+import { ChannelIconPicker } from "./ChannelIconPicker.js";
 
 // 设置 → 模型 → 添加渠道 / 编辑: a third-party Claude (Anthropic-compatible, run by Claude Code) or Codex (Responses API,
 // run by Codex) endpoint — its name, address, key and model — and how to ask its site for the balance (CC Switch's
@@ -17,6 +18,7 @@ const PLACEHOLDER: Record<ChannelKind, string> = {
 type Draft = {
   kind: ChannelKind;
   label: string;
+  icon: ModelIcon | null;
   baseUrl: string;
   model: string;
   /** DSH: the site's model names, one per line. */
@@ -43,6 +45,7 @@ function draftOf(c: ModelChannel | null, kind: ChannelKind): Draft {
   return {
     kind: c?.kind ?? kind,
     label: c?.label ?? "",
+    icon: isModelIcon(c?.icon) ? c.icon : null,
     baseUrl: c?.baseUrl ?? "",
     model: c?.model ?? "",
     models: (c?.models ?? []).join("\n"),
@@ -109,6 +112,7 @@ export function ChannelDialog({ link, channel, kind = "claude", onClose, onSaved
     setError(null);
     const input: ChannelInput = {
       label: d.label,
+      icon: d.icon,
       baseUrl: d.baseUrl,
       // DSH: the list's first name is the default; empty = DSH's built-in models.
       model: d.kind === "dsh" ? null : d.model.trim() || null,
@@ -195,6 +199,7 @@ export function ChannelDialog({ link, channel, kind = "claude", onClose, onSaved
           <span>名字</span>
           <input ref={first} className="field" value={d.label} maxLength={40} onChange={(e) => set({ label: e.target.value })} placeholder={d.kind === "claude" ? "例如 中转 Claude" : d.kind === "dsh" ? "例如 中转 DeepSeek" : "例如 GPT-Dxx"} aria-label="渠道名字" data-testid="channel-label" />
         </label>
+        <ChannelIconPicker kind={d.kind} label={d.label} model={d.kind === "dsh" ? typed[0] ?? "" : d.model} icon={d.icon} disabled={busy} onChange={(icon) => set({ icon })} />
         <label className="channel-field grid [grid-template-columns:96px_1fr] items-center gap-2 text-[13px] [&_>_span:first-child]:[color:var(--text-dim)] [&_.field.mono]:[font-family:var(--font-code)] [&_.field.mono]:text-[12.5px] [@media(max-width:_560px)]:[grid-template-columns:1fr]">
           <span>网址</span>
           <input className="field mono" value={d.baseUrl} spellCheck={false} onChange={(e) => set({ baseUrl: e.target.value })} placeholder={PLACEHOLDER[d.kind]} aria-label="渠道网址" data-testid="channel-url" />

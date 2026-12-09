@@ -123,6 +123,8 @@ export interface ModelProfile {
   id: Id;
   label: string;
   runtime: SessionRuntime;
+  /** Display only. An absent icon is chosen automatically. */
+  icon?: import("./model-icons.js").ModelIcon;
   /** Codex: the model_provider id defined at app-server launch (null = the user's own Codex config). Claude: the provider preset id. */
   provider: string | null;
   /** null = whatever the runtime's own config selects. */

@@ -25,6 +25,20 @@ function registry(secrets: Record<string, string> = {}) {
 }
 
 describe("ChannelRegistry", () => {
+  it("persists the chosen display icon without changing the channel's routing", () => {
+    const { r, store, credentials } = registry();
+    const channel = r.create({ kind: "codex", label: "中转", baseUrl: "https://relay.example", icon: "claude" });
+    expect(channel.icon).toBe("claude");
+    expect(r.update(channel.id, { icon: "deepseek" }).routingChanged).toBe(false);
+    expect(r.update(channel.id, { label: "新的名字" }).channel.icon).toBe("deepseek");
+    expect(() => r.update(channel.id, { icon: "https://example.com/icon.svg" as never })).toThrow(/图标/);
+
+    const reopened = new ChannelRegistry({ kv: store, credentials, builtins: BUILTINS, codexProviders: {}, claudeProviders: {} });
+    expect(reopened.profiles.find((p) => p.id === channel.id)?.icon).toBe("deepseek");
+    expect(reopened.update(channel.id, { icon: null }).channel.icon).toBeNull();
+    expect(reopened.profiles.find((p) => p.id === channel.id)?.icon).toBeUndefined();
+  });
+
   it("keeps provider-managed profiles when a third-party channel is saved or hidden", () => {
     const accounts: ModelProfile[] = [];
     const r = new ChannelRegistry({ kv: kv(), credentials: new StaticCredentialReader({}), builtins: BUILTINS, externalProfiles: () => accounts, codexProviders: {}, claudeProviders: {} });

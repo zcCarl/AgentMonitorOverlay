@@ -259,7 +259,11 @@ export class RemoteCreates {
         .filter((t) => !t.archivedAt)
         .map((t) => ({ id: t.id, title: t.title, workspaceIds: topicWorkspaceIds(t, tasks, workspaces).filter((id) => allowed.has(id)), lastUsed: last.get(t.id) ?? null })),
     );
-    return { name: this.ctx.deviceName(), topics, projects, allowCommon: this.allowedProjects().common, models: this.models().map((id) => ({ id, label: this.grants.labelOf(id) })), confirm: this.confirms(from), mcp: true };
+    const models = this.models().map((id) => {
+      const { label, icon } = this.grants.profileView(id);
+      return { id, label, ...(icon ? { icon } : {}) };
+    });
+    return { name: this.ctx.deviceName(), topics, projects, allowCommon: this.allowedProjects().common, models, confirm: this.confirms(from), mcp: true };
   }
 
   /**

@@ -141,7 +141,7 @@ export function SessionOptionsBar({
               <div className="tray-row flex gap-1.5 flex-wrap items-stretch" role="group" aria-label="型号">
                 {choices.models.map((m) => (
                   <button key={m.id} type="button" className="mtile inline-flex items-center gap-1.75 [height:var(--ctl)] [padding:0_10px_0_4px] [border:1px_solid_var(--border)] [border-radius:var(--r-btn)] [background:var(--panel)] [color:var(--text)] [font-size:var(--fs-sm)] whitespace-nowrap cursor-pointer enabled:hover:[border-color:var(--text-faint)] aria-pressed:[border-color:var(--primary)] aria-pressed:[box-shadow:inset_0_0_0_1px_var(--primary)] disabled:[opacity:0.45] disabled:cursor-default [&.small]:h-6 [&.small]:[padding:0_8px_0_3px] [&.small]:gap-1.5 [&.small]:[font-size:var(--fs-cap)] [html_&[aria-pressed='true']]:[border-color:color-mix(in_srgb,var(--foreground)_35%,var(--background))] [html_&[aria-pressed='true']]:[box-shadow:none] [html_&[aria-pressed='true']]:[background:var(--accent)]" aria-pressed={model?.id === m.id} disabled={busy} title={m.description} onClick={() => setModel(m.id, m.label)}>
-                    <Mark profile={profile} small />
+                    <Mark profile={profile} model={m.id} small />
                     <span className="mtile-main">{m.label}</span>
                   </button>
                 ))}
@@ -175,7 +175,7 @@ export function SessionOptionsBar({
           }}
           data-testid="switch-model"
         >
-          <Mark profile={profile} small />
+          <Mark profile={profile} model={model?.id ?? session.options.model} small />
           <span>{label.main}</span>
         </button>
         {model && model.efforts.length > 0 && (

@@ -418,7 +418,7 @@ function TreeLevel({
                     </svg>
                   </span>
                 )}
-                {s.profileId !== parentProfile && <Mark profile={profileOf(s.profileId)} small />}
+                {s.profileId !== parentProfile && <Mark profile={profileOf(s.profileId)} model={s.options.model} small />}
                 {s.wake && (s.wake.loop || s.wake.limit) && (
                   <span className="tree-wake flex-none text-[11px] [color:var(--running-text)] whitespace-nowrap data-[kind=limit]:[color:var(--attention)]" data-kind={s.wake.limit ? "limit" : "loop"} data-testid="session-wake">
                     {wakeLabel(s.wake)}

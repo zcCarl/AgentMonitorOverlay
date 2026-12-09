@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { NO_REMOTE_ALLOWED, REMOTE_KINDS, isCommon, REMOTE_PERMISSIONS, RUNTIME_LABELS, type HostEvent, type Id, type McpEntry, type ModelProfile, type RemoteAllowed, type RemoteGrant, type RemoteItemsAnswer, type RemoteFileAsk, type RemoteMcpEntry, type RemoteMcpList, type RemotePermission, type RemoteProfileView, type RemotePush, type RemoteTaskSnapshot, type RemoteTaskView, type RemoteViewAsk, type ReviewOpenTarget, type Session, type SessionItem, type SessionOptions, type Task } from "@amo-studio/protocol";
+import { NO_REMOTE_ALLOWED, REMOTE_KINDS, isCommon, REMOTE_PERMISSIONS, RUNTIME_LABELS, type HostEvent, type Id, type McpEntry, type ModelProfile, type RemoteAllowed, type RemoteGrant, type RemoteItemsAnswer, type RemoteFileAsk, type RemoteMcpEntry, type RemoteMcpList, type RemotePermission, type RemoteProfileView, type RemotePush, type RemoteTaskSnapshot, type RemoteTaskView, type RemoteViewAsk, type ReviewOpenTarget, type Session, type SessionOptions, type Task } from "@amo-studio/protocol";
 import type { DeviceRef } from "@amo-studio/relay";
 import type { FeatureHost } from "../../core/feature.js";
 import type { RemoteUses } from "./service.js";
@@ -9,6 +9,7 @@ import { attachedFiles, itemForPeer, readRemoteFile, type FileRoots } from "./fi
 import { claimedText, type UploadInbox } from "./uploads.js";
 import { answerView, ViewAnswers } from "./views.js";
 import { offerEntries } from "../mcp/service.js";
+import { fitItem, itemsForPeer } from "./transcript.js";
 
 // 远程, step 2 on A (plans/done/remote-session.md, 2026-10-29): the tasks this computer granted to paired devices, what such
 // a device may ask of them, and what A tells it unasked as they change. The grant is the whole task: every session in
@@ -53,13 +54,6 @@ const id = (v: unknown, name: string): string => {
   return v;
 };
 
-/** Biggest piece of items one answer carries (the server passes frames up to 1 MB). */
-const ITEMS_BYTES = 600_000;
-const ITEMS_MAX = 400;
-/** An item bigger than this goes with its long texts cut. */
-const ITEM_BYTES = 300_000;
-const CUT = 40_000;
-
 /** session_start's permission levels as each runtime's own permission option (as SessionsFeature.startPeer). */
 export const PERMISSION_OF: Record<Exclude<ModelProfile["runtime"], "remote">, Record<RemotePermission, string>> = {
   codex: { "read-only": "read-only", write: "workspace-write", full: "full-auto" },
@@ -74,16 +68,6 @@ export const PERMISSION_OF: Record<Exclude<ModelProfile["runtime"], "remote">, R
  */
 export function mcpForPeer(entries: readonly McpEntry[]): RemoteMcpEntry[] {
   return offerEntries(entries);
-}
-
-/** An item small enough for one frame: its long texts cut, saying so. */
-export function fitItem(item: SessionItem): SessionItem {
-  if (Buffer.byteLength(JSON.stringify(item)) <= ITEM_BYTES) return item;
-  const cut = (s: unknown) => (typeof s === "string" && s.length > CUT ? `${s.slice(0, CUT)}\n…（太长，远程只传了前面一部分）` : s);
-  const out = { ...item } as Record<string, unknown>;
-  for (const k of ["markdown", "text", "detail", "input", "output", "summary", "message"]) if (k in out) out[k] = cut(out[k]);
-  if (Array.isArray(out.files)) out.files = (out.files as Array<Record<string, unknown>>).map((f) => ({ ...f, diff: cut(f.diff) }));
-  return out as unknown as SessionItem;
 }
 
 export class RemoteGrants {
@@ -217,17 +201,19 @@ export class RemoteGrants {
 
   /** A profile of this computer as the devices read it ("Codex · P"). */
   labelOf(pid: Id): string {
+    return this.profileView(pid).label;
+  }
+
+  profileView(pid: Id): RemoteProfileView {
     const p = this.ctx.host.profiles.find((x) => x.id === pid);
-    return p ? `${RUNTIME_LABELS[p.runtime]} · ${p.label}` : pid;
+    if (!p) return { id: pid, label: pid };
+    return { id: pid, label: `${RUNTIME_LABELS[p.runtime]} · ${p.label}`, ...(p.runtime !== "remote" ? { runtime: p.runtime } : {}), ...(p.icon ? { icon: p.icon } : {}) };
   }
 
   private profilesOf(taskId: Id, allowed: Id[]): RemoteProfileView[] {
     const ids = [...new Set([...this.store.listSessions({ taskId }).map((s) => s.profileId), ...allowed])];
     // Its runtime too (2026-11-12): the device greys 分支 on a DSH session's copy, as here.
-    return ids.map((pid) => {
-      const runtime = this.ctx.host.profiles.find((x) => x.id === pid)?.runtime;
-      return { id: pid, label: this.labelOf(pid), ...(runtime && runtime !== "remote" ? { runtime } : {}) };
-    });
+    return ids.map((pid) => this.profileView(pid));
   }
 
   private view(task: Task): RemoteTaskView {
@@ -388,17 +374,8 @@ export class RemoteGrants {
   }
 
   items(sessionId: Id, since: number): RemoteItemsAnswer {
-    const out: SessionItem[] = [];
-    let bytes = 0;
     const root = this.taskRoot(this.taskIdOf(sessionId));
-    for (const it of this.store.listItems(sessionId, since)) {
-      const fitted = itemForPeer(fitItem(it), root);
-      const n = Buffer.byteLength(JSON.stringify(fitted));
-      if (out.length && (bytes + n > ITEMS_BYTES || out.length >= ITEMS_MAX)) return { items: out, more: true };
-      out.push(fitted);
-      bytes += n;
-    }
-    return { items: out, more: false };
+    return itemsForPeer(this.store.listItems(sessionId, since), root);
   }
 
   /** One command from a paired device, answered (an error too: it is said, never thrown at the connection). */

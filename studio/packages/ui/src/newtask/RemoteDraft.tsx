@@ -15,6 +15,7 @@ import type { TaskDraft } from "./draft.js";
 import { catalogProblem, catalogProjectChoices, catalogTopicChoices, defaultProject, keptPicks, PRESENCE_TAG, remoteTargets, targetKey } from "./remoteTargets.js";
 import { readStored, writeStored } from "../lib/stored.js";
 import { McpPick, mcpToSend, useMcpOffer } from "../mcp/McpPick.js";
+import { Mark } from "../chat/ModelMark.js";
 
 // 新任务页的「在别的设备上」 (plans/done/remote-page-and-new-task.md 4.1, 2026-10-29): 设备 first (paired devices that allowed
 // this computer; offline ones greyed), then 专题 / 项目 / 第一句话 / 模型 as on this computer, but from what that device
@@ -358,6 +359,7 @@ export function RemoteDraft({
           <div className="model-row [.session-list_.new-session_&]:gap-1 flex items-center gap-1.5 flex-wrap min-w-0 [.subsession-field_>_&]:flex-1 [.subsession-field_>_&]:min-w-0" role="group" aria-label="模型">
             {(catalog && !problem ? catalog.models : []).map((m) => (
               <button key={m.id} type="button" className="chip" aria-pressed={m.id === profileId} onClick={() => setProfileId(m.id)} data-testid="remote-draft-model">
+                <Mark profile={m} small />
                 {m.label}
               </button>
             ))}

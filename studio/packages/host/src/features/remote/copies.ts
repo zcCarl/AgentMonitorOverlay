@@ -85,15 +85,22 @@ export class RemoteCopies {
   /** The models copies show, as profiles of this Host: hidden from every picker, there for the names. */
   profiles(): ModelProfile[] {
     const seen = new Map<Id, ModelProfile>();
-    for (const t of this.copies()) for (const p of t.remote!.profiles) if (!seen.has(p.id)) seen.set(p.id, { id: p.id, label: p.label, runtime: "remote", provider: null, model: null, hidden: true });
+    const copies = this.copies();
+    // A live copy can have a more recent channel name or icon than an ended copy.
+    const active = copies.filter((t) => t.remote!.state === "active");
+    const ended = copies.filter((t) => t.remote!.state !== "active");
+    for (const t of [...active, ...ended]) {
+      for (const p of t.remote!.profiles) {
+        if (!seen.has(p.id)) seen.set(p.id, { id: p.id, label: p.label, runtime: "remote", provider: null, model: null, hidden: true, ...(p.icon ? { icon: p.icon } : {}) });
+      }
+    }
     return [...seen.values()];
   }
 
   private profilesChanged(before: string): void {
-    const after = JSON.stringify(this.profiles().map((p) => [p.id, p.label]));
-    if (after !== before) this.publish({ type: "profiles.updated", profiles: this.ctx.host.allProfiles() });
+    if (this.profilesStamp() !== before) this.publish({ type: "profiles.updated", profiles: this.ctx.host.allProfiles() });
   }
-  private profilesStamp = () => JSON.stringify(this.profiles().map((p) => [p.id, p.label]));
+  private profilesStamp = () => JSON.stringify(this.profiles().map((p) => [p.id, p.label, p.icon]));
 
   // ---- asking A
 
@@ -669,7 +676,7 @@ function sessionMcpState(sessionId: Id, list: RemoteMcpList): McpSessionState {
 
 /** One of A's models as this computer names it, with A's runtime where A said (2026-11-12). */
 function copyProfile(peer: DeviceRef, p: RemoteProfileView): TaskRemote["profiles"][number] {
-  return { id: remoteProfileId(peer.device, p.id), label: p.label, ...(p.runtime ? { runtime: p.runtime } : {}) };
+  return { id: remoteProfileId(peer.device, p.id), label: p.label, ...(p.runtime ? { runtime: p.runtime } : {}), ...(p.icon ? { icon: p.icon } : {}) };
 }
 
 /** TaskRemote's project fields, only those A said. */

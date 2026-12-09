@@ -1,4 +1,5 @@
 import type { Id, ModelProfile, Timestamp } from "./entities.js";
+import type { ModelIcon } from "./model-icons.js";
 
 // 设置 → 模型 (2026-10-15): the person's own model channels on top of the built-in ones — a third-party Claude endpoint
 // (Anthropic-compatible, run by Claude Code) or a third-party Codex endpoint (Responses API, run by Codex), each with
@@ -54,6 +55,8 @@ export interface ModelChannel {
   id: Id;
   kind: ChannelKind;
   label: string;
+  /** null or absent on older Hosts: choose automatically. */
+  icon?: ModelIcon | null;
   baseUrl: string;
   /** The model new sessions start on; null = the CLI's default. */
   model: string | null;
@@ -104,6 +107,8 @@ export interface ProfileEndpoint {
 export interface ChannelInput {
   kind?: ChannelKind;
   label?: string;
+  /** null restores automatic selection. */
+  icon?: ModelIcon | null;
   baseUrl?: string;
   model?: string | null;
   /** DSH: the site's model names; [] = DSH's built-in ones. */

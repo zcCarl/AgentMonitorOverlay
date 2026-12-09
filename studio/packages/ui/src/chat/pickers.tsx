@@ -1,32 +1,14 @@
 import { useEffect, useRef, type MouseEvent } from "react";
-import { antigravityProfileId, parseRemoteProfileId, type ModelOption, type ModelProfile, type PermissionOption, type ProfileChoices } from "@amo-studio/protocol";
+import { type ModelOption, type ModelProfile, type PermissionOption, type ProfileChoices } from "@amo-studio/protocol";
 import { effortLabel, modelName } from "../lib/choices.js";
 import { MENU_CLASS } from "../lib/menu.js";
 import { cn } from "../orca/lib/class-names.js";
+import { Mark } from "./ModelMark.js";
+
+export { Mark };
 
 // One-click choosers for 型号 / 思考强度 / 权限 (design/ui-directions/new-task.html), shared by the new-task page, the
 // quick bar and the session composer. No dropdowns: everything that can be picked is on screen.
-
-/** The account behind a profile, as a two-letter mark with its own tone. */
-export function profileMark(p: ModelProfile | undefined): { text: string; tone: string } {
-  const remote = p?.runtime === "remote" ? parseRemoteProfileId(p.id) : null;
-  if (p?.runtime === "antigravity" || remote?.profileId.startsWith(antigravityProfileId(""))) return { text: "AG", tone: "agy" };
-  const key = `${p?.id ?? ""} ${p?.provider ?? ""} ${p?.label ?? ""}`.toLowerCase();
-  if (key.includes("mock")) return { text: "M", tone: "mock" };
-  if (key.includes("deepseek")) return { text: "DS", tone: "ds" };
-  if (key.includes("glm")) return { text: "Z", tone: "glm" };
-  if (p?.runtime === "claude") return { text: "C", tone: "cl" };
-  return { text: "G", tone: "gpt" };
-}
-
-export function Mark({ profile, small = false }: { profile: ModelProfile | undefined; small?: boolean }) {
-  const m = profileMark(profile);
-  return (
-    <span className={`mark mark-${m.tone}${small ? " small" : ""}`} aria-hidden="true">
-      {m.text}
-    </span>
-  );
-}
 
 /** What a tile says: the model's name when one is picked (its account below), else the profile's own name. */
 export function pickLabel(profile: ModelProfile | undefined, model: string | null, models?: readonly ModelOption[]): { main: string; sub: string | null } {
@@ -41,6 +23,7 @@ export function pickLabel(profile: ModelProfile | undefined, model: string | nul
 
 export function ModelTile({
   profile,
+  model,
   label,
   pressed,
   disabled,
@@ -50,6 +33,7 @@ export function ModelTile({
   onContextMenu,
 }: {
   profile: ModelProfile | undefined;
+  model?: string | null | undefined;
   label: { main: string; sub: string | null };
   pressed: boolean;
   disabled?: boolean;
@@ -71,7 +55,7 @@ export function ModelTile({
       title={[label.sub ? `${label.sub} · ${label.main}` : label.main, shortcut, onContextMenu ? "右键选具体型号" : ""].filter(Boolean).join(" · ")}
       data-testid="model-tile"
     >
-      <Mark profile={profile} small={small} />
+      <Mark profile={profile} model={model} small={small} />
       <span className="mtile-main">{label.main}</span>
       {label.sub && !small && <span className="mtile-sub [color:var(--text-faint)] text-[11px]">{label.sub}</span>}
     </button>

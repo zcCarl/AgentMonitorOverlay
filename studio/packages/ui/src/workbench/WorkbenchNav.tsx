@@ -221,7 +221,7 @@ export function WorkbenchNav({ context, activeId, activeTarget, onOpen, onOpenRi
                                   focused ? "text-foreground/90" : "text-muted-foreground")}
                                 onClick={() => onOpen(tab)} title={`${session.title || "未命名会话"} · ${model}`}>
                                 <WorkbenchStatus status={session.status} size="sm" />
-                                <Mark profile={owner} small />
+                                <Mark profile={owner} model={session.options.model} small />
                                 <span className="min-w-0 flex-1 truncate">{title}</span>
                                 {model !== title && <span className="min-w-0 max-w-24 truncate font-mono text-3xs opacity-80">{model}</span>}
                                 <time className="min-w-6 shrink-0 text-right text-3xs tabular-nums" dateTime={session.updatedAt}>{shortAgo(session.updatedAt)}</time>

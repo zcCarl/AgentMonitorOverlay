@@ -5,6 +5,7 @@
 import type { ApprovalDecision } from "./api.js";
 import type { AccountUsage, Id, Session, SessionItem, SessionRuntime, TaskColumn, Timestamp } from "./entities.js";
 import type { ChannelBalance } from "./channels.js";
+import type { ModelIcon } from "./model-icons.js";
 import type { QuestionReply } from "./questions.js";
 import type { McpChoices, McpOffer, McpOfferEntry } from "./mcp.js";
 import { composeGitReviewMessage } from "./gitreview.js";
@@ -465,6 +466,7 @@ export interface RemoteProfileView {
   id: Id;
   label: string;
   runtime?: Exclude<SessionRuntime, "remote">;
+  icon?: ModelIcon;
 }
 
 /**
@@ -809,7 +811,7 @@ export interface RemoteCatalog {
   /** 「不选项目（公共文件夹）」 allowed. */
   allowCommon: boolean;
   /** 远端允许的模型 (A's ids, with A's names for them), the default first; usable ones only. */
-  models: Array<{ id: Id; label: string }>;
+  models: RemoteProfileView[];
   /** 安全 (2026-10-29): what B creates waits for a yes on A (absent from an older A: it starts at once). */
   confirm?: boolean;
   /** A answers rt.create-mcp and takes `mcp` with rt.create (2026-11-17); absent from an older A. */

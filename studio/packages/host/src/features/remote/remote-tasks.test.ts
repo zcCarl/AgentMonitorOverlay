@@ -13,7 +13,7 @@ import { FakeServers } from "../../runtime/codex/fake-servers.test-support.js";
 import { HostService } from "../../service.js";
 import { Store } from "../../store/store.js";
 import { Backoff } from "./link.js";
-import { fitItem } from "./grants.js";
+import { fitItem } from "./transcript.js";
 import { amoToolsFor } from "../../mcp/tools.js";
 import { FEATURES } from "../index.js";
 import { untypedRoute } from "../../http/route.js";
@@ -125,6 +125,22 @@ async function taskOnA(a: Pair["a"], title = "远程任务") {
 }
 
 describe("remote tasks between two Hosts (step 2)", () => {
+  it("updates the channel's chosen icon on remote copies", async () => {
+    const profile: ModelProfile = { ...PROFILES[0]!, icon: "claude" };
+    const { a, b, aDevice, toB } = await paired([profile, PROFILES[1]!]);
+    const { task } = await taskOnA(a);
+    const remoteProfile = () => b.service.snapshot().profiles.find((p) => p.id === remoteProfileId(aDevice, profile.id));
+    a.remote.grant(task.id, toB);
+    await until(remoteProfile, (p) => p?.icon === "claude", "B sees the chosen icon");
+
+    profile.icon = "deepseek";
+    a.service.publish({ type: "profiles.updated", profiles: a.service.allProfiles() });
+    await until(remoteProfile, (p) => p?.icon === "deepseek", "B sees an icon-only update");
+    delete profile.icon;
+    a.service.publish({ type: "profiles.updated", profiles: a.service.allProfiles() });
+    await until(remoteProfile, (p) => !!p && p.icon === undefined, "B's icon returns to automatic");
+  });
+
   it("A grants a task: B's copy follows, B's messages, approvals (first come) and new sessions run on A; revoked, it stays readable", async () => {
     const { a, b, toB, aDevice } = await paired();
     const { task, session } = await taskOnA(a);

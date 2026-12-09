@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { AMO_CHANNEL_KEYS, CHANNEL_MODELS_MAX, type BalanceConfig, type BalanceTemplate, type ChannelInput, type ChannelKind, type ModelChannel, type ModelOption, type ModelProfile } from "@amo-studio/protocol";
+import { AMO_CHANNEL_KEYS, CHANNEL_MODELS_MAX, isModelIcon, type BalanceConfig, type BalanceTemplate, type ChannelInput, type ChannelKind, type ModelChannel, type ModelIcon, type ModelOption, type ModelProfile } from "@amo-studio/protocol";
 import type { ClaudeProviderDef } from "./claude/claude-env.js";
 import { CLAUDE_BUILTIN_MODELS, CLAUDE_EFFORTS } from "./choices.js";
 import type { CredentialReader, CredentialStore } from "./credentials.js";
@@ -23,6 +23,7 @@ interface StoredChannel {
   id: string;
   kind: ChannelKind;
   label: string;
+  icon?: ModelIcon;
   baseUrl: string;
   model: string | null;
   /** DSH: the site's own model names. */
@@ -81,6 +82,12 @@ function modelId(value: unknown, what: string): string | null {
   const v = text(value, what, 100, false);
   if (/\s/.test(v)) throw new ChannelError("bad_request", `${what}不能有空格`);
   return v || null;
+}
+
+function channelIcon(value: unknown): ModelIcon | undefined {
+  if (value == null) return undefined;
+  if (!isModelIcon(value)) throw new ChannelError("bad_request", "请选择列表中的模型图标");
+  return value;
 }
 
 /** Which of a DSH channel's names take pictures: what the person ticked, else the ones DSH's own catalog says. */
@@ -203,10 +210,12 @@ export class ChannelRegistry {
     let id: string;
     do id = `ch-${randomBytes(4).toString("hex")}`;
     while (this.profiles.some((p) => p.id === id));
+    const icon = channelIcon(input.icon);
     const channel: StoredChannel = {
       id,
       kind,
       label: text(input.label, "名字", 40),
+      ...(icon ? { icon } : {}),
       baseUrl: httpUrl(input.baseUrl, "网址"),
       model: modelId(input.model, "模型"),
       keyFrom: null,
@@ -232,6 +241,11 @@ export class ChannelRegistry {
     const c: StoredChannel = { ...before };
     if (input.kind !== undefined && input.kind !== c.kind) throw new ChannelError("bad_request", "渠道类型建好后不能改；新建一个渠道");
     if (input.label !== undefined) c.label = text(input.label, "名字", 40);
+    if (input.icon !== undefined) {
+      const icon = channelIcon(input.icon);
+      if (icon) c.icon = icon;
+      else delete c.icon;
+    }
     if (input.baseUrl !== undefined) c.baseUrl = httpUrl(input.baseUrl, "网址");
     if (input.model !== undefined) c.model = modelId(input.model, "模型");
     if (c.kind === "claude") {
@@ -380,6 +394,7 @@ export class ChannelRegistry {
       id: c.id,
       kind: c.kind,
       label: c.label,
+      icon: c.icon ?? null,
       baseUrl: c.baseUrl,
       model: c.model,
       ...(c.kind === "claude" ? { smallModel: c.smallModel ?? null, claudeAuth: c.claudeAuth ?? "bearer" } : {}),
@@ -409,7 +424,7 @@ export class ChannelRegistry {
     const next: ModelProfile[] = [...builtins, ...(this.options.externalProfiles?.() ?? [])].map((p) => ({ ...p, ...(hidden.has(p.id) ? { hidden: true } : {}), ...(builtinBalance?.[p.id] ? { balance: true } : {}) }));
     for (const c of channels) {
       const credentialId = c.keyFrom ?? keyId(c.id);
-      const flags = { custom: true, ...(hidden.has(c.id) ? { hidden: true } : {}), ...(c.balance ? { balance: true } : {}) };
+      const flags = { custom: true, ...(c.icon ? { icon: c.icon } : {}), ...(hidden.has(c.id) ? { hidden: true } : {}), ...(c.balance ? { balance: true } : {}) };
       if (c.kind === "codex") {
         const provider = codexProviderId(c.id);
         codexProviders[provider] = { name: c.label, baseUrl: c.baseUrl, wireApi: "responses", envKey: `AMO_${c.id.toUpperCase().replace(/[^A-Z0-9]/g, "_")}_KEY` };

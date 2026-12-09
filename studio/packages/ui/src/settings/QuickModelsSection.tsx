@@ -130,7 +130,7 @@ export function QuickModelsSection({ link, settings, profiles }: { link: HostLin
                   ⋮⋮
                 </span>
                 <span className="quick-key w-10 flex-none [font-family:var(--font-code)] text-[11.5px] [color:var(--text-dim)]">Alt {i + 1}</span>
-                <Mark profile={profile(q.profileId)} small />
+                <Mark profile={profile(q.profileId)} model={q.model} small />
                 <span className="quick-name flex flex-col flex-1 min-w-0 [&_b]:font-semibold">
                   <b>{nameOf(q)}</b>
                   <span className="channel-sub text-[12px] [color:var(--text-dim)] overflow-hidden text-ellipsis whitespace-nowrap">{profile(q.profileId)?.label ?? q.profileId}</span>
