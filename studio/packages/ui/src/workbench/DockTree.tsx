@@ -234,7 +234,9 @@ function DockLeaf({ pane, layout, dispatch, select, close, details, add, mount, 
       <div className="wb-pane-body flex flex-auto min-w-0 min-h-0 overflow-hidden relative flex min-h-0 flex-1 flex-col overflow-hidden bg-background" onPointerDownCapture={() => { if (!active) select(pane.id); }} onFocusCapture={() => { if (!active) select(pane.id); }}>
         {pane.tabs.map((tab) => {
           const visible = pane.activeId === tab.id;
-          return <div key={tab.id} className="wb-tab-panel flex flex-auto min-w-0 min-h-0 flex-col [&[hidden]]:hidden! [&:not(amo-x)]:[&_.task-head-inspector]:block [&_.task-head-inspector]:[padding:2px_2px_12px] [&_.task-head-inspector]:mb-1 [&_.task-head-inspector]:[border-bottom:1px_solid_var(--border)] [&_.task-head-inspector]:[background:none] [&_.task-session-meta_.meta-label]:[color:var(--muted-foreground)]" role="tabpanel" aria-label={details(tab).name} hidden={!visible} ref={(element) => mount(tab.id, element)} />;
+          // The Desk iframe keeps layout and document scroll while another tab is active.
+          const kept = !visible && tab.target.kind === "page" && tab.target.view.kind === "desk";
+          return <div key={tab.id} className={cn("wb-tab-panel flex flex-auto min-w-0 min-h-0 flex-col [&[hidden]]:hidden! [&:not(amo-x)]:[&_.task-head-inspector]:block [&_.task-head-inspector]:[padding:2px_2px_12px] [&_.task-head-inspector]:mb-1 [&_.task-head-inspector]:[border-bottom:1px_solid_var(--border)] [&_.task-head-inspector]:[background:none] [&_.task-session-meta_.meta-label]:[color:var(--muted-foreground)]", kept && "pointer-events-none invisible absolute inset-0")} role="tabpanel" aria-label={details(tab).name} hidden={!visible && !kept} inert={!visible} aria-hidden={!visible || undefined} ref={(element) => mount(tab.id, element)} />;
         })}
         {pane.tabs.length === 0 && (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center text-muted-foreground" data-orca="">

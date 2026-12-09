@@ -147,7 +147,7 @@ ${dir}` : ""}` : `在公共目录里运行${dir ? `：${dir}` : ""}`} data-testi
           is. VS Code, 资源管理器 and 在终端打开 went into ⋯ to make room (the user's call, same issue). */}
       {after}
       {actions}
-      {onReview && <button type="button" className="btn-ghost small" onClick={onReview} title="打开 Git Review">Git Review</button>}
+      {onReview && <button type="button" className="btn-ghost small" onClick={onReview} title="打开 Git Review" data-testid="session-review">Git Review</button>}
       {onTrack && (
         <button
           type="button"
@@ -168,7 +168,7 @@ ${dir}` : ""}` : `在公共目录里运行${dir ? `：${dir}` : ""}`} data-testi
       )}
       {/* 归档 out of ⋯ (2026-10-28; 分支 went into ⋯ 2026-11-10); an archived session is restored from its banner below. */}
       {/* A remote task's session is archived on its own computer too (2026-10-30). */}
-      {!session.archivedAt && (onArchive || archiveOff) && (
+      {!session.archivedAt && onArchive && !archiveOff && (
         <button type="button" className="bar-btn [.wb-tab-panel_.thread-head.docked_&]:h-7 [.wb-tab-panel_.thread-head.docked_&]:min-w-7 [.wb-tab-panel_.thread-head.docked_&]:[padding:0_5px] [.wb-tab-panel_.thread-head.docked_&_svg]:w-4 [.wb-tab-panel_.thread-head.docked_&_svg]:h-4 flex-none h-7.5 min-w-7.5 [padding:0_7px] box-border inline-flex items-center justify-center gap-1.5 [border:1px_solid_transparent] [border-radius:var(--r-btn)] bg-transparent [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-sm)] cursor-pointer [&_svg]:w-4.25 [&_svg]:h-4.25 [&_svg]:flex-none [&_svg]:[fill:none] [&_svg]:[stroke:currentColor] [&_svg]:[stroke-width:1.5] [&_svg]:[stroke-linecap:round] [&_svg]:[stroke-linejoin:round] [&_svg.filled]:[fill:currentColor] [&_svg.filled]:[stroke:none] enabled:hover:[color:var(--text)] enabled:hover:[border-color:var(--border)] enabled:hover:[background:var(--panel-raised)] focus-visible:[outline:2px_solid_var(--primary)] focus-visible:[outline-offset:1px] disabled:[opacity:0.45] disabled:cursor-default [&.labeled]:[padding:0_10px_0_8px] [&.soft-danger:hover:not(:disabled)]:[background:var(--danger-soft-bg)] [&.soft-danger:hover:not(:disabled)]:[border-color:var(--danger-soft-border)] [&.soft-danger:hover:not(:disabled)]:[color:var(--danger-soft-text)] [&.track.on]:[color:var(--primary)] [&.track.on]:[background:color-mix(in_srgb,var(--primary)_12%,transparent)] [&.track.on:hover:not(:disabled)]:[color:var(--primary)] [&.track.on:hover:not(:disabled)]:[border-color:color-mix(in_srgb,var(--primary)_40%,transparent)] [&.track.on:hover:not(:disabled)]:[background:color-mix(in_srgb,var(--primary)_16%,transparent)] [@media(max-width:_1000px)]:[&_.bar-label]:hidden [@media(max-width:_1000px)]:[&.labeled]:[padding:0_7px] labeled soft-danger" aria-label="归档会话" title={archiveOff ?? "归档会话：变成只读，从它开出的分支一起归档；之后可以恢复"} disabled={busy || !!archiveOff} onClick={onArchive} data-testid="session-archive">
           <ArchiveIcon />
           <span className="bar-label">归档</span>
@@ -246,6 +246,7 @@ ${dir}` : ""}` : `在公共目录里运行${dir ? `：${dir}` : ""}`} data-testi
           >
             书签
           </button>
+          {archiveOff && <span className="menu-note max-w-64" data-testid="session-archive-off">{archiveOff}</span>}
           {menu?.map((item) => <button key={item.testId} type="button" role="menuitem" title={item.title} onClick={pick(item.run)} data-testid={item.testId}>{item.label}</button>)}
           {onBindTodo && (
             <button type="button" role="menuitem" title="选一条便签里的待办绑定到这个会话：在待办里点它就回到这里" onClick={pick(onBindTodo)} data-testid="session-bind-todo">

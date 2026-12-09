@@ -16,11 +16,22 @@ test.afterEach(async () => {
 });
 
 const dark = async (page: Page, shoot: () => Promise<unknown>) => {
-  const before = await page.evaluate(() => document.documentElement.getAttribute("data-theme"));
-  await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
+  const before = await page.evaluate(() => {
+    const root = document.documentElement;
+    const previous = { theme: root.getAttribute("data-theme"), classes: root.className };
+    root.setAttribute("data-theme", "dark");
+    root.classList.remove("light");
+    root.classList.add("dark");
+    return previous;
+  });
   await page.waitForTimeout(200);
   await shoot();
-  await page.evaluate((t) => (t === null ? document.documentElement.removeAttribute("data-theme") : document.documentElement.setAttribute("data-theme", t)), before);
+  await page.evaluate(({ theme, classes }) => {
+    const root = document.documentElement;
+    root.className = classes;
+    if (theme === null) root.removeAttribute("data-theme");
+    else root.setAttribute("data-theme", theme);
+  }, before);
 };
 
 /** A Studio with 工作台 on and a 小队 whose 领队 is in no task, and what drives it: the mock's models call the tools they are told to. */
@@ -144,7 +155,7 @@ test("领队输入框上面: its questions and its 队员's as cards answered in
   // Folded it is one line, also after leaving; a red line goes with 知道了, off 「要你做的」 too.
   await dock.getByTestId("lead-asks-fold").click();
   await expect(asks).toHaveCount(0);
-  await page.getByRole("navigation", { name: "视图" }).getByRole("button", { name: "列表" }).click();
+  await page.getByTestId("scope-all").click();
   await page.locator(`[data-testid="nav-squad"][data-squad="${squad.id}"]`).getByText("AMO 维护").first().click();
   await expect(dock.getByTestId("lead-asks-fold")).toContainText("R3 · 导入器重试");
   await expect(asks).toHaveCount(0);
@@ -157,8 +168,7 @@ test("领队输入框上面: its questions and its 队员's as cards answered in
   await asks.getByTestId("lead-ask-go").click();
   await expect(squadPage.getByTestId("thread-head")).toContainText("R3 · 导入器重试");
   await expect(squadPage.getByTestId("question-card")).toBeVisible();
-  await squadPage.getByTestId("question-card").getByRole("button", { name: /不答了/ }).click();
-  await page.keyboard.press("Enter");
+  await squadPage.getByTestId("question-card").getByRole("button", { name: "不回答", exact: true }).click();
   await idle(r3);
 
   // 档位: by each 队员's name; changed there, it counts at once and wakes nobody.
@@ -303,7 +313,7 @@ test("领队告诉你 and 小结: a card per 事项 in the chat, what was done w
   const { page, app } = s;
   const squadPage = page.getByTestId("squad-page");
   const toSquad = () => page.locator(`[data-testid="nav-squad"][data-squad="${squad.id}"]`).getByText("AMO 维护").first().click();
-  const toList = () => page.getByRole("navigation", { name: "视图" }).getByRole("button", { name: "列表" }).click();
+  const toList = () => page.getByTestId("scope-all").click();
   await toSquad();
   await expect(squadPage.getByTestId("msg-agent").last()).toContainText("MOCK", { timeout: 60_000 });
   const thread = squadPage.getByTestId("thread");
@@ -697,7 +707,7 @@ test("追踪 a 小队's session (R4-30): on top in Focus with its reply and a li
   await row(lead.id).click();
   await track.click();
   await expect(tracked(lead.id)).toContainText("领队 · ");
-  await page.getByRole("button", { name: "列表" }).first().click();
+  await page.getByTestId("scope-all").click();
   await expect(squadPage).toHaveCount(0);
   await tool(lead.id, "desk_tell", { item: "R1 · 列表的筛选", text: "筛选能用了" });
   await expect(tracked(lead.id).getByTestId("focus-told")).toContainText("筛选能用了", { timeout: 30_000 });
@@ -715,7 +725,7 @@ test("追踪 a 小队's session (R4-30): on top in Focus with its reply and a li
   await expect.poll(() => focus.evaluate(() => localStorage.getItem("amo.focusTracked"))).toBe(JSON.stringify([r2]));
 });
 
-test("the task page's bar on the 小队页 (R4-32): rename, Review, 书签, 终端, 先问 for a session without a task; 书签 goes to its text, 后退 to where it was read", async () => {
+test("the task page's bar on the 小队页 (R4-32): rename, Review, 书签, 终端 for a session without a task; 书签 goes to its text, 后退 to where it was read", async () => {
   test.setTimeout(300_000);
   const { s, squad, lead, alpha, idle, who, send, items, member } = await withSquad();
   const { page, app } = s;
@@ -737,7 +747,7 @@ test("the task page's bar on the 小队页 (R4-32): rename, Review, 书签, 终�
   await expect(menu.getByTestId("session-bind-todo")).toHaveCount(0);
   await expect(menu.getByTestId("session-task-lead")).toHaveCount(0);
   await expect(menu.getByTestId("squad-task")).toHaveCount(0);
-  for (const id of ["squad-window", "session-fork", "session-explorer", "session-terminal", "session-marks", "session-cowork", "session-auto-title", "session-copy-ref", "session-ask-first", "session-copy-id"]) await expect(menu.getByTestId(id)).toBeVisible();
+  for (const id of ["squad-window", "session-fork", "session-explorer", "session-terminal", "session-marks", "session-cowork", "session-copy-ref"]) await expect(menu.getByTestId(id)).toBeVisible();
   await screenshot(app, "studio", "squad-bar-menu", page);
   await page.keyboard.press("Escape");
 
@@ -751,9 +761,6 @@ test("the task page's bar on the 小队页 (R4-32): rename, Review, 书签, 终�
   await bar.getByLabel("会话名").fill("筛选框");
   await page.keyboard.press("Enter");
   await expect.poll(async () => (await who("R1 · 列表的筛选")).title, { timeout: 15_000 }).toBe("筛选框");
-  await more();
-  await menu.getByTestId("session-ask-first").click();
-  await expect(bar.getByTestId("head-ask-first")).toBeVisible();
 
   // Its folder's Git Review, its comments for it.
   const reviewing = app.waitForEvent("window", { predicate: (w) => w.url().includes("#review?") });
@@ -775,7 +782,7 @@ test("the task page's bar on the 小队页 (R4-32): rename, Review, 书签, 终�
   await thread.evaluate((el) => (el.scrollTop = 300));
   await expect.poll(() => thread.evaluate((el) => Math.round(el.scrollTop))).toBe(300);
   await page.waitForTimeout(400);
-  await page.getByRole("button", { name: "列表", exact: true }).click();
+  await page.getByTestId("scope-all").click();
   await expect(squadPage).toHaveCount(0);
   await page.keyboard.press("Alt+ArrowLeft");
   await expect(bar).toContainText("R1 · 列表的筛选");

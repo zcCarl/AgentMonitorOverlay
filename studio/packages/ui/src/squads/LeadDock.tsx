@@ -180,6 +180,11 @@ function Ask({ link, a, card, open, onOpen, onJump }: { link: HostLink; a: LeadA
             <From a={a} />
             <span className="lead-ask-text">{title}</span>
           </button>
+          {card.recommend && (
+            <button type="button" className="lead-quick" disabled={busy} title={`按建议回答：${card.recommend}`} onClick={() => answer(card.recommend!)} data-testid="lead-ask-quick">
+              建议：{card.recommend}
+            </button>
+          )}
         </div>
         {failed}
       </div>
@@ -200,11 +205,12 @@ function Ask({ link, a, card, open, onOpen, onJump }: { link: HostLink; a: LeadA
       </div>
       <h4>{title}</h4>
       {rest.length > 0 && <p>{rest.join("\n\n").trim()}</p>}
+      {card.detail && <p className="lead-ask-back">{card.detail}</p>}
       {options.length > 0 && (
         <div className="lead-opts" role="group" aria-label="选项">
           {options.map((o) => (
-            <button key={o} type="button" disabled={busy} onClick={() => answer(o)} data-testid="lead-opt">
-              {o}
+            <button key={o} type="button" data-rec={o === card.recommend || undefined} disabled={busy} onClick={() => answer(o)} data-testid="lead-opt">
+              {o}{o === card.recommend && "（建议）"}
             </button>
           ))}
         </div>

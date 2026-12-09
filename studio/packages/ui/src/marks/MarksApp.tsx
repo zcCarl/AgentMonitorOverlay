@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type DragEvent } from "react";
 import { showToast } from "../lib/toast.js";
+import { squadOfSession } from "../squads/model.js";
 import { isCommon, lineLabel, lineSuffix, type Bookmark, type ChatMark, type FileMark, type Session, type StateSnapshot, type Task, type Topic, type Workspace } from "@amo-studio/protocol";
 import { call, copyText, HostApiError, type HostLink } from "../host/client.js";
 import { useHostState } from "../host/useHostState.js";
@@ -396,7 +397,7 @@ function Group({
 }
 
 /** What the rows read of Studio's state. */
-export type BookmarkState = { tasks: readonly Task[]; sessions: readonly Session[]; topics: readonly Topic[]; workspaces: readonly Workspace[] };
+export type BookmarkState = Pick<StateSnapshot, "squads"> & { tasks: readonly Task[]; sessions: readonly Session[]; topics: readonly Topic[]; workspaces: readonly Workspace[] };
 
 /** Rows of bookmarks, files and passages (the window's groups, and the topic page's 书签 tab). */
 export function BookmarkRows({ marks, link, state, vscode, focus = null }: { marks: readonly Bookmark[]; link: HostLink; state: BookmarkState; vscode: boolean; focus?: Focus | null }) {
@@ -673,6 +674,7 @@ function ChatRow({ mark, link, state, focus }: { mark: ChatMark; link: HostLink;
   const session = state.sessions.find((s) => s.id === mark.sessionId);
   const sessionTitle = session?.title || mark.sessionTitle || "会话";
   const from = task ? `${task.title} · ${sessionTitle}` : sessionTitle;
+  const squad = !!(session?.squadId || squadOfSession(state.squads, mark.sessionId, state.sessions));
   const gone = !mark.exists;
   const long = mark.quote.length > 280 || mark.quote.split("\n").length > 6;
 
@@ -722,9 +724,9 @@ function ChatRow({ mark, link, state, focus }: { mark: ChatMark; link: HostLink;
           <button
             type="button"
             className="mk-link border-0 p-0 [background:none] [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-cap)] cursor-pointer whitespace-nowrap enabled:hover:[color:var(--text)] enabled:hover:underline enabled:hover:[text-underline-offset:2px] disabled:[opacity:0.45] disabled:cursor-default [&.danger]:[color:var(--error-text)] [&.danger]:font-semibold"
-            disabled={gone || !task}
-            title={gone ? "原来的回复已经不在了" : task ? "在主窗口打开这段对话，定位到这段话" : "这是专题会话，到专题页里打开"}
-            onClick={() => openPassage(mark)}
+            disabled={gone || (!task && !squad)}
+            title={gone ? "原来的回复已经不在了" : task || squad ? "在主窗口打开这段对话，定位到这段话" : "这是专题会话，到专题页里打开"}
+            onClick={() => openPassage(mark, squad)}
             data-testid="mark-open-passage"
           >
             打开对话

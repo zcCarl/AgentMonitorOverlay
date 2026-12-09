@@ -16,10 +16,21 @@ import { launchStudio, screenshot, type Studio } from "../support/studio.js";
 let studio: Studio | undefined;
 
 async function darkShot(page: Page, shoot: () => Promise<unknown>): Promise<void> {
-  const before = await page.evaluate(() => document.documentElement.getAttribute("data-theme"));
-  await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
+  const before = await page.evaluate(() => {
+    const root = document.documentElement;
+    const previous = { theme: root.getAttribute("data-theme"), classes: root.className };
+    root.setAttribute("data-theme", "dark");
+    root.classList.remove("light");
+    root.classList.add("dark");
+    return previous;
+  });
   await shoot();
-  await page.evaluate((t) => (t === null ? document.documentElement.removeAttribute("data-theme") : document.documentElement.setAttribute("data-theme", t)), before);
+  await page.evaluate(({ theme, classes }) => {
+    const root = document.documentElement;
+    root.className = classes;
+    if (theme === null) root.removeAttribute("data-theme");
+    else root.setAttribute("data-theme", theme);
+  }, before);
 }
 
 test.afterEach(async () => {
@@ -257,7 +268,7 @@ test("工作台: off by default; its 主控 made in the new-task tab; the page's
   await expect.poll(() => kf.evaluate(() => (window as unknown as Kept).seen)).toEqual([false]);
 
   // The tab says there is one already.
-  await page.getByRole("button", { name: "+ 新任务" }).click();
+  await page.getByTestId("new-task").click();
   await page.getByTestId("draft-side-desk").click();
   await expect(page.getByTestId("draft-desk-exists")).toContainText("工作台主控");
   await expect(page.getByTestId("draft-start")).toBeDisabled();
@@ -266,7 +277,7 @@ test("工作台: off by default; its 主控 made in the new-task tab; the page's
   // archived, and the 主控 goes on in a new one, told where it is now.
   await page.getByRole("button", { name: "设置" }).click();
   const settings = page.getByRole("dialog", { name: "设置" });
-  await settings.getByRole("tab", { name: "工作台" }).click();
+  await settings.getByRole("tab", { name: "测试功能" }).click();
   await expect(settings.getByTestId("desk-folder-path")).toHaveText(folder);
   await settings.getByTestId("desk-folder-row").scrollIntoViewIfNeeded();
   await screenshot(app, "studio", "desk-folder-settings", page);

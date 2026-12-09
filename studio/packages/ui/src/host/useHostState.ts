@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { HostEvent, StateSnapshot } from "@amo-studio/protocol";
-import { discoverHost, loadState, type HostLink } from "./client.js";
+import { experimentalEnabled, type HostEvent, type StateSnapshot } from "@amo-studio/protocol";
+import { call, discoverHost, loadState, type HostLink } from "./client.js";
 import { emitHostEvent, emitHostReconnect } from "./events.js";
 import { noteRestored } from "../lib/sessionSeen.js";
 
@@ -64,6 +64,15 @@ export function useHostState() {
 
       const ws = new WebSocket(`${link.url.replace(/^http/, "ws")}/api/events?token=${encodeURIComponent(link.token)}&since=${state.eventSeq}`);
       socket.current = ws;
+      let deskOn = state.squads !== undefined;
+      let squadRequest = 0;
+      const refreshSquads = () => {
+        const request = ++squadRequest;
+        void call(link, "GET /api/desk/squads").then(({ squads }) => {
+          if (socket.current !== ws || !deskOn || request !== squadRequest) return;
+          setHost((h) => h.kind === "ready" ? { ...h, state: { ...h.state, squads } } : h);
+        }).catch(() => undefined);
+      };
       ws.onopen = () => {
         setHost((h) => (h.kind === "ready" ? { ...h, live: true } : h));
         if (connectedOnce.current) emitHostReconnect();
@@ -81,6 +90,22 @@ export function useHostState() {
           const state = applyEvent(h.state, event);
           return state === h.state ? h : { ...h, state };
         });
+        if (event.type === "settings.updated") {
+          const enabled = experimentalEnabled(event.settings.experimentalFeatures, "desk");
+          if (enabled !== deskOn) {
+            deskOn = enabled;
+            if (deskOn) refreshSquads();
+            else {
+              ++squadRequest;
+              setHost((h) => {
+                if (h.kind !== "ready" || h.state.squads === undefined) return h;
+                const { squads: _off, ...remaining } = h.state;
+                return { ...h, state: remaining };
+              });
+            }
+          }
+        }
+        if (deskOn && event.type === "desk.changed" && event.paths.includes("_amo/squads.json")) refreshSquads();
         emitHostEvent(event);
       };
       ws.onclose = () => {

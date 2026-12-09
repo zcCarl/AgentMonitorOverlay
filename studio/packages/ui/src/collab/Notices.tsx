@@ -60,6 +60,7 @@ function Notice({ link, d, about }: { link: HostLink; d: DecisionRequest; about:
           {about && <b>{about}</b>}
           {d.editedAt && <span className="notice-tag">改过</span>}
           <span>{d.question}</span>
+          {open && d.detail && <span className="notice-detail">{d.detail}</span>}
         </button>
         {!writing && (
           <>

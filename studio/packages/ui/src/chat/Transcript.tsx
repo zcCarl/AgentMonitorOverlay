@@ -36,6 +36,7 @@ import { reviewKey } from "./reviewLogic.js";
 export const REVEAL_ITEM_EVENT = "amo:reveal-item";
 
 interface TranscriptProps {
+  elsewhere?: string;
   session: Session | null;
   items: readonly SessionItem[];
   annotations: readonly Annotation[];
@@ -95,7 +96,7 @@ function TranscriptBody(props: TranscriptProps) {
   );
 }
 
-function TranscriptInner({ session, items, annotations, model, busy, view, onApprove, onJump, keepTurn, onDelivery, givingWay = false, waitsForSubagents = false, sendNowOff, review }: TranscriptProps) {
+function TranscriptInner({ session, items, annotations, model, busy, view, onApprove, onJump, keepTurn, onDelivery, givingWay = false, waitsForSubagents = false, sendNowOff, review, elsewhere }: TranscriptProps) {
   // No turn runs (2026-11-15): a held message then waits for the person — they stopped the session or are writing in it.
   const idle = !!session && !inTurn(session.status);
   const delivery = useMemo(() => ({ onDelivery, givingWay, waitsForSubagents, idle, ...(sendNowOff ? { sendNowOff } : {}) }), [onDelivery, givingWay, waitsForSubagents, idle, sendNowOff]);
@@ -200,6 +201,7 @@ function TranscriptInner({ session, items, annotations, model, busy, view, onApp
       {sessionRunning && (
         <RunningStatus
           turn={runningTurn}
+          {...(elsewhere && !runningTurn ? { elsewhere } : {})}
           compacting={!!last?.running && [...segmentMembers(last), ...last.tail].some((i) => i.type === "compaction" && i.state === "running")}
           awaiting={session?.status === "awaiting-answer" ? "等你回答" : session?.status === "awaiting-approval" ? "等待你的确认" : null}
         />
@@ -396,7 +398,7 @@ function UserBubble({ item }: { item: Extract<SessionItem, { type: "user" }> }) 
     // data-row-id: a round of 脉络的楼 starts at its message; picking the round's card scrolls here (2026-11-16, 会话弹窗).
     <div className="msg-user-row" data-row-id={item.id}>
       <div className="msg-user [.wb-tab-panel_&]:[padding:10px_14px] [.wb-tab-panel_&]:[border:1px_solid_var(--chat-user-border)] [.wb-tab-panel_&]:[border-radius:14px] [.wb-tab-panel_&]:[background:var(--chat-user-surface)] [.wb-tab-panel_&]:[color:var(--chat-foreground-strong)] [.wb-tab-panel_&]:text-[14px] [.wb-tab-panel_&]:leading-[20px] [.wb-tab-panel_&]:[max-width:80%] @max-[380px]/pane:[.wb-tab-panel_&]:[max-width:92%] [max-width:min(calc(var(--chat-width)_*_0.702),82%)] [padding:9px_14px] [border-radius:var(--r-l)] [background:var(--chat-bubble)] [color:var(--chat-label)] whitespace-pre-wrap [word-break:break-word]" data-testid="msg-user">
-        {alsoRead > 0 && <span className="block text-xs text-muted-foreground" data-testid="lead-also-read">同时读了 {alsoRead} 条队员消息</span>}
+        {alsoRead > 0 && <span className="block text-xs text-muted-foreground" data-testid="msg-also">同时送进去 {alsoRead} 条队员的消息</span>}
         {item.images?.length ? <MessageImages images={item.images} itemId={item.id} /> : null}
         {annotations.length > 0 && (
           <span className="msg-anno-refs flex flex-wrap gap-1.25 mb-1">
@@ -684,7 +686,7 @@ function UsageButton({ usage, speed, approx = false, subs = null, model }: { usa
  * `awaiting`: what the session waits for from the person ("等待你的确认", "等你回答"), or null while it works. While the
  * CLI retries a model request or compacts the context, the line says so instead (stage 12, S12-E).
  */
-function RunningStatus({ turn, awaiting, compacting }: { turn: TurnItem | null; awaiting: string | null; compacting: boolean }) {
+function RunningStatus({ turn, awaiting, compacting, elsewhere }: { turn: TurnItem | null; awaiting: string | null; compacting: boolean; elsewhere?: string }) {
   const startedAt = turn?.startedAt;
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
@@ -696,7 +698,9 @@ function RunningStatus({ turn, awaiting, compacting }: { turn: TurnItem | null; 
   const retry = turn?.retry;
   const label = awaiting
     ? awaiting
-    : retry
+    : elsewhere
+      ? elsewhere
+      : retry
       ? `正在重试 ${retry.attempt}${retry.max ? `/${retry.max}` : ""} · ${retry.reason}`
       : compacting
         ? "正在压缩上下文…"

@@ -30,7 +30,7 @@ import { revealOpened } from "./reveal.js";
 import { useRemote } from "../remote/remote.js";
 import { FocusPairRequest } from "./FocusPairRequest.js";
 import { FocusNotice } from "./FocusNotice.js";
-import { FocusLeadWords, FocusSquad } from "./FocusSquad.js";
+import { FocusFew, FocusLeadWords, FocusSquad } from "./FocusSquad.js";
 import { TrackedEntry } from "./FocusTracked.js";
 import { TRACKED_FOLDED_KEY, useTracked } from "./pins.js";
 import { isStuck, isWorking, squadOfSession, squadsNow } from "../squads/model.js";
@@ -201,7 +201,13 @@ export function FocusApp() {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- follows the ids by content
   useEffect(() => void (liveTasksId !== null && alsoMine.keepOnly(new Set(liveTasksId.split("|")))), [liveTasksId]);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- follows the ids by content
-  useEffect(() => void (liveSessionsId !== null && subsOpen.keepOnly(new Set(liveSessionsId.split("|")))), [liveSessionsId]);
+  useEffect(() => {
+    if (liveSessionsId === null) return;
+    const ids = new Set(liveSessionsId.split("|"));
+    subsOpen.keepOnly(ids);
+    tracking.own.keepOnly(ids);
+    trackedFolded.keepOnly(ids);
+  }, [liveSessionsId]);
   const subs = live ? subsByParent(live.sessions) : new Map<string, Session[]>();
   const waiting = live ? needsMe(live).filter(mine) : [];
   const finished = live ? unseenSessions(live.sessions, seenData).filter((s) => !waiting.includes(s) && mine(s)) : [];
@@ -475,7 +481,7 @@ export function FocusApp() {
       {!expanded ? (
         <button
           type="button"
-          className={alerting && things > 0 ? "focus-mini self-end flex-none w-13 p-0 [border:1px_solid_var(--border-strong)] [border-radius:6px] [background:var(--panel)] [box-shadow:0_2px_7px_var(--shadow)] overflow-hidden cursor-pointer flex flex-col [color:var(--text)] [font:inherit] hover:[border-color:var(--primary)] data-[tone=att]:[border-color:var(--attention)] [&.alerting]:[animation:focus-mini-breathe_1.8s_ease-in-out_infinite] motion-reduce:[&.alerting]:[animation:none] motion-reduce:[&.alerting]:[box-shadow:0_2px_7px_var(--shadow),0_0_0_3px_var(--attention-border)] alerting" : "focus-mini self-end flex-none w-13 p-0 [border:1px_solid_var(--border-strong)] [border-radius:6px] [background:var(--panel)] [box-shadow:0_2px_7px_var(--shadow)] overflow-hidden cursor-pointer flex flex-col [color:var(--text)] [font:inherit] hover:[border-color:var(--primary)] data-[tone=att]:[border-color:var(--attention)] [&.alerting]:[animation:focus-mini-breathe_1.8s_ease-in-out_infinite] motion-reduce:[&.alerting]:[animation:none] motion-reduce:[&.alerting]:[box-shadow:0_2px_7px_var(--shadow),0_0_0_3px_var(--attention-border)]"}
+          className={alerting && things > 0 ? "relative focus-mini self-end flex-none w-13 p-0 [border:1px_solid_var(--border-strong)] [border-radius:6px] [background:var(--panel)] [box-shadow:0_2px_7px_var(--shadow)] overflow-hidden cursor-pointer flex flex-col [color:var(--text)] [font:inherit] hover:[border-color:var(--primary)] data-[tone=att]:[border-color:var(--attention)] [&.alerting]:[animation:focus-mini-breathe_1.8s_ease-in-out_infinite] motion-reduce:[&.alerting]:[animation:none] motion-reduce:[&.alerting]:[box-shadow:0_2px_7px_var(--shadow),0_0_0_3px_var(--attention-border)] alerting" : "relative focus-mini self-end flex-none w-13 p-0 [border:1px_solid_var(--border-strong)] [border-radius:6px] [background:var(--panel)] [box-shadow:0_2px_7px_var(--shadow)] overflow-hidden cursor-pointer flex flex-col [color:var(--text)] [font:inherit] hover:[border-color:var(--primary)] data-[tone=att]:[border-color:var(--attention)] [&.alerting]:[animation:focus-mini-breathe_1.8s_ease-in-out_infinite] motion-reduce:[&.alerting]:[animation:none] motion-reduce:[&.alerting]:[box-shadow:0_2px_7px_var(--shadow),0_0_0_3px_var(--attention-border)]"}
           data-tone={mini.tone}
           aria-label={`展开 Focus：${mini.title}`}
           title={`${mini.title}（点一下展开，右键是 Focus 设置）`}
@@ -487,6 +493,7 @@ export function FocusApp() {
           onPointerEnter={hoverIn}
           data-testid="focus-mini"
         >
+          {notices.length > 0 && <span className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-primary" data-testid="focus-mini-dot" aria-label="有知会" />}
           <span className="focus-mini-face h-11 grid [place-items:center] [background:var(--bg-header)] [&_img]:w-7.5 [&_img]:h-7.5">
             <img src="./icon.svg" alt="" aria-hidden="true" />
           </span>
@@ -536,7 +543,7 @@ export function FocusApp() {
             className="focus-icon w-7 h-7 [border-radius:3px] [border:1px_solid_transparent] bg-transparent [color:var(--text-dim)] cursor-pointer inline-flex items-center justify-center p-0 hover:[color:var(--text)] hover:[background:var(--chip)] aria-expanded:[border-color:var(--border-strong)] aria-expanded:[background:var(--panel)] aria-expanded:[color:var(--text)]"
             aria-label="收起成悬浮块"
             title="收起成悬浮块"
-            onClick={() => setCollapsed(true)}
+            onClick={() => { setTyping(false); setCollapsed(true); }}
             data-testid="focus-compact"
           >
             {ICON.collapse}
@@ -607,7 +614,7 @@ export function FocusApp() {
                 onOpen={() => goTo(now.squad.lead.sessionId, null)} goTo={(x) => goToDeal(x.p.sessionId, x.p.taskId)}
                 goToSession={goToDeal} onPin={(x) => x.s && tracking.toggle(x.s)}>
                 {!tracking.own.has(now.squad.lead.sessionId) && leadWords(now)}
-                {asks.filter((d) => squadOfSession(state.squads, d.sessionId, state.sessions) === id && !tracking.own.has(d.sessionId)).map(renderAsk)}
+                <FocusFew rows={asks.filter((d) => squadOfSession(state.squads, d.sessionId, state.sessions) === id && !tracking.own.has(d.sessionId)).map(renderAsk)} />
               </FocusSquad>;
             })}
             {working.length > 0 && (

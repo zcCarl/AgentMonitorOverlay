@@ -749,6 +749,24 @@
       "next": ["studio/plans/done/cleanup-2026-11.md"]
     },
     {
+      "id": "studio.desk",
+      "label": "工作台主控、小队与领队会话",
+      "aliases": ["小队会话树", "Desk", "工作台主控", "调度", "领队会话", "小队动态", "队员", "工作台窗口"],
+      "category": "host",
+      "purpose": "打开测试功能「工作台」后，Orca 左栏提供工作台和小队。工作台主控运行在独立目录，可以读写本地页面和启动经过许可的服务。小队拥有领队、队员及其子会话，领队对话汇总提问、知会和动态。",
+      "anchors": [
+        { "label": "工作台 Host", "path": "studio/packages/host/src/features/desk/service.ts", "anchor": "export class DeskFeature" },
+        { "label": "工作台路由", "path": "studio/packages/host/src/features/desk/routes.ts" },
+        { "label": "工作台界面", "path": "studio/packages/ui/src/desk/DeskPage.tsx", "anchor": "export function DeskPage" },
+        { "label": "小队页", "path": "studio/packages/ui/src/squads/SquadPage.tsx", "anchor": "export function SquadPage" },
+        { "label": "小队会话树", "path": "studio/packages/ui/src/squads/SquadTree.tsx", "anchor": "export function SquadTreeLevel" },
+        { "label": "领队对话分流", "path": "studio/packages/ui/src/squads/LeadFeed.tsx", "anchor": "export function useLeadTalk" },
+        { "label": "工作台独立窗口", "path": "studio/packages/app/src/desk-windows.ts" }
+      ],
+      "related": ["ui.workbench", "ui.chat", "ui.focus"],
+      "next": ["studio/plans/done/upstream-orca-port.md"]
+    },
+    {
       "id": "ui.workbench",
       "label": "工作台布局、标签、分屏和项目工具",
       "aliases": ["Orca", "工作台布局", "分屏", "工作树", "内嵌终端", "内嵌浏览器", "任务右键", "会话右键", "批量归档"],

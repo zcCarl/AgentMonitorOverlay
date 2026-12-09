@@ -748,7 +748,10 @@ export function TaskPage({ link, task, sessions, tasks = [task], workspaces, top
         onStarted={(squad, started) => { setSquading(null); onSquadJump?.(squad.id, started.id); }} />}
       {squading && squading !== "new" && own.some((s) => s.id === squading.lead) && (
         <MakeLeadDialog link={link} session={own.find((s) => s.id === squading.lead)!} onClose={() => setSquading(null)}
-          onDone={(squad) => { setSquading(null); onSquadJump?.(squad.id, squad.lead.sessionId); }} />
+          onDone={(squad, told) => {
+            setSquading(null);
+            setToast({ text: told ? `已设为小队「${squad.name}」的领队，角色卡和你的话已发送` : `已设为小队「${squad.name}」的领队，角色卡会随下一条消息发送` });
+          }} />
       )}
       {todoBind && <TodoBindDialog view={todoBind.view} target={todoBind.target} onClose={() => setTodoBind(null)} />}
       <PlanBanner link={link} plans={plans} tasks={tasks} workspaces={workspaces} profiles={profiles} />

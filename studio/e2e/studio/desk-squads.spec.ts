@@ -14,10 +14,21 @@ import { launchStudio, screenshot, type Studio } from "../support/studio.js";
 let studio: Studio | undefined;
 
 async function darkShot(page: Page, shoot: () => Promise<unknown>): Promise<void> {
-  const before = await page.evaluate(() => document.documentElement.getAttribute("data-theme"));
-  await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
+  const before = await page.evaluate(() => {
+    const root = document.documentElement;
+    const previous = { theme: root.getAttribute("data-theme"), classes: root.className };
+    root.setAttribute("data-theme", "dark");
+    root.classList.remove("light");
+    root.classList.add("dark");
+    return previous;
+  });
   await shoot();
-  await page.evaluate((t) => (t === null ? document.documentElement.removeAttribute("data-theme") : document.documentElement.setAttribute("data-theme", t)), before);
+  await page.evaluate(({ theme, classes }) => {
+    const root = document.documentElement;
+    root.className = classes;
+    if (theme === null) root.removeAttribute("data-theme");
+    else root.setAttribute("data-theme", theme);
+  }, before);
 }
 
 test.afterEach(async () => {
@@ -133,7 +144,6 @@ test("工作台 小队: the person makes a 领队 from the session menu, starts 
   await page.getByTestId("task-card").filter({ hasText: "alpha 的活" }).click();
   await expect(page.getByTestId("msg-agent").last()).toContainText("MOCK", { timeout: 60_000 });
   await page.getByTestId("session-more").click();
-  await page.getByTestId("session-more").click();
   await expect(page.getByTestId("session-make-lead")).toBeVisible();
   await expect(page.getByTestId("session-start-squad")).toBeVisible();
   await screenshot(app, "studio", "desk-squad-menu", page);
@@ -180,7 +190,6 @@ test("工作台 小队: the person makes a 领队 from the session menu, starts 
 
   // 起小队…: a new session in this task's project, its 领队, opened on the 小队's page; the first message is required.
   await page.getByTestId("session-more").click();
-  await page.getByTestId("session-more").click();
   await page.getByTestId("session-start-squad").click();
   const start = page.getByTestId("squad-start-dialog");
   await start.locator('[data-testid="squad-start-template"][data-name="通用小队"]').check();
@@ -202,7 +211,7 @@ test("工作台 小队: the person makes a 领队 from the session menu, starts 
   await expect(side).toContainText("把 alpha 的待办理一遍", { timeout: 15_000 });
 
   // The new-task page's 「小队」 row: 不起 by default; a template picked starts a 小队 and no task.
-  await page.getByRole("button", { name: "+ 新任务" }).click();
+  await page.getByTestId("new-task").click();
   await expect(page.getByTestId("draft-squad-none")).toHaveAttribute("aria-pressed", "true");
   await page.locator('[data-testid="draft-squad-template"][data-name="通用小队"]').click();
   await expect(page.getByTestId("draft-squad-grant-session_start")).toBeVisible();

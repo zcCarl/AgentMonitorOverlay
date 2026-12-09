@@ -55,16 +55,21 @@
 .squad-archived .desk-squads-tnote { flex: none; }
 .squad-side { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; container: squad-side / inline-size; }
 /* The task page's bar (R4-32): 当前事项 first, the session's own name small after it; narrow, the icons without their words. */
-.thread-head.compact { flex: none; gap: 8px; min-height: 40px; padding: 4px 12px; background: var(--bg-header); }
-.thread-head.compact > :is(.btn-ghost, .sq-tag, .sq-stand) { flex: none; }
-.thread-head.compact .thread-title { flex: 0 1 auto; }
-.thread-head:where(.compact) .thread-title :where(*) { font-weight: 600; }
+.thread-head[data-compact] { flex: none; gap: 8px; min-height: 40px; padding: 4px 12px; background: var(--bg-header); }
+.thread-head[data-compact] > :is(.btn-ghost, .sq-tag, .sq-stand) { flex: none; }
+.thread-head[data-compact] .thread-title { flex: 0 1 auto; }
+.thread-head:where([data-compact]) .thread-title :where(*) { font-weight: 600; }
 .squad-head-item { flex: 0 1 auto; min-width: 60px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .squad-head-item ~ .thread-title, .squad-head-item ~ .thread-title * { font-size: var(--fs-cap); font-weight: 400; color: var(--text-dim); }
 .squad-head-item ~ .thread-title { flex-shrink: 4; }
-@container squad-side (max-width: 720px) {
-  .thread-head.compact .bar-label { display: none; }
-  .thread-head.compact .bar-btn.labeled { padding: 0 7px; }
+@container squad-side (max-width: 760px) {
+  .squad-page .thread-head[data-compact] { flex-wrap: nowrap !important; }
+  .squad-page .thread-head[data-compact] .thread-title { flex: 1 1 auto; min-width: 0 !important; }
+  .squad-page .thread-head[data-compact] .thread-title > button { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .squad-page .thread-head[data-compact] :is(.bar-label, .thread-project, .thread-id, .thread-model) { display: none !important; }
+}
+@container squad-side (max-width: 540px) {
+  .squad-page .thread-head[data-compact] .squad-head-item { display: none !important; }
 }
 .squad-thread { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .squad-thread .thread-inner { padding-top: 0; }
@@ -203,3 +208,16 @@ button.lead-ask-line:hover { background: var(--panel-raised); }
 .squad-topic-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .squad-topic-here { flex: none; font-size: 12px; color: var(--text-dim); }
 .squad-topic-actions { display: flex; align-items: center; gap: 8px; }
+
+/* A conversation outside its task page with its right column (PopThread, R4-28); where both do not fit, the column goes over it. */
+.pop-body { flex: 1; min-height: 0; display: flex; container: pop-body / inline-size; }
+.pop-main { flex: 1; min-width: 0; display: flex; }
+.pop-main > .thread-col { min-height: 0; }
+/* What is to be sent or let in, over such a conversation (R4-32): the conversation keeps most of the height. */
+.thread-col > :is(.teamsend-banner, .pop-held) { flex: none; max-height: 40%; overflow-y: auto; margin: 8px 12px 0; }
+.pop-held { display: flex; flex-direction: column; gap: 6px; }
+@container pop-body (max-width: 600px) {
+  .pop-main { flex-direction: column; }
+  .pop-main > .anno-panel { order: -1; flex: none; max-width: none; max-height: 34%; box-sizing: border-box; border-left: none; border-bottom: 1px solid var(--border); }
+}
+.pop-main > .thread-col { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; background: var(--chat-canvas); container: pane / inline-size; }

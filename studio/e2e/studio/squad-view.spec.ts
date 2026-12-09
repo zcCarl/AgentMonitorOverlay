@@ -18,11 +18,22 @@ test.afterEach(async () => {
 });
 
 const dark = async (page: Page, shoot: () => Promise<unknown>) => {
-  const before = await page.evaluate(() => document.documentElement.getAttribute("data-theme"));
-  await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
+  const before = await page.evaluate(() => {
+    const root = document.documentElement;
+    const previous = { theme: root.getAttribute("data-theme"), classes: root.className };
+    root.setAttribute("data-theme", "dark");
+    root.classList.remove("light");
+    root.classList.add("dark");
+    return previous;
+  });
   await page.waitForTimeout(200);
   await shoot();
-  await page.evaluate((t) => (t === null ? document.documentElement.removeAttribute("data-theme") : document.documentElement.setAttribute("data-theme", t)), before);
+  await page.evaluate(({ theme, classes }) => {
+    const root = document.documentElement;
+    root.className = classes;
+    if (theme === null) root.removeAttribute("data-theme");
+    else root.setAttribute("data-theme", theme);
+  }, before);
 };
 
 test("小队界面: nothing of it with 工作台 off; on, the left column, the 小队页, the list, Focus, 需要你 and 搜索 show who does what and what waits", async () => {
@@ -194,9 +205,8 @@ test("小队界面: nothing of it with 工作台 off; on, the left column, the �
   await expect(navRow.getByTestId("nav-squad-needs")).toHaveText("! 1");
   await expect(squadPage.locator('[data-testid="squad-row"][data-state="stuck"]')).toHaveCount(1);
 
-  // Orca's overview opens the same squad conversation from its waiting group.
-  await page.getByRole("button", { name: "总览", exact: true }).click();
-  await page.getByRole("region", { name: "需要你" }).locator(`[data-session="${(await who("R3 · 列表的筛选要不要按小队分"))!.sessionId}"]`).click();
+  // The Orca status bar opens the waiting squad conversation.
+  await page.getByTestId("needs-you").click();
   const ask = squadPage.getByTestId("question-card");
   await ask.getByRole("radio", { name: /列表/ }).first().click();
   await ask.getByRole("button", { name: "提交", exact: true }).click();

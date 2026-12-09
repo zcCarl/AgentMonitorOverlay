@@ -148,7 +148,7 @@ export function PopThread({
       )}
       {side ? (
         <div className="pop-body">
-          <div className="pop-main">
+          <div className="pop-main [&_.composer-dock]:box-border [&_.composer-dock]:w-full [&_.composer-dock]:min-w-0 [&_.chat-bar]:flex-wrap! [&_.chat-bar_.session-options]:min-w-0 [&_.chat-bar_.session-options]:flex-wrap">
             <div className="thread-col">{thread}</div>
             {side.open && <SessionSide link={link} session={session} data={data} busy={busy} run={run} header={task && <TaskSide key={task.id} link={link} state={state} task={task} session={session} />} />}
           </div>

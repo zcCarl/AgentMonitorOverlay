@@ -41,6 +41,7 @@ interface WorkbenchProps {
   views: readonly AnyViewDef[];
   live: boolean;
   needs: number;
+  needView?: View | undefined;
   onActivateView(view: View, scope: Scope): void;
   onSearch(hit: SearchHit): void;
   onDuty(): void;
@@ -56,7 +57,7 @@ interface WorkbenchProps {
   status: Pick<Parameters<typeof StatusBar>[0], "duty" | "remote">;
 }
 
-export function WorkbenchShell({ visible: shown, context, route, views, live, needs, onActivateView, onSearch, onDuty, overlayOpen, nav, mark, toolbar, status, leadButton }: WorkbenchProps) {
+export function WorkbenchShell({ visible: shown, context, route, views, live, needs, needView, onActivateView, onSearch, onDuty, overlayOpen, nav, mark, toolbar, status, leadButton }: WorkbenchProps) {
   const [layout, dispatch] = useReducer(dockReducer, null, () => readDock(readStoredJson(STORAGE), pageTab(route, context.scope)));
   const [navShown, setNavShown] = useState(() => readStored(SIDEBAR) !== "hidden");
   const navWidth = useDragWidth("amo.workbench.navWidth", 244, 170, 390);
@@ -424,7 +425,7 @@ export function WorkbenchShell({ visible: shown, context, route, views, live, ne
         </div>
       </div>
       {shown && <StatusBar usage={<UsageFooter link={context.link} live={live} sessions={state.sessions} />} {...(navShown ? {} : { leading: toolbar(true) })}
-        duty={status.duty} remote={status.remote} needs={needs} onNeeds={() => open(boardTab())} />}
+        duty={status.duty} remote={status.remote} needs={needs} onNeeds={() => open(needView ? pageTab(needView, { kind: "all" }) : boardTab())} />}
       {projectsOpen && (
         <Modal label="管理项目与专题" className="wb-project-dialog flex flex-col [width:min(560px,90vw)] [height:min(660px,85vh)]" onClose={() => setProjectsOpen(false)} portal>
           <header className="modal-head"><h2>项目与专题</h2><button type="button" className="wb-icon-button min-w-0 border-0 [background:none] [font:inherit] cursor-pointer inline-grid [place-items:center] w-6.75 h-6.75 flex-none [border-radius:5px] [color:var(--wb-muted)] enabled:hover:[background:var(--wb-hover)] enabled:hover:[color:var(--wb-ink)] [&_svg]:flex-none [transition:color_150ms_cubic-bezier(0.4,0,0.2,1),background-color_150ms_cubic-bezier(0.4,0,0.2,1),border-color_150ms_cubic-bezier(0.4,0,0.2,1),opacity_150ms_cubic-bezier(0.4,0,0.2,1)]" aria-label="关闭项目与专题" onClick={() => setProjectsOpen(false)}><WorkbenchIcon name="close" /></button></header>

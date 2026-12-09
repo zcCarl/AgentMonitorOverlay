@@ -28,6 +28,7 @@ import { useRemote } from "../remote/remote.js";
 import { RemoteDraft } from "./RemoteDraft.js";
 import { remoteModeShown } from "./remoteTargets.js";
 import { ResumePicker, SOURCE_LABEL } from "./ResumePicker.js";
+import { openDeskLead } from "../desk/LeadPop.js";
 import { useDesk } from "../desk/useDesk.js";
 import { deskDraft, markDesk } from "../desk/newTask.js";
 import { DeskFolderRow } from "../desk/DeskFolder.js";
@@ -101,6 +102,7 @@ export function NewTaskPage({ link, workspaces, topics, tasks, sessions = [], pr
   const deskShown = settings?.experimentalFeatures.includes("desk") ?? false;
   const deskMode = deskShown && side === "desk";
   const desk = useDesk(link, deskShown);
+  const existingDesk = desk?.taskId ? tasks.find((task) => task.id === desk.taskId && !task.archivedAt) : undefined;
   const squadPicker = useSquadPick(link);
   const [squadOn, setSquadOn] = useState(squadFirst);
   const presets = settings?.presets ?? [];
@@ -156,7 +158,7 @@ export function NewTaskPage({ link, workspaces, topics, tasks, sessions = [], pr
   const where = deskMode ? "在工作台文件夹里运行" : `${draft.projectId ? `在 ${projects.find((w) => w.id === draft.projectId)?.name ?? "?"} 里运行` : "不指定项目：在公共目录里运行"}${topic ? ` · 放进「${topic.title}」` : ""}`;
 
   async function submit(file: boolean) {
-    if (busy) return;
+    if (busy || (deskMode && existingDesk)) return;
     if (file && (deskMode || squadOn && deskShown)) return setError("工作台主控和小队需要直接启动。");
     if (!file && deskShown && squadOn && !deskMode && !resume && !squad) return setError("请先选择小队模板。");
     if (resume && file) return setError("接续的会话不能放进待办：直接点「接续」，第一句话可以不写。");
@@ -196,7 +198,10 @@ export function NewTaskPage({ link, workspaces, topics, tasks, sessions = [], pr
       setResume(null);
       attach.reset();
       reset({ projectId: draft.projectId, topicId: draft.topicId });
-      if (deskMode && onDesk) onDesk();
+      if (deskMode && onDesk) {
+        onDesk();
+        openDeskLead();
+      }
       else onCreated(created.task, created.session);
     } catch (err) {
       setError(err instanceof HostApiError ? err.message : String(err));
@@ -306,7 +311,12 @@ export function NewTaskPage({ link, workspaces, topics, tasks, sessions = [], pr
               />
             </label>
             {/* 2026-10-29: the topic first, then the project, its preferred ones first (plans/done/remote-page-and-new-task.md 4.2). */}
-            {deskMode ? (desk && <div data-testid="draft-desk-where"><DeskFolderRow link={link} info={desk} compact /></div>) : <>
+            {deskMode ? (
+              existingDesk ? <div className="flex items-center gap-2 text-sm text-muted-foreground" data-testid="draft-desk-exists">
+                <span>已有工作台主控「{existingDesk.title}」</span>
+                {onDesk && <button type="button" className="btn-ghost small" onClick={onDesk}>打开工作台</button>}
+              </div> : <div data-testid="draft-desk-where">{desk && <DeskFolderRow link={link} info={desk} compact />}</div>
+            ) : <>
             <ChoiceRow label="专题" noun="专题" choices={rows.topicChoices} selected={draft.topicId} onPick={rows.pickTopic} />
             <ChoiceRow label="项目" noun="项目" choices={rows.projectChoices} selected={draft.projectId} onPick={rows.pickProject}>
               {window.amo?.pickDirectory && (
@@ -441,7 +451,7 @@ export function NewTaskPage({ link, workspaces, topics, tasks, sessions = [], pr
               <button type="button" className="btn-ghost" onClick={() => void submit(true)} disabled={busy || !!resume || deskMode || (deskShown && squadOn)} title={resume ? "接续的会话不能放进待办" : "只建任务，放进待办，不开会话"}>
                 放进待办 <kbd>Ctrl ↵</kbd>
               </button>
-              <button type="button" className="btn-primary" onClick={() => void submit(false)} disabled={busy || !draft.pick.profileId} data-testid="draft-start">
+              <button type="button" className="btn-primary" onClick={() => void submit(false)} disabled={busy || !draft.pick.profileId || (deskMode && !!existingDesk)} data-testid="draft-start">
                 {busy ? (resume ? "正在接续…" : "正在开始…") : resume ? "接续" : "开始"} <kbd>↵</kbd>
               </button>
             </div>

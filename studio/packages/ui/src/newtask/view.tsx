@@ -1,4 +1,3 @@
-import { openDeskLead } from "../desk/LeadPop.js";
 import { NewTaskPage } from "./NewTaskPage.js";
 import { backTo, type ViewDef } from "../shell/views.js";
 
@@ -21,7 +20,7 @@ export const newTaskView: ViewDef<"new"> = {
         onBack={() => setView(back.view)}
         {...(view.desk ? { deskTab: true } : {})}
         {...(view.squad ? { squadFirst: true } : {})}
-        onDesk={() => { setView({ kind: "desk" }); openDeskLead(); }}
+        onDesk={() => setView({ kind: "desk" })}
         onSquad={(squadId, sessionId) => setView({ kind: "squad", squadId, sessionId })}
         // The task page returns to the same place; a task only filed goes back there right away.
         onCreated={(task, session) => setView(session ? { kind: "task", taskId: task.id, sessionId: session.id, created: true, ...(view.back ? { back: view.back } : {}) } : back.view)}

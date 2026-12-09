@@ -40,7 +40,7 @@ import { AnnotationBubble, contentRect, SelectionBar, type BubbleTarget, type Co
 import { annotationAt, annotationRect, flashAnnotation, highlightsSupported, useAnnotationHighlights } from "../review/highlights.js";
 import { READ_HERE_EVENT } from "../lib/scrollPin.js";
 import { checkDrawnAfterSend } from "../chat/drawnCheck.js";
-import { readPlaceOf, restoreReadPlace, type ReadPlace } from "./readPlace.js";
+import { keepInView, readPlaceOf, restoreReadPlace, staysInView, type ReadPlace } from "./readPlace.js";
 import { unansweredPrompt } from "./takeBack.js";
 import type { AnnotationRefs } from "../review/annotationRefs.js";
 import { pendingQuestion } from "../chat/questions/flow.js";
@@ -352,6 +352,25 @@ export function Thread({ link, presets, session, firstMessage, profile, profiles
     restoreTo.current = undefined;
     setAtBottom(el.scrollHeight - el.scrollTop - el.clientHeight < 40);
   }, [items]);
+  // Between a 领队's chat and 全部按时间看: at the end it stays at the end, else what is read stays where it is.
+  const switching = useRef<{ at: { key: string; top: number } | null } | null>(null);
+  const leadView = leadTalk && {
+    ...leadTalk,
+    setAll: (all: boolean) => {
+      const el = scroller.current;
+      if (el && all !== leadTalk.all) switching.current = { at: stick.current ? null : staysInView(el, all ? null : leadTalk.talk.hidden) };
+      leadTalk.setAll(all);
+    },
+  };
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    const to = switching.current;
+    switching.current = null;
+    if (!el || !to || (to.at && keepInView(el, to.at))) return;
+    stick.current = true;
+    setAtBottom(true);
+    toBottom();
+  }, [leadTalk?.all]);
   // Where it is read, noted for 后退 once a frame while it scrolls.
   const noting = useRef(0);
   useEffect(() => () => cancelAnimationFrame(noting.current), []);
@@ -648,7 +667,7 @@ export function Thread({ link, presets, session, firstMessage, profile, profiles
       )}
       <div className="thread-wrap flex-1 min-h-0 relative flex flex-col overflow-hidden [&[data-dragging]::after]:[content:'松开即可加入输入框'] [&[data-dragging]::after]:absolute [&[data-dragging]::after]:inset-2 [&[data-dragging]::after]:z-6 [&[data-dragging]::after]:pointer-events-none [&[data-dragging]::after]:flex [&[data-dragging]::after]:items-center [&[data-dragging]::after]:justify-center [&[data-dragging]::after]:[color:var(--text-dim)] [&[data-dragging]::after]:[font-size:var(--fs-sm)] [&[data-dragging]::after]:[border:2px_dashed_var(--attention-border)] [&[data-dragging]::after]:[border-radius:var(--r-l)] [&[data-dragging]::after]:[background:color-mix(in_srgb,var(--selection)_30%,transparent)] [.thread-stage[data-tower='under']_&]:[grid-area:1_/_1_/_2_/_2] [.thread-stage[data-tower='under']_&]:z-2 [.thread-stage[data-tower='under']_&]:invisible [.thread-stage[data-tower='under']_&_>_.q-popup]:visible" data-dragging={dragging || undefined} {...dropTarget}>
         <SessionDecisions decisions={decisions} openId={!readOnly && !nativeQuestionOpen ? decision?.id ?? null : null} onOpen={readOnly ? undefined : openDecision} />
-        {leadTalk && <LeadFeed key={leadTalk.squad.lead.sessionId} link={link} view={leadTalk} sessions={sessions} onJump={onSquadJump ?? onJump} />}
+        {leadView && <LeadFeed key={leadView.squad.lead.sessionId} link={link} view={leadView} sessions={sessions} onJump={onSquadJump ?? onJump} />}
         <ReplyNav scroller={scroller} itemCount={shownItems.length} />
         {/* Ctrl+F finds in the conversation on the page (folded steps are not searched); not while the building covers it. */}
         <FindBar active={!!session && !cover} container={scroller} within=".thread-inner" />
@@ -738,7 +757,7 @@ export function Thread({ link, presets, session, firstMessage, profile, profiles
                   <SubagentStatusContext.Provider value={subagentStatus}>
                     <AlsoReadContext.Provider value={leadTalk && !leadTalk.all ? leadTalk.talk.also : null}>
                     <DrawnAsContext.Provider value={toldCards}>
-                    <Transcript session={session} items={shownItems} annotations={annotations} model={model} busy={busy || !!blocked} view={view} onApprove={onApprove} onJump={onJump} keepTurn={initialScroll?.key} {...(onDelivery && !readOnly && !blocked ? { onDelivery: deliver, ...(sendNowOff ? { sendNowOff } : {}) } : {})} givingWay={halting === "now"} waitsForSubagents={waitsForSubagents} {...(onFork && !readOnly && !blocked ? { onFork, ...(forkRuntime ? { forkRuntime } : {}), ...(forkOff ? { forkOff } : {}) } : {})} {...(review ? { review } : {})} />
+                    <Transcript session={session} items={shownItems} annotations={annotations} model={model} busy={busy || !!blocked} view={view} onApprove={onApprove} onJump={onJump} keepTurn={switching.current?.at?.key ?? initialScroll?.key} {...(leadTalk && !leadTalk.all ? { elsewhere: "领队正在处理队员的消息，在上面的「小队动态」里" } : {})} {...(onDelivery && !readOnly && !blocked ? { onDelivery: deliver, ...(sendNowOff ? { sendNowOff } : {}) } : {})} givingWay={halting === "now"} waitsForSubagents={waitsForSubagents} {...(onFork && !readOnly && !blocked ? { onFork, ...(forkRuntime ? { forkRuntime } : {}), ...(forkOff ? { forkOff } : {}) } : {})} {...(review ? { review } : {})} />
                     </DrawnAsContext.Provider>
                     </AlsoReadContext.Provider>
                     {afterChat}
