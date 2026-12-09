@@ -193,7 +193,7 @@ test("远程选 MCP: B picks A's MCP servers for a task it creates there and cha
   const leaked = async (p: Page) => (await p.content()).match(/sk-e2e-secret|tok-e2e-secret|FIGMA_KEY|WEB_TOKEN|process\.exit|--webtool-arg/g);
 
   // B: 新任务 → 在别的设备上 → the project and Claude: A's MCP, as A would start them (figma on, webtool off).
-  await b.page.getByRole("button", { name: "+ 新任务" }).click();
+  await b.page.getByTestId("new-task").click();
   await b.page.getByTestId("draft-side").getByRole("button", { name: "在别的设备上" }).click();
   const draft = b.page.getByTestId("remote-draft");
   await draft.getByRole("group", { name: "项目" }).getByRole("button", { name: /带 MCP 的项目/ }).click();

@@ -41,7 +41,7 @@ test("light theme from the settings dialog, remembered and shared with Focus", a
   await page.getByTestId("task-card").filter({ hasText: "导入重试" }).click();
   await expect(page.getByTestId("msg-agent").last().locator("table")).toBeVisible({ timeout: 60_000 });
   await screenshot(app, "settings", "task-light", page);
-  await page.getByRole("button", { name: "画布", exact: true }).click();
+  await page.getByTestId("nav-canvas").click();
   await expect(page.getByTestId("canvas-card")).toHaveCount(1);
   await screenshot(app, "settings", "canvas-light", page);
 
@@ -107,7 +107,7 @@ test("the common folder: where work without a project runs, moved in settings", 
   await expect(page.locator('[data-testid^="scope-ws-"]')).toHaveCount(1);
 
   // A task filed without a project runs there.
-  await page.getByRole("button", { name: "+ 新任务" }).click();
+  await page.getByTestId("new-task").click();
   await page.getByLabel("第一句话").fill("随手记一件事");
   await page.getByRole("button", { name: "放进待办" }).click();
   const { commonWorkspace } = await studio.api<StudioSettings>("GET", "/api/settings");

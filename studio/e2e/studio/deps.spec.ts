@@ -22,7 +22,7 @@ test("dependencies from the sidebar and notes on the canvas", async () => {
   }
   const canvas = () => studio!.api<CanvasDoc>("GET", `/api/topics/${topic.id}/canvas`);
 
-  await page.getByRole("button", { name: "画布", exact: true }).click();
+  await page.getByTestId("nav-canvas").click();
   await page.getByRole("button", { name: "复位" }).click();
   await expect(page.getByTestId("canvas-card")).toHaveCount(3);
   await expect.poll(async () => (await canvas()).nodes.length).toBe(3);

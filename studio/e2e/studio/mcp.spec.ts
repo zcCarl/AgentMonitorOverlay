@@ -91,7 +91,7 @@ test("canvas changes from Codex and Claude sessions wait for the person's approv
     await expect(page.getByTestId("msg-agent").last()).toContainText("MOCK-MCP:", { timeout: 60_000 });
     expect(await groups()).toContain(title);
   }
-  await page.getByRole("button", { name: "画布", exact: true }).click();
+  await page.getByTestId("nav-canvas").click();
   await expect(page.locator(".group-title", { hasText: "Claude 建的组" })).toBeVisible();
   await expect(page.locator(".group-title", { hasText: "Codex 建的组" })).toBeVisible();
   await screenshot(studio.app, "stage-5", "S5-05-canvas-writes", page);

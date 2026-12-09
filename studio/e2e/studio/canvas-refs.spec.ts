@@ -18,7 +18,7 @@ test("canvas: the last empty group can be deleted, also after its topic's only c
   const topic = await studio.api<Topic>("POST", "/api/topics", { title: "空画布" });
   const canvas = () => studio!.api<CanvasDoc>("GET", `/api/topics/${topic.id}/canvas`);
 
-  await page.getByRole("button", { name: "画布", exact: true }).click();
+  await page.getByTestId("nav-canvas").click();
   await page.getByRole("button", { name: "复位" }).click();
   const groups = page.getByTestId("canvas-group");
 
@@ -61,7 +61,7 @@ test("canvas: the new-task page and the new task's page return to the canvas the
   await studio.api<Workspace>("POST", "/api/workspaces", { path: studio.workspace("alpha") });
   await studio.api<Topic>("POST", "/api/topics", { title: "回到画布" });
 
-  await page.getByRole("button", { name: "画布", exact: true }).click();
+  await page.getByTestId("nav-canvas").click();
   await page.getByRole("button", { name: "+ 在专题里新建任务" }).click();
   await expect(page.getByText("要推进什么？")).toBeVisible();
   await page.getByRole("button", { name: "返回画布" }).click();
@@ -73,14 +73,14 @@ test("canvas: the new-task page and the new task's page return to the canvas the
   await page.getByLabel("第一句话").fill("从画布建的任务");
   await page.getByRole("button", { name: "开始" }).click();
   await expect(page.getByTestId("task-title")).toHaveText("从画布建的任务");
-  await expect(page.getByRole("button", { name: "画布", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByTestId("nav-canvas")).toHaveAttribute("aria-current", "page");
   await screenshot(studio.app, "stage-11", "S11-A-back-to-canvas", page);
   await page.getByRole("button", { name: "返回画布" }).click();
   await expect(page.getByTestId("canvas-viewport")).toBeVisible();
 
   // Opened from the board, both pages still go back to the board.
   await page.getByRole("button", { name: "看板", exact: true }).click();
-  await page.getByRole("button", { name: "+ 新任务" }).click();
+  await page.getByTestId("new-task").click();
   await page.getByRole("button", { name: "返回看板" }).click();
   await page.getByTestId("task-card").filter({ hasText: "从画布建的任务" }).click();
   await page.getByRole("button", { name: "返回看板" }).click();
@@ -97,12 +97,12 @@ test("canvas: tasks from the canvas are always on it, others only when asked; th
 
   // From the board, with the topic picked: "显示在画布上" is offered, off by default.
   await page.getByTestId("scope-topic-显示").click();
-  await page.getByRole("button", { name: "+ 新任务" }).click();
+  await page.getByTestId("new-task").click();
   await expect(page.getByTestId("draft-on-canvas")).not.toBeChecked();
   await page.getByLabel("第一句话").fill("看板上建的任务");
   await page.getByRole("button", { name: "放进待办" }).click();
   await expect(page.getByTestId("task-card")).toHaveCount(1);
-  await page.getByRole("button", { name: "画布", exact: true }).click();
+  await page.getByTestId("nav-canvas").click();
   await expect(page.getByTestId("canvas-viewport")).toBeVisible();
   await expect(cards).toHaveCount(0);
   // The agent view still lists it, as not placed yet.
@@ -134,7 +134,7 @@ test("canvas: tasks from the canvas are always on it, others only when asked; th
   await expect.poll(async () => (await canvas()).nodes.length).toBe(2);
 
   // On the canvas, the sidebar takes a card off; the task stays in the topic.
-  await page.getByRole("button", { name: "画布", exact: true }).click();
+  await page.getByTestId("nav-canvas").click();
   await expect(cards).toHaveCount(2);
   await cards.filter({ hasText: "看板上建的任务" }).click();
   await page.getByRole("button", { name: "从画布上拿掉（任务不变）" }).click();
@@ -157,7 +157,7 @@ test("canvas: reference cards point at other topics' tasks, show their live stat
   const refs = page.getByTestId("canvas-ref");
 
   await page.getByTestId("scope-topic-甲专题").click();
-  await page.getByRole("button", { name: "画布", exact: true }).click();
+  await page.getByTestId("nav-canvas").click();
   await page.getByRole("button", { name: "复位" }).click();
   await page.getByRole("button", { name: "+ 分组" }).click();
   await expect.poll(async () => (await canvas()).groups.length).toBe(1);

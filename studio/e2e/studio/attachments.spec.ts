@@ -114,7 +114,7 @@ test("pastes an image into the new-task page: it goes with the first sentence (2
   studio = await launchStudio();
   const { page } = studio;
   await studio.api<Workspace>("POST", "/api/workspaces", { path: studio.workspace("alpha") });
-  await page.getByRole("button", { name: "+ 新任务" }).click();
+  await page.getByTestId("new-task").click();
   await page.getByRole("group", { name: "项目" }).getByRole("button", { name: "alpha" }).click();
   await page.getByRole("group", { name: "模型" }).getByTestId("model-tile").filter({ hasText: "Mock 模型" }).click();
   const first = page.getByLabel("第一句话");
@@ -135,7 +135,7 @@ test("pastes an image into the new-task page: it goes with the first sentence (2
   await expect(lastAgent(page)).toContainText("MOCK: 这张图里是什么 [images: 1]", { timeout: 30_000 });
   await expect(page.getByTestId("msg-user").first().getByTestId("msg-images").locator("img")).toHaveCount(1);
   // The page is empty again for the next task.
-  await page.getByRole("button", { name: "+ 新任务" }).click();
+  await page.getByTestId("new-task").click();
   await expect(page.getByTestId("attach-thumb")).toHaveCount(0);
 });
 

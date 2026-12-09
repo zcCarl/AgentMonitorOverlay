@@ -22,15 +22,6 @@ html:root:root:root[data-layout="workbench"] {
   --font-ui: var(--app-font-family);
   --font-display: var(--font-ui); --topbar-h: 36px; --fs-title: 13px; --r-btn: 6px; --r-l: 10px;
 }
-html:root:root:root[data-layout="workbench"] body, .app[data-workbench] { background: var(--background); color: var(--foreground); font-family: var(--font-ui); }
-.app[data-workbench] .topbar { gap: 8px; padding-inline-start: 11px; border-bottom-width: 1px; }
-.app[data-workbench] .topbar .brand { min-width: 0; gap: 6px; white-space: nowrap; }
-.app[data-workbench] .topbar .brand-mark { width: 23px; height: 23px; margin: 0; }
-.app[data-workbench] .topbar .brand-mark.mascot { width: 30px; height: 30px; }
-.app[data-workbench] .topbar .brand-sep, .app[data-workbench] .topbar .brand-sep + span { display: none; }
-.app[data-workbench] .topbar .tb-btn { font-size: 12px; }
-.app[data-workbench] .wb-mode-toggle { color: var(--wb-muted); }
-
 .wb-shell, .wb-frame, .wb-main, .wb-split, .wb-split-side, .wb-pane, .wb-pane-body, .wb-tab-panel, .wb-tab-content {
   display: flex; flex: 1 1 auto; min-width: 0; min-height: 0;
 }
@@ -47,88 +38,21 @@ html:root:root:root[data-layout="workbench"] body, .app[data-workbench] { backgr
   outline: 2px solid var(--wb-focus); outline-offset: -2px;
 }
 .wb-shell button:disabled { opacity: 0.5; cursor: default; }
-.wb-icon-button, .wb-primary-row, .wb-tool-btn, .wb-tree-title, .wb-tree-session, .wb-tab-main, .wb-overview-row {
+.wb-icon-button, .wb-tool-btn, .wb-overview-row {
   min-width: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer;
 }
 .wb-icon-button { display: inline-grid; place-items: center; width: 27px; height: 27px; flex: 0 0 auto; border-radius: 5px; color: var(--wb-muted); }
-.wb-icon-button:hover:not(:disabled), .wb-tool-btn:hover:not(:disabled), .wb-primary-row:hover, .wb-tree-title:hover, .wb-tree-session:hover { background: var(--wb-hover); color: var(--wb-ink); }
-.wb-icon-button svg, .wb-primary-row svg, .wb-tab-main svg, .wb-tool-btn svg { flex: 0 0 auto; }
-
-.wb-side-width { display: flex; flex: none; max-width: 42vw; }
-.wb-side { display: flex; flex: 1; flex-direction: column; min-width: 0; background: var(--wb-side); border-right: 1px solid var(--wb-line); }
-/* The browser is a native child view. Keep the resize target wholly outside its viewport. */
-.wb-frame > .col-resize-gap { flex: 0 0 6px; width: 6px; background: var(--wb-line); }
-.wb-frame > .col-resize-gap > .col-resize { left: 0; width: 100%; }
-.wb-search { padding: 10px 10px 5px; flex: none; }
-.wb-search .search-box { width: 100%; margin: 0; }
-.wb-search .search-input { width: 100%; height: 31px; background: var(--wb-hover); border: 1px solid transparent; border-radius: 7px; padding-right: 42px; }
-.wb-search .search-pop { left: 0; right: auto; min-width: min(400px, calc(100vw - 24px)); }
-.wb-primary { display: grid; gap: 3px; padding: 3px 10px 10px; flex: none; }
-.wb-primary-row { display: flex; align-items: center; gap: 8px; min-height: 31px; padding: 5px 8px; border-radius: 6px; text-align: left; font-size: 13px; }
-.wb-primary-row svg { color: var(--wb-muted); }
-.wb-primary-row[aria-current], .wb-tree-title[aria-current], .wb-tree-session[aria-current] { color: var(--wb-ink); background: var(--wb-selected); font-weight: 600; }
-.wb-attention-count { margin-left: auto; min-width: 20px; padding: 0 5px; border-radius: 20px; text-align: center; background: var(--attention-bg); color: var(--attention); }
-.wb-project-heading, .wb-side-footer, .wb-device, .wb-tree-heading { display: flex; align-items: center; min-width: 0; }
-.wb-project-heading { padding: 2px 12px 2px 16px; justify-content: space-between; color: var(--wb-muted); font-size: 12px; }
-.wb-tree { flex: 1; min-height: 0; overflow: auto; padding: 0 10px 9px; }
-.wb-device { margin: 2px 0 3px; min-height: 28px; padding: 0 7px; gap: 7px; border: 1px solid var(--wb-line); border-radius: 7px; background: var(--wb-hover); font-size: 12px; }
-.wb-project { margin: 5px 0; }
-.wb-tree-heading { gap: 2px; min-height: 28px; }
-.wb-tree-expander { width: 21px; height: 25px; }
-.wb-tree-expander svg { width: 12px; height: 12px; }
-.wb-tree-title, .wb-tree-session { display: flex; flex: 1; align-items: center; gap: 6px; text-align: left; border-radius: 5px; min-height: 26px; font-size: 13px; }
-.wb-tree-title { padding: 3px 6px; }
-.wb-tree-title > span:nth-last-child(1), .wb-tree-session > span:nth-child(2), .wb-tab-main > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wb-tree-title > svg { width: 15px; flex: 0 0 auto; color: var(--wb-muted); }
-.wb-tree-count { margin-left: auto; font-size: 11px; color: var(--wb-soft); }
-.wb-task { margin: 0 0 1px 11px; }
-.wb-task-heading:not(:has(.wb-tree-expander)) { padding-inline-start: 23px; }
-.wb-tree-session { width: calc(100% - 24px); margin-left: 24px; padding: 2px 6px; font-size: 12px; font-weight: 400; }
-.wb-tree-session time { margin-left: auto; font-size: 11px; color: var(--wb-muted); white-space: nowrap; }
+.wb-icon-button:hover:not(:disabled), .wb-tool-btn:hover:not(:disabled) { background: var(--wb-hover); color: var(--wb-ink); }
+.wb-icon-button svg, .wb-tool-btn svg { flex: 0 0 auto; }
+/* The files pane's rows and an empty list's note (the sidebar's own rows are Orca's Tailwind classes, WorkbenchNav). */
+.wb-primary-row { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 30px; padding: 5px 8px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.wb-primary-row:hover, .wb-primary-row[aria-current] { background: var(--wb-hover); color: var(--wb-ink); }
+.wb-primary-row svg { flex: 0 0 auto; color: var(--wb-muted); }
 .wb-nav-empty { margin: 5px 6px; color: var(--wb-muted); font-size: 12px; }
-.wb-side-footer { padding: 5px 10px; border-top: 1px solid var(--wb-line); gap: 4px; }
-.wb-side-footer .wb-primary-row { flex: 1; }
+.wb-workspace-bar { display: flex; align-items: center; gap: 4px; min-width: 0; flex: 0 0 auto; border-bottom: 1px solid var(--wb-line); }
 
-.wb-state { display: inline-grid; place-items: center; flex: 0 0 11px; width: 11px; height: 11px; border: 1px solid var(--wb-soft); border-radius: 50%; }
-.wb-state[data-state="running"] { border: 1.5px solid color-mix(in srgb, var(--running) 25%, transparent); border-top-color: var(--running); border-right-color: var(--running); animation: wb-spin 1.15s linear infinite; }
-.wb-state[data-state^="awaiting-"] { border-color: var(--attention); background: var(--attention); animation: wb-wait 2.3s ease-in-out infinite; }
-.wb-state[data-state="completed"] { color: var(--running-text); border-color: var(--running); }
-.wb-state[data-state="completed"]::after { content: ""; width: 4px; height: 2px; border-left: 1px solid currentColor; border-bottom: 1px solid currentColor; transform: rotate(-45deg); margin-top: -1px; }
-.wb-state[data-completion] { animation: wb-done 0.52s ease-out; }
-.wb-state[data-state="error"], .wb-state[data-state="interrupted"] { border-color: var(--error); background: color-mix(in srgb, var(--error) 55%, transparent); }
-@keyframes wb-spin { to { transform: rotate(360deg); } }
-@keyframes wb-wait { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--attention) 22%, transparent); } }
-@keyframes wb-done { 40% { transform: scale(1.31); } }
-@media (prefers-reduced-motion: reduce) {
-  .wb-state { animation: none !important; }
-}
-
-.wb-workspace-bar, .wb-pane-chrome { display: flex; align-items: center; gap: 4px; min-width: 0; flex: 0 0 auto; border-bottom: 1px solid var(--wb-line); }
-.wb-workspace-bar { padding: 3px 8px; min-height: 34px; background: var(--wb-raised); color: var(--wb-muted); font-size: 13px; }
-.wb-workspace-bar > span { margin-left: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wb-workspace-actions { display: flex; gap: 2px; min-width: 0; margin-left: auto; overflow-x: auto; }
-.wb-tool-btn { display: flex; gap: 5px; padding: 3px 7px; align-items: center; white-space: nowrap; border-radius: 5px; }
-.wb-tool-btn svg { width: 15px; height: 15px; }
-.wb-pane-chrome { height: 37px; position: relative; padding: 0 4px 0 0; background: var(--wb-raised); z-index: 3; }
-.wb-tab-strip { display: flex; min-width: 0; max-width: 100%; align-self: stretch; overflow-x: auto; scrollbar-width: thin; }
-.wb-tab { display: flex; align-items: center; flex: 0 0 auto; max-width: 230px; min-width: 0; padding-inline: 3px; border-right: 1px solid var(--wb-line); color: var(--wb-muted); }
-.wb-tab[data-selected] { background: var(--wb-base); color: var(--wb-ink); box-shadow: inset 0 1px 0 var(--wb-focus); }
-.wb-pane:not([data-active]) > .wb-pane-chrome .wb-tab[data-selected] { box-shadow: none; }
-.wb-tab-main { flex: 1; display: flex; align-items: center; text-align: left; gap: 6px; padding: 4px 5px; line-height: 1.4; font-size: 13px; }
-.wb-tab-main svg { width: 15px; }
-.wb-tab-close { width: 23px; height: 23px; }
-.wb-tab-close svg { width: 13px; height: 13px; }
-.wb-pane-controls { margin-left: auto; flex: none; display: flex; align-items: center; gap: 2px; }
-.wb-add { position: relative; }
-.wb-add-menu { position: absolute; top: 29px; right: 0; z-index: 12; min-width: 150px; padding: 4px; border: 1px solid var(--wb-line); border-radius: 8px; background: var(--wb-side); box-shadow: 0 8px 20px var(--wb-shadow); }
-.wb-add-menu button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 8px; color: inherit; background: none; cursor: pointer; border: 0; font: inherit; border-radius: 4px; text-align: left; white-space: nowrap; }
-.wb-add-menu button:hover:not(:disabled) { background: var(--wb-hover); }
 .wb-empty-pane { display: grid; place-content: center; justify-items: center; width: 100%; padding: 15px; color: var(--wb-muted); text-align: center; }
 .wb-empty-pane > svg { width: 29px; height: 29px; }
-.wb-statusbar { position: relative; display: flex; align-items: center; gap: 5px; flex: none; min-width: 0; min-height: 28px; padding: 0 8px; background: var(--wb-raised); border-top: 1px solid var(--wb-line); }
-.wb-statusbar .nav-footer { flex: 1; min-width: 0; border: 0; padding: 0; }
-.wb-statusbar .usage-toggle { padding: 2px 3px; min-height: 23px; border: 0; background: transparent; }
-.wb-statusbar .usage-list { position: absolute; bottom: 29px; left: 7px; z-index: 30; min-width: min(470px, 90vw); max-height: min(480px, 65vh); overflow: auto; box-shadow: 0 5px 20px var(--wb-shadow); background: var(--wb-raised); }
 
 .wb-overview { width: 100%; max-width: 900px; margin: 0 auto; padding: 24px clamp(14px, 3vw, 35px); overflow: auto; }
 .wb-overview > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
@@ -189,33 +113,12 @@ html:root:root:root[data-layout="workbench"] body, .app[data-workbench] { backgr
 .wb-ssh-fields label:first-child, .wb-ssh-fields label:last-child { grid-column: 1 / -1; }
 .wb-ssh-fields .field { width: 100%; }
 
-@media (max-width: 960px) {
-  .wb-tree-session time { display: none; }
-  .wb-pane-controls { gap: 0; }
-  .wb-pane-controls > button { width: 23px; }
-}
 @media (max-width: 690px) {
   .wb-overview-row { gap: 6px; }
   .wb-overview-status { display: none; }
   .wb-overview-row { grid-template-columns: 13px minmax(0, 1fr) auto; }
 }
 
-/* The project and its tools in the app's top bar (WorkbenchShell portals them into TopBar's slot). */
-.tb-workbench { display: flex; align-items: center; gap: 1px; min-width: 0; margin-left: 4px; }
-.tb-workbench:empty { display: none; }
-.tb-workbench .wb-icon-button { width: 28px; height: 28px; }
-.tb-workbench .wb-icon-button svg { width: 16px; height: 16px; }
-.tb-workbench .wb-icon-button[aria-pressed="true"] { color: var(--wb-ink); }
-.wb-topbar-project { min-width: 0; max-width: 220px; margin: 0 4px 0 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--wb-ink); font-size: 13px; font-weight: 600; }
-.wb-topbar-sep { flex: none; width: 1px; height: 16px; margin: 0 4px; background: var(--wb-line); }
-.tb-workbench .wb-tool-btn { margin-left: 4px; font-size: 12px; color: var(--wb-muted); }
-.app[data-workbench] .topbar .wb-mode-toggle { padding-inline: 7px; border-radius: 5px; }
-
-/* The nav's one-row task (2026-12-08): its time on the right, as a session row's. */
-.wb-tree-title time { margin-left: auto; padding-left: 6px; font-size: 11px; font-weight: 400; color: var(--wb-muted); white-space: nowrap; }
-.wb-tree-title .wb-tree-count { margin-left: 4px; }
-.wb-tree-title time + .wb-tree-count, .wb-tree-title .wb-tree-count + time { margin-left: 6px; }
-.wb-state[data-state="idle"] { border: 0; background: var(--wb-soft); transform: scale(0.55); }
 
 /* A conversation's tab has one head line (TaskPage docked): task state, names, model and project, then actions. */
 .wb-tab-panel .thread-head.docked { flex-wrap: nowrap; gap: 6px; min-height: 38px; padding: 4px 8px 4px 12px; border-bottom: 1px solid var(--wb-line); background: var(--wb-base); }
@@ -288,98 +191,25 @@ html:root:root:root[data-layout="workbench"] body, .app[data-workbench] { backgr
 .wbs-field > span { font-size: 12px; color: var(--wb-muted); }
 .wbs-field .field { min-height: 30px; }
 
-/* ── Orca's sidebar (2026-12-08), from its components' Tailwind classes: chrome/SidebarNav.tsx (nav rows),
-   SidebarSectionHeader.tsx (the 项目 header), workspace-card/surface (the task card: rounded-lg, a border only when
-   active) and activity/worktree-card-compact-agent-row.tsx (h-6 rows, 11px, mono 3xs model, tabular time). ── */
-.orca-side { background: var(--worktree-sidebar); color: var(--worktree-sidebar-foreground); border-right: 0; font-size: 13px; }
-.orca-nav { display: flex; flex-direction: column; gap: 2px; padding: 8px 8px 4px; flex: none; }
-.orca-search.wb-search { display: flex; align-items: center; gap: 8px; height: 30px; margin: 0 0 2px; padding: 0 8px; border-radius: 6px;
-  background: color-mix(in srgb, var(--worktree-sidebar-foreground) 5%, transparent); color: color-mix(in srgb, var(--worktree-sidebar-foreground) 60%, transparent); }
-.orca-search.wb-search:hover { background: color-mix(in srgb, var(--worktree-sidebar-foreground) 8%, transparent); }
-.orca-search.wb-search .search-box { flex: 1; min-width: 0; }
-.orca-search.wb-search { padding: 0; }
-.orca-search.wb-search .search-box { display: flex; align-items: center; height: 30px; }
-.orca-search.wb-search .search-icon { margin: 0 8px 0 9px; stroke: currentColor; }
-.orca-search.wb-search .search-input { width: auto; height: 30px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-size: 13px; font-weight: 500; }
-.orca-search.wb-search .search-input::placeholder { color: inherit; }
-.orca-nav-row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; border: 0; border-radius: 6px; background: none;
-  color: color-mix(in srgb, var(--worktree-sidebar-foreground) 60%, transparent); font: inherit; font-size: 13px; font-weight: 500; letter-spacing: -0.01em; text-align: left; cursor: pointer; }
-.orca-nav-row:hover { background: color-mix(in srgb, var(--worktree-sidebar-foreground) 8%, transparent); }
-.orca-nav-row[aria-current] { background: var(--worktree-sidebar-accent); color: var(--worktree-sidebar-accent-foreground); }
-.orca-nav-row > svg { flex: none; opacity: 0.75; }
-.orca-nav-row[aria-current] > svg { opacity: 1; }
-.orca-nav-row > span:first-of-type { flex: 1; }
-.orca-count { margin-left: auto; min-width: 18px; padding: 0 6px; border-radius: 999px; background: color-mix(in srgb, var(--worktree-sidebar-foreground) 8%, transparent);
-  color: color-mix(in srgb, var(--worktree-sidebar-foreground) 70%, transparent); font-size: 11px; font-weight: 500; line-height: 18px; text-align: center; }
-.orca-nav-row .orca-count { flex: none; }
-.orca-section-header { display: flex; align-items: center; justify-content: space-between; gap: 6px; height: 32px; margin-top: 8px; padding: 0 8px; flex: none; }
-.orca-section-header > span { padding-left: 8px; color: color-mix(in srgb, var(--muted-foreground) 80%, transparent); font-size: 12px; font-weight: 600; user-select: none; }
-.orca-section-actions { display: flex; gap: 2px; }
-.orca-section-actions .wb-icon-button { width: 24px; height: 24px; border-radius: 6px; color: var(--muted-foreground); }
-.orca-tree.wb-tree { padding: 0 8px 12px; }
-.orca-host { display: flex; align-items: center; gap: 7px; height: 30px; margin: 4px 0 6px; padding: 0 8px; border: 1px solid var(--worktree-sidebar-border); border-radius: 8px;
-  background: color-mix(in srgb, var(--worktree-sidebar-foreground) 5%, transparent); font-size: 13px; font-weight: 600; }
-.orca-host > svg { color: var(--muted-foreground); flex: none; }
-.orca-host .orca-count { margin-left: 2px; }
-.orca-project { margin: 2px 0 8px; }
-.orca-project-row { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 4px 0 6px; border-radius: 6px; }
-.orca-project-fold { display: inline-grid; place-items: center; width: 18px; height: 18px; flex: none; padding: 0; border: 0; background: none; color: #d39b3f; cursor: pointer; }
-.orca-project-fold[aria-expanded="false"] { opacity: 0.7; }
-.orca-project-name { flex: 1; min-width: 0; overflow: hidden; padding: 0; border: 0; background: none; color: var(--worktree-sidebar-foreground);
-  font: inherit; font-size: 14px; font-weight: 600; text-align: left; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
-.orca-project-add { display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--muted-foreground); cursor: pointer; opacity: 0; }
-.orca-project-row:hover .orca-project-add, .orca-project-add:focus-visible { opacity: 1; }
-.orca-project-add:hover { background: var(--pill-hover-bg); color: var(--foreground); }
-.orca-card { position: relative; margin: 2px 0 4px 4px; padding: 6px 6px 6px 8px; border: 1px solid transparent; border-radius: 10px; }
-.orca-card:hover { background: var(--card-hover); }
-.orca-card[data-active] { border-color: var(--card-active-border); background: var(--card-active); box-shadow: 0 1px 2px color-mix(in srgb, var(--worktree-sidebar-foreground) 4%, transparent); }
-.orca-card-title.wb-tree-title { display: flex; align-items: center; gap: 7px; width: 100%; min-height: 0; padding: 1px 0; border-radius: 0; background: none; color: var(--worktree-sidebar-foreground); font-size: 13px; font-weight: 400; line-height: 20px; }
-.orca-card-title.wb-tree-title:hover, .orca-card-title.wb-tree-title[aria-current] { background: none; font-weight: 400; }
-.orca-card-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.orca-badge { flex: none; padding: 0 6px; border-radius: 4px; background: color-mix(in srgb, var(--worktree-sidebar-foreground) 8%, transparent); color: var(--muted-foreground); font-size: 11px; line-height: 17px; }
-.orca-card-sub { padding-left: 18px; overflow: hidden; color: var(--muted-foreground); font-size: 11px; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
-.orca-agents { display: grid; margin-top: 4px; }
-.orca-agent-row.wb-tree-session { display: flex; align-items: center; gap: 4px; width: 100%; height: 24px; min-height: 0; margin: 0; padding: 0 4px; border-radius: 4px;
-  color: var(--muted-foreground); font-size: 11px; font-weight: 400; line-height: 1; }
-.orca-agent-row.wb-tree-session:hover { background: color-mix(in srgb, var(--worktree-sidebar-foreground) 6%, transparent); color: var(--muted-foreground); }
-.orca-agent-row.wb-tree-session[aria-current] { background: var(--worktree-sidebar-accent); font-weight: 400; }
-.orca-agent-row .mark.small { width: 13px; height: 13px; min-width: 13px; border-radius: 3px; font-size: 8px; line-height: 13px; }
-.orca-agent-title { flex: 1; min-width: 0; overflow: hidden; color: color-mix(in srgb, var(--foreground) 80%, transparent); text-overflow: ellipsis; white-space: nowrap; }
-.orca-agent-row[aria-current] .orca-agent-title { color: var(--foreground); }
-.orca-agent-model { max-width: 96px; overflow: hidden; font-family: var(--font-code, ui-monospace, monospace); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
-.orca-agent-row time { min-width: 24px; margin: 0; font-size: 10px; font-variant-numeric: tabular-nums; text-align: right; color: color-mix(in srgb, var(--muted-foreground) 85%, transparent); }
-
-/* Orca's agent states (sidebar status icons): working a yellow spinning arc, waiting on you orange, done a green check. */
-.wb-state { border-color: color-mix(in srgb, var(--muted-foreground) 70%, transparent); }
-.wb-state[data-state="running"] { border: 1.5px solid color-mix(in srgb, var(--agent-working) 22%, transparent); border-top-color: var(--agent-working); border-right-color: var(--agent-working); }
-.wb-state[data-state^="awaiting-"] { border-color: var(--agent-question); background: var(--agent-question); }
-.wb-state[data-state="completed"] { color: var(--agent-done); border-color: var(--agent-done); }
-.wb-state[data-state="idle"] { background: color-mix(in srgb, var(--muted-foreground) 80%, transparent); }
-
-/* ── Orca's tab strip (tab-bar/strip): a 32px row on the pane's own colour, 6px apart and inset, 26px pills with 8px
-   corners; the shown tab a light fill (--tab-active), the rest bare until hovered, their × hidden till then. ── */
-.wb-pane-chrome { height: var(--workspace-tab-row-height); padding: 0 4px 0 0; border-bottom: 0; background: var(--background); }
-.wb-tab-strip { gap: var(--tab-strip-gap); padding-inline-start: var(--tab-strip-inset); align-items: center; scrollbar-width: none; }
-.wb-tab-strip::-webkit-scrollbar { display: none; }
-.wb-tab { position: relative; height: var(--pill-height); max-width: 220px; padding: 0 2px 0 8px; border: 1px solid transparent; border-right: 1px solid transparent; border-radius: 8px;
-  background: transparent; color: var(--muted-foreground); font-size: 12px; }
-.wb-tab:hover { background: var(--pill-hover-bg); color: var(--foreground); }
-.wb-tab[data-selected] { background: var(--tab-active); color: var(--foreground); box-shadow: none; }
-.wb-pane:not([data-active]) > .wb-pane-chrome .wb-tab[data-selected] { background: color-mix(in srgb, var(--tab-active) 35%, var(--background)); color: color-mix(in srgb, var(--foreground) 82%, transparent); }
-.wb-tab-main { gap: 6px; padding: 0; font-size: 12px; line-height: 1; }
-.wb-tab-main > svg { width: 14px; height: 14px; flex: none; opacity: 0.85; }
-.wb-tab-close.wb-icon-button { width: 18px; height: 18px; margin-left: 4px; border-radius: 4px; color: var(--muted-foreground); }
-.wb-tab:not([data-selected]) .wb-tab-close { opacity: 0; pointer-events: none; }
-.wb-tab:not([data-selected]):hover .wb-tab-close, .wb-tab-close:focus-visible { opacity: 1; pointer-events: auto; }
-.wb-tab-close.wb-icon-button:hover { background: var(--muted); color: var(--foreground); }
-.wb-pane-controls .wb-icon-button, .wb-add > .wb-icon-button { width: 26px; height: 26px; border-radius: 6px; color: var(--muted-foreground); }
-.wb-add-menu { top: 30px; border-color: var(--border); border-radius: 10px; background: var(--popover); box-shadow: 0 10px 30px var(--wb-shadow); }
 /* Split seams: a hairline, as Orca's split dividers between pane cards. */
-.wb-splitter { flex-basis: 1px; background: var(--border); position: relative; }
+/* The usage line in Orca's status bar (StatusBarUsageArea): one 20px segment, the Host's dot and each account's
+   remaining share, the open list a popover above the bar (2026-12-09). */
+.wb-statusbar .nav-footer { position: static; flex-direction: row; min-width: 0; border: 0; background: none; }
+.wb-statusbar .usage-toggle { flex-wrap: nowrap; gap: 6px; width: auto; height: 20px; padding: 0 4px; border-radius: 4px; color: var(--muted-foreground); font-size: 12px; white-space: nowrap; }
+.wb-statusbar .usage-toggle:hover, .wb-statusbar .usage-toggle[aria-expanded="true"] { background: var(--accent); color: var(--foreground); }
+.wb-statusbar .usage-toggle .dot { width: 6px; height: 6px; }
+.wb-statusbar .usage-peaks { margin-left: 4px; gap: 6px; font-family: inherit; font-variant-numeric: tabular-nums; }
+.wb-statusbar .usage-list { position: absolute; bottom: calc(100% + 6px); left: 8px; z-index: 50; width: min(480px, calc(100vw - 24px)); max-height: min(480px, 65vh); padding: 8px 12px;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--popover); color: var(--popover-foreground); box-shadow: 0 10px 30px rgb(0 0 0 / 14%);
+  animation: orca-pop-in 150ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+/* The sidebar's resize grip lies wholly on the sidebar, left of the card's edge: never over a pane (a browser tab is a
+   native view there, which the grip would cover). */
+[data-app-left-column] + .col-resize-gap > .col-resize { left: -6px; }
+/* Above the panes beside it (positioned too, for their floating parts), so its 7px grip stays on top. */
+.wb-splitter { flex-basis: 1px; background: var(--border); position: relative; z-index: 4; transition: background-color 150ms ease; }
 .wb-splitter::after { content: ""; position: absolute; inset: 0 -3px; }
 .wb-split[data-direction="vertical"] > .wb-splitter::after { inset: -3px 0; }
 .wb-splitter:hover, .wb-splitter:focus-visible { background: var(--ring); }
-.wb-frame > .col-resize-gap { flex-basis: 1px; width: 1px; background: var(--worktree-sidebar-border); }
 
 /* ── Orca's conversation (native-chat): AMO's transcript and composer, keeping all they do, drawn in Orca's colours
    and shapes. The chat tokens AMO's chat.css reads point at Orca's chat tokens. ── */
@@ -441,18 +271,11 @@ html:root:root:root[data-layout="workbench"] {
 .wb-tab-panel .thread-head.docked .thread-task-actions { margin: 0; padding-left: 3px; }
 .wb-tab-panel .thread-head.docked .writer { padding: 0 6px; font-size: 11px; }
 
-/* ── The title bar, as Orca's: the sidebar's colour, icons only on the right (their names on hover). ── */
-.app[data-workbench] .topbar { height: var(--topbar-h); background: var(--worktree-sidebar); border-bottom: 1px solid var(--border); }
-.app[data-workbench] .topbar .brand-name { font-size: 13px; font-weight: 600; }
-.app[data-workbench] .topbar .tb-btn:not(.icon):not(.wb-mode-toggle) { gap: 0; font-size: 0; padding: 0 7px; }
-.app[data-workbench] .topbar .tb-btn:not(.icon):not(.wb-mode-toggle) > svg { width: 16px; height: 16px; }
-.app[data-workbench] .topbar .tb-btn:not(.icon):not(.wb-mode-toggle) .settings-dot { margin-left: -4px; }
-.app[data-workbench] .topbar .needs { font-size: 12px; }
-.app[data-workbench] .topbar .tb-btn, .app[data-workbench] .topbar .tb-workbench .wb-icon-button { color: var(--muted-foreground); }
-.app[data-workbench] .topbar .tb-btn:hover:not(:disabled), .app[data-workbench] .topbar .tb-workbench .wb-icon-button:hover:not(:disabled) { background: var(--pill-hover-bg); color: var(--foreground); }
-.app[data-workbench] .wb-statusbar { background: var(--worktree-sidebar); border-top-color: var(--border); }
 /* Room above the first message for the floating actions (they otherwise sat on the person's first bubble). */
 .wb-tab-panel .thread-col .thread-inner { padding-top: 44px; }
+/* What sits under the bar before the messages (archived / handed to a terminal, 协作, 对话 | 白板) starts below the
+   floating actions too, so its buttons (立即收回, 恢复会话…) are not under them. */
+.wb-tab-panel .thread-head.docked + :is(.archived-banner, .handoff-banner, .cowork-bar, .tower-switch) { margin-top: 48px; }
 
 /* ── Every pane at every width (2026-12-08, the user: 分栏以后所有界面的适配要做好). Each pane is a size container;
    what it shows narrows down before it runs out of room, in the steps Orca's composer takes (labels, then the least
@@ -484,74 +307,18 @@ html:root:root:root[data-layout="workbench"] {
 }
 /* The floating actions wrap to a second row in a narrow pane rather than run past its edge. */
 .wb-tab-panel .thread-head.docked { max-width: calc(100% - 24px); flex-wrap: wrap; justify-content: flex-end; }
-/* A narrow pane's tab strip: tabs give up width first, the split and close controls stay. */
-.wb-pane[data-narrow] .wb-tab { max-width: 150px; }
-.wb-pane[data-narrow] .wb-pane-controls { gap: 0; }
-.wb-pane[data-narrow] .wb-pane-controls .wb-icon-button, .wb-pane[data-narrow] .wb-add > .wb-icon-button { width: 22px; }
 
-/* ── Orca's window: one title row (2026-12-08). The sidebar's head and the top panes' tab strips drag the window;
-   the app's bar is reduced to its right-hand buttons, floating in the top right corner over the strip there. ── */
 html:root:root:root[data-layout="workbench"] { --workspace-tab-row-height: 36px; }
-.app[data-workbench] { position: relative; }
-.app[data-workbench] > .topbar { position: absolute; top: 0; right: 0; z-index: 30; height: var(--workspace-tab-row-height); gap: 2px; padding: 0 0 0 6px;
-  border: 0; background: transparent; }
-.app[data-workbench] > .topbar > .spacer { display: none; }
-.wb-title-row { -webkit-app-region: drag; }
-.wb-title-row :is(button, input, [role="tab"], .wb-tab, .wb-add, .wb-add-menu) { -webkit-app-region: no-drag; }
-.orca-side-column { display: flex; flex: 1; flex-direction: column; min-width: 0; background: var(--worktree-sidebar); }
-.orca-side-column > .wb-side { flex: 1; min-height: 0; }
-.orca-side-head { display: flex; align-items: center; gap: 4px; height: var(--workspace-tab-row-height); padding: 0 6px 0 12px; flex: none;
-  -webkit-app-region: drag; user-select: none; }
-.orca-side-head button { -webkit-app-region: no-drag; }
-.orca-side-head .wb-icon-button { width: 26px; height: 26px; border-radius: 6px; color: var(--muted-foreground); }
-.orca-side-head .wb-icon-button:hover:not(:disabled) { background: var(--pill-hover-bg); color: var(--foreground); }
-.orca-side-mark { width: 18px; height: 18px; flex: none; }
-.orca-side-name { margin: 0 2px 0 4px; font-size: 13px; font-weight: 600; white-space: nowrap; }
-.orca-side-head-gap { flex: 1; }
-.wb-nav-reopen.wb-icon-button { width: 26px; height: 26px; margin: 0 2px 0 6px; border-radius: 6px; color: var(--muted-foreground); }
-.app[data-workbench] > .topbar .win-controls { border-left: 0; }
-/* The sidebar's foot: the app bar's own buttons, icons with their names on hover (Orca's settings corner). */
-.orca-side-foot { display: flex; align-items: center; gap: 2px; padding: 6px 8px; border-top: 1px solid var(--worktree-sidebar-border); flex: none; }
-.orca-side-foot:empty { display: none; }
-.orca-side-foot .tb-btn { position: relative; height: 28px; gap: 0; padding: 0 7px; border: 0; border-radius: 6px; background: none; color: var(--muted-foreground); font-size: 0; }
-.orca-side-foot .tb-btn > svg { width: 16px; height: 16px; }
-.orca-side-foot .tb-btn:hover { background: var(--pill-hover-bg); color: var(--foreground); }
-.orca-side-foot .focus-toggle .focus-state { position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; }
-.orca-side-foot .remote-toggle .settings-dot { position: absolute; top: 5px; right: 5px; }
-.orca-side-foot .wb-mode-toggle { margin-left: auto; font-size: 12px; padding: 0 8px; }
-/* ＋'s menu opens rightward: from a tab strip's start it ran past the pane's left edge and was cut off. */
-.wb-add-menu { left: 0; right: auto; }
 
 /* ── Orca's motion (2026-12-08, the user: 动态效果等也要一起复刻), from its main.css, text-shimmer.css and components. ── */
-/* State marks (AgentStateDot / AgentWorkingSpinner). The earlier ring styles are reset here. */
-.wb-state, .wb-state[data-state] { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 12px; height: 12px;
-  border: 0; border-radius: 0; background: none; animation: none; box-shadow: none; transform: none; }
-.wb-state[data-size="sm"] { width: 10px; height: 10px; }
-.wb-state[data-state="completed"]::after { content: none; }
-.orca-spinner { display: block; width: 100%; height: 100%; box-sizing: border-box; border: 1.75px solid color-mix(in srgb, var(--agent-working-text) 25%, transparent);
-  border-top-color: var(--agent-working-text); border-radius: 50%; animation: orca-spinner-rotate 86400s steps(1036800, end) infinite; }
-.wb-state[data-size="sm"] .orca-spinner { border-width: 1.5px; }
-@keyframes orca-spinner-rotate { to { transform: rotate(86400turn); } }
-.orca-state-question { color: var(--agent-question); }
-.orca-state-done { color: #10b981; }
-.orca-state-dot { display: block; width: 6px; height: 6px; border-radius: 50%; background: color-mix(in srgb, #737373 40%, transparent); }
-.wb-state[data-size="md"] .orca-state-dot { width: 8px; height: 8px; }
-.wb-state[data-state="error"] .orca-state-dot { background: #ef4444; }
-.wb-state[data-state="interrupted"] .orca-state-dot { background: var(--muted-foreground); }
-.wb-state[data-state="none"] .orca-state-dot { background: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--muted-foreground) 50%, transparent); }
 
 /* Colour changes ease as Orca's (Tailwind's transition-colors: 150ms, cubic-bezier(0.4, 0, 0.2, 1)). */
-:is(.orca-nav-row, .orca-agent-row, .orca-card, .orca-project-add, .wb-tab, .wb-tab-close, .wb-icon-button, .seg-btn, .round-btn, .orca-search, .tb-btn, .wb-add-menu button, .turn-fold) {
+:is(.wb-icon-button, .seg-btn, .round-btn, .tb-btn, .turn-fold) {
   transition: color 150ms cubic-bezier(0.4, 0, 0.2, 1), background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), border-color 150ms cubic-bezier(0.4, 0, 0.2, 1), opacity 150ms cubic-bezier(0.4, 0, 0.2, 1);
 }
-/* A project's tasks fold as Orca's lists do: the rows' track closes (180ms, ease-out-expo), the content slides 2px. */
-.orca-project-body { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 180ms cubic-bezier(0.16, 1, 0.3, 1); }
-.orca-project-body[data-folded] { grid-template-rows: 0fr; }
-.orca-project-body > div { min-height: 0; overflow: hidden; }
-.orca-project-body:not([data-folded]) > div { animation: orca-reveal 180ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 @keyframes orca-reveal { from { opacity: 0; transform: translateY(-2px); } to { opacity: 1; transform: translateY(0); } }
-/* A finished turn's work opening, and a session's rows appearing in its card. */
-.wb-tab-panel .turn-work, .orca-agents { animation: orca-reveal 180ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+/* A finished turn's work opening. */
+.wb-tab-panel .turn-work { animation: orca-reveal 180ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 /* Orca's text shimmer (shadcn's, MIT): a highlight a few characters wide sweeping the running text every 2s. */
 .wb-tab-panel .shimmer {
   --_spread: calc(3ch + 40px);
@@ -567,15 +334,13 @@ html[data-theme="dark"] .wb-tab-panel .shimmer { --_highlight: color-mix(in oklc
 /* A quote handed to the composer: one bright ring and halo that hold for a second, then fade (native-chat-composer-glow). */
 .wb-tab-panel .composer-card.orca-glow { animation: orca-composer-glow 2s ease-out; }
 @keyframes orca-composer-glow { 0%, 50% { box-shadow: 0 0 0 1px var(--ring), 0 0 16px color-mix(in srgb, var(--chat-foreground) 35%, transparent); } }
-/* The ＋ menu and dialogs open as Orca's popovers: a fade with a slight rise and scale (150ms). */
-.wb-add-menu, :root[data-layout="workbench"] .modal { animation: orca-pop-in 150ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+/* Dialogs open as Orca's popovers: a fade with a slight rise and scale (150ms). */
+:root[data-layout="workbench"] .modal { animation: orca-pop-in 150ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 @keyframes orca-pop-in { from { opacity: 0; transform: translateY(4px) scale(0.985); } to { opacity: 1; transform: none; } }
 /* A finished turn's line: Orca's "Worked for …" row over a hairline that sets the reply apart. */
 .wb-tab-panel .turn-fold { align-self: stretch; justify-content: flex-start; height: auto; padding: 0 0 8px; border-bottom: 1px solid var(--chat-hairline); }
 .wb-tab-panel .turn-fold .turn-fold-chev { transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1); }
 @media (prefers-reduced-motion: reduce) {
-  .orca-spinner, .wb-tab-panel .shimmer, .orca-agents, .wb-tab-panel .turn-work, .orca-project-body > div, .wb-add-menu,
+  .wb-tab-panel .shimmer, .wb-tab-panel .turn-work,
   :root[data-layout="workbench"] .modal, .wb-tab-panel .composer-card.orca-glow { animation: none; }
-  .orca-spinner { border-color: var(--agent-working-text); }
-  .orca-project-body { transition: none; }
 }

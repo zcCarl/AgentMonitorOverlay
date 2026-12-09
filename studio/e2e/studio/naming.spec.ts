@@ -19,7 +19,7 @@ test("tasks and sessions are renamed in place; a task can be @-ed in a conversat
   await studio.api("POST", "/api/tasks", { title: "掉落表概率校验", workspaceId: ws.id });
 
   // A name given at creation (optional) is the task's title, not the first sentence.
-  await page.getByRole("button", { name: "+ 新任务" }).click();
+  await page.getByTestId("new-task").click();
   await page.getByLabel("任务名").fill("导入重试");
   await page.getByRole("group", { name: "项目" }).getByRole("button", { name: "alpha" }).click();
   await page.getByLabel("第一句话").fill("先看看现状");
@@ -65,7 +65,7 @@ test("a canvas group is removed from its title bar or with Delete; its cards sta
   const { task } = await studio.api<{ task: { id: string } }>("POST", "/api/tasks", { title: "整理导入流程", workspaceId: ws.id, topicId: topic.id });
   await studio.api("PUT", `/api/tasks/${task.id}/canvas`, { onCanvas: true }); // shown on the canvas (S11-A: not automatic)
   const canvas = () => studio!.api<CanvasDoc>("GET", `/api/topics/${topic.id}/canvas`);
-  await page.getByRole("button", { name: "画布", exact: true }).click();
+  await page.getByTestId("nav-canvas").click();
   await expect(page.getByTestId("canvas-card")).toHaveCount(1);
   const current = await canvas();
   await studio.api("PUT", `/api/topics/${topic.id}/canvas`, {

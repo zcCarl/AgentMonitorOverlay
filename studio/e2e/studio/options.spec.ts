@@ -39,7 +39,7 @@ test("model, effort and permissions: new task, presets, switching inside a sessi
   await page.keyboard.press("Escape");
 
   // New task with the highest effort: one click on the last bar.
-  await page.getByRole("button", { name: "+ 新任务" }).click();
+  await page.getByTestId("new-task").click();
   await page.getByRole("group", { name: "模型" }).getByTestId("model-tile").filter({ hasText: "Mock 模型" }).click();
   await page.getByTestId("effort").getByRole("button", { name: "最高" }).click();
   await expect(page.getByTestId("preset-chip")).toHaveText("快速全自动");

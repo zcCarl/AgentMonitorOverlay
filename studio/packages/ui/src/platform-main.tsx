@@ -1,14 +1,19 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { PlatformApp } from "./platform/PlatformApp.js";
+// Orca's styles (2026-12-08, plans/orca-ui.md). AMO's own sheets are in the `legacy` cascade layer (vite.config.ts), so
+// where both name a token (--border, --primary…) Orca's wins whatever the import order.
+import "./orca/styles/orca.css";
 import "@fontsource-variable/noto-sans-sc";
 import "@fontsource-variable/noto-serif-sc";
 import "@fontsource-variable/jetbrains-mono";
 // Studio's tokens and controls (buttons, fields), then the platform's own styles.
 import "./styles/base.css";
 import "./styles/controls.css";
+import "./workbench/orca/theme.css";
 import "./shell/shell.css";
 import "./platform/platform.css";
+import "./workbench/orca/pages.css";
 import { applyTheme } from "./lib/theme.js";
 import { WindowBoundary } from "./lib/ErrorBoundary.js";
 

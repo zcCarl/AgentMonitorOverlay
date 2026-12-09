@@ -1,7 +1,6 @@
-import { lazy, Suspense, useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import { OPEN_SETTINGS_EVENT } from "./mcp/shared.js";
 import type { Scope } from "./board/Board.js";
-import { ScopeNav } from "./board/ScopeNav.js";
 import { useHostState } from "./host/useHostState.js";
 import { QuickStart } from "./newtask/QuickStart.js";
 import { CoworkHandoffs } from "./teamrelay/Cowork.js";
@@ -15,10 +14,11 @@ import { SettingsDialog, type SettingsPage } from "./settings/SettingsDialog.js"
 import { useSettings } from "./settings/useSettings.js";
 import { DevUiBar } from "./settings/DevUi.js";
 import { setQuickModels } from "./lib/recents.js";
-import { TopBar, useFocusToggle, ViewBar } from "./shell/TopBar.js";
-import { withOrigin, type View, type ViewContext, type ViewDef } from "./shell/views.js";
+import { useFocusToggle } from "./shell/TopBar.js";
+import { OrcaWindowControls, SidebarToolbar, TitlebarLeft } from "./shell/StudioChrome.js";
+import { LoadingSpinner } from "./orca/components/ui/LoadingSpinner.js";
+import { withOrigin, type View, type ViewContext } from "./shell/views.js";
 import { readPlace, savePlace } from "./shell/lastPlace.js";
-import { SearchBox } from "./shell/SearchBox.js";
 import type { SearchHit } from "./shell/search.js";
 import { VIEWS } from "./features.js";
 import { experimentalOn, featureOn, FeaturesProvider } from "./lib/features.js";
@@ -33,40 +33,34 @@ import { ALSO_MINE_KEY } from "./focus/pins.js";
 import { onHostEvent } from "./host/events.js";
 import { setDutyOpener, useDuty, useDutyWatch } from "./duty/duty.js";
 import { DutyDialog } from "./duty/DutyDialog.js";
-import { HostErrorToast, PaneBoundary } from "./lib/ErrorBoundary.js";
+import { HostErrorToast } from "./lib/ErrorBoundary.js";
 import { useMascotIcon } from "./focus/mascot.js";
 import { useSessionSeen, withGrants } from "./lib/sessionSeen.js";
 import { remoteButton, useRemote } from "./remote/remote.js";
 import { RemoteDialog } from "./remote/RemoteDialog.js";
-import { WORKBENCH_MODE } from "./workbench/mode.js";
-import { readStored, writeStored } from "./lib/stored.js";
+import { WorkbenchShell } from "./workbench/WorkbenchShell.js";
+import { ownTitleBar } from "./shell/WindowControls.js";
+import { WINDOW_CONTROLS_WIDTH } from "./shell/StudioChrome.js";
 
-// The shell: the Host connection, the scope and the view in front, the top bar and the left column. Pages come from
-// the features (features.ts); the data several of them share is loaded here once.
+// The shell: the Host connection, the scope and the view in front, Orca's workbench around them. Pages come from the
+// features (features.ts); the data several of them share is loaded here once.
 
 /** Placeholder until the Host is connected (hooks run before the early return). */
 const NO_LINK = { url: "", token: "" };
-const WorkbenchShell = lazy(() => import("./workbench/WorkbenchShell.js").then(({ WorkbenchShell: workbench }) => ({ default: workbench })));
+
+// The workbench's palette (workbench/orca/theme.css) is keyed on the root, so dialogs portaled out of .app take it too;
+// set before the first render, since the panes' effects read it (the terminal takes its colours from its panel). The
+// classic layout is gone (2026-12-08, plans/orca-ui.md), so it is always on; stage 6 drops the switch itself.
+document.documentElement.dataset.layout = "workbench";
+// Orca's fixed window buttons: the top right pane's strip and the floating toggles keep clear of them.
+document.documentElement.style.setProperty("--window-controls-width", ownTitleBar() ? `${WINDOW_CONTROLS_WIDTH}px` : "0px");
 
 export function App() {
   const host = useHostState();
-  const [workbench, setWorkbench] = useState(() => {
-    const on = (readStored(WORKBENCH_MODE) ?? new URLSearchParams(location.search).get("layout")) === "workbench";
-    // Set before the first render, not in an effect: the panes' own effects run first and read the palette (the
-    // terminal takes its colours from its panel when it starts).
-    if (on) document.documentElement.dataset.layout = "workbench";
-    return on;
-  });
-  const [workbenchOpened, setWorkbenchOpened] = useState(workbench);
   // Where the workbench was left, again after a restart or reload (2026-10-15; shell/lastPlace).
   const [scope, setScope] = useState<Scope>(() => readPlace().scope);
   const [view, setShownView] = useState<View>(() => readPlace().view);
   useEffect(() => savePlace(view, scope), [view, scope]);
-  // The workbench's palette (workbench.css) is on the root, so dialogs portaled out of .app take it too (2026-12-08).
-  useEffect(() => {
-    if (workbench) document.documentElement.dataset.layout = "workbench";
-    else delete document.documentElement.dataset.layout;
-  }, [workbench]);
   // 后退 / 前进 (2026-10-19): every place shown is a step, except the one a step back or forward just restored.
   const restoring = useRef(false);
   useEffect(() => {
@@ -256,13 +250,24 @@ export function App() {
   }, [ready, view, scope]);
 
   if (host.kind !== "ready") {
+    // Orca's frame before the workspace is there: the left header with the mark, an empty card saying why.
     return (
-      <div className="app">
-        <TopBar onView={() => undefined} needs={0} scopeName="" focus={focus} />
-        <ViewBar views={VIEWS.filter((d) => !d.experimental)} view={view} scope={scope} onView={() => undefined} onNew={() => undefined} search={<SearchBox state={null} onOpen={() => undefined} disabled />} disabled />
-        <div className="placeholder" data-testid="host-status">
-          {host.kind === "connecting" ? "正在连接 Host…" : `未连接：${host.reason}`}
+      <div className="app flex h-dvh flex-col bg-shell-frame text-foreground" data-orca="">
+        <div className="app-shell-frame flex min-h-0 flex-1 flex-row overflow-hidden" data-shell-card="">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+            <div className="titlebar"><div className="titlebar-left w-[244px]"><TitlebarLeft mark={mascot?.src ?? "./icon.svg"} sidebarOpen onToggleSidebar={() => undefined} /></div></div>
+            <div className="flex min-h-0 flex-1">
+              <div className="flex flex-1 items-center justify-center" data-workspace-shell-content="" data-shell-card-inset-left="">
+                <div className="flex items-center gap-2 text-[13px] text-muted-foreground" data-testid="host-status">
+                  {host.kind === "connecting" && <LoadingSpinner className="size-3.5" />}
+                  {host.kind === "connecting" ? "正在连接 Host…" : `未连接：${host.reason}`}
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
+        <div className="h-6 shrink-0 bg-shell-frame" />
+        <OrcaWindowControls closeTitle="关闭窗口（Studio 留在托盘里，会话继续；完全退出在托盘图标的右键菜单里）" />
       </div>
     );
   }
@@ -282,8 +287,6 @@ export function App() {
   const needs =
     state.tasks.filter((t) => !t.archivedAt).filter((t) => needsPerson(taskStatus(taskSessions(t, state.sessions))) || decisionsByTask.has(t.id)).length +
     (planning ? proposals.length : 0);
-  const scopeName =
-    scope.kind === "topic" ? (state.topics.find((t) => t.id === scope.id)?.title ?? "") : scope.kind === "workspace" ? (state.workspaces.find((w) => w.id === scope.id)?.name ?? "") : "";
   const ctx: ViewContext = {
     link,
     state,
@@ -295,10 +298,6 @@ export function App() {
   };
   // A page of a feature that was just turned off falls back to the board.
   const shown: View = views.some((d) => d.kind === view.kind) ? view : { kind: "board" };
-  const def = views.find((d) => d.kind === shown.kind) as ViewDef<typeof shown.kind> | undefined;
-  // "+ 新任务" over a canvas works as the canvas's own: the task goes into that topic and "←" returns to the canvas.
-  const liveTopics = state.topics.filter((t) => !t.archivedAt);
-  const canvasTopic = shown.kind === "canvas" ? ((scope.kind === "topic" ? liveTopics.find((t) => t.id === scope.id) : undefined) ?? liveTopics[0]) : undefined;
   // 搜索: a task, a task's session, or a topic's own session (on that topic's canvas).
   const openHit = (hit: SearchHit) => {
     if (hit.kind === "task") setView({ kind: "task", taskId: hit.id, nav: Date.now() });
@@ -311,64 +310,20 @@ export function App() {
 
   return (
     <FeaturesProvider disabled={disabled}>
-    <div className="app" data-workbench={workbench || undefined}>
-      <TopBar
-        mark={mascot?.src}
-        onView={setView}
-        needs={needs}
-        scopeName={scopeName}
-        focus={focus}
-        onMarks={() => openMarks(marksTarget())}
-        nav={{ ...nav, go }}
-        remote={{ ...remoteButton(remoteState), current: remoteOpen, open: () => setRemoteOpen(true) }}
-        duty={{ on: duty?.items.filter((i) => i.enabled).length ?? 0, total: duty?.items.length ?? 0, running: (duty?.running.length ?? 0) > 0, open: () => setDutyOpen(true) }}
-        layoutToggle={{ current: workbench, toggle: () => {
-          writeStored(WORKBENCH_MODE, workbench ? "classic" : "workbench");
-          if (workbench) delete document.documentElement.dataset.layout;
-          else document.documentElement.dataset.layout = "workbench";
-          setWorkbenchOpened(true);
-          setWorkbench(!workbench);
-        } }}
-      />
+    <div className="app flex h-dvh flex-col bg-shell-frame text-foreground">
       <DevUiBar link={link} dir={settings?.devUiDir ?? null} />
-      {workbenchOpened && <Suspense fallback={workbench ? <div className="placeholder">正在加载工作台…</div> : null}>
-        <WorkbenchShell visible={workbench} context={ctx} route={shown} views={views} live={live} needs={needs} overlayOpen={!!settingsOpen || dutyOpen || remoteOpen || quickOpen}
+      {/* Only Orca's workbench since 2026-12-08 (the user: 去掉经典布局, plans/orca-ui.md). */}
+      <WorkbenchShell visible context={ctx} route={shown} views={views} live={live} needs={needs} overlayOpen={!!settingsOpen || dutyOpen || remoteOpen || quickOpen}
         onActivateView={(next, nextScope) => { setScope(nextScope); setShownView(next); }}
-        onSearch={openHit} onDuty={() => setDutyOpen(true)} onSettings={() => setSettingsOpen({ at: Date.now() })}
-        nav={{ ...nav, go }} mark={mascot?.src} />
-      </Suspense>}
-      {!workbench && <div className="body">
-        <ScopeNav
-          link={link}
-          workspaces={state.workspaces}
-          topics={state.topics}
-          tasks={state.tasks}
-          sessions={state.sessions}
-          scope={scope}
-          live={live}
-          onScope={(s) => {
-            setScope(s);
-            setView({ kind: "board" });
-          }}
-          onSettings={() => setSettingsOpen({ at: Date.now() })}
-          // 全景 (11-04): from the left column, not a tab; a task opened from it counts as in it.
-          panorama={views.some((d) => d.kind === "panorama") ? { current: shown.kind === "panorama" || ("back" in shown && shown.back?.kind === "panorama"), open: () => setView({ kind: "panorama" }) } : undefined}
-        />
-        <div className="main-col">
-          <ViewBar
-            views={views}
-            view={shown}
-            scope={scope}
-            onView={setView}
-            onNew={() => setView(canvasTopic ? { kind: "new", topicId: canvasTopic.id, back: { kind: "canvas" } } : { kind: "new" })}
-            search={<SearchBox state={state} onOpen={openHit} />}
-          />
-          {/* A page that fails to render says so; the title bar, the left column and the sessions carry on. */}
-          <main className="main">
-            <PaneBoundary resetKey={JSON.stringify(shown)}>{def?.render(shown as never, ctx)}</PaneBoundary>
-          </main>
-        </div>
-      </div>}
+        onSearch={openHit} onDuty={() => setDutyOpen(true)}
+        nav={{ ...nav, go }} mark={mascot?.src}
+        toolbar={(inline) => <SidebarToolbar inline={inline} onSettings={() => setSettingsOpen({ at: Date.now() })} onMarks={() => openMarks(marksTarget())} focus={focus} />}
+        status={{
+          remote: { ...remoteButton(remoteState), current: remoteOpen, open: () => setRemoteOpen(true) },
+          duty: { on: duty?.items.filter((i) => i.enabled).length ?? 0, total: duty?.items.length ?? 0, running: (duty?.running.length ?? 0) > 0, open: () => setDutyOpen(true) },
+        }} />
+      {/* 2026-10-29: × only hides the window; Studio and the sessions go on in the tray (完全退出 is in the tray's menu). */}
+      <OrcaWindowControls closeTitle="关闭窗口（Studio 留在托盘里，会话继续；完全退出在托盘图标的右键菜单里）" />
       <HostErrorToast />
       {settingsOpen && (
         <SettingsDialog

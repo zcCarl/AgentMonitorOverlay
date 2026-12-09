@@ -1,0 +1,50 @@
+// Ported from Orca src/renderer/src/components/ui/use-overlay-focus-scope.ts at 15cbff3 (MIT, Copyright (c) 2026 Lovecast Inc.; THIRD_PARTY_NOTICES.md).
+import {
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type Ref,
+  type RefCallback,
+  type RefObject
+} from 'react'
+import { useComposedRefs } from 'radix-ui/internal'
+import { registerOverlayFocusOwner } from '../../lib/overlay-interaction/overlay-focus-ownership'
+
+export const OverlayFocusScope = createContext<RefObject<HTMLDivElement | null> | null>(null)
+
+export const OverlayActivityOwner = createContext<
+  ((overlay: HTMLElement, open: boolean) => void) | null
+>(null)
+
+export function useOverlayFocusScope(forwardedRef?: Ref<HTMLDivElement>): {
+  ref: RefCallback<HTMLDivElement>
+  scope: RefObject<HTMLDivElement | null>
+} {
+  const parent = useContext(OverlayFocusScope)
+  const activityOwner = useContext(OverlayActivityOwner)
+  const scope = useRef<HTMLDivElement>(null)
+  const [owner, setOwner] = useState<HTMLDivElement | null>(null)
+  useLayoutEffect(() => {
+    if (owner) {
+      registerOverlayFocusOwner(owner, () => parent?.current ?? null)
+      const reportActivity = () => activityOwner?.(owner, owner.dataset.state !== 'closed')
+      reportActivity()
+      const observer = new MutationObserver(() => {
+        reportActivity()
+        if (owner.dataset.state === 'open') {
+          registerOverlayFocusOwner(owner, () => parent?.current ?? null)
+        }
+      })
+      observer.observe(owner, { attributes: true, attributeFilter: ['data-state'] })
+      return () => {
+        observer.disconnect()
+        activityOwner?.(owner, false)
+      }
+    }
+    return undefined
+  }, [activityOwner, owner, parent])
+  const ref = useComposedRefs(forwardedRef, scope, setOwner)
+  return { ref, scope }
+}

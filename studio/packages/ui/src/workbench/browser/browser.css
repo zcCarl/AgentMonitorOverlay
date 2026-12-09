@@ -14,4 +14,7 @@
 .workbench-browser-inspection summary { cursor: pointer; }
 .workbench-browser-inspection pre { margin: 5px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .workbench-browser-viewport { flex: 1; min-height: 0; overflow: hidden; display: grid; place-items: center; text-align: center; color: var(--text-dim); }
+/* The page is a native view drawn over the window, unclipped: kept inside the card's rounded bottom corners (Orca's
+   --shell-card-radius) so its square corners do not poke out of them (2026-12-09). */
+.workbench-browser-viewport { margin: 0 4px 4px; }
 .workbench-browser-viewport p { margin: 8px; pointer-events: none; }

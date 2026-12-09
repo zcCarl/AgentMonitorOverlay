@@ -283,6 +283,7 @@
 
 /* 设置 → 测试功能 → 开发界面目录 (2026-11-05): the field, and the strip over the window while it is in use. */
 .dev-ui-input { flex: 1; min-width: 0; }
-.dev-ui-bar { display: flex; align-items: center; gap: 8px; padding: 3px 10px; background: var(--attention-bg); border-bottom: 1px solid var(--attention-border); color: var(--text); font-size: var(--fs-sm); flex: none; }
+/* Clear of the window buttons, which are fixed at the window's top right (shell/StudioChrome.tsx) over this bar. */
+.dev-ui-bar { display: flex; align-items: center; gap: 8px; padding: 3px calc(10px + var(--window-controls-width, 0px)) 3px 10px; background: var(--attention-bg); border-bottom: 1px solid var(--attention-border); color: var(--text); font-size: var(--fs-sm); flex: none; }
 .dev-ui-bar-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dev-ui-bar code { font-family: var(--font-code); }

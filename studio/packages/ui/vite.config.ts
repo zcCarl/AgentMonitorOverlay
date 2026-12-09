@@ -1,8 +1,38 @@
+import { sep } from "node:path";
+import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
+/** The cascade layers, lowest first; every stylesheet states them so the first one loaded cannot reorder them. */
+const LAYERS = "theme, base, legacy, components, utilities";
+const SRC = `${sep}src${sep}`;
+const ORCA = `${sep}src${sep}orca${sep}`;
+
+/**
+ * AMO's own stylesheets go into the `legacy` layer while pages move over to Orca's (2026-12-08, plans/orca-ui.md).
+ * Unlayered, AMO's element rules (button, input…) beat every Tailwind utility on the ported components, as layered
+ * styles always lose to unlayered ones. In `legacy`, above Orca's `base` and below `components` / `utilities`, AMO's
+ * classes still override Orca's element defaults and Orca's utilities win where both style the same element.
+ */
+const legacyLayer = {
+  postcssPlugin: "amo-legacy-layer",
+  Once(root: any, { AtRule }: any) {
+    const file = String(root.source?.input?.file ?? "").replaceAll("/", sep);
+    if (!file.includes(SRC) || file.includes(ORCA) || !file.endsWith(".css")) return;
+    const hoisted = root.nodes.filter((node: any) => node.type === "atrule" && (node.name === "import" || node.name === "charset"));
+    const layer = new AtRule({ name: "layer", params: "legacy" });
+    for (const node of [...root.nodes]) if (!hoisted.includes(node)) layer.append(node.remove());
+    root.append(layer);
+    // @import has to come first; only @layer statements may go before it.
+    for (const node of hoisted.reverse()) root.prepend(node.remove());
+    root.prepend(new AtRule({ name: "layer", params: LAYERS }));
+  },
+};
+
 export default defineConfig({
-  plugins: [react()],
+  // Tailwind v4 for the Orca-styled interface (2026-12-08, plans/orca-ui.md); its stylesheet is src/orca/styles/orca.css.
+  plugins: [react(), tailwindcss()],
+  css: { postcss: { plugins: [legacyLayer] } },
   base: "./",
   server: { host: "127.0.0.1", port: 47901, strictPort: true },
   // Four pages: Studio (index.html), the AMO 便签's (notes.html) and the AMO Reviewer's (reviewer.html) (2026-10-23), and

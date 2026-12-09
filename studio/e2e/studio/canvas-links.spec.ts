@@ -43,7 +43,7 @@ test("dragging empty canvas moves the grid too; 连线 between cards with a labe
     made.push(task);
   }
   const canvas = () => studio!.api<CanvasDoc>("GET", `/api/topics/${topic.id}/canvas`);
-  await page.getByRole("button", { name: "画布", exact: true }).click();
+  await page.getByTestId("nav-canvas").click();
   await page.getByRole("button", { name: "复位" }).click();
   const card = (title: string) => page.getByTestId("canvas-card").filter({ hasText: title });
   await expect(card("装甲车")).toBeVisible();

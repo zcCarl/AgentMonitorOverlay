@@ -47,7 +47,7 @@ test("first run of the portable build asks where data goes, then starts with it"
 
   // The next start goes straight to the workbench with that data dir.
   studio = await launchStudio({ root: portable, portable: { dir: portable, dataDir: join(portable, "my-data") } });
-  await expect(studio.page.getByRole("button", { name: "+ 新任务" })).toBeVisible();
+  await expect(studio.page.getByTestId("new-task")).toBeVisible();
   expect(existsSync(join(portable, "my-data", "host.json"))).toBe(true);
   expect(existsSync(join(portable, "my-data", "electron"))).toBe(true);
 });

@@ -51,7 +51,7 @@ test("an agent's review on the canvas: items, a question answered in its window,
   await expect(page.getByTestId("scope-topic-relay 审阅").getByTestId("nav-asking")).toHaveText("? 1");
 
   // The canvas: three item cards in their group, the question highlighted, the toolbar says one is waiting.
-  await page.getByRole("button", { name: "画布", exact: true }).click();
+  await page.getByTestId("nav-canvas").click();
   await expect(page.getByTestId("canvas-item")).toHaveCount(3);
   const first = page.getByTestId("canvas-item").filter({ hasText: "#1" });
   await expect(first).toHaveAttribute("data-callout", "question");

@@ -38,7 +38,7 @@ test("pin, fold and scroll the left column; open the usage footer", async () => 
 
   // The pin carries over to the new-task page's topic row (2026-10-29: no more #): pinned first, the rest behind 更多…,
   // where it heads 置顶.
-  await page.getByRole("button", { name: "+ 新任务" }).click();
+  await page.getByTestId("new-task").click();
   const topicRow = page.getByRole("group", { name: "专题" });
   await expect(topicRow.getByRole("button").nth(1)).toHaveText("专题 24");
   await topicRow.getByTestId("more-专题").click();
@@ -109,9 +109,9 @@ test("a reload comes back where the workbench was left: the task and its session
 
   // The topic's canvas, in that topic's scope.
   await page.getByTestId(`scope-topic-${topic.title}`).click();
-  await page.getByRole("button", { name: "画布", exact: true }).click();
-  await expect(page.getByRole("button", { name: "画布", exact: true })).toHaveAttribute("aria-current", "page");
+  await page.getByTestId("nav-canvas").click();
+  await expect(page.getByTestId("nav-canvas")).toHaveAttribute("aria-current", "page");
   await page.reload();
-  await expect(page.getByRole("button", { name: "画布", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByTestId("nav-canvas")).toHaveAttribute("aria-current", "page");
   await expect(page.getByTestId(`scope-topic-${topic.title}`)).toHaveAttribute("aria-current", "true");
 });

@@ -85,7 +85,7 @@ test("a third-party Codex channel: added in 设置 with its balance, runs a sess
   await page.keyboard.press("Escape");
 
   await page.getByTestId("back").click();
-  await page.getByRole("button", { name: "+ 新任务" }).click();
+  await page.getByTestId("new-task").click();
   await expect(page.getByRole("group", { name: "模型" })).not.toContainText("中转 GPT");
   await page.getByTestId("all-models").click();
   await expect(page.getByTestId("model-drawer")).not.toContainText("中转 GPT");
@@ -167,7 +167,7 @@ test("设置 → 模型 → 快速选择: the automatic row, dragged into the pe
   await page.keyboard.press("Escape");
 
   // The new-task page shows them in that order; the model the draft has now (Mock 模型) always shows, in the last place.
-  await page.getByRole("button", { name: "+ 新任务" }).click();
+  await page.getByTestId("new-task").click();
   const tiles = page.getByRole("group", { name: "模型" }).getByRole("button").filter({ hasNotText: "全部型号" });
   await expect(tiles).toHaveCount(3);
   await expect(tiles.nth(0)).toHaveAttribute("title", /^Mock Claude/);
@@ -319,7 +319,7 @@ test("without a Claude Code client the Claude channels are unavailable, and 设�
   await page.keyboard.press("Escape");
 
   // Not offered for a new task.
-  await page.getByRole("button", { name: "+ 新任务" }).click();
+  await page.getByTestId("new-task").click();
   const tiles = page.getByRole("group", { name: "模型" }).getByTestId("model-tile");
   await expect(tiles.filter({ hasText: "Mock 模型" })).not.toHaveCount(0);
   await expect(tiles.filter({ hasText: "Mock Claude" })).toHaveCount(0);
@@ -344,7 +344,7 @@ test("a Claude channel's page names the Claude Code its sessions run on", async 
 test("hiding the picked model moves 新建任务 to the default; Claude 订阅 shows its request address", async () => {
   studio = await launchStudio();
   const { page, app } = studio;
-  await page.getByRole("button", { name: "+ 新任务" }).click();
+  await page.getByTestId("new-task").click();
   const tiles = page.getByRole("group", { name: "模型" }).getByTestId("model-tile");
   await expect(tiles.filter({ hasText: "Mock 模型" })).toHaveAttribute("aria-pressed", "true");
 

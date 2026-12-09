@@ -46,7 +46,6 @@ test("reads a mock Linear team and files exactly one real AMO task with its sour
     };
   }, { team: TEAM, issue: ISSUE, url: URL, key: KEY });
 
-  await page.getByRole("button", { name: "切换到工作台布局" }).click();
   await page.getByRole("complementary", { name: "工作台导航" }).getByRole("button", { name: "外部任务", exact: true }).click();
   const pane = page.getByRole("region", { name: "外部事项" });
   await pane.getByRole("button", { name: "Linear", exact: true }).click();

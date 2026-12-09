@@ -101,7 +101,7 @@ test("bookmarks a passage under the task's topic, drags it out as a quote, goes 
   // The topic page's 书签 tab lists the topic's bookmarks.
   await page.getByRole("button", { name: /返回看板|看板/ }).first().click();
   await page.getByTestId(`scope-topic-掉落`).click();
-  await page.getByRole("button", { name: "画布", exact: true }).click();
+  await page.getByTestId("nav-canvas").click();
   await page.getByRole("tab", { name: "书签" }).click();
   const side = page.getByTestId("topic-bookmarks");
   await expect(side.getByTestId("mark-quote")).toHaveText("发现 3 张表");

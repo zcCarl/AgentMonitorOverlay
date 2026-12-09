@@ -1,0 +1,22 @@
+{
+  "auto.components.AgentStateDot.blocked": "受阻",
+  "auto.components.AgentStateDot.done": "完成",
+  "auto.components.AgentStateDot.failed": "失败",
+  "auto.components.AgentStateDot.idle": "空闲",
+  "auto.components.AgentStateDot.interrupted": "已中断",
+  "auto.components.AgentStateDot.monitoring": "正在监控后台任务",
+  "auto.components.AgentStateDot.permission": "需要关注",
+  "auto.components.AgentStateDot.unconfirmed": "无法确认",
+  "auto.components.AgentStateDot.unverifiable": "无近期更新",
+  "auto.components.AgentStateDot.waiting": "等待输入",
+  "auto.components.AgentStateDot.working": "工作中",
+  "auto.components.ShortcutKeyCombo.07eb4985a1": "双击 {{value0}}",
+  "auto.components.ui.command.paletteDescription": "搜索要运行的命令…",
+  "auto.components.ui.command.paletteTitle": "命令面板",
+  "auto.components.ui.dialog.f26c4baeda": "关闭",
+  "auto.components.ui.dialog.minimize": "最小化",
+  "auto.components.ui.sheet.1189e9fe0a": "关闭",
+  "components.ui.dialog.cancel": "取消",
+  "components.ui.dialog.tryAgain": "重试",
+  "workspace.activity.unreadLabel": "{{status}} · 未读"
+}

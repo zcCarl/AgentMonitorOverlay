@@ -23,7 +23,7 @@ test("creates a task from the blank task page and streams the first reply", asyn
   await registerWorkspaces(studio, ["alpha", "beta"]);
   await expect(page.getByTestId("scope-ws-beta")).toBeVisible();
 
-  await page.getByRole("button", { name: "+ 新任务" }).click();
+  await page.getByTestId("new-task").click();
   await expect(page.getByText("要推进什么？")).toBeVisible();
   // No dialog: the main area is the draft. No project is picked until the person picks one.
   await expect(page.getByLabel("第一句话")).toBeFocused();
@@ -74,7 +74,7 @@ test("files a task into 待办 in the topic in scope, without starting a session
   const [, beta] = await registerWorkspaces(studio, ["alpha", "beta"]);
   const topic = await studio.api<Topic>("POST", "/api/topics", { title: "掉落表重构" });
   await page.getByTestId("scope-topic-掉落表重构").click();
-  await page.getByRole("button", { name: "+ 新任务" }).click();
+  await page.getByTestId("new-task").click();
   await expect(page.getByRole("group", { name: "专题" }).getByRole("button", { name: "掉落表重构" })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("group", { name: "项目" }).getByRole("button", { name: "beta" }).click();
   await page.getByLabel("第一句话").fill("Elite 掉落表补单元测试\n先补边界：0 掉落和满背包");
@@ -103,7 +103,7 @@ test("files a task into 待办 in the topic in scope, without starting a session
 test("a task without a project runs in the common folder", async () => {
   studio = await launchStudio();
   const { page } = studio;
-  await page.getByRole("button", { name: "+ 新任务" }).click();
+  await page.getByTestId("new-task").click();
   await page.getByLabel("第一句话").fill("Rust 生命周期报错怎么理解");
   await page.getByLabel("第一句话").press("Enter");
   await expect(page.getByTestId("msg-agent")).toContainText("MOCK: Rust 生命周期报错怎么理解", { timeout: 30_000 });
@@ -123,7 +123,7 @@ test("the topic comes first and picks its one preferred project; Ctrl N opens th
   await studio.api<Topic>("POST", "/api/topics", { title: "掉落表重构", workspaceIds: [beta!.id] });
   const battle = await studio.api<Topic>("POST", "/api/topics", { title: "战斗数值", workspaceIds: [alpha!.id] });
   await studio.api("POST", "/api/tasks", { title: "Boxer 墙距", workspaceId: gamma!.id, topicId: battle.id });
-  await page.getByRole("button", { name: "+ 新任务" }).click();
+  await page.getByTestId("new-task").click();
 
   // 专题 is above 项目.
   const topics = page.getByRole("group", { name: "专题" });
@@ -211,7 +211,7 @@ test("编辑专题 sets its 常用项目, which the new-task page then picks wit
 
   // In the topic's scope, the new task starts in its one project.
   await page.getByTestId("scope-topic-数值").click();
-  await page.getByRole("button", { name: "+ 新任务" }).click();
+  await page.getByTestId("new-task").click();
   await expect(page.getByRole("group", { name: "专题" }).getByRole("button", { name: "数值" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("group", { name: "项目" }).getByRole("button", { name: /beta/ })).toHaveAttribute("aria-pressed", "true");
 });
@@ -221,7 +221,7 @@ test("「更多…」 opens a search over every project: typing filters, Enter p
   const { page } = studio;
   const names = ["alpha", "beta", "gamma", "delta", "epsilon", "zeta", "eta", "BattleConfig", "battle-sim"];
   await registerWorkspaces(studio, names);
-  await page.getByRole("button", { name: "+ 新任务" }).click();
+  await page.getByTestId("new-task").click();
   const projects = page.getByRole("group", { name: "项目" });
   // Six chips besides 不选, then 更多… with the rest.
   await expect(projects.locator(".chip:not(.none):not(.more):not(.add)")).toHaveCount(6);
@@ -267,7 +267,7 @@ test("@ in the first sentence refers to a task (and its sessions) without changi
   const { page } = studio;
   const [alpha] = await registerWorkspaces(studio, ["alpha", "beta"]);
   const { task: ref } = await studio.api<{ task: Task }>("POST", "/api/tasks", { title: "冰冻炮迭代复核", workspaceId: alpha!.id, firstSession: { profileId: "codex-mock", text: "数值对比" } });
-  await page.getByRole("button", { name: "+ 新任务" }).click();
+  await page.getByTestId("new-task").click();
   const text = page.getByLabel("第一句话");
   await text.pressSequentially("按 @冰");
   const suggest = page.getByTestId("suggest");
@@ -304,7 +304,7 @@ test("@ in the first sentence refers to a task (and its sessions) without changi
 test("@ 开子会话… on the new-task page: the setup goes with the first sentence and survives leaving the page (2026-11-05)", async () => {
   studio = await launchStudio();
   const { page } = studio;
-  await page.getByRole("button", { name: "+ 新任务" }).click();
+  await page.getByTestId("new-task").click();
   const text = page.getByLabel("第一句话");
   await text.pressSequentially("先查原因 @子");
   const suggest = page.getByTestId("suggest");
@@ -319,7 +319,7 @@ test("@ 开子会话… on the new-task page: the setup goes with the first sent
   const tag = (await text.inputValue()).slice("先查原因 @".length).trim();
   // Back to the board and in again: the pick is kept with the draft.
   await page.getByRole("button", { name: "返回看板" }).click();
-  await page.getByRole("button", { name: "+ 新任务" }).click();
+  await page.getByTestId("new-task").click();
   await expect(text).toHaveValue(`先查原因 @${tag} `);
   // A filed task has no session to keep it for: refused, saying so.
   await text.press("Control+Enter");
@@ -354,7 +354,7 @@ test("设置 → 默认路径: 选择文件夹 starts there when adding a projec
   // Adding a project: Studio's own picker (2026-10-25) starts at the default path; a folder made and one renamed
   // there; the folder picked becomes the project.
   mkdirSync(join(root, "old"));
-  await page.getByRole("button", { name: "+ 添加项目" }).click();
+  await page.getByRole("complementary", { name: "工作台导航" }).getByRole("button", { name: "添加项目", exact: true }).first().click();
   await page.getByRole("button", { name: "选择文件夹…" }).click();
   const picker = page.getByRole("dialog", { name: "选择文件夹" });
   await expect(picker.getByRole("textbox", { name: "路径" })).toHaveValue(root);

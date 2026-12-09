@@ -86,7 +86,7 @@ test("A ticks a project and a model; B creates a task on A from its new-task pag
   const topic = await a.api<Topic>("POST", "/api/topics", { title: "掉落表整理", workspaceIds: [allowed.id, other.id] });
 
   // B before A ticked anything: the switch is there, and the page says where to tick on A.
-  await b.page.getByRole("button", { name: "+ 新任务" }).click();
+  await b.page.getByTestId("new-task").click();
   const side = b.page.getByTestId("draft-side");
   await expect(side).toBeVisible();
   await side.getByRole("button", { name: "在别的设备上" }).click();
@@ -207,7 +207,7 @@ test("安全: B is another account, so its task waits on A — B is told before 
   expect((await a.api<RemoteState>("GET", "/api/remote")).security).toEqual({ sameAccount: "run", otherAccount: "confirm" });
 
   // B: the page says it waits for A before anything is sent, and the button says so.
-  await b.page.getByRole("button", { name: "+ 新任务" }).click();
+  await b.page.getByTestId("new-task").click();
   await b.page.getByTestId("draft-side").getByRole("button", { name: "在别的设备上" }).click();
   await expect(b.page.getByTestId("remote-draft-how")).toContainText("要 A 台式机 那边同意后才建任务、开跑");
   await expect(b.page.getByTestId("remote-draft-start")).toContainText("发给那边确认");

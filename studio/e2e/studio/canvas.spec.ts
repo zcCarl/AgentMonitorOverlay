@@ -30,7 +30,7 @@ test("canvas: tasks appear, cards move and persist, pan and zoom", async () => {
     await studio.api("PUT", `/api/tasks/${task.id}/canvas`, { onCanvas: true }); // shown on the canvas (S11-A: not automatic)
   }
 
-  await page.getByRole("button", { name: "画布", exact: true }).click();
+  await page.getByTestId("nav-canvas").click();
   const cards = page.getByTestId("canvas-card");
   await expect(cards).toHaveCount(2);
   await expect.poll(async () => (await studio!.api<CanvasDoc>("GET", `/api/topics/${topic.id}/canvas`)).nodes.length).toBe(2);
@@ -92,7 +92,8 @@ test("an archived task keeps its card on the canvas, greyed and marked 已归档
   await studio.api("PUT", `/api/topics/${topic.id}/canvas`, { ...doc, edges: [{ id: "e-dep", kind: "depends", from: ids[0], to: ids[1] }] });
   await studio.api("POST", `/api/tasks/${ids[0]}/archive`);
 
-  await page.getByRole("button", { name: "画布", exact: true }).click();
+  // A topic here is named 画布 too: the sidebar's 画布 row by its id.
+  await page.getByTestId("nav-canvas").click();
   const cards = page.getByTestId("canvas-card");
   await expect(cards).toHaveCount(2);
   await expect(page.getByTestId("canvas-edge")).toHaveCount(1);

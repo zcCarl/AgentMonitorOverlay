@@ -1,4 +1,9 @@
-import { useEffect, useLayoutEffect, useReducer, useRef, useState, type ReactNode } from "react";
+import { useEffect, useReducer, useRef, useState, type ReactNode } from "react";
+import { Folder, GitBranch, Globe, LayoutDashboard, Monitor, Plus, SquareCheckBig, SquareTerminal } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "../orca/components/ui/dropdown-menu.js";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../orca/components/ui/tooltip.js";
+import { StatusBar, TitlebarLeft, WINDOW_CONTROLS_WIDTH } from "../shell/StudioChrome.js";
+import { ownTitleBar } from "../shell/WindowControls.js";
 import type { Session, SessionStatus, Workspace } from "@amo-studio/protocol";
 import { ScopeNav } from "../board/ScopeNav.js";
 import { UsageFooter } from "../board/UsageFooter.js";
@@ -24,8 +29,6 @@ import { WorkbenchPanelContext } from "./panelContext.js";
 import { ConnectSshDialog } from "./ConnectSshDialog.js";
 import { WorkbenchBotsPane } from "./bots/WorkbenchBotsPane.js";
 import { WorkbenchSourcesPane } from "./sources/WorkbenchSourcesPane.js";
-import { WORKBENCH_SIDE_ACTIONS, WORKBENCH_SIDE_ACTIONS_EVENT } from "./mode.js";
-import "./orca/theme.css";
 import "./workbench.css";
 
 const STORAGE = "amo.workbench.layout";
@@ -41,19 +44,23 @@ interface WorkbenchProps {
   onActivateView(view: View, scope: Scope): void;
   onSearch(hit: SearchHit): void;
   onDuty(): void;
-  onSettings(): void;
   overlayOpen: boolean;
   /** 后退 / 前进 (App's), in the sidebar's head. */
   nav?: { canBack: boolean; canForward: boolean; go(dir: -1 | 1): void };
   /** The app's mark (AMO 娘's while she is the 桌宠). */
   mark?: string | undefined;
+  /** The sidebar's foot (Orca's SidebarToolbar); `inline`: the same tools in the status bar while the sidebar is hidden. */
+  toolbar(inline: boolean): ReactNode;
+  /** The status bar's segments (值守, 远程). */
+  status: Pick<Parameters<typeof StatusBar>[0], "duty" | "remote">;
 }
 
-export function WorkbenchShell({ visible: shown, context, route, views, live, needs, onActivateView, onSearch, onDuty, onSettings, overlayOpen, nav, mark }: WorkbenchProps) {
+export function WorkbenchShell({ visible: shown, context, route, views, live, needs, onActivateView, onSearch, onDuty, overlayOpen, nav, mark, toolbar, status }: WorkbenchProps) {
   const [layout, dispatch] = useReducer(dockReducer, null, () => readDock(readStoredJson(STORAGE), pageTab(route, context.scope)));
   const [navShown, setNavShown] = useState(() => readStored(SIDEBAR) !== "hidden");
   const navWidth = useDragWidth("amo.workbench.navWidth", 244, 170, 390);
-  const [projectsOpen, setProjectsOpen] = useState(false);
+  /** The project dialog: closed, opened to manage, or opened on its add-a-project form (the sidebar's 添加项目). */
+  const [projectsOpen, setProjectsOpen] = useState<false | "manage" | "add">(false);
   const [menu, setMenu] = useState<string | null>(null);
   const [sshPane, setSshPane] = useState<string | null>(null);
   const activePane = findPane(layout.root, layout.activePaneId);
@@ -181,7 +188,11 @@ export function WorkbenchShell({ visible: shown, context, route, views, live, ne
   hotkeys.current = (event) => {
     if (!shown || overlayOpen || projectsOpen || sshPane || event.isComposing || !(event.ctrlKey || event.metaKey) || event.altKey || event.defaultPrevented) return;
     if (event.target instanceof HTMLElement && event.target.closest(".xterm")) return;
-    if (event.key.toLowerCase() === "k" && !navShown) {
+    if (event.key.toLowerCase() === "b" && !event.shiftKey) {
+      // Orca's sidebar toggle (sidebar.left.toggle).
+      event.preventDefault();
+      setNavShown((open) => !open);
+    } else if (event.key.toLowerCase() === "k" && !navShown) {
       event.preventDefault();
       focusSearch.current = true;
       setNavShown(true);
@@ -208,19 +219,6 @@ export function WorkbenchShell({ visible: shown, context, route, views, live, ne
     focusSearch.current = false;
     shell.current?.querySelector<HTMLInputElement>(".wb-search input")?.focus();
   }, [navShown]);
-  useEffect(() => {
-    if (!menu) return;
-    const dismiss = (event: PointerEvent) => {
-      if (!(event.target instanceof HTMLElement) || !event.target.closest(".wb-add")) setMenu(null);
-    };
-    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") setMenu(null); };
-    window.addEventListener("pointerdown", dismiss);
-    window.addEventListener("keydown", escape);
-    return () => {
-      window.removeEventListener("pointerdown", dismiss);
-      window.removeEventListener("keydown", escape);
-    };
-  }, [menu]);
 
   // A conversation's tab shows its session's state, as Orca's agent tabs do (2026-12-08).
   const details = ({ target }: WorkbenchTab): { name: string; icon: WorkbenchIconName; status?: SessionStatus | null } => {
@@ -326,72 +324,73 @@ export function WorkbenchShell({ visible: shown, context, route, views, live, ne
     }
   };
 
-  // Orca's window (2026-12-08): no title bar of its own. The sidebar's head (mark, sidebar toggle, 后退/前进) and the
-  // tab strips of the panes along the top are the title row: they drag the window. The app's bar keeps only its
-  // right-hand buttons in the top right corner; the pane there leaves them room (its width, measured).
-  const [cornerWidth, setCornerWidth] = useState(0);
-  useLayoutEffect(() => {
-    const corner = shown ? document.querySelector<HTMLElement>(".app > .topbar") : null;
-    if (!corner) return;
-    const measure = () => setCornerWidth(corner.offsetWidth);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(corner);
-    return () => observer.disconnect();
-  }, [shown]);
+  // Orca's window (AppWorkspaceShell, 2026-12-09): no title bar of its own. The left column's head (Orca's
+  // TitlebarLeftControls) and the tab strips of the panes along the top are the title row and drag the window; the
+  // window buttons sit fixed in the top right corner and the pane there leaves them room.
+  const cornerWidth = ownTitleBar() ? WINDOW_CONTROLS_WIDTH : 0;
   const titleRow = topPanes(layout.root);
-  // The app bar's buttons move into the sidebar's foot while it is shown (shell/TopBar.tsx).
-  useLayoutEffect(() => { window.dispatchEvent(new Event(WORKBENCH_SIDE_ACTIONS_EVENT)); }, [shown, navShown]);
+  const titlebarLeft = (floating: boolean) => <TitlebarLeft mark={mark ?? "./icon.svg"} sidebarOpen={navShown} onToggleSidebar={() => setNavShown(!navShown)} nav={nav} floating={floating} />;
+  const menuItem = "gap-2 [&_svg]:size-4 [&_svg]:text-muted-foreground";
 
   return (
-    <div className="wb-shell" ref={shell} data-testid="orca-workbench" hidden={!shown}>
-      <div className="wb-frame">
-        {shown && navShown && <>
-          <div className="wb-side-width" style={{ width: navWidth.width }}>
-            <div className="orca-side-column">
-            <div className="orca-side-head">
-              <img className="orca-side-mark" src={mark ?? "./icon.svg"} alt="" aria-hidden="true" />
-              <span className="orca-side-name">AMO Studio</span>
-              <button type="button" className="wb-icon-button" aria-label="收起工作台导航" title="收起左栏" onClick={() => setNavShown(false)}><WorkbenchIcon name="left" /></button>
-              <span className="orca-side-head-gap" />
-              {nav && <>
-                <button type="button" className="wb-icon-button" disabled={!nav.canBack} onClick={() => nav.go(-1)} title="后退（Alt+←）" aria-label="后退" data-testid="nav-back"><WorkbenchIcon name="back" /></button>
-                <button type="button" className="wb-icon-button" disabled={!nav.canForward} onClick={() => nav.go(1)} title="前进（Alt+→）" aria-label="前进" data-testid="nav-forward"><WorkbenchIcon name="forward" /></button>
-              </>}
-            </div>
-            <WorkbenchNav context={context} {...(active ? { activeId: active.id, activeTarget: active.target } : {})}
-              onOpen={open} onSearch={onSearch} onManageProjects={() => setProjectsOpen(true)} onDuty={onDuty} needs={needs} />
-            <div className="orca-side-foot" id={WORKBENCH_SIDE_ACTIONS} />
+    // data-orca (Orca's scoped preflight) only on the parts drawn with Orca's classes: the pages in the panes keep their
+    // own CSS until they are moved over (plans/orca-ui.md stages 3–4), and the preflight would outrank it.
+    <div className="wb-shell flex min-h-0 flex-1 flex-col bg-shell-frame text-foreground" ref={shell} data-testid="orca-workbench" hidden={!shown}>
+      {/* The frame draws one card around the panes ([data-shell-card] in orca.css); the sidebar and the status bar sit on it. */}
+      <div className="app-shell-frame flex min-h-0 flex-1 flex-row overflow-hidden" data-shell-card="">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <div className="flex min-h-0 flex-1 flex-row overflow-hidden">
+            {shown && navShown && <>
+              <div data-app-left-column="" data-orca="" className="flex min-h-0 shrink-0 flex-col" style={{ width: navWidth.width }}>
+                <div className="titlebar-left" style={{ width: "100%" }}>{titlebarLeft(false)}</div>
+                <div className="flex min-h-0 flex-1">
+                  <WorkbenchNav context={context} {...(active ? { activeId: active.id, activeTarget: active.target } : {})} panorama={views.some((item) => item.kind === "panorama")}
+                    onOpen={open} onSearch={onSearch} onManageProjects={() => setProjectsOpen("manage")} onAddProject={() => setProjectsOpen("add")} onDuty={onDuty} needs={needs} footer={toolbar(false)} />
+                </div>
+              </div>
+              {navWidth.handle("调整工作台项目栏宽度")}
+            </>}
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden" data-workspace-shell-content="" data-shell-card-inset-left={navShown ? undefined : ""}>
+              <div className="wb-main relative flex min-h-0 min-w-0 flex-1 overflow-clip">
+                <DockTree layout={layout} titleRow={titleRow} cornerWidth={cornerWidth}
+                  leading={navShown ? undefined : <div className="titlebar-left titlebar-left-floating -ml-px bg-transparent">{titlebarLeft(true)}</div>} dispatch={changeLayout} select={select} close={close} details={details} render={render}
+                  add={(paneId) => (
+                    <DropdownMenu open={menu === paneId} onOpenChange={(next) => setMenu(next ? paneId : null)}>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <DropdownMenuTrigger asChild>
+                            <button type="button" aria-label="新建标签" className="wb-add my-auto flex h-pill w-pill shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-pill-hover-bg hover:text-foreground data-[state=open]:bg-pill-hover-bg data-[state=open]:text-foreground [-webkit-app-region:no-drag]">
+                              <Plus className="size-3.5" />
+                            </button>
+                          </DropdownMenuTrigger>
+                        </TooltipTrigger>
+                        <TooltipContent side="bottom" sideOffset={6}>新建标签（Ctrl T）</TooltipContent>
+                      </Tooltip>
+                      <DropdownMenuContent align="start" sideOffset={4} className="min-w-[180px]" aria-label="新标签类型">
+                        <DropdownMenuItem className={menuItem} onSelect={() => open(pageTab({ kind: "new" }, context.scope), paneId)}><SquareCheckBig />新建任务</DropdownMenuItem>
+                        <DropdownMenuItem className={menuItem} onSelect={() => open(boardTab(context.scope), paneId)}><LayoutDashboard />任务看板</DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem className={menuItem} disabled={!project} onSelect={() => openTool("terminal", paneId)}><SquareTerminal />终端</DropdownMenuItem>
+                        <DropdownMenuItem className={menuItem} onSelect={() => { setMenu(null); setSshPane(paneId); }}><Monitor />SSH 终端</DropdownMenuItem>
+                        <DropdownMenuItem className={menuItem} onSelect={() => openTool("browser", paneId)}><Globe />浏览器</DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem className={menuItem} disabled={!project} onSelect={() => openTool("git", paneId)}><GitBranch />Git</DropdownMenuItem>
+                        <DropdownMenuItem className={menuItem} disabled={!project} onSelect={() => openTool("files", paneId)}><Folder />文件</DropdownMenuItem>
+                        {canAttach && <DropdownMenuItem className={menuItem} onSelect={openSessionTerminal} title="在工作台的终端中继续当前 Codex 会话"><SquareTerminal />接入会话</DropdownMenuItem>}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  )} />
+              </div>
             </div>
           </div>
-          {navWidth.handle("调整工作台项目栏宽度")}
-        </>}
-        <div className="wb-main">
-          <DockTree layout={layout} titleRow={titleRow} cornerWidth={cornerWidth}
-            leading={navShown ? undefined : <button type="button" className="wb-icon-button wb-nav-reopen" aria-label="展开工作台导航" title="展开左栏" onClick={() => setNavShown(true)}><WorkbenchIcon name="left" /></button>} dispatch={changeLayout} select={select} close={close} details={details} render={render}
-            add={(paneId) => <div className="wb-add">
-              <button type="button" className="wb-icon-button" aria-label="新建标签" title="新建标签" aria-expanded={menu === paneId} onClick={() => setMenu(menu === paneId ? null : paneId)}><WorkbenchIcon name="plus" /></button>
-              {menu === paneId && <div className="wb-add-menu" role="group" aria-label="新标签类型" onKeyDown={(event) => { if (event.key === "Escape") setMenu(null); }}>
-                <button type="button" onClick={() => open(pageTab({ kind: "new" }, context.scope), paneId)}><WorkbenchIcon name="task" />新建任务</button>
-                <button type="button" onClick={() => open(boardTab(context.scope), paneId)}><WorkbenchIcon name="board" />任务看板</button>
-                <button type="button" disabled={!project} onClick={() => openTool("terminal", paneId)}><WorkbenchIcon name="terminal" />终端</button>
-                <button type="button" onClick={() => { setMenu(null); setSshPane(paneId); }}><WorkbenchIcon name="computer" />SSH 终端</button>
-                <button type="button" onClick={() => openTool("browser", paneId)}><WorkbenchIcon name="browser" />浏览器</button>
-                <button type="button" disabled={!project} onClick={() => openTool("git", paneId)}><WorkbenchIcon name="git" />Git</button>
-                <button type="button" disabled={!project} onClick={() => openTool("files", paneId)}><WorkbenchIcon name="folder" />文件</button>
-                {canAttach && <button type="button" onClick={openSessionTerminal} title="在工作台的终端中继续当前 Codex 会话"><WorkbenchIcon name="terminal" />接入会话</button>}
-              </div>}
-            </div>} />
         </div>
       </div>
-      {shown && <div className="wb-statusbar">
-        <button type="button" className="wb-icon-button" title="设置" aria-label="设置" onClick={onSettings}><WorkbenchIcon name="settings" /></button>
-        <UsageFooter link={context.link} live={live} sessions={state.sessions} />
-      </div>}
+      {shown && <StatusBar usage={<UsageFooter link={context.link} live={live} sessions={state.sessions} />} {...(navShown ? {} : { leading: toolbar(true) })}
+        duty={status.duty} remote={status.remote} needs={needs} onNeeds={() => open(boardTab())} />}
       {projectsOpen && (
         <Modal label="管理项目与专题" className="wb-project-dialog" onClose={() => setProjectsOpen(false)} portal>
           <header className="modal-head"><h2>项目与专题</h2><button type="button" className="wb-icon-button" aria-label="关闭项目与专题" onClick={() => setProjectsOpen(false)}><WorkbenchIcon name="close" /></button></header>
-          <ScopeNav link={context.link} workspaces={state.workspaces} topics={state.topics} tasks={state.tasks} sessions={state.sessions} scope={context.scope} live={live}
+          <ScopeNav link={context.link} workspaces={state.workspaces} topics={state.topics} tasks={state.tasks} sessions={state.sessions} scope={context.scope} live={live} startAdding={projectsOpen === "add"}
             onScope={(scope) => { open(boardTab(scope)); setProjectsOpen(false); }}
             {...(views.some((item) => item.kind === "panorama") ? { panorama: { current: active?.target.kind === "page" && active.target.view.kind === "panorama", open: () => {
               open(pageTab({ kind: "panorama" }, context.scope)); setProjectsOpen(false);

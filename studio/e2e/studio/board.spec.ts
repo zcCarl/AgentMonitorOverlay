@@ -16,13 +16,14 @@ test("registers a sandbox workspace and shows tasks on the board", async () => {
 
   // Register through the UI (path input; the native folder picker is not driven in tests).
   const alpha = studio.workspace("alpha");
-  await page.getByRole("button", { name: "+ 添加项目" }).click();
+  await page.getByRole("complementary", { name: "工作台导航" }).getByRole("button", { name: "添加项目", exact: true }).first().click();
   await page.getByLabel("项目路径").fill(alpha);
   await page.getByRole("button", { name: "登记", exact: true }).click();
   await expect(page.getByTestId("scope-ws-alpha")).toBeVisible();
   // The common space is a project nobody picks: never listed.
   await expect(page.locator('[data-testid^="scope-ws-"]')).toHaveCount(1);
-  await expect(page.locator(".brand")).toContainText("alpha");
+  // The new project's board opens in a tab (the classic top bar named the scope; 2026-12-09 the workbench is the only layout).
+  await expect(page.getByRole("tab", { selected: true })).toContainText("alpha");
 
   // Tasks are created through the API here; the new-task page arrives in S1-10.
   const ws = (await studio.api<{ workspaces: Workspace[] }>("GET", "/api/state")).workspaces.find((w) => !w.builtin)!;
@@ -94,7 +95,7 @@ test("registers a sandbox workspace and shows tasks on the board", async () => {
 test("rejects a path that is not a directory", async () => {
   studio = await launchStudio({ mockModel: false });
   const { page } = studio;
-  await page.getByRole("button", { name: "+ 添加项目" }).click();
+  await page.getByRole("complementary", { name: "工作台导航" }).getByRole("button", { name: "添加项目", exact: true }).first().click();
   await page.getByLabel("项目路径").fill(`${studio.root}\\does-not-exist`);
   await page.getByRole("button", { name: "登记", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("not a directory");

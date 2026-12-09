@@ -16,9 +16,24 @@ export function readTheme(): Theme {
   }
 }
 
+const systemDark = typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+let current: Theme = "system";
+
+/** Orca's dark rules (Studio's workbench/orca/pages.css) read a .dark class on <html>, as Studio's lib/theme.ts sets it. */
+function applySchemeClass(): void {
+  const dark = current === "dark" || (current === "system" && !!systemDark?.matches);
+  document.documentElement.classList.toggle("dark", dark);
+  document.documentElement.classList.toggle("light", !dark);
+}
+systemDark?.addEventListener("change", () => {
+  if (current === "system") applySchemeClass();
+});
+
 export function applyTheme(t: Theme): void {
+  current = t;
   if (t === "system") delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = t;
+  applySchemeClass();
 }
 
 export function setTheme(t: Theme): void {

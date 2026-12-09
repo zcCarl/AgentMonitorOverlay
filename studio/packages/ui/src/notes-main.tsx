@@ -4,18 +4,23 @@ import { ScratchpadApp } from "./scratchpad/ScratchpadApp.js";
 import { NotesSettingsApp } from "./notes/NotesSettingsApp.js";
 import { TrayMenu } from "./notes/TrayMenu.js";
 import { TodoApp } from "./todo/TodoApp.js";
+// Orca's styles (2026-12-08, plans/orca-ui.md). AMO's own sheets are in the `legacy` cascade layer (vite.config.ts), so
+// where both name a token (--border, --primary…) Orca's wins whatever the import order.
+import "./orca/styles/orca.css";
 import "@fontsource-variable/noto-sans-sc";
 import "@fontsource-variable/noto-serif-sc";
 import "@fontsource-variable/jetbrains-mono";
 // The controls the 便签 windows use (buttons, fields), then their own styles.
 import "./styles/base.css";
 import "./styles/controls.css";
+import "./workbench/orca/theme.css";
 import "./shell/shell.css";
 import "./task/task.css";
 import "./settings/settings.css";
 import "./scratchpad/scratchpad.css";
 import "./notes/notes.css";
 import "./todo/todo.css";
+import "./workbench/orca/pages.css";
 import { applyTheme } from "./lib/theme.js";
 import { WindowBoundary } from "./lib/ErrorBoundary.js";
 

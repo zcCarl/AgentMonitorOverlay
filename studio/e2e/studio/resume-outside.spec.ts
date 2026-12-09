@@ -54,7 +54,7 @@ test("接续已有会话: pick a desktop app session on the new-task page, go on
   const elsewhere = studio.workspace("scratch");
   writeTranscript(mine, elsewhere, "cli", [["整理一下下载目录", "整理好了。"]]);
 
-  await page.getByRole("button", { name: "+ 新任务" }).click();
+  await page.getByTestId("new-task").click();
   await page.getByTestId("draft-resume-open").click();
   const dialog = page.getByTestId("resume-dialog");
   await expect(dialog.getByTestId("resume-item")).toHaveCount(2);
@@ -93,7 +93,7 @@ test("接续已有会话: pick a desktop app session on the new-task page, go on
   await screenshot(app, "resume-outside", "resume-03-thread", page);
 
   // Only the terminal one is left; its folder becomes a project in one click, and it is taken on without a message.
-  await page.getByRole("button", { name: "+ 新任务" }).click();
+  await page.getByTestId("new-task").click();
   await page.getByTestId("draft-resume-open").click();
   await expect(dialog.getByTestId("resume-item")).toHaveCount(1);
   await dialog.getByTestId("resume-item").dblclick();

@@ -48,6 +48,8 @@ interface ScopeNavProps {
   sessions?: readonly Session[];
   scope: Scope;
   live: boolean;
+  /** Opened from the workbench's 添加项目 (2026-12-09): the add-a-project form open from the start. */
+  startAdding?: boolean;
   /** Opens the settings (the button under the Host status). */
   onSettings?: () => void;
   onScope(scope: Scope): void;
@@ -71,8 +73,8 @@ function readFolded(): Record<PinKind, boolean> {
  * pinned (they come first, here and wherever they are picked) and each section folds down to its pinned entries. The
  * lists scroll between the fixed top and the Host / usage footer.
  */
-export function ScopeNav({ link, workspaces, topics, tasks, sessions = [], scope, live, onScope, onSettings, panorama }: ScopeNavProps) {
-  const [adding, setAdding] = useState(false);
+export function ScopeNav({ link, workspaces, topics, tasks, sessions = [], scope, live, startAdding = false, onScope, onSettings, panorama }: ScopeNavProps) {
+  const [adding, setAdding] = useState(startAdding);
   const [newTopic, setNewTopic] = useState<string | null>(null);
   const [path, setPath] = useState("");
   const [error, setError] = useState("");

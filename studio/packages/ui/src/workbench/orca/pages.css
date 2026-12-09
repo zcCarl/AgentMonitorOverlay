@@ -1,0 +1,51 @@
+/* Orca's look for AMO's own components (2026-12-09, plans/orca-ui.md); the tokens these use are in theme.css.
+   Vite bundles the stylesheets several windows share into chunks of its own choosing, so import order cannot make these
+   win. Each selector starts with `html` instead: one element more than the page sheet's rule for the same classes, so
+   these win over it in any order and still lose to a page's more specific variant (归档's red hover, a dialog's width). */
+
+/* The shared controls (styles/controls.css) drawn as Orca's Button / Input / DropdownMenu / Dialog. */
+html .btn-primary, html .btn-ghost, html .btn-danger, html .field { font-size: 13px; font-weight: 500; transition: color 0.15s, background-color 0.15s, border-color 0.15s, box-shadow 0.15s; }
+html .btn-primary, html .btn-ghost, html .btn-danger { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+html .btn-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--primary) 90%, transparent); border-color: transparent; }
+html .btn-ghost { border-color: var(--border); background: var(--background); box-shadow: 0 1px 2px rgb(0 0 0 / 0.05); }
+html .btn-ghost:hover:not(:disabled) { background: var(--accent); border-color: color-mix(in srgb, var(--muted-foreground) 35%, transparent); }
+html.dark .btn-ghost { border-color: var(--input); background: color-mix(in srgb, var(--input) 30%, transparent); }
+html.dark .btn-ghost:hover:not(:disabled) { background: color-mix(in srgb, var(--input) 50%, transparent); }
+html .field { font-weight: 400; border-color: var(--input); background: transparent; box-shadow: 0 1px 2px rgb(0 0 0 / 0.05); }
+html.dark .field { background: color-mix(in srgb, var(--input) 30%, transparent); }
+html .btn-primary:focus-visible, html .btn-ghost:focus-visible, html .btn-danger:focus-visible, html .field:focus-visible, html .field:focus { outline: none; border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent); }
+html .link-btn { border-radius: var(--r-m); transition: color 0.15s, background-color 0.15s; }
+html .link-btn:hover:not(:disabled) { background: var(--accent); }
+html .ctx-menu { border-radius: var(--r-l); border-color: var(--border); background: var(--popover); box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1); animation: orca-pop-in 0.12s ease-out; }
+html .ctx-menu button { padding: 6px 8px; border-radius: var(--r-s); font-size: 13px; }
+html .modal-backdrop { background: rgb(0 0 0 / 0.5); animation: orca-fade-in 0.15s ease-out; }
+html .modal { border-radius: var(--radius); border-color: var(--border); background: var(--background); box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1); animation: orca-zoom-in 0.15s ease-out; }
+html .modal-title { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+
+/* Chosen chips and tiles: AMO outlined them in --primary, which is Orca's near-black, so they read as heavy black boxes.
+   Orca marks a chosen toggle with the accent ground and a slightly darker edge (ToggleGroup's data-[state=on]). */
+html .chip { border-color: var(--border); color: var(--muted-foreground); font-weight: 500; transition: color 0.15s, background-color 0.15s, border-color 0.15s; }
+html .chip:hover:not(:disabled) { background: var(--accent); color: var(--accent-foreground); }
+html .chip[aria-pressed="true"] { border-color: color-mix(in srgb, var(--foreground) 18%, var(--background)); background: var(--worktree-sidebar-accent); color: var(--foreground); font-weight: 500; }
+html .chip[aria-pressed="true"] .chip-tag { background: var(--background); color: var(--foreground); }
+html .mtile[aria-pressed="true"], html .ptile[aria-pressed="true"] { border-color: color-mix(in srgb, var(--foreground) 35%, var(--background)); box-shadow: none; background: var(--accent); }
+html .seg-btn[aria-expanded="true"] { background: var(--accent); border-color: var(--border); }
+html .fast-toggle[aria-pressed="true"] { color: var(--foreground); border-color: color-mix(in srgb, var(--foreground) 18%, var(--background)); background: var(--accent); font-weight: 500; }
+html .perm button[aria-pressed="true"] { background: var(--accent); color: var(--foreground); font-weight: 500; }
+html .mk-scope[aria-checked="true"], html .kind-choice[aria-checked="true"] { border-color: color-mix(in srgb, var(--foreground) 35%, var(--background)); background: var(--accent); }
+html .rmcp-chip[aria-pressed="true"] { border-color: color-mix(in srgb, var(--foreground) 18%, var(--background)); background: var(--accent); color: var(--foreground); }
+
+/* The board's column heads: Orca's section labels (small, medium weight, a hairline under), not a 2px rule in a display face. */
+html .column-head { border-bottom: 1px solid var(--border); font-size: 13px; font-weight: 600; padding-bottom: 8px; }
+html .column-count, html .topic-group-count { font-family: var(--font-ui); font-variant-numeric: tabular-nums; }
+html .card-project-name { font-family: var(--font-ui); font-size: 12px; color: var(--muted-foreground); }
+
+/* The Reviewer: its diff on Orca's editor ground; the head a little tighter, as Orca's buttons (medium weight, an icon
+   gap) are a few pixels wider than AMO's were and the head has to fit a 1280px window with its window buttons. */
+html .gr-scroll { background: var(--editor-surface); }
+html .gr-head { gap: 8px; padding-left: 14px; }
+
+@keyframes orca-fade-in { from { opacity: 0; } }
+@keyframes orca-pop-in { from { opacity: 0; transform: scale(0.96); } }
+@keyframes orca-zoom-in { from { opacity: 0; transform: scale(0.95); } }
+@media (prefers-reduced-motion: reduce) { html .ctx-menu, html .modal-backdrop, html .modal { animation: none; } }

@@ -21,7 +21,7 @@ test("a todo converted on a topic's canvas joins the topic, in the group bound t
   await studio.api("PUT", `/api/topics/${topic.id}/canvas`, { ...canvas, groups: [{ id: "g-alpha", title: "alpha 玩法", workspaceId: ws.id, rect: { x: 40, y: 60, w: 520, h: 320 } }] });
   await studio.api<TodoItem>("POST", "/api/todos", { text: "统一掉落表格式", workspaceId: ws.id });
 
-  await page.getByRole("button", { name: "画布", exact: true }).click();
+  await page.getByTestId("nav-canvas").click();
   await page.getByRole("tab", { name: "整体待办" }).click();
   const todos = page.getByRole("group", { name: "整体待办" });
   await todos.getByRole("button", { name: "转为任务 统一掉落表格式" }).click();
@@ -38,7 +38,7 @@ test("a todo converted on a topic's canvas joins the topic, in the group bound t
   await expect(page.getByTestId("msg-user")).toHaveCount(0);
 
   // Back on the canvas the todo is done and links to its task.
-  await page.getByRole("button", { name: "画布", exact: true }).click();
+  await page.getByTestId("nav-canvas").click();
   await page.getByRole("tab", { name: "整体待办" }).click();
   await expect(todos).toContainText("已完成 1");
   await todos.getByRole("button", { name: "打开任务 统一掉落表格式" }).click();
@@ -64,7 +64,7 @@ test("canvas groups bound to a workspace say whether the project is free", async
   // A slow turn keeps alpha busy for a while.
   await studio.api("POST", "/api/tasks", { title: "跑着的", workspaceId: alpha.id, topicId: topic.id, firstSession: { profileId: "codex-mock", text: "慢慢来 [[slow]]" } });
 
-  await page.getByRole("button", { name: "画布", exact: true }).click();
+  await page.getByTestId("nav-canvas").click();
   const group = (title: string) => page.locator(".canvas-group").filter({ hasText: title }).getByTestId("group-activity");
   await expect(group("alpha 玩法")).toHaveText("忙碌 · 1 个会话");
   await expect(group("beta 工具")).toHaveText("空闲");
@@ -122,7 +122,7 @@ test("stage 7 acceptance: a scheduler round by hand, a proposal, approval, work 
   const todo = await studio.api<TodoItem>("POST", "/api/todos", { text: "统一掉落表格式", workspaceId: alpha.id });
 
   // The person starts one round from the todo tab; the round's session opens in the fixed "调度" task.
-  await page.getByRole("button", { name: "画布", exact: true }).click();
+  await page.getByTestId("nav-canvas").click();
   await page.getByRole("tab", { name: "整体待办" }).click();
   const todos = page.getByRole("group", { name: "整体待办" });
   await expect(todos.getByTestId("todo").first()).toContainText("现在空闲");

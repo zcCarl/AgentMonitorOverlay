@@ -27,7 +27,7 @@ test("canvas right-click: descriptions, colour marks, 连依赖, notes and group
   await studio.api("PATCH", `/api/tasks/${damage.id}`, { description: "把伤害统计从旧分支迁过来\n先做数据，再做界面" });
   const canvas = () => studio!.api<CanvasDoc>("GET", `/api/topics/${topic.id}/canvas`);
 
-  await page.getByRole("button", { name: "画布", exact: true }).click();
+  await page.getByTestId("nav-canvas").click();
   await page.getByRole("button", { name: "复位" }).click();
   const card = (title: string) => page.getByTestId("canvas-card").filter({ hasText: title });
   await expect(card("伤害统计").getByTestId("canvas-card-desc")).toContainText("把伤害统计从旧分支迁过来");

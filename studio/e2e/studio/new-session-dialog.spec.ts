@@ -72,7 +72,7 @@ test("新会话 is a dialog: a name, the first message, the model, its options a
 
   // The new-task page has the same MCP row (Claude: per session; the choice goes with the first session).
   await page.getByTestId("back").click();
-  await page.getByRole("button", { name: "+ 新任务" }).click();
+  await page.getByTestId("new-task").click();
   await page.getByRole("group", { name: "模型" }).getByTestId("model-tile").filter({ hasText: "Mock Claude" }).click();
   const draftMcp = page.getByTestId("draft-mcp");
   await expect(draftMcp.getByTestId("mcp-pick-figma")).toHaveAttribute("aria-pressed", "true", { timeout: 30_000 });

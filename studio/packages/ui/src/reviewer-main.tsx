@@ -2,12 +2,16 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { ReviewApp } from "./gitreview/ReviewApp.js";
 import { ViewerApp } from "./viewer/ViewerApp.js";
+// Orca's styles (2026-12-08, plans/orca-ui.md). AMO's own sheets are in the `legacy` cascade layer (vite.config.ts), so
+// where both name a token (--border, --primary…) Orca's wins whatever the import order.
+import "./orca/styles/orca.css";
 import "@fontsource-variable/noto-sans-sc";
 import "@fontsource-variable/noto-serif-sc";
 import "@fontsource-variable/jetbrains-mono";
 // The controls and the review pages' own styles (the cascade order of main.tsx, without the workbench's).
 import "./styles/base.css";
 import "./styles/controls.css";
+import "./workbench/orca/theme.css";
 import "./styles/markdown.css";
 import "./styles/code.css";
 import "./shell/shell.css";
@@ -22,6 +26,7 @@ import "./marks/marks.css";
 import "./files/files.css";
 import "./viewer/viewer.css";
 import "./viewpacks/viewpacks.css";
+import "./workbench/orca/pages.css";
 import { applyTheme, followThemeChanges } from "./lib/theme.js";
 import { inAmo } from "./lib/where.js";
 import { WindowBoundary } from "./lib/ErrorBoundary.js";

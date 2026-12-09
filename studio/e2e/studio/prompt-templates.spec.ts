@@ -77,7 +77,7 @@ test("prompt templates on the new-task page", async () => {
   const { page } = studio;
   await studio.api<Workspace>("POST", "/api/workspaces", { path: studio.workspace("alpha") });
   await studio.api("POST", "/api/prompt-templates", { title: "周报", body: "整理本周合进 master 的改动，按模块写成周报" });
-  await page.getByRole("button", { name: "+ 新任务" }).click();
+  await page.getByTestId("new-task").click();
   const first = page.getByLabel("第一句话");
   await expect(first).toBeFocused();
   await first.pressSequentially("@");

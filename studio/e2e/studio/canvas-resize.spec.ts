@@ -62,7 +62,7 @@ async function setup(s: Studio) {
 }
 
 async function openCanvas(page: Page) {
-  await page.getByRole("button", { name: "画布", exact: true }).click();
+  await page.getByTestId("nav-canvas").click();
   await page.getByRole("button", { name: "复位" }).click();
   await expect(page.getByTestId("canvas-group")).toHaveCount(1);
   const vbox = (await page.getByTestId("canvas-viewport").boundingBox())!;

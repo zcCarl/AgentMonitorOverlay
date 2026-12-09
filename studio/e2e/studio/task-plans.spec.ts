@@ -43,7 +43,7 @@ test("a 主控's proposal on the canvas: changed, accepted into 待办, on the c
   await expect(focus.getByTestId("focus-plan")).toContainText("拆任务提案 · 3 个任务", { timeout: 30_000 });
 
   // The topic's canvas says so.
-  await page.getByRole("button", { name: "画布", exact: true }).click();
+  await page.getByTestId("nav-canvas").click();
   const banner = page.getByTestId("plan-banner");
   await expect(banner).toContainText("主控「迁移主控」提了 3 个任务：把装甲车和弹射闪电迁过来");
   await banner.getByTestId("plan-open").click();

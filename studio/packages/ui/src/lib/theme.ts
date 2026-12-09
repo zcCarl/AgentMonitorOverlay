@@ -12,9 +12,25 @@ export function themePref(): ThemePref {
   return v === "light" || v === "dark" || v === "system" ? v : "light";
 }
 
+const systemDark = typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+let current: ThemePref = "light";
+
+/** Orca's styles (orca/styles, 2026-12-08 plans/orca-ui.md) read the scheme from a .dark / .light class on <html>. */
+function applySchemeClass(): void {
+  const dark = current === "dark" || (current === "system" && !!systemDark?.matches);
+  const root = document.documentElement.classList;
+  root.toggle("dark", dark);
+  root.toggle("light", !dark);
+}
+systemDark?.addEventListener("change", () => {
+  if (current === "system") applySchemeClass();
+});
+
 export function applyTheme(pref: ThemePref = themePref()): void {
+  current = pref;
   if (pref === "system") delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = pref;
+  applySchemeClass();
 }
 
 export function setThemePref(pref: ThemePref): void {

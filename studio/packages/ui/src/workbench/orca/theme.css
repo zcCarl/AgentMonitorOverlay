@@ -1,11 +1,12 @@
-/* Orca's palette, type and sizes for the workbench (2026-12-08, the user: 「和 orca 差太多了，直接挪过来」).
+/* Orca's palette, type and sizes for every AMO window (2026-12-08, the user: 「和 orca 差太多了，直接挪过来」; 12-09: the
+   classic layout is gone and all tools take Orca's look, so this is no longer keyed on the workbench).
    Values copied from Orca's src/renderer/src/assets/main.css at 15cbff3 (MIT, Copyright (c) 2026 Lovecast Inc.;
-   THIRD_PARTY_NOTICES.md). Orca names its tokens --border, --primary, --muted… as AMO does, so they are set only while
-   the workbench is on (App sets data-layout on the root): the classic layout keeps its own. Light is the root; dark is
-   data-theme="dark", or the system's when no theme is chosen. */
+   THIRD_PARTY_NOTICES.md). Orca names its tokens --border, --primary, --muted… as AMO does; AMO's own (--bg, --panel,
+   --text…) are derived from Orca's at the end of this file. Light is the root; dark is data-theme="dark", or the
+   system's when no theme is chosen. Each entry imports this right after styles/controls.css. */
 @import "@fontsource-variable/geist";
 
-html:root:root:root[data-layout="workbench"] {
+html:root:root:root {
   --app-font-family: "Geist Variable", "Segoe UI", "Microsoft YaHei UI", sans-serif;
   --radius: 0.625rem;
   --background: #fff;
@@ -55,7 +56,7 @@ html:root:root:root[data-layout="workbench"] {
   --pill-height: 26px;
 }
 
-html:root:root:root[data-layout="workbench"][data-theme="dark"] {
+html:root:root:root[data-theme="dark"] {
   --background: #0a0a0a;
   --editor-surface: #1e1e1e;
   --foreground: #f0f0f0;
@@ -96,7 +97,7 @@ html:root:root:root[data-layout="workbench"][data-theme="dark"] {
 }
 
 @media (prefers-color-scheme: dark) {
-  html:root:root:root[data-layout="workbench"]:not([data-theme="light"]):not([data-theme="dark"]) {
+  html:root:root:root:not([data-theme="light"]):not([data-theme="dark"]) {
     --background: #0a0a0a;
     --editor-surface: #1e1e1e;
     --foreground: #f0f0f0;
@@ -138,7 +139,7 @@ html:root:root:root[data-layout="workbench"][data-theme="dark"] {
 }
 
 /* Derived as Orca derives them (main.css, ":root, .dark, .native-chat-appearance"). */
-html:root:root:root[data-layout="workbench"] {
+html:root:root:root {
   --chat-canvas: color-mix(in srgb, var(--foreground) var(--chat-canvas-mix), var(--background));
   --chat-foreground: color-mix(in srgb, var(--foreground) var(--chat-foreground-mix), var(--chat-canvas));
   --chat-foreground-strong: color-mix(in srgb, var(--foreground) var(--chat-strong-mix), var(--chat-canvas));
@@ -156,15 +157,117 @@ html:root:root:root[data-layout="workbench"] {
   --card-active-border: color-mix(in srgb, var(--worktree-sidebar-border) 40%, transparent);
   --card-hover: color-mix(in srgb, var(--worktree-sidebar-foreground) 4.5%, transparent);
 }
-html:root:root:root[data-layout="workbench"][data-theme="dark"] {
+html:root:root:root[data-theme="dark"] {
   --card-active: color-mix(in srgb, var(--worktree-sidebar-foreground) 10%, transparent);
   --card-active-border: color-mix(in srgb, var(--worktree-sidebar-foreground) 18%, var(--worktree-sidebar-border));
   --card-hover: color-mix(in srgb, var(--worktree-sidebar-foreground) 5.5%, transparent);
 }
 @media (prefers-color-scheme: dark) {
-  html:root:root:root[data-layout="workbench"]:not([data-theme="light"]):not([data-theme="dark"]) {
+  html:root:root:root:not([data-theme="light"]):not([data-theme="dark"]) {
     --card-active: color-mix(in srgb, var(--worktree-sidebar-foreground) 10%, transparent);
     --card-active-border: color-mix(in srgb, var(--worktree-sidebar-foreground) 18%, var(--worktree-sidebar-border));
     --card-hover: color-mix(in srgb, var(--worktree-sidebar-foreground) 5.5%, transparent);
+  }
+}
+
+/* AMO's own tokens (styles/base.css) in Orca's terms (2026-12-09): the pages not yet rebuilt in Tailwind — the task
+   page, the board, 设置, the other tools — read these, so they take Orca's neutral greys, Geist, its radii and control
+   heights. Colours without an Orca name are mixed from its foreground and background, so one block serves both themes. */
+html:root:root:root {
+  --font-ui: var(--app-font-family);
+  --font-display: var(--app-font-family);
+  --font-code: "JetBrains Mono Variable", "Cascadia Mono", ui-monospace, Consolas, monospace;
+  --lh: 1.55;
+  --ls-label: 0.02em;
+  --r-s: 4px;
+  --r-m: 6px;
+  --r-l: 8px;
+  --r-btn: 8px;
+  --ctl-s: 26px;
+  --ctl: 32px;
+  --ctl-l: 36px;
+  --ctl-px: 12px;
+  --bg: var(--background);
+  --bg-header: var(--background);
+  --bg-nav: var(--worktree-sidebar);
+  --panel: var(--background);
+  --panel-raised: var(--muted);
+  --panel-float: var(--popover);
+  --chip: var(--muted);
+  --selected: var(--worktree-sidebar-accent);
+  --border-strong: var(--input);
+  --divider: var(--border);
+  --focus-border: var(--border);
+  --group-border: var(--border);
+  --text: var(--foreground);
+  --text-dim: var(--muted-foreground);
+  --text-faint: color-mix(in srgb, var(--muted-foreground) 72%, var(--background));
+  --primary-hover: color-mix(in srgb, var(--primary) 88%, var(--background));
+  --on-primary: var(--primary-foreground);
+  --attention: var(--agent-working-text);
+  --attention-bg: color-mix(in srgb, var(--agent-working) 12%, var(--background));
+  --attention-border: color-mix(in srgb, var(--agent-working) 40%, var(--background));
+  --on-attention: var(--background);
+  --running: var(--agent-done);
+  --running-text: var(--agent-done);
+  --muted-dot: color-mix(in srgb, var(--muted-foreground) 70%, var(--background));
+  --error: var(--destructive);
+  --error-text: var(--destructive);
+  --error-bg: color-mix(in srgb, var(--destructive) 9%, var(--background));
+  --error-border: color-mix(in srgb, var(--destructive) 35%, var(--background));
+  --danger: var(--destructive);
+  --danger-hover: color-mix(in srgb, var(--destructive) 85%, var(--foreground));
+  --on-danger: #fff;
+  --danger-text: var(--destructive);
+  --danger-soft-bg: color-mix(in srgb, var(--destructive) 8%, var(--background));
+  --danger-soft-border: color-mix(in srgb, var(--destructive) 30%, var(--background));
+  --danger-soft-text: var(--destructive);
+  --danger-soft-hover: color-mix(in srgb, var(--destructive) 14%, var(--background));
+  --selection: color-mix(in srgb, var(--foreground) 16%, var(--background));
+  --tint: var(--accent);
+  --tint-strong: var(--worktree-sidebar-accent);
+  --code-bg: color-mix(in srgb, var(--foreground) 3%, var(--background));
+  --code-text: var(--foreground);
+  --code-text-dim: var(--muted-foreground);
+  --menu-bg: var(--popover);
+  --menu-hover: var(--accent);
+  --shadow: rgb(0 0 0 / 0.12);
+  --shadow-soft: rgb(0 0 0 / 0.06);
+  --overlay: color-mix(in srgb, var(--background) 94%, transparent);
+  --overlay-strong: color-mix(in srgb, var(--background) 97%, transparent);
+  --canvas-bg: color-mix(in srgb, var(--foreground) 2%, var(--background));
+  --canvas-dot: color-mix(in srgb, var(--foreground) 14%, var(--background));
+  --group-bg: color-mix(in srgb, var(--background) 60%, transparent);
+  --group-bar: color-mix(in srgb, var(--muted) 90%, transparent);
+  --grip: var(--muted-foreground);
+  --resize: var(--ring);
+  --edge: var(--muted-foreground);
+  --note-text: var(--agent-working-text);
+  /* The conversation and code tokens chat.css reads (also the Reviewer's diff ground), as the workbench has them. */
+  --chat-bubble: var(--chat-user-surface);
+  --chat-label: var(--chat-foreground-strong);
+  --chat-dim: var(--chat-foreground-faint);
+  --chat-dim-hover: var(--chat-foreground);
+  --chat-caption: var(--chat-hint);
+  --chat-shimmer: var(--foreground);
+  --chat-hover: var(--pill-hover-bg);
+  --chat-code-bg: color-mix(in srgb, var(--foreground) 4%, var(--chat-canvas));
+  --chat-code-banner: var(--muted);
+  --chat-hairline: color-mix(in srgb, var(--foreground) 7%, transparent);
+  --chat-input-bg: var(--chat-composer-surface);
+  --chat-input-border: var(--chat-composer-border);
+  --chat-elevation: 0 1px 2px rgb(0 0 0 / 5%);
+  --chat-panel: var(--card);
+}
+html:root:root:root[data-theme="dark"] {
+  --shadow: rgb(0 0 0 / 0.5);
+  --shadow-soft: rgb(0 0 0 / 0.3);
+  --panel-raised: var(--card);
+}
+@media (prefers-color-scheme: dark) {
+  html:root:root:root:not([data-theme="light"]):not([data-theme="dark"]) {
+    --shadow: rgb(0 0 0 / 0.5);
+    --shadow-soft: rgb(0 0 0 / 0.3);
+    --panel-raised: var(--card);
   }
 }

@@ -58,7 +58,7 @@ test("search: Ctrl K, every word, archived last; it opens a task or a session an
   await expect(page.getByTestId("task-card").first()).toBeVisible();
 
   // From the canvas: the task found returns to the canvas, as does a task made with "+ 新任务" there.
-  await page.getByRole("button", { name: "画布", exact: true }).click();
+  await page.getByTestId("nav-canvas").click();
   await expect(page.getByTestId("canvas-card")).toHaveCount(2);
   await input.click();
   await input.fill("导表");
@@ -66,7 +66,7 @@ test("search: Ctrl K, every word, archived last; it opens a task or a session an
   await expect(page.getByTestId("task-title")).toHaveText("导表工具");
   await page.getByRole("button", { name: "返回画布" }).click();
   await expect(page.getByTestId("canvas-card")).toHaveCount(2);
-  await page.getByRole("button", { name: "+ 新任务" }).click();
+  await page.getByTestId("new-task").click();
   await expect(page.getByRole("group", { name: "专题" }).getByRole("button", { name: "数值平衡" })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "返回画布" }).click();
   await expect(page.getByTestId("canvas-viewport")).toBeVisible();
@@ -104,7 +104,7 @@ test("归档任务: a box says what was archived and returns to the canvas or bo
   const { drop } = await seed(studio);
 
   // Opened from the canvas: 返回画布.
-  await page.getByRole("button", { name: "画布", exact: true }).click();
+  await page.getByTestId("nav-canvas").click();
   await page.getByTestId("canvas-card").filter({ hasText: "掉落表调整" }).dblclick();
   await page.getByTestId("task-archive").click();
   const box = page.getByTestId("task-archived-dialog");

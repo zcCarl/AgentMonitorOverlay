@@ -1,0 +1,226 @@
+/* Tailwind 4.3.5's preflight (MIT), limited to Orca-styled elements (2026-12-08, plans/orca-ui.md): Orca's
+   components (data-slot) and migrated pages (data-orca on their root). Global preflight would reset what AMO's own
+   stylesheets rely on; it replaces this file once every page is moved over. Generated from
+   node_modules/tailwindcss/preflight.css; regenerate rather than edit. In `components`: above AMO's `legacy` element
+   rules, below Orca's utilities. */
+@layer components {
+  :where([data-orca], [data-orca] *, [data-slot], [data-slot] *),
+  :where([data-orca], [data-orca] *, [data-slot], [data-slot] *)::after,
+  :where([data-orca], [data-orca] *, [data-slot], [data-slot] *)::before,
+  :where([data-orca], [data-orca] *, [data-slot], [data-slot] *)::backdrop,
+  :where([data-orca], [data-orca] *, [data-slot], [data-slot] *)::file-selector-button {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 0 solid;
+  }
+
+  :is(hr):where([data-orca], [data-orca] *, [data-slot], [data-slot] *) {
+    height: 0;
+    color: inherit;
+    border-top-width: 1px;
+  }
+
+  :is(abbr:where([title])):where([data-orca], [data-orca] *, [data-slot], [data-slot] *) {
+    -webkit-text-decoration: underline dotted;
+    text-decoration: underline dotted;
+  }
+
+  :is(h1):where([data-orca], [data-orca] *, [data-slot], [data-slot] *),
+  :is(h2):where([data-orca], [data-orca] *, [data-slot], [data-slot] *),
+  :is(h3):where([data-orca], [data-orca] *, [data-slot], [data-slot] *),
+  :is(h4):where([data-orca], [data-orca] *, [data-slot], [data-slot] *),
+  :is(h5):where([data-orca], [data-orca] *, [data-slot], [data-slot] *),
+  :is(h6):where([data-orca], [data-orca] *, [data-slot], [data-slot] *) {
+    font-size: inherit;
+    font-weight: inherit;
+  }
+
+  :is(a):where([data-orca], [data-orca] *, [data-slot], [data-slot] *) {
+    color: inherit;
+    -webkit-text-decoration: inherit;
+    text-decoration: inherit;
+  }
+
+  :is(b):where([data-orca], [data-orca] *, [data-slot], [data-slot] *),
+  :is(strong):where([data-orca], [data-orca] *, [data-slot], [data-slot] *) {
+    font-weight: bolder;
+  }
+
+  :is(code):where([data-orca], [data-orca] *, [data-slot], [data-slot] *),
+  :is(kbd):where([data-orca], [data-orca] *, [data-slot], [data-slot] *),
+  :is(samp):where([data-orca], [data-orca] *, [data-slot], [data-slot] *),
+  :is(pre):where([data-orca], [data-orca] *, [data-slot], [data-slot] *) {
+    font-family: --theme(
+      --default-mono-font-family,
+      ui-monospace,
+      SFMono-Regular,
+      Menlo,
+      Monaco,
+      Consolas,
+      'Liberation Mono',
+      'Courier New',
+      monospace
+    );
+    font-feature-settings: --theme(--default-mono-font-feature-settings, normal);
+    font-variation-settings: --theme(--default-mono-font-variation-settings, normal);
+    font-size: 1em;
+  }
+
+  :is(small):where([data-orca], [data-orca] *, [data-slot], [data-slot] *) {
+    font-size: 80%;
+  }
+
+  :is(sub):where([data-orca], [data-orca] *, [data-slot], [data-slot] *),
+  :is(sup):where([data-orca], [data-orca] *, [data-slot], [data-slot] *) {
+    font-size: 75%;
+    line-height: 0;
+    position: relative;
+    vertical-align: baseline;
+  }
+
+  :is(sub):where([data-orca], [data-orca] *, [data-slot], [data-slot] *) {
+    bottom: -0.25em;
+  }
+
+  :is(sup):where([data-orca], [data-orca] *, [data-slot], [data-slot] *) {
+    top: -0.5em;
+  }
+
+  :is(table):where([data-orca], [data-orca] *, [data-slot], [data-slot] *) {
+    text-indent: 0;
+    border-color: inherit;
+    border-collapse: collapse;
+  }
+
+  :is(:-moz-focusring:where(:not(iframe))):where([data-orca], [data-orca] *, [data-slot], [data-slot] *) {
+    outline: auto;
+  }
+
+  :is(progress):where([data-orca], [data-orca] *, [data-slot], [data-slot] *) {
+    vertical-align: baseline;
+  }
+
+  :is(summary):where([data-orca], [data-orca] *, [data-slot], [data-slot] *) {
+    display: list-item;
+  }
+
+  :is(ol):where([data-orca], [data-orca] *, [data-slot], [data-slot] *),
+  :is(ul):where([data-orca], [data-orca] *, [data-slot], [data-slot] *),
+  :is(menu):where([data-orca], [data-orca] *, [data-slot], [data-slot] *) {
+    list-style: none;
+  }
+
+  :is(img):where([data-orca], [data-orca] *, [data-slot], [data-slot] *),
+  :is(svg):where([data-orca], [data-orca] *, [data-slot], [data-slot] *),
+  :is(video):where([data-orca], [data-orca] *, [data-slot], [data-slot] *),
+  :is(canvas):where([data-orca], [data-orca] *, [data-slot], [data-slot] *),
+  :is(audio):where([data-orca], [data-orca] *, [data-slot], [data-slot] *),
+  :is(iframe):where([data-orca], [data-orca] *, [data-slot], [data-slot] *),
+  :is(embed):where([data-orca], [data-orca] *, [data-slot], [data-slot] *),
+  :is(object):where([data-orca], [data-orca] *, [data-slot], [data-slot] *) {
+    display: block;
+    vertical-align: middle;
+  }
+
+  :is(img):where([data-orca], [data-orca] *, [data-slot], [data-slot] *),
+  :is(video):where([data-orca], [data-orca] *, [data-slot], [data-slot] *) {
+    max-width: 100%;
+    height: auto;
+  }
+
+  :is(button):where([data-orca], [data-orca] *, [data-slot], [data-slot] *),
+  :is(input):where([data-orca], [data-orca] *, [data-slot], [data-slot] *),
+  :is(select):where([data-orca], [data-orca] *, [data-slot], [data-slot] *),
+  :is(optgroup):where([data-orca], [data-orca] *, [data-slot], [data-slot] *),
+  :is(textarea):where([data-orca], [data-orca] *, [data-slot], [data-slot] *),
+  :where([data-orca], [data-orca] *, [data-slot], [data-slot] *)::file-selector-button {
+    font: inherit;
+    font-feature-settings: inherit;
+    font-variation-settings: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    border-radius: 0;
+    background-color: transparent;
+    opacity: 1;
+  }
+
+  :is(:where(select:is([multiple], [size])) optgroup):where([data-orca], [data-orca] *, [data-slot], [data-slot] *) {
+    font-weight: bolder;
+  }
+
+  :is(:where(select:is([multiple], [size])) optgroup option):where([data-orca], [data-orca] *, [data-slot], [data-slot] *) {
+    padding-inline-start: 20px;
+  }
+
+  :where([data-orca], [data-orca] *, [data-slot], [data-slot] *)::file-selector-button {
+    margin-inline-end: 4px;
+  }
+
+  :where([data-orca], [data-orca] *, [data-slot], [data-slot] *)::placeholder {
+    opacity: 1;
+  }
+
+  @supports (not (-webkit-appearance: -apple-pay-button)) /* Not Safari */ or
+    (contain-intrinsic-size: 1px) /* Safari 17+ */ {
+    :where([data-orca], [data-orca] *, [data-slot], [data-slot] *)::placeholder {
+      color: color-mix(in oklab, currentcolor 50%, transparent);
+    }
+  }
+
+  :is(textarea):where([data-orca], [data-orca] *, [data-slot], [data-slot] *) {
+    resize: vertical;
+  }
+
+  :where([data-orca], [data-orca] *, [data-slot], [data-slot] *)::-webkit-search-decoration {
+    -webkit-appearance: none;
+  }
+
+  :where([data-orca], [data-orca] *, [data-slot], [data-slot] *)::-webkit-date-and-time-value {
+    min-height: 1lh;
+    text-align: inherit;
+  }
+
+  :where([data-orca], [data-orca] *, [data-slot], [data-slot] *)::-webkit-datetime-edit {
+    display: inline-flex;
+  }
+
+  :where([data-orca], [data-orca] *, [data-slot], [data-slot] *)::-webkit-datetime-edit-fields-wrapper {
+    padding: 0;
+  }
+
+  :where([data-orca], [data-orca] *, [data-slot], [data-slot] *)::-webkit-datetime-edit,
+  :where([data-orca], [data-orca] *, [data-slot], [data-slot] *)::-webkit-datetime-edit-year-field,
+  :where([data-orca], [data-orca] *, [data-slot], [data-slot] *)::-webkit-datetime-edit-month-field,
+  :where([data-orca], [data-orca] *, [data-slot], [data-slot] *)::-webkit-datetime-edit-day-field,
+  :where([data-orca], [data-orca] *, [data-slot], [data-slot] *)::-webkit-datetime-edit-hour-field,
+  :where([data-orca], [data-orca] *, [data-slot], [data-slot] *)::-webkit-datetime-edit-minute-field,
+  :where([data-orca], [data-orca] *, [data-slot], [data-slot] *)::-webkit-datetime-edit-second-field,
+  :where([data-orca], [data-orca] *, [data-slot], [data-slot] *)::-webkit-datetime-edit-millisecond-field,
+  :where([data-orca], [data-orca] *, [data-slot], [data-slot] *)::-webkit-datetime-edit-meridiem-field {
+    padding-block: 0;
+  }
+
+  :where([data-orca], [data-orca] *, [data-slot], [data-slot] *)::-webkit-calendar-picker-indicator {
+    line-height: 1;
+  }
+
+  :is(:-moz-ui-invalid):where([data-orca], [data-orca] *, [data-slot], [data-slot] *) {
+    box-shadow: none;
+  }
+
+  :is(button):where([data-orca], [data-orca] *, [data-slot], [data-slot] *),
+  :is(input:where([type='button'], [type='reset'], [type='submit'])):where([data-orca], [data-orca] *, [data-slot], [data-slot] *),
+  :where([data-orca], [data-orca] *, [data-slot], [data-slot] *)::file-selector-button {
+    appearance: button;
+  }
+
+  :where([data-orca], [data-orca] *, [data-slot], [data-slot] *)::-webkit-inner-spin-button,
+  :where([data-orca], [data-orca] *, [data-slot], [data-slot] *)::-webkit-outer-spin-button {
+    height: auto;
+  }
+
+  :is([hidden]:where(:not([hidden='until-found']))):where([data-orca], [data-orca] *, [data-slot], [data-slot] *) {
+    display: none !important;
+  }
+}

@@ -7,12 +7,18 @@ import { ReviewApp } from "./gitreview/ReviewApp.js";
 import { MarksApp } from "./marks/MarksApp.js";
 import { ViewerApp } from "./viewer/ViewerApp.js";
 import { CanvasMiniApp } from "./canvas/CanvasMiniApp.js";
+import { OrcaSpecimen } from "./orca/OrcaSpecimen.js";
+import { TooltipProvider } from "./orca/components/ui/tooltip.js";
 import "@fontsource-variable/noto-sans-sc";
 import "@fontsource-variable/noto-serif-sc";
 import "@fontsource-variable/jetbrains-mono";
 // Styles live with their features; one bundle, so the order here is the cascade: base first, then the features.
 import "./styles/base.css";
+// Orca's styles (2026-12-08, plans/orca-ui.md). AMO's own sheets are in the `legacy` cascade layer (vite.config.ts), so
+// Orca's --border, --primary… win over AMO's, as the workbench already had them.
+import "./orca/styles/orca.css";
 import "./styles/controls.css";
+import "./workbench/orca/theme.css";
 import "./styles/markdown.css";
 import "./styles/code.css";
 import "./shell/shell.css";
@@ -46,6 +52,7 @@ import "./relays/relays.css";
 import "./teamrelay/teamrelay.css";
 import "./tracks/tracks.css";
 import "./whiteboard/whiteboard.css";
+import "./workbench/orca/pages.css";
 import { applyTheme, followThemeChanges } from "./lib/theme.js";
 import { WindowBoundary } from "./lib/ErrorBoundary.js";
 import { Toaster } from "./lib/toast.js";
@@ -74,6 +81,8 @@ const canvasMini = location.hash.startsWith("#canvas-mini");
 const plan = location.hash.startsWith("#plan");
 // 会话弹窗 (2026-11-16): a card of 脉络's building, its conversation in a window of its own (#round?task=…&session=…).
 const round = location.hash.startsWith("#round");
+// 组件样张 (2026-12-08, plans/orca-ui.md): the ported Orca components, loaded with #orca-specimen.
+const specimen = location.hash === "#orca-specimen";
 // The angry robot flying about the screen (2026-10-15 evening), loaded with #bot.
 const bot = location.hash === "#bot";
 if (bot) document.documentElement.classList.add("bot-mode");
@@ -87,9 +96,12 @@ if (!root) throw new Error("missing #root");
 createRoot(root).render(
   <StrictMode>
     <WindowBoundary {...(focus || bot ? {} : { title: review ? "Git Review" : marks ? "书签" : viewer ? "查看器" : canvasMini ? "画布小窗" : plan ? "计划" : round ? "会话弹窗" : "AMO Studio" })}>
-      {focus ? <FocusApp /> : bot ? <BotApp /> : review ? <ReviewApp /> : marks ? <MarksApp /> : viewer ? <ViewerApp /> : canvasMini ? <CanvasMiniApp /> : plan ? <PlanApp /> : round ? <RoundApp /> : <App />}
-      <Toaster />
-      <BookmarkNotePrompt />
+      {/* Orca's tooltips share one provider per window (its hover delay and the skip between neighbours). */}
+      <TooltipProvider>
+        {specimen ? <OrcaSpecimen /> : focus ? <FocusApp /> : bot ? <BotApp /> : review ? <ReviewApp /> : marks ? <MarksApp /> : viewer ? <ViewerApp /> : canvasMini ? <CanvasMiniApp /> : plan ? <PlanApp /> : round ? <RoundApp /> : <App />}
+        <Toaster />
+        <BookmarkNotePrompt />
+      </TooltipProvider>
     </WindowBoundary>
   </StrictMode>,
 );

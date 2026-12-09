@@ -1,5 +1,9 @@
 /* Markdown completion (S2-01) */
 .md-list .md-list { margin-top: 2px; }
+/* Orca's base layer clears list markers on every ul (orca/styles/orca.css, 2026-12-08): Markdown lists keep theirs. */
+ul.md-list { list-style: disc; }
+ol.md-list { list-style: decimal; }
+.md-list .md-list:is(ul) { list-style: circle; }
 .md-li-text { white-space: pre-wrap; }
 .md-li-after { display: block; margin-top: 6px; }
 .md-codeblock { border: 1px solid var(--border); border-radius: 8px; background: var(--code-bg); overflow: hidden; }

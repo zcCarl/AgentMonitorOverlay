@@ -12,18 +12,37 @@ test.afterEach(async () => {
   studio = undefined;
 });
 
-test("honors the initial workbench layout and a subsequent choice of classic", async () => {
-  studio = await launchStudio({ env: { AMO_STUDIO_INITIAL_LAYOUT: "workbench" } });
-  const { page } = studio;
-  await expect(page.getByTestId("orca-workbench")).toBeVisible();
-  await page.getByRole("button", { name: "切回经典布局" }).click();
+test("opens in Orca's workbench, the only layout, and folds its sidebar", async () => {
+  // The classic layout is gone (2026-12-08, plans/orca-ui.md): no switch, and an old saved choice of it is ignored.
+  studio = await launchStudio();
+  const { page, app } = studio;
+  await page.evaluate(() => localStorage.setItem("amo.layout.mode", "classic"));
   await page.reload();
-  await expect(page.getByRole("button", { name: "切换到工作台布局" })).toBeVisible();
-  await expect(page.getByTestId("orca-workbench")).toHaveCount(0);
+  await expect(page.getByTestId("orca-workbench")).toBeVisible();
+  await expect(page.getByRole("button", { name: /切回经典|工作台布局/ })).toHaveCount(0);
+  await expect(page.getByTestId("host-status")).toHaveText("Host 运行中");
+  // Projects and their tasks in the sidebar, as Orca's repos and workspace cards; the ＋ menu of a pane.
+  const workspace = await studio.api<Workspace>("POST", "/api/workspaces", { path: studio.workspace("orca-shell") });
+  await studio.api("POST", "/api/workspaces", { path: studio.workspace("second-project") });
+  for (const title of ["整理导入流程", "复核导出清单"]) await studio.api("POST", "/api/tasks", { title, workspaceId: workspace.id });
+  const nav = page.getByRole("complementary", { name: "工作台导航" });
+  await expect(nav.getByTestId("scope-ws-orca-shell")).toBeVisible();
+  await nav.locator(".wb-tree-title").filter({ hasText: "整理导入流程" }).click();
+  await expect(page.getByRole("tab", { name: "整理导入流程" })).toHaveAttribute("aria-selected", "true");
+  await screenshot(app, "studio", "orca-shell", page);
+  await page.getByRole("button", { name: "新建标签" }).first().click();
+  await expect(page.getByRole("menu").getByRole("menuitem", { name: "终端", exact: true })).toBeVisible();
+  await screenshot(app, "studio", "orca-shell-add-menu", page);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "收起工作台导航" }).click();
+  await expect(page.getByRole("complementary", { name: "工作台导航" })).toHaveCount(0);
+  await screenshot(app, "studio", "orca-shell-folded", page);
+  await page.getByRole("button", { name: "展开工作台导航" }).click();
+  await expect(page.getByRole("complementary", { name: "工作台导航" })).toBeVisible();
 });
 
 test("selects the already open conversation from another pane without replacing either draft", async () => {
-  studio = await launchStudio({ env: { AMO_STUDIO_INITIAL_LAYOUT: "workbench" } });
+  studio = await launchStudio();
   const { page } = studio;
   const workspace = await studio.api<Workspace>("POST", "/api/workspaces", { path: studio.workspace("split-drafts") });
   const { task } = await studio.api<{ task: Task }>("POST", "/api/tasks", { title: "同一个任务", workspaceId: workspace.id });
@@ -56,7 +75,7 @@ test("selects the already open conversation from another pane without replacing 
 });
 
 test("keeps the minimum pane dimensions when a splitter is adjusted with the keyboard", async () => {
-  studio = await launchStudio({ env: { AMO_STUDIO_INITIAL_LAYOUT: "workbench" } });
+  studio = await launchStudio();
   const { page } = studio;
   const panes = page.getByTestId("workbench-pane");
   await page.getByRole("button", { name: "左右分屏" }).click();
@@ -88,7 +107,6 @@ test("opens real AMO sessions in separate panes and restores the layout", async 
   for (const title of ["整理导入流程", "复核导出清单"]) {
     await studio.api<{ task: Task; session: Session }>("POST", "/api/tasks", { title, workspaceId: workspace.id, firstSession: { profileId: "codex-mock", text: title } });
   }
-  await page.getByRole("button", { name: "切换到工作台布局" }).click({ timeout: 5_000 });
   const nav = page.getByRole("complementary", { name: "工作台导航" });
   await nav.locator(".wb-tree-title").filter({ hasText: "整理导入流程" }).click();
   await expect(page.getByTestId("workbench-pane").getByTestId("msg-agent")).toContainText("MOCK: 整理导入流程", { timeout: 30_000 });
@@ -99,7 +117,8 @@ test("opens real AMO sessions in separate panes and restores the layout", async 
   await expect(panes.nth(1).getByTestId("msg-agent")).toContainText("MOCK: 复核导出清单", { timeout: 30_000 });
   await panes.nth(1).getByRole("textbox", { name: "输入消息" }).fill("给我看具体清单");
   await screenshot(app, "studio", "orca-workbench", page);
-  await page.evaluate(() => { document.documentElement.dataset.theme = "dark"; });
+  // Orca's palette follows the root's .dark / .light (lib/theme.ts sets both with data-theme).
+  await page.evaluate(() => { const root = document.documentElement; root.dataset.theme = "dark"; root.classList.replace("light", "dark") || root.classList.add("dark"); });
   await screenshot(app, "studio", "orca-workbench-dark", page);
 
   await page.reload();
@@ -107,7 +126,7 @@ test("opens real AMO sessions in separate panes and restores the layout", async 
   await expect(panes.nth(0).getByTestId("msg-agent")).toContainText("MOCK: 整理导入流程");
   await expect(panes.nth(1).getByRole("textbox", { name: "输入消息" })).toHaveValue("给我看具体清单");
   // The other panes and a dialog, in the workbench's palette (2026-12-08).
-  await page.evaluate(() => { document.documentElement.dataset.theme = "light"; });
+  await page.evaluate(() => { const root = document.documentElement; root.dataset.theme = "light"; root.classList.replace("dark", "light") || root.classList.add("light"); });
   await panes.nth(0).getByTestId("new-session-toggle").click();
   await expect(page.getByTestId("new-session-dialog")).toBeVisible();
   await screenshot(app, "studio", "orca-workbench-dialog", page);
@@ -117,7 +136,6 @@ test("opens real AMO sessions in separate panes and restores the layout", async 
   await screenshot(app, "studio", "orca-workbench-overview", page);
   await page.getByRole("tab", { name: "任务看板" }).click();
   await screenshot(app, "studio", "orca-workbench-board", page);
-  await page.getByRole("button", { name: "切回经典布局" }).click();
   await expect(page.getByTestId("host-status")).toHaveText("Host 运行中");
 });
 
@@ -125,10 +143,9 @@ test("runs a project terminal and keeps its output when switching workbench tabs
   studio = await launchStudio();
   const { page, app } = studio;
   await studio.api<Workspace>("POST", "/api/workspaces", { path: studio.workspace("local-terminal") });
-  await page.getByRole("button", { name: "切换到工作台布局" }).click();
   // Tools open from a pane's ＋, as Orca opens a terminal or a browser (2026-12-08).
   await page.getByTestId("workbench-pane").last().getByRole("button", { name: "新建标签" }).click();
-  await page.getByRole("group", { name: "新标签类型" }).getByRole("button", { name: "终端", exact: true }).click();
+  await page.getByRole("menu").getByRole("menuitem", { name: "终端", exact: true }).click();
   const terminal = page.getByRole("region", { name: "内嵌终端" });
   await expect(terminal.getByRole("status")).toHaveText("终端运行中");
   await terminal.locator(".xterm-helper-textarea").focus();
@@ -144,10 +161,6 @@ test("runs a project terminal and keeps its output when switching workbench tabs
   const emptyPane = page.getByTestId("workbench-pane").nth(1);
   await page.locator(".wb-tab").filter({ has: page.getByRole("tab", { name: "local-terminal" }) }).dragTo(emptyPane.locator(".wb-pane-chrome"));
   await expect(emptyPane.getByRole("region", { name: "内嵌终端" }).locator(".xterm-rows")).toContainText("AMO-PTY-OK");
-  await page.getByRole("button", { name: "切回经典布局" }).click();
-  await expect(terminal).toBeHidden();
-  await page.getByRole("button", { name: "切换到工作台布局" }).click();
-  await expect(terminal.locator(".xterm-rows")).toContainText("AMO-PTY-OK");
   await screenshot(app, "studio", "orca-workbench-terminal", page);
   await terminal.locator(".xterm-helper-textarea").focus();
   await page.keyboard.type("exit 7");
@@ -165,10 +178,9 @@ test("opens a local development page in an isolated browser tab", async () => {
   try {
     studio = await launchStudio();
     const { page, app } = studio;
-    await page.getByRole("button", { name: "切换到工作台布局" }).click();
-    // Tools open from a pane's ＋, as Orca opens a terminal or a browser (2026-12-08).
+      // Tools open from a pane's ＋, as Orca opens a terminal or a browser (2026-12-08).
     await page.getByTestId("workbench-pane").last().getByRole("button", { name: "新建标签" }).click();
-    await page.getByRole("group", { name: "新标签类型" }).getByRole("button", { name: "浏览器", exact: true }).click();
+    await page.getByRole("menu").getByRole("menuitem", { name: "浏览器", exact: true }).click();
     const address = page.getByRole("textbox", { name: "网页地址" });
     await address.fill(url);
     await address.press("Enter");
@@ -213,7 +225,6 @@ test("opens a local development page in an isolated browser tab", async () => {
 test("opens and reuses the named agent's real conversation", async () => {
   studio = await launchStudio();
   const { page, app } = studio;
-  await page.getByRole("button", { name: "切换到工作台布局" }).click();
   await page.getByRole("button", { name: "智能体", exact: true }).click();
   await page.getByRole("button", { name: "新建智能体", exact: true }).first().click();
   await page.getByRole("textbox", { name: "名称", exact: true }).fill("导出审阅员");
@@ -243,12 +254,11 @@ test("references a project file by dropping it into another pane's composer", as
   await studio.api<{ task: Task; session: Session }>("POST", "/api/tasks", {
     title: "文件验收", workspaceId: workspace.id, firstSession: { profileId: "codex-mock", text: "文件验收" },
   });
-  await page.getByRole("button", { name: "切换到工作台布局" }).click();
   await page.locator(".wb-tree-title").filter({ hasText: "文件验收" }).click();
   await page.getByRole("button", { name: "左右分屏" }).click();
   // Tools open from a pane's ＋, as Orca opens a terminal or a browser (2026-12-08).
   await page.getByTestId("workbench-pane").last().getByRole("button", { name: "新建标签" }).click();
-  await page.getByRole("group", { name: "新标签类型" }).getByRole("button", { name: "文件", exact: true }).click();
+  await page.getByRole("menu").getByRole("menuitem", { name: "文件", exact: true }).click();
   const file = page.getByRole("button", { name: "review-checklist.md" });
   await file.dragTo(page.getByRole("textbox", { name: "输入消息" }));
   await expect(page.getByTestId("file-chip")).toContainText("review-checklist.md");

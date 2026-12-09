@@ -19,7 +19,7 @@ test("主控 from the new task page and the task's menu; a topic's documents on 
   const topic = await studio.api<Topic>("POST", "/api/topics", { title: "迁移" });
 
   // A new task in the topic, marked 主控.
-  await page.getByRole("button", { name: "+ 新任务" }).click();
+  await page.getByTestId("new-task").click();
   await page.getByRole("group", { name: "项目" }).getByRole("button", { name: "alpha" }).click();
   await page.getByRole("group", { name: "专题" }).getByRole("button", { name: "迁移" }).click();
   await page.getByTestId("draft-lead").check();
@@ -44,7 +44,7 @@ test("主控 from the new task page and the task's menu; a topic's documents on 
   // The topic's canvas: the card says 主控; 文档 holds the topic's documents.
   await studio.api("PUT", `/api/tasks/${lead.id}/canvas`, { onCanvas: true });
   await page.getByRole("button", { name: "返回画布" }).or(page.getByRole("button", { name: "返回看板" })).first().click();
-  await page.getByRole("button", { name: "画布", exact: true }).click();
+  await page.getByTestId("nav-canvas").click();
   await expect(page.getByTestId("canvas-card").getByTestId("lead-badge")).toBeVisible();
   await page.getByRole("tab", { name: "文档" }).click();
   await page.getByTestId("doc-new").click();

@@ -2,6 +2,9 @@ import type { SessionStatus } from "@amo-studio/protocol";
 import { useLayoutEffect, useRef, useState, type DragEvent, type PointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { allPanes, MAX_DOCK_PANES, MIN_SPLIT_RATIO, type DockAction, type DockLayout, type DockNode, type DockPane, type DockSplit, type WorkbenchTab } from "./dock.js";
+import { Columns2, LayoutGrid, Rows2, X } from "lucide-react";
+import { cn } from "../orca/lib/class-names.js";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../orca/components/ui/tooltip.js";
 import { WorkbenchStatus } from "./WorkbenchStatus.js";
 import { WorkbenchIcon, type WorkbenchIconName } from "./WorkbenchIcon.js";
 
@@ -150,53 +153,109 @@ function DockLeaf({ pane, layout, dispatch, select, close, details, add, mount, 
   const allowDrop = (event: DragEvent) => {
     if (event.dataTransfer.types.includes(dragType)) event.preventDefault();
   };
+  const [dropAt, setDropAt] = useState<string | null>(null);
+  const splitTitle = (room: boolean, what: string, cramped: string) => (!canSplit ? `最多 ${MAX_DOCK_PANES} 个分屏` : room ? what : cramped);
   return (
-    <section ref={box} className="wb-pane" data-active={active || undefined} data-narrow={size.width < 420 || undefined} data-testid="workbench-pane">
-      <div className={inTitleRow ? "wb-pane-chrome wb-title-row" : "wb-pane-chrome"} onDragOver={allowDrop} onDrop={drop} {...(corner ? { style: { paddingRight: corner + 6 } } : {})}>
+    <section ref={box} className="wb-pane relative flex min-h-0 min-w-0 flex-1 flex-col" data-active={active || undefined} data-unfocused-split-group={!active && layout.root.kind === "split" ? "" : undefined}
+      data-narrow={size.width < 420 || undefined} data-testid="workbench-pane">
+      {/* Orca's tab group header (tab-group/TabGroupHeaderStrip, tab-bar/tab-bar-surface, 2026-12-09): one 36px row on the
+          pane surface, the tabs as pills in a sideways-scrolling strip, the new-tab ＋ right after them and the pane's
+          own actions at the end. Along the window's top edge it is the title bar and drags the window. */}
+      <div data-tab-group-strip-id={pane.id} className="wb-pane-chrome tab-group-canvas flex shrink-0 items-stretch border-b border-sidebar-border h-(--app-header-height)"
+        data-orca="" data-terminal-focus-release-surface={inTitleRow ? "true" : undefined} onDragOver={allowDrop} onDrop={drop}>
         {titleRow?.left === pane.id && leading}
-        <div role="tablist" aria-label="工作台标签" className="wb-tab-strip">
-          {pane.tabs.map((tab, i) => {
-            const { name, icon, status } = details(tab);
-            const shown = pane.activeId === tab.id;
-            return (
-              <div className="wb-tab" key={tab.id} data-selected={shown || undefined} draggable
-                onDragOver={allowDrop} onDrop={(e) => drop(e, tab.id)}
-                onDragStart={(event) => {
-                  event.dataTransfer.effectAllowed = "move";
-                  event.dataTransfer.setData(dragType, `${pane.id}\n${tab.id}`);
-                }}>
-                <button type="button" className="wb-tab-main" role="tab" aria-selected={shown} tabIndex={shown ? 0 : -1} title={name} onClick={() => select(pane.id, tab.id)}
-                  onKeyDown={(event) => {
-                    const steps: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, Home: -i, End: pane.tabs.length - i - 1 };
-                    const step = steps[event.key];
-                    if (step === undefined) return;
-                    event.preventDefault();
-                    const next = (i + step + pane.tabs.length) % pane.tabs.length;
-                    const target = pane.tabs[next]!;
-                    select(pane.id, target.id);
-                    event.currentTarget.closest('[role="tablist"]')?.querySelectorAll<HTMLElement>('[role="tab"]')[next]?.focus();
+        <div className="@container/tab-strip group/tab-strip-row flex h-pill min-w-0 flex-1 items-stretch self-center">
+         <div className="flex h-full min-w-0 flex-1 items-stretch overflow-hidden">
+          {/* Sized to its tabs (w-max), so the ＋ follows the last one as Orca's does (tab-bar/strip/tab-bar-surface). */}
+          <div className="group/tab-strip relative flex h-full min-h-0 w-max max-w-full">
+          <div role="tablist" aria-label="工作台标签" data-tab-strip-scroller="" onWheel={(event) => { if (event.deltaY && !event.deltaX) event.currentTarget.scrollLeft += event.deltaY; }}
+            className="terminal-tab-strip flex h-full min-w-0 max-w-full flex-1 items-center gap-tab-strip-gap overflow-x-auto overflow-y-hidden px-tab-strip-inset scrollbar-none">
+            {pane.tabs.map((tab, i) => {
+              const { name, icon, status } = details(tab);
+              const shown = pane.activeId === tab.id;
+              return (
+                <div key={tab.id} className="wb-tab flex h-full flex-1 max-w-max min-w-[88px] items-center [&>*]:max-w-[220px]" data-tab-strip-slot={tab.id} data-active-tab-dock={shown ? "" : undefined}
+                  data-selected={shown || undefined} draggable
+                  onDragOver={(event) => { allowDrop(event); if (event.dataTransfer.types.includes(dragType)) setDropAt(tab.id); }}
+                  onDragLeave={() => setDropAt((at) => (at === tab.id ? null : at))}
+                  onDrop={(event) => { setDropAt(null); drop(event, tab.id); }}
+                  onDragStart={(event) => {
+                    event.dataTransfer.effectAllowed = "move";
+                    event.dataTransfer.setData(dragType, `${pane.id}\n${tab.id}`);
                   }}>
-                  {status !== undefined ? <WorkbenchStatus status={status} /> : <WorkbenchIcon name={icon} size={14} />}<span>{name}</span>
-                </button>
-                <button type="button" className="wb-icon-button wb-tab-close" aria-label={`关闭标签 ${name}`} title={`关闭 ${name}`} onClick={() => close(pane.id, tab.id)}><WorkbenchIcon name="close" size={12} /></button>
-              </div>
-            );
-          })}
+                  <div role="tab" aria-selected={shown} aria-label={name} tabIndex={shown ? 0 : -1} title={name} onClick={() => select(pane.id, tab.id)}
+                    onMouseDown={(event) => { if (event.button === 1) { event.preventDefault(); close(pane.id, tab.id); } }}
+                    className={cn("w-full group relative flex items-center h-pill px-2 text-xs cursor-pointer select-none [-webkit-app-region:no-drag] rounded-md border border-transparent",
+                      "focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+                      shown
+                        ? "bg-pill-active-bg text-tab-active-foreground [[data-unfocused-split-group]_&]:bg-pill-active-bg-unfocused-group [[data-unfocused-split-group]_&]:text-pill-active-fg-unfocused-group"
+                        : "bg-pill-bg text-tab-inactive-foreground hover:bg-pill-hover-bg hover:text-tab-active-foreground",
+                      dropAt === tab.id && "before:absolute before:inset-y-1 before:-left-[3px] before:w-0.5 before:rounded-full before:bg-primary")}
+                    onKeyDown={(event) => {
+                      const steps: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, Home: -i, End: pane.tabs.length - i - 1 };
+                      const step = steps[event.key];
+                      if (step === undefined) return;
+                      event.preventDefault();
+                      const next = (i + step + pane.tabs.length) % pane.tabs.length;
+                      const target = pane.tabs[next]!;
+                      select(pane.id, target.id);
+                      event.currentTarget.closest('[role="tablist"]')?.querySelectorAll<HTMLElement>('[role="tab"]')[next]?.focus();
+                    }}>
+                    <span className="mr-1 inline-flex shrink-0 items-center gap-1">
+                      {status !== undefined ? <WorkbenchStatus status={status} /> : <WorkbenchIcon name={icon} size={14} />}
+                    </span>
+                    <span className="tab-label min-w-0 flex-1 truncate mr-1">{name}</span>
+                    <button type="button" aria-label={`关闭标签 ${name}`} title={`关闭 ${name}（Ctrl W）`}
+                      onClick={(event) => { event.stopPropagation(); close(pane.id, tab.id); }}
+                      className={cn("relative z-10 flex items-center justify-center w-4 h-4 rounded-sm shrink-0",
+                        shown
+                          ? "text-muted-foreground hover:text-foreground hover:bg-muted"
+                          : "pointer-events-none opacity-0 text-muted-foreground group-hover:pointer-events-auto group-hover:opacity-100 hover:bg-muted hover:text-foreground focus-visible:pointer-events-auto focus-visible:opacity-100")}>
+                      <X className="size-3" strokeWidth={2} aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          </div>
+          {add(pane.id)}
+         </div>
         </div>
-        {add(pane.id)}
-        <div className="wb-pane-controls">
-          <button type="button" className="wb-icon-button" disabled={!canSplit || !roomX} aria-label="左右分屏" title={!canSplit ? `最多 ${MAX_DOCK_PANES} 个分屏` : roomX ? "左右分屏" : "这个分屏太窄，再分就放不下对话了"} onClick={() => split("horizontal")}><WorkbenchIcon name="splitX" /></button>
-          <button type="button" className="wb-icon-button" disabled={!canSplit || !roomY} aria-label="上下分屏" title={!canSplit ? `最多 ${MAX_DOCK_PANES} 个分屏` : roomY ? "上下分屏" : "这个分屏太矮，再分就放不下对话了"} onClick={() => split("vertical")}><WorkbenchIcon name="splitY" /></button>
-          {!pane.tabs.length && layout.root.kind === "split" && <button type="button" className="wb-icon-button" aria-label="关闭空分屏" title="关闭空分屏" onClick={() => dispatch({ type: "remove-pane", paneId: pane.id })}><WorkbenchIcon name="close" /></button>}
+        <div className="ml-auto flex shrink-0 items-center gap-0.5 pr-1.5 pl-1 [-webkit-app-region:no-drag]">
+          <PaneAction label="左右分屏" title={splitTitle(roomX, "左右分屏", "这个分屏太窄，再分就放不下对话了")} disabled={!canSplit || !roomX} onClick={() => split("horizontal")}><Columns2 className="size-3.5" /></PaneAction>
+          <PaneAction label="上下分屏" title={splitTitle(roomY, "上下分屏", "这个分屏太矮，再分就放不下对话了")} disabled={!canSplit || !roomY} onClick={() => split("vertical")}><Rows2 className="size-3.5" /></PaneAction>
+          {!pane.tabs.length && layout.root.kind === "split" && <PaneAction label="关闭空分屏" title="关闭空分屏" onClick={() => dispatch({ type: "remove-pane", paneId: pane.id })}><X className="size-3.5" /></PaneAction>}
         </div>
+        {corner > 0 && <div className="window-controls-titlebar-spacer" style={{ width: corner }} />}
       </div>
-      <div className="wb-pane-body" onPointerDownCapture={() => { if (!active) select(pane.id); }} onFocusCapture={() => { if (!active) select(pane.id); }}>
+      <div className="wb-pane-body relative flex min-h-0 flex-1 flex-col overflow-hidden bg-background" onPointerDownCapture={() => { if (!active) select(pane.id); }} onFocusCapture={() => { if (!active) select(pane.id); }}>
         {pane.tabs.map((tab) => {
           const visible = pane.activeId === tab.id;
           return <div key={tab.id} className="wb-tab-panel" role="tabpanel" aria-label={details(tab).name} hidden={!visible} ref={(element) => mount(tab.id, element)} />;
         })}
-        {pane.tabs.length === 0 && <div className="wb-empty-pane"><WorkbenchIcon name="overview" /><p>从左侧打开会话，或在这个分屏新建标签。</p></div>}
+        {pane.tabs.length === 0 && (
+          <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center text-muted-foreground" data-orca="">
+            <LayoutGrid className="size-6 opacity-60" strokeWidth={1.5} aria-hidden="true" />
+            <p className="max-w-[260px] text-[13px] leading-5">从左侧打开会话，或在这个分屏新建标签。</p>
+          </div>
+        )}
       </div>
     </section>
+  );
+}
+
+/** Orca's pane-header icon buttons: the size of a pill, muted until hovered. */
+function PaneAction({ label, title, disabled, onClick, children }: { label: string; title: string; disabled?: boolean; onClick(): void; children: ReactNode }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button type="button" aria-label={label} disabled={disabled} onClick={onClick}
+          className="flex h-pill w-pill shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-pill-hover-bg hover:text-foreground disabled:pointer-events-none disabled:opacity-40 [-webkit-app-region:no-drag]">
+          {children}
+        </button>
+      </TooltipTrigger>
+      <TooltipContent side="bottom" sideOffset={6}>{title}</TooltipContent>
+    </Tooltip>
   );
 }

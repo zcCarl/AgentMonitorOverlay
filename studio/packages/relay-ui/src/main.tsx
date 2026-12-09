@@ -12,7 +12,10 @@ import { takeResume } from "./update.js";
 import "@fontsource-variable/noto-serif-sc";
 import "@fontsource-variable/jetbrains-mono";
 import "../../ui/src/styles/base.css";
+// Orca's palette and type over Studio's tokens, as every AMO window has them (2026-12-09, plans/orca-ui.md).
+import "../../ui/src/workbench/orca/theme.css";
 import "./styles.css";
+import "../../ui/src/workbench/orca/pages.css";
 
 applyTheme(readTheme());
 applyFontSize(readFontSize());
