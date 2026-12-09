@@ -102,7 +102,7 @@ export const KV_KEYS: readonly KvKey[] = [
   { key: "settings:nav-sections", scope: "global", owner: "features/config/service.ts", what: "左栏专题、小队和项目的顺序" },
   { key: "settings:pinned-tasks", scope: "global", owner: "features/config/service.ts", what: "置顶任务" },
   { key: "desk-handoff:", scope: "session", owner: "features/desk/squads.ts", what: "队员的交接或卡点" },
-  { key: "opened-for-person:", scope: "session", owner: "features/sessions/service.ts", what: "替人开这个会话的会话" },
+  { key: "sessions.for-person:", scope: "session", owner: "features/sessions/service.ts", what: "替人开这个会话的会话" },
   { key: "report-person:", scope: "session", owner: "features/sessions/service.ts", what: "给队员的人的消息已汇报到哪一条" },
   { key: "report-when:", scope: "session", owner: "features/sessions/service.ts", what: "队员何时叫醒领队" },
   { key: "role-stamp:", scope: "session", owner: "core/role.ts", what: "会话上次看到的角色卡" },

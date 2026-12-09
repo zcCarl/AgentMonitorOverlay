@@ -117,5 +117,5 @@ export const WRITABLE_CREDENTIALS = new Set<string>(["deepseek-v4"]);
  */
 export const REPORT_WHEN_KEY = "report-when:";
 
-export const FOR_PERSON_KEY = "opened-for-person:";
+export const FOR_PERSON_KEY = "sessions.for-person:";
 export const REPORT_PERSON_KEY = "report-person:";
