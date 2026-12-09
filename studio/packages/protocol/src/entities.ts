@@ -175,6 +175,12 @@ export interface Session {
   taskId: Id | null;
   /** Owner when the session belongs to a topic (a 专题会话). */
   topicId: Id | null;
+  /**
+   * Owner when the session belongs to a 小队 (R3-25, 2026-12-07, plans/squad-view.md): opened by its 领队 or a 队员, in no
+   * task. At most one of taskId, topicId and this is set; with none the session is 自由 (no owner: nothing in the UI or
+   * among the AI's tools makes one). Absent: none.
+   */
+  squadId?: Id;
   /** Parent session for forks and subagents; null for main sessions. */
   parentId: Id | null;
   kind: SessionKind;
@@ -368,7 +374,13 @@ export interface MessageImage {
  * sends it again. `held` (2026-11-04, plans/done/message-delivery.md): from an agent or from Studio (中转回复, 值守, 传话,
  * session_send…), in the session's inbox until the session is free — then it goes in by itself.
  */
-export type UserDelivery = "waiting" | "unsent" | "held";
+export type UserDelivery = "waiting" | "unsent" | "held" | "withdrawn";
+
+export interface MessageSender {
+  kind: "person" | "session" | "page" | "studio";
+  sessionId?: Id;
+}
+
 
 /**
  * Who put a message into a session when it was not the person (交流框架, 2026-11-15, plans/collab-framework.md — the
@@ -444,7 +456,7 @@ export type SessionItem =
    * person's own turn; the user: 「留言的立即发送 触发了 打断重发」). `origin` (2026-11-15): not the person's — who put it
    * there (see MessageOrigin).
    */
-  | (ItemBase & { type: "user"; text: string; images?: MessageImage[]; delivery?: UserDelivery; withPerson?: true; origin?: MessageOrigin })
+  | (ItemBase & { type: "user"; text: string; images?: MessageImage[]; delivery?: UserDelivery; withPerson?: true; origin?: MessageOrigin; /** Whose word it is (R4-27). */ by?: MessageSender; /** When the model got it, of one that had to wait (R4-14): which turn read it. */ readAt?: Timestamp })
   | (ItemBase & { type: "agent"; markdown: string; streaming: boolean })
   /** The model's thinking before or between steps. */
   | (ItemBase & { type: "reasoning"; text: string; streaming: boolean; durationMs?: number })
@@ -720,12 +732,14 @@ export const isCanvasColor = (v: unknown): v is CanvasColor => CANVAS_COLORS.som
 
 /**
  * `task`: a task of the topic (at most one card each). `ref`: a reference card (S11-A) pointing at a task of another
- * topic or of none; the task keeps its own project and topic, and deleting the card never changes it.
+ * topic or of none; the task keeps its own project and topic, and deleting the card never changes it. `squad`: a 小队
+ * put into the topic (R5-10, 2026-12-09; SquadRecord.topicId), on its canvas while it is in the topic.
  */
 export type CanvasNode =
   | { id: Id; kind: "task"; taskId: Id; groupId: Id | null; pos: Point; size?: Size; color?: CanvasColor }
   | { id: Id; kind: "note"; text: string; groupId: Id | null; pos: Point; size?: Size; color?: CanvasColor }
   | { id: Id; kind: "ref"; taskId: Id; groupId: Id | null; pos: Point; size?: Size; color?: CanvasColor }
+  | { id: Id; kind: "squad"; squadId: Id; groupId: Id | null; pos: Point; size?: Size; color?: CanvasColor }
   | CanvasItem;
 
 /** 审阅条目的状态 (画布审阅, 2026-10-27). */
@@ -845,7 +859,8 @@ export interface TodoItem {
 /** A progress note or handoff summary on a task. `sessionId` null: written by the person. */
 export interface TaskNote {
   id: Id;
-  taskId: Id;
+  /** null: written by a session without a task (a 小队's, R3-25); it is found by its session. */
+  taskId: Id | null;
   sessionId: Id | null;
   kind: "progress" | "handoff";
   text: string;
@@ -923,6 +938,9 @@ export interface DecisionRequest {
   answeredAt: Timestamp | null;
   /** The mail the answer went back as (2026-11-05): still unread once the turn is over, it goes in as a message. */
   mailId?: Id;
+  /** A desk notice needs no reply. */
+  notice?: true;
+  squad?: import("./desk.js").DecisionSquad;
 }
 
 /** One quota window of a subscription (e.g. GPT's 5-hour and weekly limits). */

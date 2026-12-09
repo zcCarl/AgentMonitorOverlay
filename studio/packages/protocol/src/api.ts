@@ -7,6 +7,7 @@ import type { AntigravityAccountInput, AntigravityLogin, AntigravityStatus } fro
 import type { ChatFileRoutes } from "./chatfiles.js";
 import type { CliRoutes } from "./cli.js";
 import type { DataRoutes } from "./datamgmt.js";
+import type { UnderRoutes } from "./archive-under.js";
 import type { DutyRoutes } from "./duty.js";
 import type { WorkbenchBotRoutes } from "./workbench-bots.js";
 import type { FileRoutes } from "./files.js";
@@ -65,6 +66,8 @@ export interface StateSnapshot {
   tasks: Task[];
   sessions: Session[];
   profiles: ModelProfile[];
+  /** The 小队 (R3-25, 2026-12-07), while 测试功能 「工作台」 is on; read again (GET /api/desk/squads) when a desk.changed names _amo/squads.json. */
+  squads?: import("./desk.js").SquadView[];
   /** Last event sequence included in this snapshot; subscribe to the event stream after it. */
   eventSeq: number;
 }
@@ -253,7 +256,7 @@ export const OPTIONAL_FEATURES: readonly { id: OptionalFeature; label: string; h
  * 设置 → 测试功能 (2026-11-01, the user: 设置里加个测试功能页，这个功能加个开关): features still being tried out. The
  * opposite of OPTIONAL_FEATURES: off until the person turns one on, and the settings list the ones turned on.
  */
-export type ExperimentalFeature = "panorama" | "tracks" | "typing-hold" | "whiteboard" | "review-progress";
+export type ExperimentalFeature = "panorama" | "tracks" | "typing-hold" | "whiteboard" | "review-progress" | "desk";
 
 /**
  * `dev` (2026-11-09, the user: 给测试功能全景加一个开发中的标记): still being built, shown as 「开发中」 beside its name —
@@ -321,6 +324,13 @@ export const EXPERIMENTAL_FEATURES: readonly {
     id: "review-progress",
     label: "审阅进度",
     hint: "对话里每一条 AI 回复的右边多一条竖线，用来标你读到哪了。在竖线上某一段的高度左键点一下：这条回复从头读到这一段（下面画一道线，写「读到这里」）；再点别处位置跟着走，在同一处再点一次是取消。右键点一下：这一段标一个「!」，表示有问题；再右键一次取消。什么都不会自动标，滚过去不算读过。对话右上角的「复盘」：打开后没读到的段落带底色，顶上写还有几条回复没读完、几处有问题，可以跳到下一处没读的，或者在某一条回复末尾点「到这里为止都读过」一次标完。你发下一条消息时，新标的「!」和最后一条回复读到哪（只读了一部分时）会随消息告诉 AI。进度记在这台电脑的 Studio 里，换会话、重启都在；脉络的会话弹窗里也一样。现在只做了对话，文档、查看包、Git 改动还不记。",
+    stage: "dev",
+  },
+  // 工作台 (2026-12-02, plans/desk.md; the user: 这个整个功能也做成测试功能，要开了开关之后才能使用。不要过度耦合).
+  {
+    id: "desk",
+    label: "工作台",
+    hint: "左边栏多一个「工作台」：整个 AMO 一张，是本机的一个文件夹（默认在 Studio 的数据文件夹里的 desk，带本机 git 历史，开着时在这一页换位置），里面一页 AI 写的网页、各块区域的规则和记录；右边是工作台主控的对话。新建任务页多一个「工作台」选项卡，用来建工作台主控：它能替你在任何任务里开会话、建任务、归档，不用你每次同意；派出去的会话按它给的路径读写工作台里的文件。任务列表里它固定在最上面。还在开发中，关掉开关就都不见了（文件夹和任务留着）。",
     stage: "dev",
   },
 ];
@@ -400,8 +410,24 @@ export interface StudioSettings {
   projectGroups: ProjectGroup[];
   /** 专题分组 (2026-10-27): the left column's topic groups, in order, like the project groups. */
   topicGroups: TopicGroup[];
+  /** The left column's 专题, 小队 and 项目, top to bottom (R5-10, 2026-12-09); always all of NAV_SECTIONS. */
+  navSections: NavSection[];
   /** 设置 → 子会话 (2026-10-26): notes on models as sub-sessions, for the main model. */
   subsessionNotes: SubsessionNote[];
+}
+
+/**
+ * The left column's three blocks (R5-10, 2026-12-09; the user: 专题在最上，然后是小队，再后面才是项目，设置里可以加一个手动拖顺序),
+ * in their default order. 小队 shows only while 测试功能「工作台」 is on.
+ */
+export const NAV_SECTIONS = ["topic", "squad", "project"] as const;
+export type NavSection = (typeof NAV_SECTIONS)[number];
+export const NAV_SECTION_LABEL: Record<NavSection, string> = { topic: "专题", squad: "小队", project: "项目" };
+/** A saved order as a whole one: known blocks once each, those it lacks where the default has them. */
+export function navSectionOrder(saved: readonly unknown[] | null | undefined): NavSection[] {
+  const known = [...new Set((saved ?? []).filter((s): s is NavSection => (NAV_SECTIONS as readonly unknown[]).includes(s)))];
+  for (const [i, s] of NAV_SECTIONS.entries()) if (!known.includes(s)) known.splice(Math.min(i, known.length), 0, s);
+  return known;
 }
 
 /**
@@ -707,6 +733,7 @@ export interface HostRoutes
     PromptTemplateRoutes,
     QuestionRoutes,
     RemoteRoutes,
+    UnderRoutes,
     ViewPackRoutes,
     WorkbenchBotRoutes {
   "GET /api/state": { req: void; res: StateSnapshot };
@@ -807,7 +834,7 @@ export interface HostRoutes
   /** The file itself; also accepts `?token=` so an <img> can load it. */
   "GET /api/attachments/:id": { req: void; res: Blob };
   /** `commonDir`: moves the common space to this folder (created if missing; it must not be a registered project). */
-  "PUT /api/settings": { req: { commonDir?: string; devUiDir?: string | null; presets?: SessionPreset[]; disabledFeatures?: OptionalFeature[]; experimentalFeatures?: ExperimentalFeature[]; teamAutoSend?: boolean; shellHelp?: boolean; scratchpadShortcut?: string; modelPrefs?: Record<string, ModelPrefs | null>; scratchpadSafeNewlines?: boolean; quotaDisplay?: Record<string, QuotaDisplay | null>; quickModels?: QuickModel[]; autoCompactTokens?: number | null; autoCompactProfiles?: Record<string, AutoCompactChoice | null>; projectGroups?: Array<Omit<ProjectGroup, "id"> & { id?: Id }>; topicGroups?: Array<Omit<TopicGroup, "id"> & { id?: Id }>; subsessionNotes?: SubsessionNote[] }; res: StudioSettings };
+  "PUT /api/settings": { req: { commonDir?: string; devUiDir?: string | null; presets?: SessionPreset[]; disabledFeatures?: OptionalFeature[]; experimentalFeatures?: ExperimentalFeature[]; teamAutoSend?: boolean; shellHelp?: boolean; scratchpadShortcut?: string; modelPrefs?: Record<string, ModelPrefs | null>; scratchpadSafeNewlines?: boolean; quotaDisplay?: Record<string, QuotaDisplay | null>; quickModels?: QuickModel[]; autoCompactTokens?: number | null; autoCompactProfiles?: Record<string, AutoCompactChoice | null>; projectGroups?: Array<Omit<ProjectGroup, "id"> & { id?: Id }>; topicGroups?: Array<Omit<TopicGroup, "id"> & { id?: Id }>; /** R5-10: all three, in order. */ navSections?: NavSection[]; subsessionNotes?: SubsessionNote[] }; res: StudioSettings };
   /** Models (with reasoning efforts) and permission settings of a profile, asked from its CLI. */
   "GET /api/profiles/:id/choices": { req: void; res: ProfileChoices };
   "GET /api/credentials": { req: void; res: CredentialStatus[] };
@@ -906,6 +933,50 @@ export interface HostRoutes
   "GET /api/whiteboards": { req: void; res: { on: Array<{ sessionId: Id; rev: number; seenRev: number }> } };
   "GET /api/sessions/:id/whiteboard": { req: void; res: import("./whiteboard.js").WhiteboardData };
   "PUT /api/sessions/:id/whiteboard": { req: { on?: boolean; seen?: true }; res: import("./whiteboard.js").WhiteboardData };
+  // 工作台 (2026-12-02, desk.ts): the folder, its 工作台主控 task, and the page's bridge.
+  "GET /api/desk": { req: void; res: import("./desk.js").DeskInfo };
+  /**
+   * 设置 the 工作台 folder (empty: the default, `desk` in the data folder). Set up already: moved there whole, or a 工作台
+   * already there is taken up (`moved` says which); refused while a session working in it is in a turn (R3-1).
+   */
+  "PUT /api/desk": { req: { folder?: string | null }; res: import("./desk.js").DeskInfo };
+  /** Makes the folder ready (git, first files) and registers it as the project 工作台; the new-task page's 工作台 tab calls it first. */
+  "POST /api/desk/setup": { req: void; res: import("./desk.js").DeskInfo };
+  /** Marks a task just made in the 工作台 project as the 工作台主控 (pinned at the top of the list). */
+  "POST /api/desk/task": { req: { taskId: Id }; res: import("./desk.js").DeskInfo };
+  "GET /api/desk/file": { req: void; res: import("./desk.js").DeskFile };
+  "PUT /api/desk/file": { req: { path: string; text: string }; res: import("./desk.js").DeskFile };
+  "GET /api/desk/list": { req: void; res: import("./desk.js").DeskEntry[] };
+  /** _amo/ as AMO is now, from memory, for a page's amo.data (R3-21 B). ?files=tasks.json,squads.json: only those. */
+  "GET /api/desk/snapshot": { req: void; res: import("./desk.js").DeskData };
+  /** 工作台窗口 (R3-6): an absolute .html / .htm anywhere, read-only (?path=…&known=<mtime>: text null when unchanged). */
+  "GET /api/desk/html": { req: void; res: { path: string; text: string | null; mtime: number } };
+  /** The page's 「对主控说」: into the 工作台 task's latest main session. */
+  "POST /api/desk/say": { req: { text: string }; res: { sessionId: Id } };
+  /** 工作台窗口 (R3-6 第 3 批): the workbench did what a desk.window event asked (ok and its answer, or the shell's words). */
+  "POST /api/desk/windows/ack": { req: { request: string; ok: boolean; value?: unknown; error?: string }; res: null };
+  /** 工作台服务 (R3-21 C): 服务/<name>/service.json and how each is; with the tokens of those running. */
+  "GET /api/desk/services": { req: void; res: import("./desk.js").DeskService[] };
+  /** Answers once its process runs; desk.services says when it is up. A service not approved, or whose port is taken, is refused. */
+  "POST /api/desk/services/:name/start": { req: void; res: import("./desk.js").DeskService };
+  "POST /api/desk/services/:name/stop": { req: void; res: import("./desk.js").DeskService };
+  "POST /api/desk/services/:name/restart": { req: void; res: import("./desk.js").DeskService };
+  /** The person's 「允许」 (once per name): only AMO's own UI calls it — no page's bridge and no MCP tool has it. */
+  "POST /api/desk/services/:name/approve": { req: void; res: import("./desk.js").DeskService };
+  /** ?tail=200: its last lines. */
+  "GET /api/desk/services/:name/log": { req: void; res: import("./desk.js").DeskServiceLog };
+  /** 小队 (R3-4): the live ones and the templates in 小队模板/ (a broken one with its error). */
+  "GET /api/desk/squads": { req: void; res: import("./desk.js").DeskSquads };
+  /** The 小队 panel and page: what its 领队 may do (grants, the whole set), its name (R4-6: only what is shown; at most 60 characters), or 归档 and 恢复 (R3-25; its own sessions and what it was given go and come back with it). */
+  "PATCH /api/desk/squads/:id": { req: { grants?: import("./desk.js").DeskCapability[]; name?: string; /** true: 归档; false: 恢复. */ end?: boolean; /** R5-10: the topic to put it into (its card goes onto that canvas); null: out of its topic. The person's only. */ topic?: Id | null }; res: import("./desk.js").DeskSquads };
+  /** 小结 (R4-14): what it did after `since` (and up to `until`). */
+  "GET /api/desk/squads/:id/recap": { req: void; res: import("./desk.js").SquadRecap };
+  /** What its 领队 told a 队员, whole and in order: opened in 小队动态 (R4-14). */
+  "GET /api/desk/members/:sessionId/given": { req: void; res: import("./desk.js").SquadGiven[] };
+  /** The person changes a 队员's 档 (R4-14): whom it asks at once, its card with its next message; wakes nobody. */
+  "PATCH /api/desk/members/:sessionId": { req: { mode: import("./desk.js").SquadMode }; res: import("./desk.js").DeskSquads };
+  /** 起小队 by the person (R3-4 第二批): the new-task page's 小队 row, a session's 起小队… / 设为领队…. */
+  "POST /api/desk/squads": { req: import("./desk.js").SquadStartInput; res: { squad: import("./desk.js").SquadView; session: Session } };
   "POST /api/sessions/:id/whiteboard/notes": { req: { nodeId?: string; x?: number; y?: number; quote?: string; text: string }; res: import("./whiteboard.js").WhiteboardData };
   "PUT /api/sessions/:id/whiteboard/notes/:noteId": { req: { text?: string; closed?: boolean }; res: import("./whiteboard.js").WhiteboardData };
   "DELETE /api/sessions/:id/whiteboard/notes/:noteId": { req: void; res: import("./whiteboard.js").WhiteboardData };
@@ -981,10 +1052,12 @@ export interface HostRoutes
   "PATCH /api/mail/:id": { req: { state: "read" | "dismissed" }; res: MailMessage };
   /** Puts the message into a session's conversation as a user message; for mail to a task, name the session. */
   "POST /api/mail/:id/forward": { req: { sessionId?: Id }; res: MailMessage };
-  /** Decision requests, `?state=open` for the pending ones. */
+  /** Decision requests, `?state=open` for the pending ones; `&sessionId=` one session's (R5-8). */
   "GET /api/decisions": { req: void; res: DecisionRequest[] };
   /** Answers a decision; the answer goes back to the asking session as mail. */
   "POST /api/decisions/:id/answer": { req: { answer: string }; res: DecisionRequest };
+  /** 知道了 on a 知会 (DecisionRequest.notice): put away, nothing goes to the session. Put away already: as it is. */
+  "POST /api/decisions/:id/seen": { req: void; res: DecisionRequest };
   /** Checklist items, `?taskId=` for one task; ordered by task, then position. */
   "GET /api/checklist": { req: void; res: ChecklistItem[] };
   "PATCH /api/checklist/:id": { req: { done: boolean }; res: ChecklistItem };
@@ -1082,6 +1155,16 @@ export type HostEvent = { seq: number } & (
   | { type: "tracks.changed"; sessionId: Id; on: boolean }
   /** A session's 白板 changed: turned on or off, its AI wrote it, the person pinned a note, their notes went to the AI. */
   | { type: "whiteboard.changed"; sessionId: Id; on: boolean; rev: number; seenRev: number }
+  /** 工作台: files of its folder changed (paths relative to it), the Host wrote files of its _amo/ snapshot, or its settings or task did (no paths). */
+  | { type: "desk.changed"; paths: string[] }
+  /** 工作台服务 (R3-21 C): one's state changed, or a service.json did: all of them, without tokens. */
+  | { type: "desk.services"; services: import("./desk.js").DeskService[] }
+  /**
+   * 工作台窗口 (R3-6 第 3 批, plans/done/desk-windows.md): a session called window_open / window_close / window_list; the
+   * workbench asks its shell and answers POST /api/desk/windows/ack with `request` (the tool waits 3 s; older than a
+   * minute is stale). `spec`: amo.window.open's argument, its path already absolute; `by`: the session, shown in the head.
+   */
+  | { type: "desk.window"; request: string; op: "open" | "close" | "list"; spec?: Record<string, unknown>; id?: string; focus?: boolean; by: { session: Id; name: string }; at: Timestamp }
   /** A session's 审阅进度 changed (read to a block, a 「!」 on or off, 到这里为止都读过, the 「!」 told to the AI): all of it. */
   | { type: "reviewprogress.changed"; sessionId: Id; replies: Record<Id, import("./reviewprogress.js").ReviewRead> }
   | { type: "session.upserted"; session: Session }
