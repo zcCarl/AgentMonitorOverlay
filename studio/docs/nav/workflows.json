@@ -107,7 +107,7 @@
         "改动说明写进各包 CHANGELOG.md「## 下一版」，没写的不发（工具和包见 amo-tools.mjs 的 TOOLS）。",
         "主工作区有没提交的改动时到值守目录发。中转服务只用 `release -- relay-service` 部署（先问用户）。",
         "发布后自动删旧版本（留最新 3 个和两个通道指着的）。",
-        "维护记录（本机，不进 git）：`node scripts/maint.mjs` 管轮次和编号 R12-3；发布后 release.mjs 给提交在包里的事项记上版本（noteMaint → noteRelease）。"
+        "维护记录（本机，不进 git）：`scripts/maint.mjs` 里的旧记录继续接收版本；工作台的事项由 `scripts/desk-release.mjs` 记上版本。给发布命令加 `--lane-dir` 后，全量 E2E 通过才打包，车道的说明见 `plans/e2e-flow.md`。"
       ],
       "anchors": [
         { "label": "入口和用法", "path": "studio/scripts/release.mjs", "anchor": "case \"auto\"" },
