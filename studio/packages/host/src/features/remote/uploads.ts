@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, closeSync, renameSync, rmSync, statSync, writeFileSync, appendFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { ANTIGRAVITY_ATTACHMENT_MIMES, ATTACHMENT_MIMES, REMOTE_FILE_CHUNK, REMOTE_KINDS, REMOTE_UPLOAD_MAX_BYTES, REMOTE_UPLOAD_TOTAL_BYTES, splitFileRefItems, withFileRefs, type Attachment, type FileRefItem, type Id, type RemoteTaskRequest, type RemoteUpload } from "@amo-studio/protocol";
+import { ANTIGRAVITY_ATTACHMENT_MIMES, ATTACHMENT_MIMES, REMOTE_FILE_CHUNK, REMOTE_KINDS, REMOTE_UPLOAD_MAX_BYTES, REMOTE_UPLOAD_TOTAL_BYTES, antigravityVideoMime, splitFileRefItems, withFileRefs, type Attachment, type FileRefItem, type Id, type RemoteTaskRequest, type RemoteUpload } from "@amo-studio/protocol";
 import type { DeviceRef } from "@amo-studio/relay";
 import { HostError } from "../../core/shared.js";
 import type { RemoteContext } from "./grants.js";
@@ -124,7 +124,7 @@ export class UploadInbox {
         total += data.length;
         if (total > REMOTE_UPLOAD_TOTAL_BYTES) throw new HostError("bad_request", `一次传的文件太多（合计最多 ${REMOTE_UPLOAD_TOTAL_BYTES / 1024 / 1024} MB）`);
         const name = typeof u.name === "string" && basename(u.name).trim() ? basename(u.name).trim() : "file";
-        const mime = typeof u.mime === "string" ? u.mime : "";
+        const mime = typeof u.mime === "string" ? antigravityVideoMime(name, u.mime) ?? u.mime : "";
         if (opts.documents && ANTIGRAVITY_ATTACHMENT_MIMES.includes(mime)) out.images.push(host.attachments.save(data, { name, mime, document: true }));
         else if (mime && !opts.noImages && (ATTACHMENT_MIMES as readonly string[]).includes(mime)) out.images.push(host.attachments.save(data, { name, mime }));
         else {

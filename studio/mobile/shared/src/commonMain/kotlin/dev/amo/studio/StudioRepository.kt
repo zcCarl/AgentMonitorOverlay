@@ -495,6 +495,7 @@ class StudioRepository(private val platform: Platform) {
     }
     fun send(text: String) = sessionCommand("rt.send", JSONObject().put("text", text))
     fun approve(item: JSONObject, decision: String) = sessionCommand("rt.approve", JSONObject().put("approvalId", item.str("approvalId", item.str("id"))).put("decision", decision))
+    fun approveOption(item: JSONObject, optionId: String) = sessionCommand("rt.approve", nativeApprovalRequest(item, optionId))
     fun answer(item: JSONObject, reply: JSONObject) = sessionCommand("rt.answer", JSONObject().put("itemId", item.str("id")).put("reply", reply))
     fun interrupt() = sessionCommand("rt.interrupt")
 

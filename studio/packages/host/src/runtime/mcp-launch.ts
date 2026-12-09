@@ -1,5 +1,8 @@
 import type { McpServerSpec } from "@amo-studio/protocol";
 
+/** The CLI's native server configs, including fields that ACP's McpServer cannot express. */
+export type AntigravityMcpConfig = Record<string, Record<string, unknown>>;
+
 // MCP 设置 (2026-11-04, plans/done/mcp.md): what a runtime starts a session's process with besides `amo`. Worked out by the
 // MCP feature (features/mcp/service.ts launch); here so the runtimes need not import a feature.
 
@@ -12,6 +15,8 @@ export interface McpLaunch {
   enableJson: string[];
   /** Claude: load only the explicit ones (strictMcpConfig). */
   strict: boolean;
+  /** Antigravity: only the selected entries from the person's global config. */
+  antigravity?: AntigravityMcpConfig;
 }
 
 /** A session not made yet: its project and its own choices. */

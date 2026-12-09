@@ -3,8 +3,7 @@ import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { AMO_MCP_SERVER_NAME, type McpServerSpec } from "@amo-studio/protocol";
 
-// The person's own MCP servers as Claude Code keeps them (2026-11-04, plans/done/mcp.md). Studio only reads these files;
-// it never writes them (HANDOFF: Studio does not change ~/.claude). Read again on every use, cached by mtime.
+// The person's Claude Code and Antigravity MCP files (plans/done/mcp.md). Read again on every use, cached by mtime.
 
 /** A server of the person's config, with where it came from. */
 export interface LocalMcpServer {
@@ -88,6 +87,19 @@ function projectEntry(config: unknown, folder: string): Record<string, unknown> 
 export function userServers(configFile: string): LocalMcpServer[] {
   const config = readJson(configFile);
   return isObj(config) ? servers(config.mcpServers, "user") : [];
+}
+
+/** Native entries retain auth, cwd, tool restrictions and the other fields absent from ACP. */
+export function antigravityServers(configFile: string): Array<{ name: string; raw: Record<string, unknown> }> {
+  const config = readJson(configFile);
+  if (!isObj(config) || !isObj(config.mcpServers)) return [];
+  return Object.entries(config.mcpServers).flatMap(([name, raw]) => {
+    if (!name || name === AMO_MCP_SERVER_NAME || !isObj(raw)) return [];
+    const endpoint = typeof raw.serverUrl === "string" ? raw.serverUrl : raw.url;
+    const hasCommand = typeof raw.command === "string" && !!raw.command.trim();
+    const hasEndpoint = typeof endpoint === "string" && !!endpoint.trim();
+    return hasCommand || hasEndpoint ? [{ name, raw }] : [];
+  });
 }
 
 /**

@@ -13,10 +13,11 @@ export function useSlashCommands(input: {
   session: Session | null;
   text: string;
   setText(next: string): void;
+  preload?: boolean;
   /** A command was picked that runs without arguments (or the person pressed Enter on it). */
   onRun(command: SlashCommand, args: string): void;
 }) {
-  const { link, session, text, setText } = input;
+  const { link, session, text, setText, preload = false } = input;
   const [caret, setCaret] = useState<number | null>(null);
   const [highlight, setHighlight] = useState(0);
   const [dismissed, setDismissed] = useState<string | null>(null);
@@ -44,8 +45,8 @@ export function useSlashCommands(input: {
   }, [link, sessionId]);
 
   useEffect(() => {
-    if (query !== null && !fresh && !loading) void load();
-  }, [query, fresh, loading, load]);
+    if ((query !== null || preload) && !fresh && !loading) void load();
+  }, [query, preload, fresh, loading, load]);
   useEffect(() => {
     setDismissed(null);
     setHighlight(0);

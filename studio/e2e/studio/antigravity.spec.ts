@@ -1,5 +1,7 @@
 import { expect, test, type WebSocketRoute } from "@playwright/test";
-import type { AntigravityStatus, ModelProfile, ProfileChoices, Session, SessionItem, StateSnapshot, Workspace } from "@amo-studio/protocol";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import type { AntigravityStatus, Attachment, McpState, ModelProfile, ProfileChoices, Session, SessionItem, StateSnapshot, Workspace } from "@amo-studio/protocol";
 import { backToBoard, launchStudio, screenshot, type Studio } from "../support/studio.js";
 
 let studio: Studio | undefined;
@@ -7,6 +9,37 @@ let studio: Studio | undefined;
 test.afterEach(async () => {
   await studio?.close();
   studio = undefined;
+});
+
+test("the Antigravity composer keeps a picked MP4 as a saved attachment even when the browser omits the MIME type", async () => {
+  studio = await launchStudio();
+  const { page, app } = studio;
+  const workspace = await studio.api<Workspace>("POST", "/api/workspaces", { path: studio.workspace("视频附件") });
+  const { session } = await studio.api<{ session: Session }>("POST", "/api/tasks", {
+    title: "反重力视频附件", workspaceId: workspace.id, firstSession: { profileId: "codex-mock" },
+  });
+  await page.route("**/api/state", async (route) => {
+    const response = await route.fetch();
+    const state = await response.json() as StateSnapshot;
+    await route.fulfill({ response, json: { ...state, sessions: state.sessions.map((item) => item.id === session.id ? { ...item, runtime: "antigravity" } : item) } });
+  });
+  await page.route(`**/api/sessions/${session.id}/messages`, (route) => route.fulfill({ json: { mode: "start" } }));
+  await page.reload();
+  await page.getByTestId("task-card").filter({ hasText: "反重力视频附件" }).click();
+
+  const upload = page.waitForResponse((r) => r.request().method() === "POST" && new URL(r.url()).pathname === "/api/attachments");
+  await page.getByTestId("attach-input").setInputFiles({ name: "录屏.MP4", mimeType: "application/octet-stream", buffer: Buffer.from([0, 255, 13, 10]) });
+  const attachment = await (await upload).json() as Attachment;
+  expect(attachment).toMatchObject({ name: "录屏.MP4", mime: "video/mp4", size: 4 });
+  await expect(page.getByTestId("attach-media")).toHaveAttribute("data-state", "ready");
+  await expect(page.getByTestId("attach-media")).toContainText("录屏.MP4");
+  await screenshot(app, "studio", "antigravity-video-attachment", page);
+
+  const sending = page.waitForRequest((r) => r.method() === "POST" && new URL(r.url()).pathname === `/api/sessions/${session.id}/messages`);
+  const input = page.getByLabel("输入消息");
+  await input.fill("看下这段录屏");
+  await input.press("Enter");
+  expect((await sending).postDataJSON()).toMatchObject({ text: "看下这段录屏", attachments: [attachment.id] });
 });
 
 test("Antigravity's interrupt indicator follows the old turn when the next one starts immediately", async () => {
@@ -28,6 +61,7 @@ test("Antigravity's interrupt indicator follows the old turn when the next one s
     await route.fulfill({ response, json: { ...state, sessions: state.sessions.map((entry) => entry.id === running.id ? running : entry) } });
   });
   await page.route((url) => url.pathname === `/api/sessions/${session.id}/items`, (route) => route.fulfill({ json: [first] }));
+  await page.route(`**/api/sessions/${session.id}/commands`, (route) => route.fulfill({ json: { commands: [{ name: "compact", description: "压缩上下文", group: "runtime" }] } }));
   let continueSend!: () => void;
   const held = new Promise<void>((resolve) => { continueSend = resolve; });
   await page.route(`**/api/sessions/${session.id}/messages`, async (route) => {
@@ -39,6 +73,8 @@ test("Antigravity's interrupt indicator follows the old turn when the next one s
   await page.getByTestId("task-card").filter({ hasText: "反重力打断测试" }).click();
   const hint = page.locator(".composer-hint:visible");
   await expect(hint).toHaveText("本轮结束后发出 · Ctrl+Enter 立即发送");
+  await expect(page.getByTestId("compact-button")).toBeVisible();
+  await expect(page.getByTestId("compact-button")).toBeDisabled();
   const composer = page.getByLabel("输入消息");
   await composer.fill("打断并发出这条");
   await composer.press("Control+Enter");
@@ -139,6 +175,33 @@ test("Antigravity can be set up without an existing account, and a pending Googl
   await expect(dialog.getByText("demo@example.com", { exact: true })).toBeVisible();
   expect(received).toEqual({ id: "login-demo", code: "demo-code" });
   await screenshot(app, "studio", "antigravity-account", page);
+});
+
+test("MCP settings show Antigravity global servers and respect Studio choices", async () => {
+  studio = await launchStudio();
+  const { page, app } = studio;
+  writeFileSync(join(studio.dataDir, "test-agy-mcp.json"), JSON.stringify({ mcpServers: {
+    "antigravity-docs": { serverUrl: "https://example.invalid/mcp", headers: { Authorization: "fixture-only-token" } },
+    "antigravity-index": { command: "fixture-only-command", disabled: true },
+  } }));
+  await page.getByRole("button", { name: "设置", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "设置", exact: true });
+  await dialog.getByRole("tab", { name: "MCP", exact: true }).click();
+  const docs = dialog.getByTestId("mcp-entry-antigravity-docs");
+  await expect(docs).toContainText("Antigravity 全局配置");
+  await expect(docs.getByTestId("mcp-choice-antigravity-docs-follow")).toHaveText("默认（开）");
+  await expect(dialog.getByTestId("mcp-entry-antigravity-index")).toContainText("默认（关）");
+  expect(JSON.stringify(await studio.api<McpState>("GET", "/api/mcp"))).not.toContain("fixture-only");
+  await screenshot(app, "studio", "antigravity-mcp-inheritance", page);
+  await docs.getByTestId("mcp-choice-antigravity-docs-off").click();
+  await expect(docs.getByTestId("mcp-choice-antigravity-docs-off")).toHaveAttribute("aria-checked", "true");
+  const loadLocal = dialog.getByTestId("mcp-load-local");
+  await loadLocal.click();
+  await expect(loadLocal).not.toBeChecked();
+  await expect(docs).toHaveCount(0);
+  await loadLocal.click();
+  await expect(loadLocal).toBeChecked();
+  await expect(docs.getByTestId("mcp-choice-antigravity-docs-off")).toHaveAttribute("aria-checked", "true");
 });
 
 test("new sessions keep the chosen Antigravity model and its supported thinking level", async () => {

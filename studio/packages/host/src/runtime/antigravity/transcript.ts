@@ -5,6 +5,8 @@ import { newId } from "../../store/store.js";
 import { classifyCommand, fileDiff, formatInput, head, messageImage, shortPath, tail, textDiff } from "../items.js";
 import type { RuntimeCore } from "../runtime.js";
 import { namedServer, objectList, record, str } from "./protocol.js";
+import { launchDetails } from "./subagent-records.js";
+import type { NativeSubagents } from "./subagents.js";
 
 const toolKinds: Record<string, ToolKind> = { read: "read", edit: "edit", delete: "edit", move: "edit", search: "search", execute: "command", think: "plan", fetch: "web", switch_mode: "plan" };
 const toolStatuses: Record<string, ToolStatus> = { pending: "running", in_progress: "running", completed: "completed", failed: "failed", cancelled: "declined" };
@@ -50,7 +52,7 @@ export function toolFields(update: Record<string, unknown>, cwd: string): ToolFi
   const command = str(input.CommandLine) ?? str(input.commandLine) ?? str(input.command_line) ?? str(input.command);
   const workdir = str(input.Cwd) ?? str(input.WorkingDirectory) ?? str(input.workingDir) ?? str(input.cwd) ?? str(output.workingDir);
   const kind = namedServer(update) || record(update._meta).is_mcp_tool_call === true ? "mcp"
-    : /\b(?:start|invoke)_subagent\b/i.test(title) ? "subagent" : toolKinds[str(update.kind) ?? ""] ?? (command ? "command" : "other");
+    : launchDetails(update) ? "subagent" : toolKinds[str(update.kind) ?? ""] ?? (command ? "command" : "other");
   const classification = kind === "command" && command ? classifyCommand(command) : null;
   const body = objectList(update.content).map((p) => p.type === "content" ? textBlock(p.content) : textBlock(p)).filter(Boolean).join("\n");
   const details = str(output.combinedOutput) ?? str(output.combined_output) ?? (body || formatInput(update.rawOutput));
@@ -70,7 +72,7 @@ export class Transcript {
   private readonly tools = new Map<string, { itemId: Id; data: Record<string, unknown>; running: boolean }>();
   private plan: Id | undefined;
 
-  constructor(private readonly core: RuntimeCore, private readonly sessionId: Id, private readonly cwd: string) {}
+  constructor(private readonly core: RuntimeCore, private readonly sessionId: Id, private readonly cwd: string, private readonly subagents: NativeSubagents) {}
 
   get turnId(): string | undefined { return this.current?.id; }
 
@@ -85,6 +87,7 @@ export class Transcript {
 
   closeTurn(stopReason: string, error?: string): void {
     this.flush(true);
+    this.subagents.flush();
     const turn = this.current;
     this.current = undefined;
     this.plan = undefined;
@@ -101,7 +104,7 @@ export class Transcript {
   }
 
   hasBackground(): boolean {
-    return [...this.tools.values()].some(({ running, data }) => running && data.status === "in_progress" && ((data.kind === "execute" && record(data.rawInput).IsDaemon !== true) || /\b(?:start|invoke)_subagent\b/i.test(str(data.title) ?? "")));
+    return [...this.tools.values()].some(({ running, data }) => running && data.status === "in_progress" && ((data.kind === "execute" && record(data.rawInput).IsDaemon !== true) || launchDetails(data) !== undefined));
   }
 
   ruleSource(toolId: string): Record<string, unknown> | undefined { return this.tools.get(toolId)?.data; }
@@ -110,13 +113,20 @@ export class Transcript {
 
   toolsRunning(): boolean { return [...this.tools.values()].some((tool) => tool.running && tool.data.status === "in_progress"); }
 
+  routeChild(sessionId: unknown, update: Record<string, unknown>): boolean { return this.subagents.route(sessionId, update); }
+  lateChildLaunch(update: Record<string, unknown>): void { this.subagents.lateTool(update); }
+
   approvalTool(tool: Record<string, unknown>): void {
     const id = str(tool.toolCallId);
-    if (id && !this.tools.has(id)) this.tool(tool);
+    if (!id || this.routeChild(undefined, { ...tool, sessionUpdate: "tool_call_update" })) return;
+    const existing = this.tools.get(id);
+    // Some agy builds include launch arguments only in the approval update.
+    if (!existing || launchDetails({ ...existing.data, ...tool })) this.tool(tool);
   }
 
   declineTool(toolCallId: string): void {
-    if (this.tools.has(toolCallId)) this.tool({ toolCallId, status: "cancelled" });
+    const update = { toolCallId, status: "cancelled", sessionUpdate: "tool_call_update" };
+    if (!this.routeChild(undefined, update) && this.tools.has(toolCallId)) this.tool(update);
   }
 
   fileRead(path: string): void {
@@ -199,13 +209,15 @@ export class Transcript {
     const data = { ...prior?.data, ...update };
     const fields = toolFields(data, this.cwd);
     const running = fields.status === "running";
+    let itemId: Id;
     if (prior) {
+      itemId = prior.itemId;
       this.core.updateItem(prior.itemId, (i) => i.type === "tool" ? { ...i, ...fields } : i);
-      this.tools.set(callId, { itemId: prior.itemId, data, running });
     } else {
-      const { id: itemId } = this.core.appendItem(this.sessionId, { type: "tool", ...fields }, this.raw("tool_call", callId));
-      this.tools.set(callId, { itemId, data, running });
+      itemId = this.core.appendItem(this.sessionId, { type: "tool", ...fields }, this.raw("tool_call", callId)).id;
     }
+    this.tools.set(callId, { itemId, data, running });
+    if (fields.kind === "subagent") this.subagents.launch(callId, itemId, data);
   }
 
   private updatePlan(value: unknown): void {

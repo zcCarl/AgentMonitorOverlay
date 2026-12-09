@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, truncateSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Attachment, McpServerSpec, ModelProfile } from "@amo-studio/protocol";
@@ -40,6 +40,13 @@ afterEach(async () => {
 const start = (text?: string) => runtime.startSession({ taskId, topicId: null, profileId: profile.id, workspace, text });
 const done = (sessionId: string) => vi.waitFor(() => expect(store.getSession(sessionId)?.status).toBe("idle"));
 
+it("discovers the CLI's commands when they arrive just after session creation", async () => {
+  await runtime.closeAll();
+  runtime = makeRuntime(["delayed-commands"]);
+  const session = await start();
+  expect((await runtime.listCommands(session.id)).commands).toMatchObject([{ name: "compact", group: "runtime" }]);
+});
+
 it("discovers each model's thinking options and streams thought, tool diff, text and usage", async () => {
   const choices = await runtime.choices(profile.id);
   expect(choices.models).toMatchObject([{ id: "gemini", efforts: ["low", "high"] }, { id: "claude", efforts: ["max"] }]);
@@ -54,6 +61,17 @@ it("discovers each model's thinking options and streams thought, tool diff, text
     expect.objectContaining({ type: "agent", streaming: false, markdown: "模型 claude/max" }),
     expect.objectContaining({ type: "turn", state: "completed", usage: expect.objectContaining({ input: 42, contextWindow: 1000 }) }),
   ]));
+});
+
+it("routes native child events from both ACP envelopes to the same persisted batch without splitting the parent reply", async () => {
+  const session = await start("parallel native work");
+  await done(session.id);
+  const items = store.listItems(session.id);
+  expect(items.filter((item) => item.type === "agent")).toMatchObject([{ markdown: "父会话 回复连续" }]);
+  expect(items.filter((item) => item.type === "tool")).toMatchObject([{ kind: "subagent", nativeSubagents: { children: [
+    { role: "读模块", prompt: "读取环境模块", activity: [{ title: "读取 README", status: "completed" }] },
+    { role: "查记录", prompt: "确认记录来源", activity: [{ text: "已确认来源。" }] },
+  ] } }]);
 });
 
 it("restores the account model and model-specific effort when a live selection is cleared", async () => {
@@ -208,6 +226,31 @@ it("passes AMO and extra MCP over stdio when needed and reloads changes on the s
   expect(store.listItems(session.id).filter((i) => i.type === "agent").map((i) => i.markdown)).toEqual(["amo:stdio", "amo:stdio,docs:stdio"]);
 });
 
+it("passes each native MCP selection to its process and refreshes it on the same conversation", async () => {
+  await runtime.closeAll();
+  const docs = { serverUrl: "https://example.invalid/mcp", enabledTools: ["search"] };
+  const spawnSpec = vi.fn<AntigravityRuntimeOptions["spawnSpec"]>(async (_id, cwd) => ({ command: process.execPath, args: [fake], cwd, env: {} }));
+  runtime = makeRuntime([], {
+    spawnSpec,
+    mcpServers: { launch: (target) => {
+      const off = typeof target === "string" ? store.getSession(target)?.options.mcp?.docs === false : target.mcp?.docs === false;
+      return { explicit: {}, deny: [], enableJson: [], strict: true, antigravity: Object.fromEntries(off ? [] : [["docs", docs]]) };
+    } },
+  });
+  const session = await start("verify mcp");
+  await done(session.id);
+  expect(spawnSpec).toHaveBeenCalledWith("a", workspace.path, { docs });
+  expect(await runtime.mcpStatus(session.id)).toContainEqual({ name: "docs", status: "configured" });
+  expect(store.listItems(session.id).filter((item) => item.type === "agent").map((item) => item.markdown)).toEqual(["amo:http"]);
+  await runtime.setOptions(session.id, { mcp: { docs: false } });
+  expect(await runtime.refreshMcp(session.id)).toBe("next-message");
+  await runtime.sendMessage(session.id, "verify mcp");
+  await done(session.id);
+  expect(spawnSpec.mock.calls.filter(([, cwd]) => cwd === workspace.path).at(-1)).toEqual(["a", workspace.path, {}]);
+  expect(await runtime.mcpStatus(session.id)).not.toContainEqual(expect.objectContaining({ name: "docs" }));
+  expect(store.getSession(session.id)?.runtimeRef).toBe(session.runtimeRef);
+});
+
 it("uses ACP media blocks for supported image and audio attachments and links files when the capability is absent", async () => {
   const attachment = (name: string, mime: string): Attachment => {
     const path = join(folder, name);
@@ -220,6 +263,70 @@ it("uses ACP media blocks for supported image and audio attachments and links fi
   expect(rich).toMatchObject([{ type: "text", text }, { type: "image", mimeType: "image/webp" }, { type: "audio", mimeType: "audio/wav" }, { type: "resource_link", mimeType: "application/pdf" }]);
   const plain = await buildPrompt("", attachments, {});
   expect(plain.map((block) => block.type)).toEqual(["resource_link", "resource_link", "resource_link"]);
+});
+
+it("sends the original video through ACP for the live Gemini model and keeps a file reference when the queued turn switches to Claude", async () => {
+  await runtime.closeAll();
+  runtime = makeRuntime(["video-capable"]);
+  const path = join(folder, "录屏 #1.MP4");
+  const bytes = Buffer.from([0, 255, 13, 10, 0]);
+  writeFileSync(path, bytes);
+  // An older stored file may only have the generic MIME type.
+  const video: Attachment = { id: "first-video", name: "录屏 #1.MP4", mime: "application/octet-stream", size: bytes.length, path, createdAt: "" };
+  const session = await start();
+  await runtime.sendMessage(session.id, "verify video", [video]);
+  await done(session.id);
+  const replies = () => store.listItems(session.id).flatMap((item) => item.type === "agent" ? [item.markdown] : []);
+  expect(replies()).toEqual([`video/mp4:${bytes.toString("base64")}`]);
+
+  await runtime.sendMessage(session.id, "wait");
+  await runtime.setOptions(session.id, { model: "claude" });
+  await runtime.sendMessage(session.id, "verify video", [video], { now: true });
+  await done(session.id);
+  expect(replies().at(-1)).toBe(`verify video\n\n引用文件：\n- ${path}`);
+});
+
+it.each([{ flags: [] }, { flags: ["video-capable", "no-embedded-context"] }])("keeps a video path when the ACP version or embedded context does not support native video ($flags)", async ({ flags }) => {
+  await runtime.closeAll();
+  runtime = makeRuntime(flags);
+  const path = join(folder, "video.mp4");
+  writeFileSync(path, "video");
+  const session = await start();
+  await runtime.sendMessage(session.id, "", [{ id: "video", name: "video.mp4", mime: "video/mp4", size: 5, path, createdAt: "" }]);
+  await done(session.id);
+  expect(store.listItems(session.id)).toContainEqual(expect.objectContaining({ type: "agent", markdown: `引用文件：\n- ${path}` }));
+});
+
+it("keeps oversized or unrecognized videos as saved file references", async () => {
+  await runtime.closeAll();
+  runtime = makeRuntime(["video-capable"]);
+  const video = (name: string, mime: string, size: number): Attachment => {
+    const path = join(folder, name);
+    writeFileSync(path, "");
+    truncateSync(path, size);
+    return { id: name, name, mime, size, path, createdAt: "" };
+  };
+  const files = [video("too-large.mp4", "video/mp4", 20 * 1024 * 1024 + 1), video("other.mkv", "video/x-matroska", 8)];
+  const session = await start();
+  await runtime.sendMessage(session.id, "verify video", files);
+  await done(session.id);
+  expect(store.listItems(session.id)).toContainEqual(expect.objectContaining({ type: "agent", markdown: `verify video\n\n引用文件：\n- ${files[0]!.path}\n- ${files[1]!.path}` }));
+});
+
+it("keeps videos beyond the ACP aggregate inline-media limit as file references even in a mixed prompt", async () => {
+  await runtime.closeAll();
+  runtime = makeRuntime(["video-capable"]);
+  const media = (name: string, mime: string, size: number): Attachment => {
+    const path = join(folder, name);
+    writeFileSync(path, "");
+    truncateSync(path, size);
+    return { id: name, name, mime, size, path, createdAt: "" };
+  };
+  const files = [media("image.png", "image/png", 10 * 1024 * 1024), media("first.mp4", "video/mp4", 20 * 1024 * 1024), media("second.mp4", "video/mp4", 1)];
+  const session = await start();
+  await runtime.sendMessage(session.id, "verify video budget", files);
+  await done(session.id);
+  expect(store.listItems(session.id)).toContainEqual(expect.objectContaining({ type: "agent", markdown: `image=1, video=1\nverify video budget\n\n引用文件：\n- ${files[2]!.path}` }));
 });
 
 it("embeds supported attachments and replays only the selected conversation when forking", async () => {

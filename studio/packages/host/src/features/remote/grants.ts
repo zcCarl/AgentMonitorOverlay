@@ -545,7 +545,7 @@ export class RemoteGrants {
           const choices = this.mcpAsked(b.choices) as Record<string, unknown> | undefined;
           if (!choices || typeof choices !== "object" || Array.isArray(choices) || Object.values(choices).some((v) => v !== null && typeof v !== "boolean")) throw new HostError("bad_request", "choices 要写成 {\"名字\": true、false 或 null}");
           // Only names of this computer's list for the session (2026-11-17): a device names nothing else here.
-          const known = this.ctx.host.mcp.names(s.workspaceId);
+          const known = this.ctx.host.mcp.names(s.workspaceId, s.runtime);
           const unknown = Object.keys(choices).filter((n) => !known.includes(n));
           if (unknown.length) throw new HostError("bad_request", `${this.ctx.deviceName()} 上没有这个 MCP：${unknown.join("、")}`);
           const next = await this.ctx.host.mcp.setSession(s.id, { choices });

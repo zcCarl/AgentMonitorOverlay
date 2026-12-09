@@ -4,12 +4,13 @@ import { withDelivery } from "../items.js";
 import { mcpSkippedNotice } from "../mcp-launch.js";
 import { STOP_GRACE_MS, type RuntimeCore, type SendMode, type SendOptions } from "../runtime.js";
 import { CANCELLED, type Opened } from "./native.js";
-import { buildPrompt, type PromptBlock } from "./prompt.js";
+import { buildPrompt, isVideoAttachment, type PromptBlock } from "./prompt.js";
 import { badRequest, checkPrompt, explain, record, str } from "./protocol.js";
 import { PendingRequests } from "./requests.js";
+import { NativeSubagents } from "./subagents.js";
 import { Transcript } from "./transcript.js";
 
-interface Message { itemId: Id; text: string; attachments: readonly Attachment[]; blocks: PromptBlock[] }
+interface Message { itemId: Id; text: string; attachments: readonly Attachment[]; blocks?: PromptBlock[] }
 interface Sent extends Message { accepted: boolean; compact?: Id }
 
 interface FlowOptions {
@@ -28,6 +29,7 @@ const PROMPT_INACTIVITY_MS = 15 * 60_000;
 export class SessionFlow {
   private wire: Opened | undefined;
   private readonly transcript: Transcript;
+  private readonly subagents: NativeSubagents;
   private readonly requests: PendingRequests;
   private serial: Promise<unknown> = Promise.resolve();
   private readonly queue: Message[] = [];
@@ -42,7 +44,8 @@ export class SessionFlow {
   private warnedMcp = "";
 
   constructor(private readonly core: RuntimeCore, private readonly id: Id, cwd: string, private readonly options: FlowOptions, opened?: Opened) {
-    this.transcript = new Transcript(core, id, cwd);
+    this.subagents = new NativeSubagents(core, id, cwd);
+    this.transcript = new Transcript(core, id, cwd, this.subagents);
     this.requests = new PendingRequests(core, id, cwd, this.transcript, () => this.statusFromRequests(), options.approvalRules);
     if (opened) this.bind(opened);
   }
@@ -55,12 +58,13 @@ export class SessionFlow {
 
   private bind(wire: Opened): Opened {
     this.wire = wire;
+    this.subagents.bind(wire.agent.sessionId, wire.ruleHome);
     const message = wire.skippedMcp.length ? mcpSkippedNotice(wire.skippedMcp, "Antigravity") : "";
     if (message && message !== this.warnedMcp) this.core.appendItem(this.id, { type: "notice", level: "warning", message }, { method: "antigravity/mcp" });
     this.warnedMcp = message;
     wire.agent.bind({
-      update: (update) => {
-        if (!this.disposed && this.wire === wire) this.onUpdate(update);
+      update: (update, sessionId) => {
+        if (!this.disposed && this.wire === wire && !this.transcript.routeChild(sessionId, update)) this.onUpdate(update);
       },
       permission: (params) => {
         if (this.disposed || this.stopping || this.wire !== wire) return Promise.resolve(CANCELLED);
@@ -99,6 +103,7 @@ export class SessionFlow {
   private async disconnect(): Promise<void> {
     const prior = this.wire;
     this.wire = undefined;
+    this.subagents.close();
     await prior?.agent.close();
   }
 
@@ -106,7 +111,8 @@ export class SessionFlow {
     return this.exclusive(async () => {
       if (this.disposed) throw badRequest("这个 Antigravity 会话已经关闭");
       const wire = await this.native();
-      const blocks = await buildPrompt(text, attachments, wire.capabilities.images);
+      // Queued video must use the model and runtime that actually receive the next turn.
+      const blocks = attachments.some(isVideoAttachment) ? undefined : await buildPrompt(text, attachments, wire.capabilities.images);
       const running = !!this.transcript.turnId;
       const next = { itemId: item("waiting", running ? this.transcript.turnId : undefined), text, attachments, blocks };
       this.queue.push(next);
@@ -169,7 +175,9 @@ export class SessionFlow {
     const replay = this.options.replay();
     const attachments = replay ? [...message.attachments, ...replay.attachments.filter((file) => !message.attachments.some((current) => current.id === file.id))] : message.attachments;
     // Use one attachment budget for the inherited history and the new message.
-    const blocks = replay ? await buildPrompt(`${replay.text}\n\n当前新消息：\n${message.text}`, attachments, wire.capabilities.images) : message.blocks;
+    const caps = wire.capabilities.images;
+    const text = replay ? `${replay.text}\n\n当前新消息：\n${message.text}` : message.text;
+    const blocks = (!replay && message.blocks) || await buildPrompt(text, attachments, { ...caps, video: caps.video && wire.agent.config.acceptsVideo() });
     await wire.agent.allowAttachments(attachments);
     if (this.disposed || this.wire !== wire || !wire.agent.conn.alive) {
       this.delivery(message.itemId, "unsent");
@@ -216,7 +224,10 @@ export class SessionFlow {
     if (!activity && kind !== "usage_update") return;
     if (activity) {
       if (!this.transcript.turnId) {
-        if (kind === "tool_call_update" && !this.transcript.hasTool(update.toolCallId)) return;
+        if (kind === "tool_call_update" && !this.transcript.hasTool(update.toolCallId)) {
+          this.transcript.lateChildLaunch(update);
+          return;
+        }
         this.openTurn();
         if (!this.sent) this.detached = true;
       }
@@ -330,6 +341,7 @@ export class SessionFlow {
 
   private onExit(): void {
     this.wire = undefined;
+    this.subagents.close();
     if (!this.transcript.turnId) return;
     const stopping = this.stopping;
     this.abandonPrompt();
@@ -350,10 +362,13 @@ export class SessionFlow {
 
   commands(): Promise<SlashCommand[]> { return this.exclusive(async () => (await this.native()).agent.listCommands()); }
 
-  mcpStatus(): Array<{ name: string; status: string; error?: string }> | null {
-    if (!this.wire?.agent.conn.alive) return null;
-    const { mcpNames, skippedMcp } = this.wire;
-    return [...mcpNames.map((name) => ({ name, status: "configured" })), ...skippedMcp.map((item) => ({
+  async mcpStatus(): Promise<Array<{ name: string; status: string; error?: string }> | null> {
+    const wire = this.wire;
+    if (!wire?.agent.conn.alive) return null;
+    const { mcpNames, skippedMcp, nativeMcpState } = wire;
+    const native = new Map((await nativeMcpState?.read() ?? []).map(({ name, status }) => [name, status]));
+    if (this.wire !== wire || !wire.agent.conn.alive) return null;
+    return [...mcpNames.map((name) => ({ name, status: native.get(name) ?? "configured" })), ...skippedMcp.map((item) => ({
       name: item.name, status: item.failed === undefined ? "unsupported" : "failed", error: item.failed ?? `不支持 ${item.type.toUpperCase()} 连接`,
     }))];
   }

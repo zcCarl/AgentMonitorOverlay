@@ -4,6 +4,7 @@ import { isAbsolute, join, resolve } from "node:path";
 import { dpapi, type Protector } from "@amo-studio/account";
 import type { AntigravityAccount, AntigravityAccountInput, AntigravityAuthMethod, AntigravityBinary, AntigravityLogin, AntigravityStatus } from "@amo-studio/protocol";
 import type { AcpSpawn } from "../dsh/acp.js";
+import type { AntigravityMcpConfig } from "../mcp-launch.js";
 import { AntigravityInstallation, readSetupJson, writeSetupJson } from "./setup-install.js";
 import { AntigravityLoginFlow, SetupLoginError, verifyManagedBinary } from "./setup-login.js";
 import { cliToken, cliTokenPath, enterpriseCredentialId, legacyTokenPath, oauthCredentialFiles, setupSpawn, windowsEnterpriseToken, workDir } from "./setup-profile.js";
@@ -277,17 +278,17 @@ export class AntigravitySetup {
     if (account.method === "agent-platform" && !account.protectedKey && (!account.project || !account.location)) throw new Error("Agent Platform 需要 API Key，或 Google Cloud 项目、区域和应用默认凭据。");
   }
 
-  async spawnSpec(accountId: string, cwd: string): Promise<AcpSpawn> {
+  async spawnSpec(accountId: string, cwd: string, nativeMcp?: AntigravityMcpConfig): Promise<AcpSpawn> {
     this.ensureOpen();
     const account = this.get(accountId);
     if (this.changes.has(accountId) || this.logins.get(accountId)?.busy) throw new Error("该 Antigravity 账号正在设置，请稍后再试。");
     if (!account.enabled) throw new Error("该 Antigravity 账号已停用。");
     if (!this.view(account).signedIn) throw new Error("请先在设置里连接该 Antigravity 账号。");
     if (account.method === "oauth-business" && !containsCredential(this.profilePath(account.id)) && !await this.boundEnterpriseToken(account)) throw new Error("Windows 保存的 Gemini Enterprise 登录已变化。请先退出该账号，再重新登录。");
-    return this.makeSpec(accountId, cwd);
+    return this.makeSpec(accountId, cwd, nativeMcp);
   }
 
-  private async makeSpec(id: string, cwd?: string): Promise<AcpSpawn> {
+  private async makeSpec(id: string, cwd?: string, nativeMcp?: AntigravityMcpConfig): Promise<AcpSpawn> {
     this.ensureOpen();
     const account = this.get(id);
     this.checkSettings(account);
@@ -306,7 +307,7 @@ export class AntigravitySetup {
       for (const dir of [this.root, join(this.root, "profiles"), profile, join(profile, "antigravity-acp")]) {
         if (existsSync(dir) && !lstatSync(dir).isDirectory()) throw new Error("该 Antigravity 账号的数据路径无效。");
       }
-      const spec = setupSpawn({ binary, cwd: cwd ?? temp.path, profile, temp: temp.path, config: { ...account, apiKey }, baseEnv: this.env, shareSkills: !!cwd });
+      const spec = setupSpawn({ binary, cwd: cwd ?? temp.path, profile, temp: temp.path, config: { ...account, apiKey }, baseEnv: this.env, shareSkills: !!cwd, ...(nativeMcp ? { nativeMcp } : {}) });
       return { ...spec, release: () => { release(); void temp.cleanup(); } };
     } catch (error) {
       release();

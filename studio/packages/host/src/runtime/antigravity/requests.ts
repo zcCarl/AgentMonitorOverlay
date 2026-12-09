@@ -5,6 +5,7 @@ import type { RuntimeCore } from "../runtime.js";
 import { CANCELLED, selected, type PermissionResult } from "./native.js";
 import { actionClosed, badRequest, namedServer, permissionOptions, record, str, type NativePermissionOption } from "./protocol.js";
 import { agyAsk, agentOf, ownBrainFile, RuleLocations, type RuleSession } from "./rule-ask.js";
+import { launchDetails } from "./subagent-records.js";
 import { Transcript, toolFields } from "./transcript.js";
 
 interface PermissionWait {
@@ -36,6 +37,8 @@ export class PendingRequests {
     const options = permissionOptions(params.options);
     if (!toolId || !options.length) return CANCELLED;
     if (toolId.startsWith("interaction_")) return this.question(toolId, tool, options);
+    const nativeActivity = launchDetails(tool) || agentOf(toolId);
+    if (nativeActivity) this.transcript.approvalTool(tool);
     const kind = str(tool.kind);
     const edit = kind === "edit" || kind === "move" || kind === "delete";
     const amo = namedServer(tool) === "amo" && typeof record(tool.rawInput).CommandLine !== "string";
@@ -51,7 +54,7 @@ export class PendingRequests {
     if (ask?.kind === "read" && !agentOf(toolId) && session.geminiHome && session.appDataDir && ownBrainFile(ask.path, session.geminiHome, session.conversationId, session.appDataDir)) {
       return result(allow);
     }
-    this.transcript.approvalTool(tool);
+    if (!nativeActivity) this.transcript.approvalTool(tool);
     const fields = toolFields(tool, this.cwd);
     const approvalId = newId("approval");
     const category: ApprovalKind = edit ? "fileChange" : kind === "execute" ? "command" : "permissions";

@@ -311,7 +311,7 @@ private fun prettyInput(input: String): String {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 StatusDot(if (waiting) Tone.Attention else Tone.Quiet)
                 Text(approvalStateLabel(item.str("state")), style = MaterialTheme.typography.labelMedium, color = if (waiting) c.attention else c.dim, modifier = Modifier.padding(start = 8.dp))
-                if (item.str("kind").isNotBlank()) Text(" · " + when (item.str("kind")) { "command" -> "执行命令"; "edit", "file" -> "改文件"; "network" -> "联网"; "mcp" -> "MCP 工具"; else -> item.str("kind") }, style = MaterialTheme.typography.labelMedium, color = c.dim)
+                if (item.str("kind").isNotBlank()) Text(" · " + when (item.str("kind")) { "command" -> "执行命令"; "edit", "file", "fileChange" -> "改文件"; "permissions" -> "操作权限"; "network" -> "联网"; "mcp" -> "MCP 工具"; else -> item.str("kind") }, style = MaterialTheme.typography.labelMedium, color = c.dim)
             }
             if (item.str("summary").isNotBlank()) Text(item.str("summary"), style = MaterialTheme.typography.titleSmall)
             val detail = item.str("detail")
@@ -319,9 +319,13 @@ private fun prettyInput(input: String): String {
                 SelectionContainer { Text(detail, fontFamily = LocalAmoCodeFont.current, fontSize = 12.5.sp, lineHeight = 19.sp, maxLines = if (open) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis, onTextLayout = { if (!open) overflow = it.hasVisualOverflow }, modifier = Modifier.fillMaxWidth().background(c.code, MaterialTheme.shapes.small).padding(8.dp)) }
                 if (overflow || open) Text(if (open) "收起" else "展开全部", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium, modifier = Modifier.clip(MaterialTheme.shapes.small).clickable { open = !open }.padding(vertical = 4.dp))
             }
-            if (waiting) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-                SecondaryButton("拒绝", "approval-decline", enabled) { repo.approve(item, "decline") }
-                PrimaryButton("允许", "approval-accept", enabled) { repo.approve(item, "accept") }
+            if (waiting) {
+                val choices = nativeApprovalChoices(item)
+                if (choices.isNotEmpty()) NativeApprovalActions(item, choices, enabled) { repo.approveOption(item, it) }
+                else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                    SecondaryButton("拒绝", "approval-decline", enabled) { repo.approve(item, "decline") }
+                    PrimaryButton("允许", "approval-accept", enabled) { repo.approve(item, "accept") }
+                }
             }
         }
     }

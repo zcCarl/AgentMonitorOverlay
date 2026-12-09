@@ -30,9 +30,9 @@ import type { CredentialStore } from "../../runtime/credentials.js";
 import type { McpDraft, McpLaunch } from "../../runtime/mcp-launch.js";
 
 export type { McpLaunch };
-import { expandVars, parseSpec, personClaudeConfig, projectServers, userServers, type LocalMcpServer } from "./local.js";
+import { antigravityServers, expandVars, parseSpec, personClaudeConfig, projectServers, userServers, type LocalMcpServer } from "./local.js";
 
-// MCP 设置 (2026-11-04, plans/done/mcp.md). Studio's own servers, the person's Claude Code ones, and which are on at the
+// MCP 设置 (2026-11-04, plans/done/mcp.md). Studio's servers and the person's Claude Code and Antigravity servers, with choices at the
 // global level, for a project and for a session; what each runtime gets when it starts a session's process.
 
 const SERVERS_KEY = "mcp:servers";
@@ -60,6 +60,7 @@ interface Candidate {
   name: string;
   source: McpSource;
   spec?: McpServerSpec;
+  antigravity?: Record<string, unknown>;
   serverId?: Id;
   defaultOn: boolean;
   note?: string;
@@ -152,7 +153,7 @@ export class McpFeature extends Feature {
     const live = s.runtime === "claude" || s.runtime === "antigravity" ? await this.runtime.mcpStatus?.(sessionId).catch(() => null) : null;
     const codex = s.runtime === "codex";
     const levels = codex ? [this.global().on ?? {}] : [this.global().on ?? {}, ws ? this.projectChoices(ws.id) : {}, s.options.mcp ?? {}];
-    const candidates = codex ? this.candidates(null).filter((c) => c.source === "studio") : this.candidates(ws ?? null);
+    const candidates = codex ? this.candidates(null, s.runtime).filter((c) => c.source === "studio") : this.candidates(ws ?? null, s.runtime);
     const entries = this.resolve(candidates, levels).map<McpEntry>((e) => {
       const now = live?.find((x) => x.name === e.name);
       if (now) return { ...e, status: { status: now.status, ...(now.error ? { error: now.error } : {}), ...(now.source ? { source: now.source } : {}), at: new Date().toISOString() } };
@@ -217,7 +218,7 @@ export class McpFeature extends Feature {
     if (!Object.keys(want).length) return undefined;
     if (runtime === "codex") throw new HostError("bad_request", "Codex 的 MCP 在它的 app-server 启动时就定了，不能按会话设：去掉 mcp，或换一个模型");
     const ws = this.store.getWorkspace(workspaceId) ?? null;
-    const known = this.candidates(ws).map((c) => c.name);
+    const known = this.candidates(ws, runtime).map((c) => c.name);
     const unknown = Object.keys(want).filter((n) => !known.includes(n));
     if (unknown.includes(AMO_MCP_SERVER_NAME)) throw new HostError("bad_request", `${AMO_MCP_SERVER_NAME} 每个会话都带着，不用写进 mcp`);
     if (unknown.length) throw new HostError("bad_request", `没有这个 MCP：${unknown.join("、")}。这个项目能用的：${known.join("、") || "（没有）"}`);
@@ -231,8 +232,8 @@ export class McpFeature extends Feature {
    */
   offered(workspaceId: Id | null, taskId: Id | null, runtime: string): { entries: McpEntry[]; perSession: boolean } {
     const ws = (workspaceId ? this.store.getWorkspace(workspaceId) : null) ?? null;
-    if (runtime === "codex") return { entries: this.resolve(this.candidates(null).filter((c) => c.source === "studio"), [this.global().on ?? {}]), perSession: false };
-    return { entries: this.resolve(this.candidates(ws), [this.global().on ?? {}, ws ? this.projectChoices(ws.id) : {}, this.inherited(taskId) ?? {}]), perSession: true };
+    if (runtime === "codex") return { entries: this.resolve(this.candidates(null, runtime).filter((c) => c.source === "studio"), [this.global().on ?? {}]), perSession: false };
+    return { entries: this.resolve(this.candidates(ws, runtime), [this.global().on ?? {}, ws ? this.projectChoices(ws.id) : {}, this.inherited(taskId) ?? {}]), perSession: true };
   }
 
   /**
@@ -245,8 +246,8 @@ export class McpFeature extends Feature {
   }
 
   /** The names a session in `workspaceId` may turn on or off (another computer's choices are checked against them, 2026-11-17). */
-  names(workspaceId: Id | null): string[] {
-    return this.candidates((workspaceId ? this.store.getWorkspace(workspaceId) : null) ?? null).map((c) => c.name);
+  names(workspaceId: Id | null, runtime: string): string[] {
+    return this.candidates((workspaceId ? this.store.getWorkspace(workspaceId) : null) ?? null, runtime).map((c) => c.name);
   }
 
   // ---- for the runtimes ---------------------------------------------------------------------------------------------
@@ -255,7 +256,7 @@ export class McpFeature extends Feature {
    * What a session's process gets. `native`: Claude in the person's own config dir, where the CLI reads their servers
    * itself (OAuth, plugins and its own approvals as in a terminal); otherwise Studio passes the ones that are on.
    */
-  launch(target: Id | McpDraft, native: boolean): McpLaunch {
+  launch(target: Id | McpDraft, native: boolean, runtime?: string): McpLaunch {
     const s = typeof target === "string" ? this.store.getSession(target) : null;
     const empty: McpLaunch = { explicit: {}, deny: [], enableJson: [], strict: true };
     if (typeof target === "string" && !s) return empty;
@@ -263,10 +264,12 @@ export class McpFeature extends Feature {
     const own = (s ? s.options.mcp : (target as McpDraft).mcp) ?? {};
     const ws = this.store.getWorkspace(workspaceId) ?? null;
     const loadLocal = this.loadLocal();
-    const candidates = this.candidates(ws);
+    const usingAntigravity = (runtime ?? s?.runtime) === "antigravity";
+    const candidates = this.candidates(ws, usingAntigravity ? "antigravity" : "claude");
     const entries = this.resolve(candidates, [this.global().on ?? {}, ws ? this.projectChoices(ws.id) : {}, own]);
     const byName = new Map(candidates.map((c) => [c.name, c]));
     const out: McpLaunch = { ...empty, explicit: {}, strict: !native || !loadLocal };
+    const antigravity = new Map<string, Record<string, unknown>>();
     for (const e of entries) {
       const c = byName.get(e.name);
       if (!c) continue;
@@ -275,11 +278,16 @@ export class McpFeature extends Feature {
         continue;
       }
       if (!loadLocal) continue;
+      if (c.antigravity) {
+        if (e.on) antigravity.set(e.name, c.antigravity.disabled === true ? { ...c.antigravity, disabled: false } : c.antigravity);
+        continue;
+      }
       if (native) {
         if (!e.on) out.deny.push(e.name);
         else if (c.source === "project") out.enableJson.push(e.name);
       } else if (e.on && c.spec) out.explicit[e.name] = expandVars(c.spec);
     }
+    if (usingAntigravity) out.antigravity = Object.fromEntries(antigravity);
     return out;
   }
 
@@ -325,7 +333,7 @@ export class McpFeature extends Feature {
   }
 
   /** Every server a session in `ws` (null: the global level) could get, each name once. */
-  private candidates(ws: Workspace | null): Candidate[] {
+  private candidates(ws: Workspace | null, runtime?: string): Candidate[] {
     const out: Candidate[] = [];
     const taken = new Set<string>();
     const add = (c: Candidate) => {
@@ -346,6 +354,13 @@ export class McpFeature extends Feature {
     // Claude Code's own order when names repeat: local over project over user.
     if (ws && !isCommon(ws)) for (const s of projectServers(this.claudeConfig(), this.claudeDir(), ws.path).sort((a, b) => (a.source === b.source ? 0 : a.source === "local" ? -1 : 1))) add(person(s));
     for (const s of userServers(this.claudeConfig())) add(person(s));
+    if (!runtime || runtime === "antigravity") {
+      for (const { name, raw } of antigravityServers(this.options.antigravityConfigFile ?? "")) {
+        const off = (Object.hasOwn(MCP_OFF_BY_DEFAULT, name) ? MCP_OFF_BY_DEFAULT[name] : undefined)
+          ?? (raw.disabled === true ? "在 Antigravity 里已停用，默认不启用" : undefined);
+        add({ name, source: "antigravity", antigravity: raw, defaultOn: !off, ...(off ? { note: off } : {}) });
+      }
+    }
     for (const [name, st] of Object.entries(this.statuses())) {
       if (st.source && CONFIG_SCOPES.has(st.source)) continue;
       const off = MCP_OFF_BY_DEFAULT[name];
@@ -362,10 +377,11 @@ export class McpFeature extends Feature {
       let inherited = on;
       levels.forEach((level, i) => {
         if (i === levels.length - 1) inherited = on;
-        if (level[c.name] !== undefined) on = level[c.name]!;
+        if (Object.hasOwn(level, c.name)) on = level[c.name]!;
       });
-      const own = levels[levels.length - 1]?.[c.name];
-      const status = statuses[c.name];
+      const last = levels[levels.length - 1];
+      const own = last && Object.hasOwn(last, c.name) ? last[c.name] : undefined;
+      const status = c.source === "antigravity" ? undefined : statuses[c.name];
       return {
         name: c.name,
         source: c.source,
@@ -506,7 +522,7 @@ function readJson<T>(raw: string | undefined | null): T | null {
 function choices(v: unknown): McpChoices {
   if (v === undefined) return {};
   if (!v || typeof v !== "object" || Array.isArray(v)) throw new HostError("bad_request", "choices must be an object of server names");
-  const out: McpChoices = {};
+  const out: McpChoices = Object.create(null) as McpChoices;
   for (const [k, x] of Object.entries(v)) {
     if (x !== null && typeof x !== "boolean") throw new HostError("bad_request", `choices.${k} must be true, false or null`);
     out[k] = x as boolean | null;
@@ -516,12 +532,12 @@ function choices(v: unknown): McpChoices {
 
 /** Applies choices: null removes the name's own choice. */
 function merge(base: Record<string, boolean>, patch: McpChoices): Record<string, boolean> {
-  const out = { ...base };
+  const out = new Map(Object.entries(base));
   for (const [k, v] of Object.entries(patch)) {
-    if (v === null) delete out[k];
-    else out[k] = v;
+    if (v === null) out.delete(k);
+    else out.set(k, v);
   }
-  return out;
+  return Object.fromEntries(out);
 }
 
 function note(v: unknown): string {

@@ -6,6 +6,7 @@ import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import type { AntigravityAuthMethod } from "@amo-studio/protocol";
 import type { AcpSpawn } from "../dsh/acp.js";
+import type { AntigravityMcpConfig } from "../mcp-launch.js";
 import { cleanAntigravityEnvironment, readSetupJson, writeSetupJson } from "./setup-install.js";
 
 export const AUTH_URL_PREFIX = "Open the following link to authenticate the ACP server: ";
@@ -77,12 +78,18 @@ function userGemini(env: NodeJS.ProcessEnv): string {
   return resolve(home || homedir(), ".gemini");
 }
 
+const SHARED_RULES = ["AGENTS.md", "GEMINI.md", "config/skills.json"];
+
+export function antigravityUserMcpFile(env: NodeJS.ProcessEnv = process.env): string {
+  return join(userGemini(env), "config", "mcp_config.json");
+}
+
 function copyUserConfig(profile: string, user: string): void {
   const marker = join(profile, ".amo-rule-copies.json");
   const copies = readSetupJson<Record<string, string>>(marker) ?? {};
   const digest = (file: string) => createHash("sha256").update(readFileSync(file)).digest("hex");
   const current: Record<string, string> = {};
-  for (const file of ["AGENTS.md", "GEMINI.md", "config/skills.json"]) {
+  for (const file of SHARED_RULES) {
     const source = join(user, file);
     const target = join(profile, file);
     try {
@@ -99,6 +106,21 @@ function copyUserConfig(profile: string, user: string): void {
     } catch { if (copies[file]) current[file] = copies[file]; }
   }
   writeSetupJson(marker, current);
+}
+
+function sessionGeminiHome(account: string, temp: string, mcp: AntigravityMcpConfig): string {
+  const home = join(temp, "gemini-home");
+  // ACP reads native MCP from GEMINI_HOME, but conversations, Google credentials and OAuth stay under the account app-data dir.
+  writeSetupJson(join(home, "config", "mcp_config.json"), { mcpServers: mcp });
+  symlinkSync(join(account, "antigravity-acp"), join(home, "antigravity-acp"), process.platform === "win32" ? "junction" : "dir");
+  shareUserSkills(home, account);
+  for (const file of SHARED_RULES) {
+    const source = join(account, file);
+    if (existsSync(source)) {
+      try { copyFileSync(source, join(home, file)); } catch { /* A rule can disappear while another launch refreshes the profile. */ }
+    }
+  }
+  return home;
 }
 
 function shareUserSkills(profile: string, user: string): void {
@@ -140,8 +162,8 @@ function browserCommand(): string {
 }
 
 export function setupSpawn(input: {
-  binary: string; cwd: string; profile: string; temp: string; config: AntigravityProfileConfig; baseEnv?: NodeJS.ProcessEnv; shareSkills?: boolean;
-}): AcpSpawn {
+  binary: string; cwd: string; profile: string; temp: string; config: AntigravityProfileConfig; baseEnv?: NodeJS.ProcessEnv; shareSkills?: boolean; nativeMcp?: AntigravityMcpConfig;
+}): AcpSpawn & { profileHome: string } {
   const { binary, cwd, profile, temp, config } = input;
   const environment = input.baseEnv ?? process.env;
   const env = cleanAntigravityEnvironment(environment);
@@ -153,6 +175,7 @@ export function setupSpawn(input: {
     shareUserSkills(profile, user);
     copyUserConfig(profile, user);
   }
+  const geminiHome = input.nativeMcp ? sessionGeminiHome(profile, temp, input.nativeMcp) : profile;
   // agy 1.5.x uses the OS credential entry for ordinary personal desktop sign-in. Only its code/SSH
   // flow stores the token inside the selected profile, so each personal account stays independent.
   if (config.method === "oauth-personal") env.SSH_CONNECTION = "127.0.0.1 0 127.0.0.1 0";
@@ -167,9 +190,11 @@ export function setupSpawn(input: {
     }
   }
   return {
-    command: binary, args: ["acp", "--gemini-dir", profile, "--app-data-dir", "antigravity-acp"], cwd, label: "Antigravity",
+    command: binary, args: ["acp", "--gemini-dir", geminiHome, "--app-data-dir", "antigravity-acp",
+      ...(input.nativeMcp && Object.keys(input.nativeMcp).length ? ["--log-file", join(temp, "agy-mcp.log")] : [])],
+    cwd, label: "Antigravity", profileHome: profile,
     env: {
-      ...env, GEMINI_HOME: profile, AGY_ACP_FORCE_FILE_STORAGE: "1", AGY_CLI_DISABLE_AUTO_UPDATE: "1",
+      ...env, GEMINI_HOME: geminiHome, AGY_ACP_FORCE_FILE_STORAGE: "1", AGY_CLI_DISABLE_AUTO_UPDATE: "1",
       BROWSER: browserCommand(), PYTHONUNBUFFERED: "1", ELECTRON_RUN_AS_NODE: "1", TEMP: temp, TMP: temp,
     },
   };

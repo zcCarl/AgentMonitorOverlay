@@ -25,6 +25,7 @@
 - Antigravity 订阅额度通过 Google 官方 CLI 读取，分别显示 Gemini 和 Claude／GPT 共享的 5 小时、每周额度及重置时间。
 - Antigravity 会话运行中切到「完全访问」后，新的工具请求立即按新权限处理。Ctrl+Enter 和「立即发送」会结束旧的一轮，再发出选中的消息，输入栏随新一轮恢复正常状态。单独点「停止」后，已经排队的消息会接着发送。
 - Antigravity 切回默认模型或思考强度时，会应用账号当前的默认值。会话里的 MCP 面板显示已交给 CLI 的服务，以及跳过服务的原因。
+- Antigravity 会话会直接显示 CLI 支持的上下文压缩入口。可以继承本机 Antigravity 的 MCP 配置，并在 AMO 里按会话开关。支持的 Gemini 模型可直接读取视频附件。Antigravity 启动的原生子代理可以在工作步骤中展开看详情，手机端也能选择 Antigravity 提供的审批选项。
 
 - 模型选择、会话和设置里显示模型图标，覆盖 GPT、Claude、DeepSeek、GLM、Gemini、Qwen、Kimi、豆包等 35 个模型系列。添加或编辑第三方渠道时，可以搜索并选图标，也可以恢复自动识别。
 

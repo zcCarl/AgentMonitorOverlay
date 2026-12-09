@@ -53,6 +53,7 @@ function testModelOptions({ StaticCredentialReader, resolveNode, probe }: TestMo
     claudeAccountsDir: join(dataDir, "claude-accounts"),
     // MCP 设置: the "person's" MCP servers from a file of the test's own, never the real ~/.claude.json.
     claudeConfigFile: process.env.AMO_STUDIO_TEST_CLAUDE_CONFIG ?? join(dataDir, "test-claude.json"),
+    antigravityConfigFile: process.env.AMO_STUDIO_TEST_AGY_MCP_CONFIG ?? join(dataDir, "test-agy-mcp.json"),
     // Off the network (2026-10-27): Studio's real sessions fetch the CLI's feature flags; tests must not.
     ...(claudeUrl
       ? {

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
@@ -11,6 +11,36 @@ import { AntigravitySetup } from "./setup.js";
 
 const sha512 = "ab".repeat(64);
 const asset = { version: "1.5.27", url: "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.27-123/windows-x64/cli_windows_x64.exe", sha512 };
+
+it("stages each session's native MCP map while both processes keep the same account data", async () => {
+  const account = workDir(tmpdir());
+  const first = workDir(tmpdir());
+  const second = workDir(tmpdir());
+  try {
+    const app = join(account.path, "antigravity-acp");
+    const accountConfig = join(account.path, "config", "mcp_config.json");
+    writeSetupJson(accountConfig, { mcpServers: { private: { command: "do-not-start" } } });
+    writeSetupJson(join(app, "fixture.json"), { token: "account-only" });
+    const base = { binary: "fixture", cwd: account.path, profile: account.path, config: { method: "oauth-personal" as const, project: null, location: null } };
+    const selected = { search: { command: "fixture", enabledTools: ["search_only"], env: { FIXTURE_KEY: "test-secret" } } };
+    const a = setupSpawn({ ...base, temp: first.path, nativeMcp: selected });
+    const b = setupSpawn({ ...base, temp: second.path, nativeMcp: {} });
+    const aHome = a.env?.GEMINI_HOME!;
+    const bHome = b.env?.GEMINI_HOME!;
+    const getConfig = (home: string) => JSON.parse(readFileSync(join(home, "config", "mcp_config.json"), "utf8"));
+    expect(aHome).not.toBe(bHome);
+    expect(getConfig(aHome)).toEqual({ mcpServers: selected });
+    expect(getConfig(bHome)).toEqual({ mcpServers: {} });
+    expect(getConfig(account.path)).toEqual({ mcpServers: { private: { command: "do-not-start" } } });
+    expect(realpathSync(join(aHome, "antigravity-acp"))).toBe(realpathSync(app));
+    expect(realpathSync(join(bHome, "antigravity-acp"))).toBe(realpathSync(app));
+    await first.cleanup();
+    expect(existsSync(join(app, "fixture.json"))).toBe(true);
+  } finally {
+    await Promise.all([first.cleanup(), second.cleanup()]);
+    await account.cleanup();
+  }
+});
 
 describe("managed Antigravity release", () => {
   it("accepts the matching Windows artifact only", () => {

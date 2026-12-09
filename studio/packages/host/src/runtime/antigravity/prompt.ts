@@ -1,18 +1,20 @@
 import { open, realpath, stat } from "node:fs/promises";
 import { extname, isAbsolute, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
-import type { Attachment } from "@amo-studio/protocol";
+import { antigravityVideoMime, splitFileRefItems, withFileRefs, type Attachment } from "@amo-studio/protocol";
 import { AcpError } from "../dsh/acp.js";
 
 export type PromptBlock =
   | { type: "text"; text: string }
   | { type: "image" | "audio"; mimeType: string; data: string }
   | { type: "resource"; resource: { uri: string; mimeType: string; text: string } }
+  | { type: "resource"; resource: { uri: string; mimeType: string; blob: string } }
   | { type: "resource_link"; uri: string; mimeType: string; name: string; size: number };
 
-export interface PromptCapabilities { image?: boolean; audio?: boolean; embeddedContext?: boolean }
+export interface PromptCapabilities { image?: boolean; audio?: boolean; embeddedContext?: boolean; video?: boolean; inlineMediaLimit?: number }
 
 const MIB = 1024 * 1024;
+const MAX_INLINE_VIDEO_BYTES = 20 * MIB;
 const IMAGES = new Set(["image/bmp", "image/jpeg", "image/png", "image/webp"]);
 const AUDIO = new Set(["audio/aac", "audio/aiff", "audio/flac", "audio/m4a", "audio/mp3", "audio/mp4", "audio/mpeg", "audio/ogg", "audio/wav", "audio/webm", "audio/x-aiff", "audio/x-flac", "audio/x-m4a", "audio/x-wav"]);
 const TEXT = new Set(["application/json", "application/ld+json", "application/xml", "application/yaml", "application/x-yaml", "application/toml", "application/javascript"]);
@@ -44,9 +46,15 @@ function decodeText(bytes: Buffer): string {
   return text;
 }
 
+export function isVideoAttachment(file: Attachment): boolean {
+  return file.mime.trimStart().toLowerCase().startsWith("video/") || !!antigravityVideoMime(file.name, file.mime);
+}
+
 export async function buildPrompt(text: string, files: readonly Attachment[], caps: PromptCapabilities): Promise<PromptBlock[]> {
-  const blocks: PromptBlock[] = text.trim() ? [{ type: "text", text }] : [];
+  const blocks: PromptBlock[] = [];
+  const references: string[] = [];
   let remaining = 50 * MIB;
+  let remainingMedia = caps.inlineMediaLimit ?? remaining;
   for (const file of files) {
     const mimeType = file.mime.split(";", 1)[0]!.trim().toLowerCase() || "application/octet-stream";
     const image = caps.image && IMAGES.has(mimeType);
@@ -56,11 +64,29 @@ export async function buildPrompt(text: string, files: readonly Attachment[], ca
       const info = await stat(file.path);
       if (!info.isFile()) throw new Error("附件不是普通文件");
       const uri = pathToFileURL(file.path).href;
-      const limit = Math.min(remaining, image ? 10 * MIB : audio ? 20 * MIB : MIB);
+      if (isVideoAttachment(file)) {
+        const videoMime = antigravityVideoMime(file.name, mimeType);
+        const limit = Math.min(remaining, remainingMedia, MAX_INLINE_VIDEO_BYTES);
+        if (caps.video && videoMime && info.size > 0 && info.size <= limit) {
+          const data = await readLimited(file.path, limit);
+          if (data.length) {
+            remaining -= data.length;
+            remainingMedia -= data.length;
+            blocks.push({ type: "resource", resource: { uri, mimeType: videoMime, blob: data.toString("base64") } });
+            continue;
+          }
+        }
+        references.push(file.path);
+        continue;
+      }
+      const limit = image ? Math.min(remaining, remainingMedia, 10 * MIB) : audio ? Math.min(remaining, remainingMedia, 20 * MIB) : Math.min(remaining, MIB);
       if ((image || audio || utf) && info.size <= limit) {
         const data = await readLimited(file.path, limit);
         remaining -= data.length;
-        if (image || audio) blocks.push({ type: image ? "image" : "audio", data: data.toString("base64"), mimeType });
+        if (image || audio) {
+          remainingMedia -= data.length;
+          blocks.push({ type: image ? "image" : "audio", data: data.toString("base64"), mimeType });
+        }
         else blocks.push({ type: "resource", resource: { uri, mimeType, text: decodeText(data) } });
       } else {
         blocks.push({ type: "resource_link", uri, mimeType, name: file.name, size: info.size });
@@ -69,6 +95,11 @@ export async function buildPrompt(text: string, files: readonly Attachment[], ca
       throw Object.assign(new Error(`读取附件「${file.name}」失败：${err instanceof Error ? err.message : String(err)}`), { code: "bad_request" });
     }
   }
+  if (references.length) {
+    const original = splitFileRefItems(text);
+    text = withFileRefs(original.text, [...original.refs, ...references]);
+  }
+  if (text.trim()) blocks.unshift({ type: "text", text });
   if (!blocks.length) throw Object.assign(new Error("请先输入消息或添加附件"), { code: "bad_request" });
   return blocks;
 }

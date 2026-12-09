@@ -1,4 +1,4 @@
-import { ANTIGRAVITY_ATTACHMENT_MIMES, ATTACHMENT_MIMES, MAX_ATTACHMENT_BYTES, type Attachment } from "@amo-studio/protocol";
+import { ANTIGRAVITY_ATTACHMENT_MIMES, ATTACHMENT_MIMES, MAX_ATTACHMENT_BYTES, antigravityVideoMime, type Attachment } from "@amo-studio/protocol";
 import { request, type HostLink } from "../host/client.js";
 
 // Images pasted or dropped into Studio (stage 11): uploaded to the Host, which keeps them in the data folder.
@@ -13,9 +13,11 @@ const NATIVE_TYPES_BY_EXTENSION: Record<string, string> = {
   mp3: "audio/mpeg", wav: "audio/wav", m4a: "audio/mp4", aac: "audio/aac", oga: "audio/ogg", ogg: "audio/ogg", flac: "audio/flac",
 };
 
-/** Browsers can omit a File's type even when its name has a recognized document or audio extension. */
+/** Browsers can omit a File's type even when its name has a recognized document or media extension. */
 export function antigravityAttachmentMime(file: File): string | null {
   if (!file.size || file.size > MAX_ATTACHMENT_BYTES) return null;
+  const video = antigravityVideoMime(file.name, file.type);
+  if (video) return video;
   const extension = /\.([\w-]+)$/.exec(file.name)?.[1]?.toLowerCase();
   const type = file.type === "" || file.type === "application/octet-stream" ? NATIVE_TYPES_BY_EXTENSION[extension ?? ""] : file.type;
   return type && (ANTIGRAVITY_ATTACHMENT_MIMES as readonly string[]).includes(type) ? type : null;

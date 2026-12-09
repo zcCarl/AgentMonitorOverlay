@@ -250,9 +250,6 @@ export function Thread({ link, presets, session, firstMessage, profile, profiles
     onMark: (ref) => attach.addRefs([ref]),
     ...(projects ? { projects } : {}),
   });
-  // `/` at the start: the command menu (stage 12, S12-E).
-  const slash = useSlashCommands({ link, session, text: draft, setText: setDraft, onRun: (command, args) => void runCommand(command, args) });
-  const canCompact = session?.runtime !== "dsh" && (!nativeAntigravityMedia || slash.commands.some((command) => command.name === "compact" && command.group === "runtime"));
   const chat = useChatSettings(link);
   const suggestion = useMemo(() => latestSuggestion(items), [items]);
   const compacting = useMemo(() => items.some((i) => i.type === "compaction" && i.state === "running"), [items]);
@@ -493,6 +490,9 @@ export function Thread({ link, presets, session, firstMessage, profile, profiles
       ? `${blocked}${readOnly ? "" : "（可以先写好）"}`
       : composerPlaceholder({ readOnly, claudeSub, isRevising, planReview: !!planReview, planWindow: !!openPlan, generating, queues, waitsForTurn });
   const stats = useMemo(() => sessionStats(items), [items]);
+  const slash = useSlashCommands({ link, session, text: draft, setText: setDraft, onRun: (command, args) => void runCommand(command, args),
+    preload: nativeAntigravityMedia && focusedPane && !readOnly && !isRemote && stats.turns > 0 });
+  const canCompact = session?.runtime !== "dsh" && (!nativeAntigravityMedia || slash.commands.some((command) => command.name === "compact" && command.group === "runtime"));
   const sendLabel = generating ? (queues ? "排队" : "插话") : "发送";
   // 立即发送 (2026-11-02): Claude and Codex (a remote copy's computer says what it can); DSH waits for the turn's end.
   const sendsNow = generating && !readOnly && !planReview && !isRevising;

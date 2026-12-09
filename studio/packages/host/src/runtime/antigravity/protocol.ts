@@ -69,6 +69,14 @@ export interface AcpCapabilities {
   appendInstructions: boolean;
 }
 
+function supportsEmbeddedVideo(version: string | undefined): boolean {
+  const match = /^v?(\d+)\.(\d+)\.(\d+)$/.exec(version ?? "");
+  if (!match) return false;
+  const [major, minor, patch] = match.slice(1).map(Number);
+  // Google added embedded video in 1.5.27. ACP has no separate video capability.
+  return major! > 1 || major === 1 && (minor! > 5 || minor === 5 && patch! >= 27);
+}
+
 export async function initialize(conn: AcpConnection, authMethod: string): Promise<AcpCapabilities> {
   const clientInfo = { name: "amo-studio", title: "AMO Studio", version: "1.0.0" };
   const init = record(await conn.request("initialize", { protocolVersion: 2, clientInfo, clientCapabilities: { fs: { readTextFile: true, writeTextFile: false }, terminal: false } }, 20_000));
@@ -76,9 +84,13 @@ export async function initialize(conn: AcpConnection, authMethod: string): Promi
   const mcp = record(caps.mcpCapabilities);
   const prompt = record(caps.promptCapabilities);
   const sessions = record(caps.sessionCapabilities);
+  const embeddedVideo = supportsEmbeddedVideo(str(record(init.agentInfo).version));
   await conn.request("authenticate", { methodId: authMethod }, 25_000);
   return {
-    images: { image: prompt.image === true, audio: prompt.audio === true, embeddedContext: prompt.embeddedContext === true },
+    images: { image: prompt.image === true, audio: prompt.audio === true, embeddedContext: prompt.embeddedContext === true,
+      video: prompt.embeddedContext === true && embeddedVideo,
+      // The ACP runtime applies a shared limit to decoded image, audio and video bytes.
+      inlineMediaLimit: embeddedVideo ? 30 * 1024 * 1024 : undefined },
     http: mcp.http === true, sse: mcp.sse === true, resume: sessions.resume != null, load: caps.loadSession === true,
     fork: sessions.fork != null, deleteSession: sessions.delete != null, setSessionInfo: sessions.update != null,
     appendInstructions: record(record(record(caps._meta).antigravity).systemPrompt).append === true,
@@ -210,6 +222,14 @@ export class LiveConfig {
   /** The permission applied to the native CLI for the current turn. */
   permission(): string | undefined { return this.applied?.permission; }
   leftReadOnly(): boolean { return this.permission() === "read-only" && this.currentMode !== "plan"; }
+
+  /** Use the current native selection, including a default reported by the agent. */
+  acceptsVideo(): boolean {
+    const id = this.model?.current;
+    if (!id) return false;
+    const label = this.model?.options.find((model) => model.value === id)?.label;
+    return /^gemini[-_]/i.test(id) || /^gemini\b/i.test(label ?? "");
+  }
 }
 
 export type NativePermissionOption = { optionId: string; name: string; kind: string; warning?: string };

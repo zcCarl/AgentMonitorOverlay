@@ -21,12 +21,14 @@ let service: HostService;
 let secrets: Record<string, string>;
 let claudeDir: string;
 let configFile: string;
+let antigravityConfigFile: string;
 let project: string;
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "amo-studio-test-mcp-"));
   claudeDir = join(root, "claude");
   configFile = join(claudeDir, ".claude.json");
+  antigravityConfigFile = join(root, "mcp_config.json");
   project = join(root, "Alpha");
   mkdirSync(claudeDir);
   mkdirSync(join(project, ".claude"), { recursive: true });
@@ -43,7 +45,7 @@ beforeEach(() => {
   store = new Store(join(root, "studio.db"));
   servers = new FakeServers(PROFILES);
   secrets = {};
-  service = new HostService(store, new CodexRuntime({ store, servers, profiles: PROFILES }), PROFILES, { credentials: new StaticCredentialReader(secrets), localClaudeHome: claudeDir, claudeConfigFile: configFile });
+  service = new HostService(store, new CodexRuntime({ store, servers, profiles: PROFILES }), PROFILES, { credentials: new StaticCredentialReader(secrets), localClaudeHome: claudeDir, claudeConfigFile: configFile, antigravityConfigFile });
 });
 
 afterEach(async () => {
@@ -75,6 +77,32 @@ describe("the person's Claude Code config", () => {
 });
 
 describe("MCP 设置", () => {
+  it("inherits Antigravity's global servers only for Antigravity and keeps native options and Studio precedence", async () => {
+    const ws = store.addWorkspace({ name: "Alpha", path: project });
+    const remote = { serverUrl: "https://example.invalid/mcp", headers: { Authorization: "test-secret" }, enabledTools: ["lookup"], timeoutSeconds: 40 };
+    writeFileSync(antigravityConfigFile, JSON.stringify({ mcpServers: {
+      indexes: remote, disabled: { command: "node", disabled: true }, figma: { command: "global-figma" }, amo: { command: "external-amo" },
+    } }));
+    expect(service.mcp.state().entries.find((e) => e.name === "indexes")).toMatchObject({ source: "antigravity", on: true });
+    expect(JSON.stringify(service.mcp.state())).not.toContain("test-secret");
+    expect(service.mcp.offered(ws.id, null, "dsh").entries.some((e) => e.name === "indexes")).toBe(false);
+    expect(service.mcp.names(ws.id, "antigravity")).toContain("indexes");
+    expect(service.mcp.names(ws.id, "dsh")).not.toContain("indexes");
+    expect(service.mcp.launch({ workspaceId: ws.id }, false, "antigravity").antigravity).toEqual({ indexes: remote });
+    expect(service.mcp.launch({ workspaceId: ws.id }, false, "antigravity").explicit.figma).toEqual({ type: "http", url: "https://mcp.figma.com/mcp" });
+    expect(service.mcp.launch({ workspaceId: ws.id, mcp: { indexes: false, disabled: true } }, false, "antigravity").antigravity).toEqual({ disabled: { command: "node", disabled: false } });
+    service.mcp.setGlobal({ choices: { indexes: false } });
+    service.mcp.setProject(ws.id, { choices: { indexes: true } });
+    expect(service.mcp.launch({ workspaceId: ws.id }, false, "antigravity").antigravity).toEqual({ indexes: remote });
+    service.mcp.create({ name: "indexes", spec: { type: "stdio", command: "studio-index" } });
+    const launch = service.mcp.launch({ workspaceId: ws.id }, false, "antigravity");
+    expect(launch.antigravity).toEqual({});
+    expect(launch.explicit.indexes?.command).toBe("studio-index");
+    service.mcp.setGlobal({ loadLocal: false });
+    expect(service.mcp.launch({ workspaceId: ws.id, mcp: { disabled: true } }, false, "antigravity").antigravity).toEqual({});
+    expect(service.mcp.names(ws.id, "antigravity")).not.toContain("disabled");
+  });
+
   it("includes the Antigravity runtime's configured and skipped servers in the session panel", async () => {
     const ws = store.addWorkspace({ name: "Alpha", path: project });
     const task = store.createTask({ workspaceId: ws.id, title: "AGY MCP" });

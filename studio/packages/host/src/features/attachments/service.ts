@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
-import { ANTIGRAVITY_ATTACHMENT_MIMES, ATTACHMENT_MIMES, MAX_ATTACHMENT_BYTES, type Attachment } from "@amo-studio/protocol";
+import { ANTIGRAVITY_ATTACHMENT_MIMES, ATTACHMENT_MIMES, MAX_ATTACHMENT_BYTES, antigravityVideoMime, type Attachment } from "@amo-studio/protocol";
 import { newId } from "../../store/store.js";
 import { HostError } from "../../core/shared.js";
 import { Feature } from "../../core/feature.js";
@@ -21,9 +21,13 @@ export class AttachmentsFeature extends Feature {
 
   save(data: Buffer, input: { name?: unknown; mime?: unknown; document?: boolean }): Attachment {
     const mime = typeof input.mime === "string" ? input.mime.split(";")[0]!.trim().toLowerCase() : "";
-    if (input.document && ANTIGRAVITY_ATTACHMENT_MIMES.includes(mime)) {
-      if (!data.length) throw new HostError("bad_request", "附件为空");
-      return this.saveFile(data, typeof input.name === "string" ? input.name : "附件", mime);
+    if (input.document) {
+      const name = typeof input.name === "string" ? input.name : "附件";
+      const documentMime = antigravityVideoMime(name, mime) ?? mime;
+      if (ANTIGRAVITY_ATTACHMENT_MIMES.includes(documentMime)) {
+        if (!data.length) throw new HostError("bad_request", "附件为空");
+        return this.saveFile(data, name, documentMime);
+      }
     }
     if (!(ATTACHMENT_MIMES as readonly string[]).includes(mime)) throw new HostError("bad_request", `only images can be attached (${ATTACHMENT_MIMES.join(", ")})`);
     if (!data.length) throw new HostError("bad_request", "the file is empty");

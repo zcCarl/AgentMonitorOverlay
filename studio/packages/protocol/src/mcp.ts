@@ -49,13 +49,14 @@ export interface StudioMcpServer {
  * project's entry — `claude mcp add`'s default), `project` (the project's .mcp.json), `seen` (only reported by a Claude
  * session: a plugin's, a claude.ai connector…).
  */
-export type McpSource = "studio" | "user" | "local" | "project" | "seen";
+export type McpSource = "studio" | "user" | "local" | "project" | "antigravity" | "seen";
 
 export const MCP_SOURCE_LABELS: Record<McpSource, string> = {
   studio: "Studio",
   user: "本机 · 用户级",
   local: "本机 · 这个项目",
   project: "项目 .mcp.json",
+  antigravity: "Antigravity 全局配置",
   seen: "会话里见过",
 };
 

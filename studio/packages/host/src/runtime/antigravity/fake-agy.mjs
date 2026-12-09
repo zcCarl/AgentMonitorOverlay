@@ -39,7 +39,7 @@ input.on("line", (line) => {
   }
   switch (method) {
     case "initialize":
-      respond(id, { protocolVersion: 2, agentInfo: { version: "1.5.12" }, agentCapabilities: { loadSession: true, sessionCapabilities: loadOnly ? {} : { resume: {} }, promptCapabilities: { image: true, audio: true, embeddedContext: true }, ...(process.argv.includes("no-http") ? {} : { mcpCapabilities: { http: true } }) } });
+      respond(id, { protocolVersion: 2, agentInfo: { version: process.argv.includes("video-capable") ? "1.5.27" : "1.5.12" }, agentCapabilities: { loadSession: true, sessionCapabilities: loadOnly ? {} : { resume: {} }, promptCapabilities: { image: true, audio: true, embeddedContext: !process.argv.includes("no-embedded-context") }, ...(process.argv.includes("no-http") ? {} : { mcpCapabilities: { http: true } }) } });
       break;
     case "authenticate":
       authenticated = params.methodId === "oauth-personal";
@@ -60,8 +60,9 @@ input.on("line", (line) => {
         send({ id, error: { code: -32000, message: "auth required" } });
         break;
       }
-      update("available_commands_update", { availableCommands: [{ name: "compact", description: "Compact" }, { name: "plan", description: "Plan" }] });
+      if (!process.argv.includes("delayed-commands")) update("available_commands_update", { availableCommands: [{ name: "compact", description: "Compact" }, { name: "plan", description: "Plan" }] });
       respond(id, { sessionId, configOptions: configOptions(), modes: { currentModeId: "default", availableModes: [{ id: "default", name: "Default" }, { id: "plan", name: "Plan" }] } });
+      if (process.argv.includes("delayed-commands")) setTimeout(() => update("available_commands_update", { availableCommands: [{ name: "compact", description: "Compact" }] }), 100);
       break;
     case "session/set_config_option":
       if (params.configId === "model") {
@@ -91,6 +92,15 @@ input.on("line", (line) => {
       else if (body === "verify mcp") {
         chunk(mcp.map((server) => `${server.name}:${server.type || "stdio"}`).join(","));
         finish(id);
+      } else if (body.startsWith("verify video budget")) {
+        const pictures = params.prompt.filter((block) => block.type === "image").length;
+        const videos = params.prompt.filter((block) => block.type === "resource" && block.resource.mimeType.startsWith("video/")).length;
+        chunk(`image=${pictures}, video=${videos}\n${body}`);
+        finish(id);
+      } else if (body === "verify video") {
+        const video = params.prompt.find((block) => block.type === "resource" && block.resource.mimeType.startsWith("video/"));
+        chunk(video ? `${video.resource.mimeType}:${video.resource.blob}` : body);
+        finish(id);
       } else if (body === "unsafe-mode-change") {
         waiting = id;
         update("current_mode_update", { currentModeId: "default" });
@@ -105,6 +115,20 @@ input.on("line", (line) => {
             : [{ optionId: "grant-once", name: "Allow once", kind: "allow_once" }, { optionId: "grant-always", name: "Allow always", kind: "allow_always" }, { optionId: "reject", name: "Reject", kind: "reject_once" }] } });
       } else if (body === "leave command running") {
         update("tool_call", { toolCallId: "command-running", title: "Run command", kind: "execute", status: "in_progress" });
+        finish(id);
+      } else if (body === "parallel native work") {
+        const read = randomUUID();
+        const inspect = randomUUID();
+        const toolCallId = `${sessionId}:call_launch`;
+        update("tool_call", { toolCallId, title: "Run invoke_subagent", kind: "other", status: "in_progress", rawInput: { Subagents: [
+          { Role: "读模块", Prompt: "读取环境模块" }, { Role: "查记录", Prompt: "确认记录来源" },
+        ] }, content: [{ type: "session", sessionId: read }, { type: "session", sessionId: inspect }] });
+        chunk("父会话 ");
+        update("tool_call", { toolCallId: `${read}:call_file`, title: "读取 README", kind: "read", status: "in_progress" });
+        send({ method: "session/update", params: { sessionId: inspect, update: { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "已确认来源。" } } } });
+        update("tool_call_update", { toolCallId: `${read}:call_file`, status: "completed" });
+        chunk("回复连续");
+        update("tool_call_update", { toolCallId, status: "completed" });
         finish(id);
       } else if (body === "files") {
         update("agent_thought_chunk", { content: { type: "text", text: "思" } });

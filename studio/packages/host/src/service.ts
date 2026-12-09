@@ -137,6 +137,7 @@ export class HostService extends EventEmitter<HostServiceEvents> {
       claudeHome?: string;
       /** The person's Claude Code config file (~/.claude.json, or in their CLAUDE_CONFIG_DIR): MCP 设置 reads their servers there. */
       claudeConfigFile?: string;
+      antigravityConfigFile?: string;
       /** The Codex home its app-servers run with (tests: a stand-in); default CODEX_HOME or ~/.codex. 设置 → 模型 reads GPT's address there. */
       codexHome?: string;
       /** Claude 多账号: the Claude runtime's accounts (one for the person's own dir when absent). */

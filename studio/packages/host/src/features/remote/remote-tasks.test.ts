@@ -14,6 +14,7 @@ import { HostService } from "../../service.js";
 import { Store } from "../../store/store.js";
 import { Backoff } from "./link.js";
 import { fitItem } from "./transcript.js";
+import { claimedText, sendAlong } from "./uploads.js";
 import { amoToolsFor } from "../../mcp/tools.js";
 import { FEATURES } from "../index.js";
 import { untypedRoute } from "../../http/route.js";
@@ -798,6 +799,26 @@ describe("pictures and files B sends A (2026-10-29 evening)", () => {
   const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
   const userOn = (h: Pair["a"], sessionId: string, has: string) =>
     until(() => items(h, sessionId).filter((i): i is Extract<SessionItem, { type: "user" }> => i.type === "user").find((i) => i.text.includes(has)), Boolean, `the message «${has}»`);
+
+  it("carries a saved video to the receiving Host, keeping it as media for Antigravity and a file reference for other runtimes", async () => {
+    const { a, b, toB } = await paired();
+    const bytes = Buffer.concat([Buffer.from([0, 255, 13, 10]), Buffer.alloc(REMOTE_FILE_CHUNK, 9)]);
+    const video = b.service.attachments.saveFile(bytes, "录屏.MP4");
+    const ask = b.remote.copies.ask.bind(b.remote.copies);
+
+    const agy = await sendAlong(ask, toA(a), "A-PC", "看录屏", [video]);
+    const native = a.remote.inbox.claim(toB, agy.uploads, { documents: true });
+    expect(native.files).toEqual([]);
+    expect(native.images).toEqual([expect.objectContaining({ name: "录屏.MP4", mime: "video/mp4" })]);
+    expect(native.images[0]!.path.startsWith(a.service.attachments.dir())).toBe(true);
+    expect(readFileSync(native.images[0]!.path)).toEqual(bytes);
+
+    const other = await sendAlong(ask, toA(a), "A-PC", "看录屏", [video]);
+    const fallback = a.remote.inbox.claim(toB, other.uploads);
+    expect(fallback.images).toEqual([]);
+    expect(splitFileRefItems(claimedText(other.text, fallback)).refs).toEqual([{ path: fallback.files[0]!.path }]);
+    expect(readFileSync(fallback.files[0]!.path)).toEqual(bytes);
+  });
 
   it("a message in a granted task carries B's picture and files: A's session sees the picture and A's own paths; folders and missing files are refused on B", async () => {
     const { a, b, toB } = await paired();

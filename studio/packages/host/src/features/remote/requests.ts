@@ -162,7 +162,7 @@ export class TaskRequests {
     });
     // The MCP choices picked there (2026-11-17): those this project offers, when the model takes choices per session.
     // 远程设置 turned picking off since it was asked (2026-11-17): the session gets this computer's defaults.
-    const known = profile.runtime === "codex" || this.grants.mcpLocked() ? [] : host.mcp.names(input.workspaceId);
+    const known = profile.runtime === "codex" || this.grants.mcpLocked() ? [] : host.mcp.names(input.workspaceId, profile.runtime);
     const mcp = Object.fromEntries(Object.entries(r.preset?.mcp ?? {}).filter(([n, v]) => typeof v === "boolean" && known.includes(n)));
     // The same path as 远程创建 (create.ts): made, granted, answered, its session started.
     let answered: RemoteTaskRequest | null = null;

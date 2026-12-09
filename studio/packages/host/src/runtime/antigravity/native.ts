@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { mkdtemp, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { isAbsolute, join, relative, sep } from "node:path";
@@ -5,14 +6,16 @@ import type { Attachment, Id, ModelProfile, ProfileChoices, SlashCommand } from 
 import { MCP_SESSION_HEADER } from "../../mcp/identity.js";
 import type { McpIdentities } from "../../mcp/identity.js";
 import { AcpConnection, AcpError, type AcpSpawn } from "../dsh/acp.js";
-import { acpServer, mcpFits, type McpDraft, type McpSkipped, type McpSource } from "../mcp-launch.js";
+import { acpServer, mcpFits, type AntigravityMcpConfig, type McpDraft, type McpSkipped, type McpSource } from "../mcp-launch.js";
 import { httpMcpStdio } from "./mcp-bridge-spec.js";
+import { AntigravityMcpState } from "./mcp-state.js";
 import { advertisedCommands, amoMcpSpec, badRequest, explain, initialize, isUnsupported, LiveConfig, record, str, type AcpCapabilities } from "./protocol.js";
 import { readClientFile } from "./prompt.js";
 
 const AMO_INSTRUCTIONS = "你在 AMO Studio 的会话中工作。需要了解自己的任务、角色或工作区时，调用 AMO 的 amo_whoami；amo_guide 提供工具说明。";
+export type AntigravitySpawn = AcpSpawn & { profileHome?: string };
 export interface NativeOptions {
-  spawnSpec(accountId: string, cwd: string): Promise<AcpSpawn>;
+  spawnSpec(accountId: string, cwd: string, nativeMcp?: AntigravityMcpConfig): Promise<AntigravitySpawn>;
   authMethod?: (accountId: string) => string;
   mcp?: () => { url: string; token: string } | null;
   mcpServers?: McpSource;
@@ -29,10 +32,12 @@ const ownAttach = (value: { id?: string | null; path: string }): boolean => !!va
 export class NativeAgent {
   readonly config: LiveConfig;
   sessionId = "";
-  private commands: SlashCommand[] = [];
+  private commands?: SlashCommand[];
+  private markCommandsReady?: () => void;
+  private readonly firstCommands = new Promise<void>((ready) => { this.markCommandsReady = ready; });
   private readonly allowedAttachments = new Set<string>();
   private callbacks?: {
-    update(update: Record<string, unknown>): void;
+    update(update: Record<string, unknown>, sessionId: string): void;
     permission(params: Record<string, unknown>): Promise<PermissionResult>;
     fileRead(path: string): void;
     exit(): void;
@@ -44,21 +49,42 @@ export class NativeAgent {
     conn.on("notification", (method, params) => {
       if (method !== "session/update") return;
       const { sessionId, update } = record(params);
-      if (this.sessionId && sessionId !== this.sessionId) return;
+      if (typeof sessionId !== "string") return;
       const payload = record(update);
-      if (payload.sessionUpdate === "available_commands_update") this.commands = advertisedCommands(payload.availableCommands);
+      if (this.sessionId && sessionId !== this.sessionId) {
+        this.callbacks?.update(payload, sessionId);
+        return;
+      }
+      if (payload.sessionUpdate === "available_commands_update") {
+        this.commands = advertisedCommands(payload.availableCommands);
+        this.markCommandsReady?.();
+      }
       if (payload.sessionUpdate === "config_option_update" || payload.sessionUpdate === "current_mode_update") this.config.absorb(payload);
       // session/load replays transcript rows before resolving. No callback is bound until setup finishes.
-      this.callbacks?.update(payload);
+      this.callbacks?.update(payload, sessionId);
     });
-    conn.on("exit", () => this.callbacks?.exit());
+    conn.on("exit", () => {
+      this.markCommandsReady?.();
+      this.callbacks?.exit();
+    });
   }
 
   bind(callbacks: NonNullable<NativeAgent["callbacks"]>): void { this.callbacks = callbacks; }
 
   deactivate(): void { this.callbacks = undefined; }
 
-  listCommands(): SlashCommand[] { return this.commands; }
+  async listCommands(): Promise<SlashCommand[]> {
+    if (!this.commands && this.conn.alive) {
+      // agy may send the first command list just after replying to session/new or resume.
+      let timer: NodeJS.Timeout | undefined;
+      try {
+        await Promise.race([this.firstCommands, new Promise<void>((done) => { timer = setTimeout(done, 1500).unref(); })]);
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    return this.commands ?? [];
+  }
 
   async allowAttachments(attachments: readonly { id?: string | null; path: string }[]): Promise<void> {
     // These are stored by the Host and explicit in a user message, even when its model takes a resource_link.
@@ -97,6 +123,7 @@ export interface Opened {
   mcpKey: string;
   skippedMcp: McpSkipped[];
   mcpNames: string[];
+  nativeMcpState?: AntigravityMcpState;
   forked: boolean;
   ruleHome?: { geminiHome: string; appDataDir: string };
 }
@@ -109,18 +136,22 @@ export class NativeSessions {
   constructor(private readonly options: NativeOptions) {}
 
   mcpKey(target: Id | McpDraft): string {
-    return JSON.stringify(this.extraMcp(target));
+    return this.extraMcp(target).key;
   }
 
   private extraMcp(target: Id | McpDraft) {
-    const extra = this.options.mcpServers?.launch(target, false).explicit ?? {};
-    return Object.keys(extra).sort().filter((key) => key !== "amo").map((key) => [key, extra[key]!] as const);
+    const launch = this.options.mcpServers?.launch(target, false);
+    const extra = launch?.explicit ?? {};
+    const nativeMcp = launch?.antigravity ?? {};
+    const specs = Object.keys(extra).sort().filter((key) => key !== "amo").map((key) => [key, extra[key]!] as const);
+    const key = createHash("sha256").update(JSON.stringify([specs, nativeMcp])).digest("hex");
+    return { specs, nativeMcp, key };
   }
 
-  private async spawn(accountId: string, cwd: string): Promise<{ agent: NativeAgent; capabilities: AcpCapabilities; ruleHome?: Opened["ruleHome"] }> {
+  private async spawn(accountId: string, cwd: string, nativeMcp?: AntigravityMcpConfig): Promise<{ agent: NativeAgent; capabilities: AcpCapabilities; ruleHome?: Opened["ruleHome"]; nativeMcpState?: AntigravityMcpState }> {
     const generation = this.generations.get(accountId);
     if (this.closed) throw badRequest("AMO Studio 正在关闭");
-    const spec = await this.options.spawnSpec(accountId, cwd);
+    const spec = await this.options.spawnSpec(accountId, cwd, nativeMcp);
     if (this.closed || this.generations.get(accountId) !== generation) {
       spec.release?.();
       throw badRequest("Antigravity 账号已经关闭");
@@ -139,8 +170,12 @@ export class NativeSessions {
       const capabilities = await initialize(conn, this.options.authMethod?.(accountId) ?? "oauth-personal");
       const appDir = spec.args.indexOf("--app-data-dir");
       const appDataDir = appDir === -1 ? "antigravity-cli" : spec.args[appDir + 1];
-      const geminiHome = spec.env?.GEMINI_HOME;
-      return { agent, capabilities, ...(geminiHome && appDataDir ? { ruleHome: { geminiHome, appDataDir } } : {}) };
+      const geminiHome = spec.profileHome ?? spec.env?.GEMINI_HOME;
+      const logArg = spec.args.indexOf("--log-file");
+      const logFile = logArg === -1 ? undefined : spec.args[logArg + 1];
+      const names = Object.keys(nativeMcp ?? {});
+      return { agent, capabilities, ...(geminiHome && appDataDir ? { ruleHome: { geminiHome, appDataDir } } : {}),
+        ...(logFile && names.length ? { nativeMcpState: new AntigravityMcpState(logFile, names) } : {}) };
     } catch (error) {
       await agent.close();
       throw explain(error);
@@ -151,14 +186,13 @@ export class NativeSessions {
     accountId: string; cwd: string; target: Id | McpDraft; sessionToken?: string; resume?: string; fork?: string;
     attachments?: readonly (Pick<Attachment, "id" | "path"> | { id: null; path: string })[];
   }): Promise<Opened> {
-    const { agent, capabilities, ruleHome } = await this.spawn(input.accountId, input.cwd);
+    const { specs, nativeMcp, key: mcpKey } = this.extraMcp(input.target);
+    const { agent, capabilities, ruleHome, nativeMcpState } = await this.spawn(input.accountId, input.cwd, nativeMcp);
     try {
-      const specs = this.extraMcp(input.target);
-      const mcpKey = JSON.stringify(specs);
       const amo = this.options.mcp?.();
       if (amo && input.sessionToken) specs.unshift(["amo", amoMcpSpec(amo, MCP_SESSION_HEADER, input.sessionToken)]);
       const skippedMcp: McpSkipped[] = [];
-      const mcpNames: string[] = [];
+      const mcpNames = Object.keys(nativeMcp);
       const mcpServers = specs.flatMap(([name, spec]) => {
         const transport = mcpFits(spec, capabilities) ? spec : httpMcpStdio(spec);
         if (!mcpFits(transport, capabilities)) { skippedMcp.push({ name, type: spec.type }); return []; }
@@ -192,7 +226,8 @@ export class NativeSessions {
       const id = str(record(result).sessionId) ?? input.resume;
       if (!id) throw new AcpError("Antigravity 未返回会话编号", -32000);
       agent.sessionId = id;
-      return { agent, capabilities, mcpKey, skippedMcp, mcpNames, forked, ...(ruleHome ? { ruleHome } : {}) };
+      await nativeMcpState?.waitUntilSettled(() => agent.conn.alive);
+      return { agent, capabilities, mcpKey, skippedMcp, mcpNames, forked, ...(ruleHome ? { ruleHome } : {}), ...(nativeMcpState ? { nativeMcpState } : {}) };
     } catch (error) {
       await agent.close();
       throw explain(error);

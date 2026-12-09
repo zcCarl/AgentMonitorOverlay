@@ -347,6 +347,44 @@ export interface ToolFields {
   progress?: string;
   /** Images the call showed (an image file read, viewed or generated), by path. */
   images?: MessageImage[];
+  /** Read-only activity supplied by Antigravity for the children of this launch. */
+  nativeSubagents?: NativeSubagentBatch;
+}
+
+export interface NativeSubagentBatch {
+  conversationId: string;
+  children: NativeSubagent[];
+}
+
+export interface NativeSubagent {
+  key: string;
+  id?: string;
+  role?: string;
+  prompt?: string;
+  model?: string;
+  state?: "working" | "idle" | "stopped" | "completed" | "failed" | "unknown";
+  activity?: NativeSubagentActivity[];
+  steps?: NativeSubagentStep[];
+  truncated?: boolean;
+}
+
+export interface NativeSubagentActivity {
+  key: string;
+  kind: "reply" | "reasoning" | "instruction" | "tool";
+  text?: string;
+  title?: string;
+  input?: string;
+  status?: ToolStatus;
+  /** Nested native launch, when this child itself delegated work. */
+  batch?: NativeSubagentBatch;
+}
+
+export interface NativeSubagentStep {
+  index: number;
+  type: string;
+  status?: string;
+  text?: string;
+  tools?: Array<{ name: string; input?: string }>;
 }
 
 /** The runtime is retrying a model request that failed (overloaded, disconnected…); cleared once it goes on. */

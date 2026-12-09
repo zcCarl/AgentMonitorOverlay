@@ -33,6 +33,7 @@ import { remoteProjectPath } from "../remote/reviewer.js";
 import { Elapsed, ToolImages } from "./cli/CliRows.js";
 import { parseInlinePath } from "../files/paths.js";
 import { PG, PR } from "./processLook.js";
+import { NativeSubagentWork } from "./NativeSubagentWork.js";
 
 // Rows of a turn's work, after DSH's ui-chat / ui-tool: a group header summarising the work, and one line per
 // thought or tool call that opens into its detail (thinking text, terminal output, diff, input/output).
@@ -204,6 +205,7 @@ export function ToolRow({ item }: { item: ToolItem }) {
         {note && <span className={PR.note(item.status)}>{note}</span>}
       </RowButton>
       {item.images?.length ? <ToolImages images={item.images} /> : null}
+      {item.nativeSubagents && <NativeSubagentWork batch={item.nativeSubagents} />}
       <ReopenButton item={item} />
       {open && <div className={PR.body}>{toolBody(item)}</div>}
     </div>

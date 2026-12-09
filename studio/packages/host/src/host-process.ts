@@ -14,6 +14,7 @@ import { DshRuntime } from "./runtime/dsh/dsh-runtime.js";
 import { forgetAntigravityConversation } from "./runtime/antigravity/forget.js";
 import { AntigravityRuntime } from "./runtime/antigravity/antigravity-runtime.js";
 import { AntigravitySetup } from "./runtime/antigravity/setup.js";
+import { antigravityUserMcpFile } from "./runtime/antigravity/setup-profile.js";
 import { AntigravityUsage } from "./runtime/antigravity/usage.js";
 import { antigravityProfiles } from "./features/antigravity/service.js";
 import type { FolderAccess } from "./runtime/dsh/folder-access.js";
@@ -69,6 +70,8 @@ export interface StartHostOptions {
   localClaudeHome?: string;
   /** MCP 设置: the Claude Code config file whose MCP servers count as the person's (tests: a file of their own). */
   claudeConfigFile?: string;
+  /** MCP 设置: the local Antigravity CLI's global config (tests supply their own). */
+  antigravityConfigFile?: string;
   /** Where added Claude accounts' dirs go (default ~/.claude-accounts; tests their own folder). */
   claudeAccountsDir?: string;
   /** Tests: the ACP agent DSH sessions run (a fake one) instead of the DSH clone set in 设置 → 模型. */
@@ -367,10 +370,10 @@ export async function startHost(options: StartHostOptions): Promise<RunningHost>
       approvalRules: (ask): PermissionRuleRef[] | null => service.permissions.check(ask),
       store, profiles, identities,
       mcp: () => mcp,
-      mcpServers: { launch: (target, native): McpLaunch => service.mcp.launch(target, native) },
-      spawnSpec: (accountId, cwd) => {
+      mcpServers: { launch: (target, native): McpLaunch => service.mcp.launch(target, native, "antigravity") },
+      spawnSpec: (accountId, cwd, nativeMcp) => {
         service.antigravity.assertLaunch(accountId);
-        return agySetup.spawnSpec(accountId, cwd);
+        return agySetup.spawnSpec(accountId, cwd, nativeMcp);
       },
       authMethod: (accountId) => agySetup.listAccounts().find((account) => account.id === accountId)?.method ?? "oauth-personal",
       attachmentsDir: join(options.dataDir, "attachments"),
@@ -395,6 +398,7 @@ export async function startHost(options: StartHostOptions): Promise<RunningHost>
       localClaudeHome,
       claudeHome: paths.claudeHome,
       claudeConfigFile: options.claudeConfigFile ?? personClaudeConfig(localClaudeHome, !!options.localClaudeHome || !!(options.claudeBaseEnv ?? process.env).CLAUDE_CONFIG_DIR?.trim()),
+      antigravityConfigFile: options.antigravityConfigFile ?? antigravityUserMcpFile(),
       ...(options.codexEnv?.CODEX_HOME ? { codexHome: options.codexEnv.CODEX_HOME } : {}),
       claudeAccounts,
       channels,
