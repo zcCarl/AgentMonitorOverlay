@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { LATEST_ITEMS, REPORT_WHEN, type ReportWhen, sessionLatest, type SessionLatest, experimentalEnabled, inTurn, isCommon, type ModelOption, type SubsessionNote, type SubsessionSetup, type Workspace, asyncAnswerText, composeAnnotationRefs, composeRoleUpdate, formContent, type Attachment, type SessionOptions, type ProfileChoices, type ApprovalDecision, type ForkRequest, type ForkTurn, type Id, type QuestionAnswer, type QuestionReply, type Session, type SessionItem } from "@amo-studio/protocol";
+import { LATEST_ITEMS, REPORT_WHEN, type ReportWhen, sessionLatest, type SessionLatest, experimentalEnabled, inTurn, isCommon, type ModelOption, type SubsessionNote, type SubsessionSetup, type Workspace, asyncAnswerText, composeAnnotationRefs, composeRoleUpdate, formContent, type Attachment, type SessionOptions, type ProfileChoices, type ApprovalDecision, type ForkRequest, type ForkTurn, type Id, type Session, type SessionItem } from "@amo-studio/protocol";
 import type { SendMode, SendOptions } from "../../runtime/runtime.js";
 import { notPurging } from "../../core/purging.js";
 import { HostError, isRemoteCopy, optionValue, boundedText } from "../../core/shared.js";
@@ -7,6 +7,7 @@ import { FOR_PERSON_KEY, REPORT_PERSON_KEY, REPORT_WHEN_KEY } from "../../core/s
 import { readSquads, personTyped, memberOfLead } from "../../core/squads.js";
 import { startedPeer } from "../../core/owner.js";
 import type { Store } from "../../store/store.js";
+import { questionReply } from "./question-reply.js";
 import { SessionTerminals } from "./terminals.js";
 import { isPeerRuntime, peerPermission, PERMISSIONS, PERMISSION_LEVELS, type PermissionLevel } from "./peer-permissions.js";
 
@@ -788,36 +789,3 @@ export function reportWhenOf(v: unknown): ReportWhen | null {
 
 /** How much of the new session's reply a report carries. */
 const REPORT_MAX = 4000;
-
-/** Checks the shape of a question reply (the answers' sizes are bounded: they go to the model as they are). */
-function questionReply(body: unknown): QuestionReply {
-  const b = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
-  switch (b.action) {
-    case "dismiss":
-    case "approve":
-      return { action: b.action };
-    case "revise": {
-      const annotations = Array.isArray(b.annotations) ? b.annotations.filter((a): a is string => typeof a === "string") : [];
-      // With annotations the words may be empty (checked again once they are put together).
-      const feedback = annotations.length && !(typeof b.feedback === "string" && b.feedback.trim()) ? "" : boundedText(b.feedback, "feedback", 20_000);
-      return { action: "revise", feedback, ...(annotations.length ? { annotations } : {}) };
-    }
-    case "submit":
-      if (!b.values || typeof b.values !== "object" || Array.isArray(b.values)) throw new HostError("bad_request", "values must be an object");
-      return { action: "submit", values: b.values as Record<string, unknown> };
-    case "answer": {
-      if (!Array.isArray(b.answers)) throw new HostError("bad_request", "answers must be a list");
-      const answers: QuestionAnswer[] = b.answers.map((a: unknown) => {
-        const x = a && typeof a === "object" ? (a as Record<string, unknown>) : {};
-        if (typeof x.id !== "string") throw new HostError("bad_request", "every answer needs the id of its question");
-        const selected = Array.isArray(x.selected) ? x.selected.filter((l): l is string => typeof l === "string") : [];
-        const other = typeof x.other === "string" ? x.other : undefined;
-        if (other && other.length > 20_000) throw new HostError("bad_request", "an answer is too long");
-        return { id: x.id, selected, ...(other !== undefined ? { other } : {}), ...(x.skipped === true ? { skipped: true } : {}) };
-      });
-      return { action: "answer", answers };
-    }
-    default:
-      throw new HostError("bad_request", `unknown action ${String(b.action)}`);
-  }
-}
