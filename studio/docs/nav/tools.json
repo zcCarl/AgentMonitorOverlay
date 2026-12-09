@@ -175,6 +175,7 @@
         { "label": "清单校验", "path": "studio/packages/platform/src/manifest.ts", "anchor": "export function checkManifest" },
         { "label": "自更新", "path": "studio/packages/platform/src/self-update.ts" },
         { "label": "工具开着没有", "path": "studio/packages/platform/src/running.ts" },
+        { "label": "环境页：检测和更新", "path": "studio/packages/platform/src/platform-environment.ts", "anchor": "export abstract class PlatformEnvironment" },
         { "label": "环境页：Claude Code", "path": "studio/packages/platform/src/claude-install.ts", "anchor": "export async function installClaude" },
         { "label": "环境页：镜像", "path": "studio/packages/platform/src/tool-mirror.ts", "anchor": "export async function mirrorInfo" },
         { "label": "界面", "path": "studio/packages/ui/src/platform/PlatformApp.tsx" },
