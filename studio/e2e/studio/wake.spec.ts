@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { expect, test } from "@playwright/test";
 import type { SessionWake, StateSnapshot, Workspace } from "@amo-studio/protocol";
-import { launchStudio, screenshot, type Studio } from "../support/studio.js";
+import { launchStudio, screenshot, type Studio, pickDraftChoice, pickDraftModel } from "../support/studio.js";
 
 // Stage 15 (2026-10-16): a Claude session that goes on by itself. Its loop and a usage limit show above the composer
 // and in the session list; after a Host restart Studio takes the loop's wakeup over; the person can stop the loop or
@@ -30,8 +30,8 @@ test("a loop and a usage limit above the composer: stop the loop, switch going o
   let { page } = studio;
   await studio.api<Workspace>("POST", "/api/workspaces", { path: studio.workspace("alpha") });
   await page.getByTestId("new-task").click();
-  await page.getByRole("group", { name: "项目" }).getByRole("button", { name: "alpha" }).click();
-  await page.getByRole("group", { name: "模型" }).getByTestId("model-tile").filter({ hasText: "Mock Claude" }).click();
+  await pickDraftChoice(page, "project", "alpha");
+  await pickDraftModel(page, "Mock Claude");
   await page.getByLabel("第一句话").fill("hello loop");
   await page.getByLabel("第一句话").press("Enter");
   await expect(page.getByTestId("msg-agent").last()).toContainText("MOCK: hello loop", { timeout: 60_000 });

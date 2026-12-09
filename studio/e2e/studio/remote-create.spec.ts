@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import type { ModelProfile, RemoteState, Session, SessionItem, Task, Topic, Workspace } from "@amo-studio/protocol";
 import { removeTempDir } from "@amo-studio/testkit";
-import { launchStudio, screenshot, studioRoot, type Studio, backToBoard } from "../support/studio.js";
+import { launchStudio, screenshot, studioRoot, type Studio, backToBoard, pickDraftChoice } from "../support/studio.js";
 
 // 远程创建 (plans/done/remote-page-and-new-task.md 4.1, 2026-10-29): two Studios on this machine (each its own AMO_HOME and
 // data, the mock model), paired through a relay service started here — never the team server. A ticks 远端允许的模型 and
@@ -129,14 +129,14 @@ test("A ticks a project and a model; B creates a task on A from its new-task pag
 
   // 2026-10-30 (the user: B kept the old catalog after A saved): B's page, open all along, has A's choices now.
   await expect(draft.getByTestId("remote-draft-state")).toHaveCount(0);
-  await expect(draft.getByRole("group", { name: "项目" }).getByRole("button")).toHaveText(["不选", "可以远程的项目"]);
-  await expect(b.page.getByTestId("remote-draft-model")).toHaveText([`Codex · ${mock.label}`]);
+  await expect(draft.getByTestId("draft-project")).toHaveAccessibleName("项目：可以远程的项目");
+  await expect(b.page.getByTestId("remote-draft-model-trigger")).toContainText(`Codex · ${mock.label}`);
   await expect(b.page.getByTestId("remote-draft-start")).toBeEnabled();
 
   // Back to this computer: the local rows again.
   await side.getByRole("button", { name: "在这台电脑上" }).click();
   await expect(b.page.getByRole("group", { name: "设备" })).toHaveCount(0);
-  await expect(b.page.getByRole("group", { name: "项目" })).toBeVisible();
+  await expect(b.page.getByTestId("draft-project")).toBeVisible();
   await backToBoard(b.page);
 
 
@@ -144,18 +144,17 @@ test("A ticks a project and a model; B creates a task on A from its new-task pag
   const bRemote = await openRemote(b.page);
   await bRemote.getByTestId("remote-peer").filter({ hasText: "A 台式机" }).getByTestId("remote-new-task").click();
   await expect(b.page.getByTestId("draft-side-remote")).toHaveAttribute("aria-pressed", "true");
-  const topics = draft.getByRole("group", { name: "专题" });
-  const projectRow = draft.getByRole("group", { name: "项目" });
-  await expect(topics.getByRole("button", { name: "掉落表整理" })).toBeVisible();
   // Only the allowed project; 「不选」 (the common folder) is not allowed there.
-  await expect(projectRow.getByRole("button")).toHaveText(["不选", "可以远程的项目"]);
-  await expect(projectRow.getByRole("button", { name: "不选" })).toBeDisabled();
-  await expect(b.page.getByTestId("remote-draft-model")).toHaveText([`Codex · ${mock.label}`]);
-  await expect(b.page.getByTestId("remote-draft-model")).toHaveAttribute("aria-pressed", "true");
+  await draft.getByTestId("draft-project").click();
+  const projPop = b.page.getByTestId("draft-project-popover");
+  await expect(projPop.getByTestId("draft-project-none")).toHaveAttribute("aria-disabled", "true");
+  await expect(projPop.getByTestId("draft-project-option")).toHaveText(["可以远程的项目"]);
+  await b.page.keyboard.press("Escape");
+  await expect(b.page.getByTestId("remote-draft-model-trigger")).toContainText(`Codex · ${mock.label}`);
   await expect(b.page.getByTestId("remote-draft-attach-note")).toContainText("图片和文件开始时一起传到那台电脑");
   // The topic picks its one allowed project.
-  await topics.getByRole("button", { name: "掉落表整理" }).click();
-  await expect(projectRow.getByRole("button", { name: /可以远程的项目/ })).toHaveAttribute("aria-pressed", "true");
+  await pickDraftChoice(b.page, "topic", "掉落表整理");
+  await expect(draft.getByTestId("draft-project")).toHaveAccessibleName("项目：可以远程的项目");
   await expect(b.page.getByTestId("scope-hint")).toHaveText("在 A 台式机 上的 可以远程的项目 里运行 · 放进那边的「掉落表整理」");
   const text = b.page.getByTestId("remote-draft-text");
   // 问题 #1 (2026-10-31, the user: 只列被控端的): @ offers only 提示词模板…, listing A's global templates and the picked
@@ -211,7 +210,7 @@ test("安全: B is another account, so its task waits on A — B is told before 
   await b.page.getByTestId("draft-side").getByRole("button", { name: "在别的设备上" }).click();
   await expect(b.page.getByTestId("remote-draft-how")).toContainText("要 A 台式机 那边同意后才建任务、开跑");
   await expect(b.page.getByTestId("remote-draft-start")).toContainText("发给那边确认");
-  await b.page.getByTestId("remote-draft").getByRole("group", { name: "项目" }).getByRole("button", { name: /可以远程的项目/ }).click();
+  await pickDraftChoice(b.page, "project", "可以远程的项目");
   // A file goes along (2026-10-29 evening): picked here, sent before the task.
   const notes = join(b.workspace("B 的文件"), "掉落说明.txt");
   writeFileSync(notes, "Boss 掉率 5%");

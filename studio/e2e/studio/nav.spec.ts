@@ -39,16 +39,13 @@ test("pin, fold and scroll the left column; open the usage footer", async () => 
   await screenshot(studio.app, "stage-10", "S10-nav-pins", page);
   await page.keyboard.press("Escape");
 
-  // The pin carries over to the new-task page's topic row (2026-10-29: no more #): pinned first, the rest behind 更多…,
-  // where it heads 置顶.
+  // The pin carries over to the new-task page's topic popover: pinned first under 置顶.
   await page.getByTestId("new-task").click();
-  const topicRow = page.getByRole("group", { name: "专题" });
-  await expect(topicRow.getByRole("button").nth(1)).toHaveText("专题 24");
-  await topicRow.getByTestId("more-专题").click();
-  const picker = page.getByTestId("choice-picker");
-  await expect(picker.locator(".choice-picker-h").first()).toHaveText("置顶");
-  await expect(picker.getByRole("option").first()).toContainText("专题 24");
-  await picker.getByLabel("搜索专题").press("Escape");
+  await page.getByTestId("draft-topic").click();
+  const picker = page.getByTestId("draft-topic-popover");
+  await expect(picker.locator("[cmdk-group-heading]").first()).toHaveText("置顶");
+  await expect(picker.getByTestId("draft-topic-option").first()).toContainText("专题 24");
+  await picker.getByRole("combobox", { name: "搜索专题" }).press("Escape");
   await backToBoard(page);
 
   // Usage: the test Claude subscription runs on a token, which cannot read the account's quota; the panel says so

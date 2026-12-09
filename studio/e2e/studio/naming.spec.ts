@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { CanvasDoc, Session, StateSnapshot, Task, Topic, Workspace } from "@amo-studio/protocol";
-import { launchStudio, screenshot, type Studio } from "../support/studio.js";
+import { launchStudio, screenshot, type Studio, pickDraftChoice } from "../support/studio.js";
 
 // Names and references: a task named at creation and renamed later, a session renamed in its own runtime, a task @-ed
 // in a conversation, and a canvas group removed from its title bar.
@@ -21,7 +21,7 @@ test("tasks and sessions are renamed in place; a task can be @-ed in a conversat
   // A name given at creation (optional) is the task's title, not the first sentence.
   await page.getByTestId("new-task").click();
   await page.getByLabel("任务名").fill("导入重试");
-  await page.getByRole("group", { name: "项目" }).getByRole("button", { name: "alpha" }).click();
+  await pickDraftChoice(page, "project", "alpha");
   await page.getByLabel("第一句话").fill("先看看现状");
   await page.getByLabel("第一句话").press("Enter");
   await expect(page.getByTestId("task-title")).toHaveText("导入重试");

@@ -67,7 +67,7 @@ test("search: Ctrl K, every word, archived last; it opens a task or a session an
   await backToTab(page, "canvas");
   await expect(page.getByTestId("canvas-card")).toHaveCount(2);
   await page.getByTestId("new-task").click();
-  await expect(page.getByRole("group", { name: "专题" }).getByRole("button", { name: "数值平衡" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("draft-topic")).toHaveAccessibleName("专题：数值平衡");
   await backToTab(page, "canvas");
   await expect(page.getByTestId("canvas-viewport")).toBeVisible();
 

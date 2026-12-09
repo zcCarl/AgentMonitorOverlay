@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import type { Session, Task, Workspace } from "@amo-studio/protocol";
 import { TINY_PNG_BASE64 } from "@amo-studio/testkit";
-import { launchStudio, screenshot, type Studio } from "../support/studio.js";
+import { launchStudio, screenshot, type Studio, pickDraftChoice, pickDraftModel } from "../support/studio.js";
 import { answerSaveDialog, copiedImages, png } from "../support/images.js";
 
 // Stage 11 (S11-B): images and file references in the conversation — paste, drop from Explorer, the paperclip, how the
@@ -137,8 +137,8 @@ test("pastes an image into the new-task page: it goes with the first sentence (2
   const { page } = studio;
   await studio.api<Workspace>("POST", "/api/workspaces", { path: studio.workspace("alpha") });
   await page.getByTestId("new-task").click();
-  await page.getByRole("group", { name: "项目" }).getByRole("button", { name: "alpha" }).click();
-  await page.getByRole("group", { name: "模型" }).getByTestId("model-tile").filter({ hasText: "Mock 模型" }).click();
+  await pickDraftChoice(page, "project", "alpha");
+  await pickDraftModel(page, "Mock 模型");
   const first = page.getByLabel("第一句话");
   await pasteImage(page, "截图.png", first);
   const thumb = page.getByTestId("attach-thumb");

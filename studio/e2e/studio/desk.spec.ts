@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import type { DeskInfo, Session, StateSnapshot, Task, Workspace } from "@amo-studio/protocol";
-import { launchStudio, screenshot, type Studio } from "../support/studio.js";
+import { launchStudio, screenshot, type Studio, pickDraftModel } from "../support/studio.js";
 
 // 工作台 (设置 → 测试功能 → 工作台, 2026-12-02, plans/desk.md): one for the whole of AMO. Its 主控 is made in the new-task
 // page's 「工作台」 tab, works in the 工作台 folder (git, AGENTS.md, page.html), is pinned and marked in the task list, and
@@ -72,8 +72,8 @@ test("工作台: off by default; its 主控 made in the new-task tab; the page's
   await expect(move.getByTestId("desk-move-go")).toBeDisabled();
   await move.getByRole("button", { name: "取消" }).click();
   await expect(move).toHaveCount(0);
-  await expect(page.getByRole("group", { name: "项目" })).toHaveCount(0);
-  await page.getByRole("group", { name: "模型" }).getByTestId("model-tile").filter({ hasText: "Mock 模型" }).click();
+  await expect(page.getByTestId("draft-project")).toHaveCount(0);
+  await pickDraftModel(page, "Mock 模型");
   await page.getByLabel("第一句话").fill("你好，先看看工作台");
   await screenshot(app, "studio", "desk-new-tab", page);
   await page.getByTestId("draft-start").click();

@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import type { StateSnapshot, Workspace } from "@amo-studio/protocol";
-import { forkLatest, launchStudio, screenshot, type Studio } from "../support/studio.js";
+import { forkLatest, launchStudio, screenshot, type Studio, pickDraftChoice, pickDraftModel } from "../support/studio.js";
 
 // Claude sessions end to end: the real Claude Agent SDK in the Host, routed to the mock Anthropic API, inside the test's
 // own data dir (its claude-home is Studio's CLAUDE_CONFIG_DIR). No model budget.
@@ -22,8 +22,8 @@ test("a Claude session: approve a command, queue a message, branch, follow a sub
 
   // New task on the Claude profile; the first message asks for a command that needs approval.
   await page.getByTestId("new-task").click();
-  await page.getByRole("group", { name: "项目" }).getByRole("button", { name: "alpha" }).click();
-  await page.getByRole("group", { name: "模型" }).getByTestId("model-tile").filter({ hasText: "Mock Claude" }).click();
+  await pickDraftChoice(page, "project", "alpha");
+  await pickDraftModel(page, "Mock Claude");
   await page.getByLabel("第一句话").fill("[[shell: mkdir e2e-claude-dir]]");
   await page.getByLabel("第一句话").press("Enter");
   await expect(page.getByTestId("thread-head")).toContainText("Mock Claude");

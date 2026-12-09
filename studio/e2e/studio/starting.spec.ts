@@ -1,6 +1,6 @@
 import { expect, test, type Route } from "@playwright/test";
 import type { Workspace } from "@amo-studio/protocol";
-import { launchStudio, screenshot, type Studio } from "../support/studio.js";
+import { launchStudio, screenshot, type Studio, pickDraftModel } from "../support/studio.js";
 
 // 正在启动 (2026-10-23): starting a session waits for the model's process; the page it starts in is covered with a
 // spinner meanwhile (nothing there clicked or typed twice), and uncovered once the session is there or failed.
@@ -30,9 +30,9 @@ test("开始 and 开始新会话 cover the page with a spinner while the session
   // A new task: the draft page is covered, with the model's name, until the task page opens.
   await app.context().route("**/api/tasks", slowPost(1500));
   await page.getByTestId("new-task").click();
-  await page.getByRole("group", { name: "模型" }).getByTestId("model-tile").filter({ hasText: "Mock 模型" }).click();
+  await pickDraftModel(page, "Mock 模型");
   await page.getByLabel("第一句话").fill("先看看目录");
-  await page.getByRole("button", { name: "开始" }).click();
+  await page.getByTestId("draft-start").click();
   const cover = page.getByTestId("starting-cover");
   await expect(cover).toContainText("正在启动 Mock 模型…");
   await screenshot(app, "stage-18", "S24-starting-cover", page);

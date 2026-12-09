@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import type { DecisionRequest, DeskInfo, DeskSquads, Session, StateSnapshot, Task, Workspace } from "@amo-studio/protocol";
-import { launchStudio, screenshot, type Studio } from "../support/studio.js";
+import { launchStudio, screenshot, type Studio, pickDraftChoice, pickDraftModel } from "../support/studio.js";
 
 // The 调度 (the 工作台主控's session) starts a 小队 with desk_squad_start, making a session already there its 领队. The
 // panel is kept the least (the user, 批注 10): which 小队 there are, what each 领队 may call (ticked here), 归档 and 恢复,
@@ -215,8 +215,8 @@ test("工作台 小队: the person makes a 领队 from the session menu, starts 
   await expect(page.getByTestId("draft-squad-none")).toHaveAttribute("aria-pressed", "true");
   await page.locator('[data-testid="draft-squad-template"][data-name="通用小队"]').click();
   await expect(page.getByTestId("draft-squad-grant-session_start")).toBeVisible();
-  await page.getByRole("group", { name: "项目" }).getByRole("button", { name: "alpha" }).click();
-  await page.getByRole("group", { name: "模型" }).getByTestId("model-tile").filter({ hasText: "Mock 模型" }).click();
+  await pickDraftChoice(page, "project", "alpha");
+  await pickDraftModel(page, "Mock 模型");
   await page.getByLabel("第一句话").fill("盯一下 alpha 的发版");
   await screenshot(app, "studio", "desk-squad-new-task", page);
   await darkShot(page, async () => {

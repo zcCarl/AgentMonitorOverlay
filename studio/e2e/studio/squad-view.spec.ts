@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import type { CanvasDoc, DeskInfo, DeskSquads, Session, SquadSession, SquadView, StateSnapshot, Task, Topic, Workspace } from "@amo-studio/protocol";
-import { clickClosing, launchStudio, screenshot, type Studio } from "../support/studio.js";
+import { clickClosing, launchStudio, screenshot, type Studio, pickDraftChoice, pickDraftModel } from "../support/studio.js";
 
 // A 小队 with a 领队 of its own and 队员 in every state the mock can make (等你批准, 在问你, 卡住, 交接了, 在跑, 空闲), and one
 // led from a task (as those before R3-25): the left column, the 小队页, the list, Focus, 「需要你」 and 搜索 say the same and
@@ -60,8 +60,8 @@ test("小队界面: nothing of it with 工作台 off; on, the left column, the �
   await page.getByTestId("squad-new").click();
   await expect(page.getByTestId("draft-squad-none")).toHaveAttribute("aria-pressed", "false");
   await page.locator('[data-testid="draft-squad-template"][data-name="AMO 维护"]').click();
-  await page.getByRole("group", { name: "项目" }).getByRole("button", { name: "alpha" }).click();
-  await page.getByRole("group", { name: "模型" }).getByTestId("model-tile").filter({ hasText: "Mock 模型" }).click();
+  await pickDraftChoice(page, "project", "alpha");
+  await pickDraftModel(page, "Mock 模型");
   await page.getByLabel("第一句话").fill("管 AMO 的维护");
   await page.getByTestId("draft-start").click();
   const squadPage = page.getByTestId("squad-page");

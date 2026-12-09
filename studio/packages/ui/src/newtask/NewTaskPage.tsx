@@ -1,19 +1,20 @@
 import { useEffect, useRef, useState } from "react";
-import { BackButton } from "../shell/BackButton.js";
-import type { ModelProfile, Session, Task, Topic, Workspace } from "@amo-studio/protocol";
+import { ArrowUp, BookmarkPlus, Check, History, Plus, RotateCcw, X } from "lucide-react";
+import type { ModelProfile, OutsideSession, Session, Task, Topic, Workspace } from "@amo-studio/protocol";
 import type { Scope } from "../board/Board.js";
 import { call, HostApiError, type HostLink } from "../host/client.js";
 import { activeModel, useProfileChoices } from "../lib/choices.js";
 import { pickFolder, shortModel } from "../lib/profiles.js";
 import { StartingCover } from "../lib/StartingCover.js";
 import { useSettings } from "../settings/useSettings.js";
-import { EffortBars, FastToggle, nextEffort, PermissionSegments } from "../chat/pickers.js";
+import { EffortBars, FastToggle, nextEffort } from "../chat/pickers.js";
 import { DSH_FULL_ACCESS, SandboxHint } from "../settings/SandboxHint.js";
 import { draftText, startSquadDraft, submitDraft, useTaskDraft } from "./draft.js";
-import { ModelRow, tilePicks } from "./ModelRow.js";
-import { ChoiceRow } from "./ChoiceRow.js";
-import { PresetChips } from "./PresetChips.js";
-import { McpPick, mcpToSend, useMcpOffer } from "../mcp/McpPick.js";
+import { tilePicks } from "./ModelRow.js";
+import { ChoicePopover } from "./ChoicePopover.js";
+import { ModelPopover } from "./ModelPopover.js";
+import { McpPopover, PermissionPopover, PresetPopover } from "./ComposerPickers.js";
+import { mcpToSend, useMcpOffer } from "../mcp/McpPick.js";
 import { useDraftChoices } from "./useDraftChoices.js";
 import { MentionList, useComposerMentions } from "../attach/useMentions.js";
 import { FileSelector } from "../attach/FileSelector.js";
@@ -22,7 +23,6 @@ import { SubSessionDialog } from "../attach/SubSessionDialog.js";
 import { subSessionSetups } from "../attach/mentions.js";
 import { useAttachments } from "../attach/useAttachments.js";
 import { AttachTray } from "../attach/AttachTray.js";
-import { IconPaperclip } from "../attach/icons.js";
 import { withFileRefs } from "../attach/refs.js";
 import { useRemote } from "../remote/remote.js";
 import { RemoteDraft } from "./RemoteDraft.js";
@@ -35,13 +35,15 @@ import { DeskFolderRow } from "../desk/DeskFolder.js";
 import { DraftSquadRow, useSquadPick } from "../desk/SquadStart.js";
 import { showToast } from "../lib/toast.js";
 import { relativeTime } from "../lib/status.js";
-import type { OutsideSession } from "@amo-studio/protocol";
+import { cn } from "../orca/lib/class-names.js";
+import { LINE, stateDot } from "../chat/look.js";
 
 /** 接续已有会话 runs on this profile only: the outside sessions are the local Claude Code login's. */
 const CLAUDE_SUBSCRIPTION = "claude-subscription";
 
 /** The same folder, case and slashes aside (Windows paths as the Host gives them). */
-const sameDir = (a: string, b: string) => a.replaceAll("\\", "/").replace(/\/+$/, "").toLowerCase() === b.replaceAll("\\", "/").replace(/\/+$/, "").toLowerCase();
+const sameDir = (a: string, b: string) =>
+  a.replaceAll("\\", "/").replace(/\/+$/, "").toLowerCase() === b.replaceAll("\\", "/").replace(/\/+$/, "").toLowerCase();
 
 interface NewTaskPageProps {
   link: HostLink;
@@ -55,37 +57,52 @@ interface NewTaskPageProps {
   scope: Scope;
   /** Opened from this topic's canvas: a task created in that topic always goes on it (S11-A). */
   canvasTopicId?: string;
-  /** What "←" says: where it returns (看板 or 画布). */
+  /** Kept in props for view compatibility; the workbench tab strip replaces the legacy page header. */
   backLabel?: string;
   onBack(): void;
   /** `session` null: the task was only filed (放进待办). */
   onCreated(task: Task, session: Session | null): void;
   /** 远程创建 (2026-10-29): opened in 「在别的设备上」 with this device picked (the remote page's 「在它上面新建任务」). */
   remoteDevice?: { account: string; device: string };
-  /** A task created on another device: its copy here, once it has come. */
   deskTab?: boolean;
   squadFirst?: boolean;
   onDesk?(): void;
   onSquad?(squadId: string, sessionId: string): void;
+  /** A task created on another device: its copy here, once it has come. */
   onOpenRemote?(taskId: string, sessionId: string | null): void;
 }
 
 /**
- * 草稿任务页 (design/ui-directions/new-task.html): no dialog, the main area becomes an empty task. Projects and topics are
- * rows of chips (both may stay unpicked: no project runs in the common folder), the model is a tile, the effort a set
- * of bars, the permissions a segmented control. Enter starts, Ctrl+Enter files the task in 待办. The draft is kept.
+ * Orca-styled new-task page (2026-12-09): centered canvas with a compact context pill bar (项目 / 专题 / 主控 / 画布 /
+ * 预设) over an Orca-style composer card (optional task name, prompt textarea, single-row toolbar with attachment,
+ * permission popover, MCP popover, searchable model popover, effort bars, file-to-todo and start).
  */
-export function NewTaskPage({ link, workspaces, topics, tasks, sessions = [], profiles, scope, canvasTopicId, backLabel = "看板", onBack, onCreated, remoteDevice, onOpenRemote, deskTab = false, squadFirst = false, onDesk, onSquad }: NewTaskPageProps) {
+export function NewTaskPage({
+  link,
+  workspaces,
+  topics,
+  tasks,
+  sessions = [],
+  profiles,
+  scope,
+  canvasTopicId,
+  onBack,
+  onCreated,
+  remoteDevice,
+  onOpenRemote,
+  deskTab = false,
+  squadFirst = false,
+  onDesk,
+  onSquad,
+}: NewTaskPageProps) {
   const { draft, update, reset } = useTaskDraft(profiles);
-  // 「在这台电脑上 | 在别的设备上」 (4.1): shown with remote on, logged in, and a device that allowed this computer.
+  // 「在这台电脑上 | 在别的设备上 | 工作台」 (4.1): shown with remote on or desk enabled.
   const remote = useRemote(link);
   const [side, setSide] = useState<"here" | "remote" | "desk">(remoteDevice ? "remote" : deskTab ? "desk" : "here");
   const remoteShown = remoteModeShown(remote);
   const remoteMode = remoteShown && side === "remote" && !!remote;
   const rows = useDraftChoices({ draft, update, workspaces, topics, tasks });
   const projects = rows.projects;
-  const [drawer, setDrawer] = useState(false);
-  const [morePerms, setMorePerms] = useState(false);
   const [busy, setBusy] = useState(false);
   // 正在启动: the page is covered while the first session starts (filing in 待办 is quick).
   const [starting, setStarting] = useState<string | null>(null);
@@ -108,9 +125,17 @@ export function NewTaskPage({ link, workspaces, topics, tasks, sessions = [], pr
   const presets = settings?.presets ?? [];
   const { choices } = useProfileChoices(link, draft.pick.profileId);
   const model = choices ? activeModel(choices, draft.pick.model ? { model: draft.pick.model } : {}) : undefined;
-  // MCP of the first session (2026-11-17: the same choices as 新会话 and 分支), for the project and model picked; what the
-  // person changes is kept in the draft's options, and only names of the list as read now go.
-  const mcpOffer = useMcpOffer(!remoteMode && draft.pick.profileId ? () => call(link, "GET /api/mcp/offer", {}, undefined, { profile: draft.pick.profileId, ...(draft.projectId ? { workspace: draft.projectId } : {}) }) : null, `${draft.projectId ?? ""} ${draft.pick.profileId}`);
+  // MCP of the first session (2026-11-17: the same choices as 新会话 and 分支), for the project and model picked.
+  const mcpOffer = useMcpOffer(
+    !remoteMode && draft.pick.profileId
+      ? () =>
+          call(link, "GET /api/mcp/offer", {}, undefined, {
+            profile: draft.pick.profileId,
+            ...(draft.projectId ? { workspace: draft.projectId } : {}),
+          })
+      : null,
+    `${draft.projectId ?? ""} ${draft.pick.profileId}`,
+  );
   // 接续已有会话 (2026-11-05): the outside session picked; not kept in the draft (it may be taken on elsewhere meanwhile).
   const [resume, setResume] = useState<OutsideSession | null>(null);
   const [pickingResume, setPickingResume] = useState(false);
@@ -155,11 +180,13 @@ export function NewTaskPage({ link, workspaces, topics, tasks, sessions = [], pr
   });
 
   const squad = deskShown && !deskMode && squadOn && !resume ? squadPicker.body() : null;
-  const where = deskMode ? "在工作台文件夹里运行" : `${draft.projectId ? `在 ${projects.find((w) => w.id === draft.projectId)?.name ?? "?"} 里运行` : "不指定项目：在公共目录里运行"}${topic ? ` · 放进「${topic.title}」` : ""}`;
+  const where = deskMode
+    ? "在工作台文件夹里运行"
+    : `${draft.projectId ? `在 ${projects.find((w) => w.id === draft.projectId)?.name ?? "?"} 里运行` : "不指定项目：在公共目录里运行"}${topic ? ` · 放进「${topic.title}」` : ""}`;
 
   async function submit(file: boolean) {
     if (busy || (deskMode && existingDesk)) return;
-    if (file && (deskMode || squadOn && deskShown)) return setError("工作台主控和小队需要直接启动。");
+    if (file && (deskMode || (squadOn && deskShown))) return setError("工作台主控和小队需要直接启动。");
     if (!file && deskShown && squadOn && !deskMode && !resume && !squad) return setError("请先选择小队模板。");
     if (resume && file) return setError("接续的会话不能放进待办：直接点「接续」，第一句话可以不写。");
     if (resume && draft.pick.profileId !== CLAUDE_SUBSCRIPTION) return setError("接续已有会话只能用 Claude 订阅：先在下面选回它。");
@@ -167,7 +194,8 @@ export function NewTaskPage({ link, workspaces, topics, tasks, sessions = [], pr
     if (!file && !draft.pick.profileId) return setError("先选一个模型。");
     if (file && !attach.empty) return setError("放进待办不带图片和文件：先移除它们，或者直接开始。");
     // A 子会话设定 lives with the session it is sent to: a filed task has none yet (2026-11-05).
-    if (file && Object.entries(draft.refs ?? {}).some(([name, r]) => r.kind === "subsession" && draft.text.includes(`@${name}`))) return setError("放进待办不带子会话设定：直接开始，或者先去掉 @子会话。");
+    if (file && Object.entries(draft.refs ?? {}).some(([name, r]) => r.kind === "subsession" && draft.text.includes(`@${name}`)))
+      return setError("放进待办不带子会话设定：直接开始，或者先去掉 @子会话。");
     if (attach.uploading) return setError("附件还在上传，稍等一下。");
     if (attach.failed) return setError("有附件上传失败，移除后再开始。");
     setBusy(true);
@@ -185,7 +213,12 @@ export function NewTaskPage({ link, workspaces, topics, tasks, sessions = [], pr
       const { refs: _refs, ...rest } = draft;
       const { mcp: _mcp, ...others } = rest.options;
       const mcp = file ? undefined : mcpToSend(mcpOffer, draft.options.mcp ?? {});
-      const plain = { ...rest, options: { ...others, ...(mcp ? { mcp } : {}) }, text, ...(resume && !rest.title.trim() ? { title: resume.title } : {}) };
+      const plain = {
+        ...rest,
+        options: { ...others, ...(mcp ? { mcp } : {}) },
+        text,
+        ...(resume && !rest.title.trim() ? { title: resume.title } : {}),
+      };
       if (squad) {
         const made = await startSquadDraft(link, plain, squad, images, setups);
         attach.reset();
@@ -193,7 +226,15 @@ export function NewTaskPage({ link, workspaces, topics, tasks, sessions = [], pr
         showToast(`小队「${made.squad.name}」已启动`);
         return onSquad ? onSquad(made.squad.id, made.session.id) : onBack();
       }
-      const created = await submitDraft(link, deskMode ? await deskDraft(link, plain) : plain, file, !deskMode && onCanvas, images, resume?.id, setups);
+      const created = await submitDraft(
+        link,
+        deskMode ? await deskDraft(link, plain) : plain,
+        file,
+        !deskMode && onCanvas,
+        images,
+        resume?.id,
+        setups,
+      );
       if (deskMode) await markDesk(link, created.task.id);
       setResume(null);
       attach.reset();
@@ -201,8 +242,9 @@ export function NewTaskPage({ link, workspaces, topics, tasks, sessions = [], pr
       if (deskMode && onDesk) {
         onDesk();
         openDeskLead();
+      } else {
+        onCreated(created.task, created.session);
       }
-      else onCreated(created.task, created.session);
     } catch (err) {
       setError(err instanceof HostApiError ? err.message : String(err));
       setBusy(false);
@@ -252,38 +294,91 @@ export function NewTaskPage({ link, workspaces, topics, tasks, sessions = [], pr
     return () => window.removeEventListener("keydown", onKey);
   }, [profiles, draft, model, update, remoteMode]);
 
+  const canStart = !busy && !!draft.pick.profileId && !(deskMode && !!existingDesk);
+
   return (
-    <section className="draft-page flex-1 flex flex-col min-h-0 relative" aria-label="新任务">
-      <div className="page-head flex items-center gap-3 [padding:10px_24px] [border-bottom:1px_solid_var(--border)] [background:var(--bg-header)] flex-wrap">
-        <BackButton label={backLabel} onClick={onBack} />
-        <span className="page-crumb [font-size:var(--fs-sm)] [color:var(--text-faint)]">/ 新任务</span>
-        <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
-        <span className="page-crumb [font-size:var(--fs-sm)] [color:var(--text-faint)]">草稿自动保存，离开也不会丢</span>
-      </div>
-      <div className="draft-wrap flex-1 overflow-y-auto flex justify-center [padding:40px_24px_32px]">
-        <div className="draft">
-          <div className="draft-ask-row flex items-center [gap:12px_16px] flex-wrap">
-            <h1 className="draft-ask m-0 [font-family:var(--font-display)] font-bold text-[30px] [line-height:1.25] [letter-spacing:0.01em]">要推进什么？</h1>
-            {!remoteMode && !deskMode && !squadOn && subscription && (
-              <button type="button" className="btn-ghost small draft-resume-btn ml-auto [.draft-side_+_&]:ml-0" onClick={() => setPickingResume(true)} title="把终端或 Claude 桌面版里开的 Claude 会话接过来，在这里接着做" data-testid="draft-resume-open">
-                接续已有会话…
-              </button>
-            )}
-            {(remoteShown || deskShown) && (
-              <span className="perm inline-flex [height:var(--ctl)] [border:1px_solid_var(--border)] [border-radius:var(--r-btn)] [background:var(--panel)] overflow-hidden [&_button]:[border-width:medium] [&_button]:[border-style:none] [&_button]:[border-color:currentcolor] [&_button]:[border-right-width:1px] [&_button]:[border-right-style:solid] [&_button]:[border-right-color:var(--border)] [&_button]:bg-transparent [&_button]:[padding:0_10px] [&_button]:[font-size:var(--fs-cap)] [&_button]:[color:var(--text-dim)] [&_button]:cursor-pointer [&_button]:whitespace-nowrap [&_button:last-child]:[border-right:none] [&_button:hover:not(:disabled)]:[color:var(--text)] [&_button[aria-pressed='true']]:[background:var(--tint)] [&_button[aria-pressed='true']]:[color:var(--primary)] [&_button[aria-pressed='true']]:font-semibold [&_button.risky[aria-pressed='true']]:[background:var(--error-bg)] [&:not(amo-x)]:[&_button.risky[aria-pressed='true']]:[color:var(--error-text)] [&:not(amo-x)]:[&_button.more]:[color:var(--text-faint)] [&_button:disabled]:[opacity:0.45] [&_button:disabled]:cursor-default [html_&_button[aria-pressed='true']]:[background:var(--accent)] [html_&_button[aria-pressed='true']]:[color:var(--foreground)] [html_&_button[aria-pressed='true']]:font-medium draft-side ml-auto [.draft-resume-btn_+_&]:ml-0" role="group" aria-label="在哪台电脑上" data-testid="draft-side">
-                <button type="button" aria-pressed={!remoteMode && !deskMode} onClick={() => setSide("here")}>
-                  在这台电脑上
+    <section
+      data-orca=""
+      className="draft-page relative flex min-h-0 flex-1 flex-col bg-chat-canvas text-foreground"
+      aria-label="新任务"
+    >
+      <div className="draft-wrap scrollbar-sleek flex flex-1 flex-col items-center overflow-y-auto px-6 py-8">
+        <div className="draft my-auto flex w-full max-w-[720px] flex-col gap-3">
+          {/* Header row: concise Orca heading + quiet secondary controls */}
+          <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+            <h1 className="text-[22px] font-semibold tracking-tight text-foreground">要推进什么？</h1>
+            <div className="flex items-center gap-1.5">
+              {!remoteMode && !deskMode && !squadOn && subscription && (
+                <button
+                  type="button"
+                  className="inline-flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-pill-hover-bg hover:text-foreground cursor-pointer"
+                  onClick={() => setPickingResume(true)}
+                  title="把终端或 Claude 桌面版里开的 Claude 会话接过来，在这里接着做"
+                  data-testid="draft-resume-open"
+                >
+                  <History className="size-3.5 shrink-0 opacity-75" />
+                  <span>接续已有会话</span>
                 </button>
-                {remoteShown && <button type="button" aria-pressed={remoteMode} onClick={() => setSide("remote")} data-testid="draft-side-remote">
-                  在别的设备上
-                </button>}
-                {deskShown && <button type="button" aria-pressed={deskMode} onClick={() => { setResume(null); setSide("desk"); }} data-testid="draft-side-desk">工作台</button>}
-              </span>
-            )}
+              )}
+              {(remoteShown || deskShown) && (
+                <div
+                  className="inline-flex items-center rounded-lg bg-muted/80 p-0.5 border border-border/60"
+                  role="group"
+                  aria-label="在哪台电脑上"
+                  data-testid="draft-side"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={!remoteMode && !deskMode}
+                    onClick={() => setSide("here")}
+                    className={cn(
+                      "h-6 rounded-md px-2.5 text-xs transition-colors cursor-pointer whitespace-nowrap",
+                      !remoteMode && !deskMode
+                        ? "bg-background font-medium text-foreground shadow-2xs"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    在这台电脑上
+                  </button>
+                  {remoteShown && (
+                    <button
+                      type="button"
+                      aria-pressed={remoteMode}
+                      onClick={() => setSide("remote")}
+                      data-testid="draft-side-remote"
+                      className={cn(
+                        "h-6 rounded-md px-2.5 text-xs transition-colors cursor-pointer whitespace-nowrap",
+                        remoteMode
+                          ? "bg-background font-medium text-foreground shadow-2xs"
+                          : "text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      在别的设备上
+                    </button>
+                  )}
+                  {deskShown && (
+                    <button
+                      type="button"
+                      aria-pressed={deskMode}
+                      onClick={() => {
+                        setResume(null);
+                        setSide("desk");
+                      }}
+                      data-testid="draft-side-desk"
+                      className={cn(
+                        "h-6 rounded-md px-2.5 text-xs transition-colors cursor-pointer whitespace-nowrap",
+                        deskMode
+                          ? "bg-background font-medium text-foreground shadow-2xs"
+                          : "text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      工作台
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
-          <p className="draft-lede [margin:-8px_0_0] [color:var(--text-dim)]">
-            {remoteMode ? "任务建在你的另一台电脑上，会话在那边跑、用那边的模型账号；能选什么、要不要那边点同意，由它的「远程设置」定。" : "写下第一句话就能开始。项目、模型和思考强度都在下面，点一下就换。"}
-          </p>
 
           {remoteMode ? (
             <RemoteDraft
@@ -297,201 +392,383 @@ export function NewTaskPage({ link, workspaces, topics, tasks, sessions = [], pr
               onOpenTask={(taskId, sessionId) => onOpenRemote?.(taskId, sessionId)}
             />
           ) : (
-          <>
-          <div className="draft-where flex flex-col gap-2 [padding:12px_0] [border-top-width:1px] [border-top-style:solid] [border-top-color:var(--border)] [border-bottom-width:1px] [border-bottom-style:solid] [border-bottom-color:var(--border)]">
-            <label className="pick-row flex items-center gap-1.5 flex-wrap">
-              <span className="pick-lab w-11 flex-none [font-size:var(--fs-cap)] [color:var(--text-faint)] [letter-spacing:0.06em]">名称</span>
-              <input
-                className="draft-title flex-1 min-w-0 [height:var(--ctl)] [padding:0_10px] [border:1px_solid_var(--border)] [border-radius:var(--r-btn)] [background:var(--panel)] [color:var(--text)] [font-family:var(--font-display)] [font-size:var(--fs-title)] font-semibold placeholder:[font-family:var(--font-ui)] placeholder:[font-size:var(--fs-sm)] placeholder:font-normal placeholder:[color:var(--text-faint)] focus:outline-none focus:[border-color:var(--border-strong)]"
-                value={draft.title}
-                onChange={(e) => update({ title: e.target.value })}
-                placeholder="可不填，用第一句话当名字；之后随时可以改"
-                aria-label="任务名"
-                maxLength={100}
-              />
-            </label>
-            {/* 2026-10-29: the topic first, then the project, its preferred ones first (plans/done/remote-page-and-new-task.md 4.2). */}
-            {deskMode ? (
-              existingDesk ? <div className="flex items-center gap-2 text-sm text-muted-foreground" data-testid="draft-desk-exists">
-                <span>已有工作台主控「{existingDesk.title}」</span>
-                {onDesk && <button type="button" className="btn-ghost small" onClick={onDesk}>打开工作台</button>}
-              </div> : <div data-testid="draft-desk-where">{desk && <DeskFolderRow link={link} info={desk} compact />}</div>
-            ) : <>
-            <ChoiceRow label="专题" noun="专题" choices={rows.topicChoices} selected={draft.topicId} onPick={rows.pickTopic} />
-            <ChoiceRow label="项目" noun="项目" choices={rows.projectChoices} selected={draft.projectId} onPick={rows.pickProject}>
-              {window.amo?.pickDirectory && (
-                <button type="button" className="chip add" onClick={() => void addProject()}>
-                  + 添加项目
-                </button>
-              )}
-            </ChoiceRow>
-            {topic && (
-              <label className="pick-row flex items-center gap-1.5 flex-wrap draft-oncanvas [font-size:var(--fs-sm)] [color:var(--text-dim)] cursor-pointer" title="在专题的画布上显示这个任务的卡片；之后在任务页随时可以改">
-                <span className="pick-lab w-11 flex-none [font-size:var(--fs-cap)] [color:var(--text-faint)] [letter-spacing:0.06em]" />
-                <input type="checkbox" checked={onCanvas} disabled={fromCanvas} onChange={(e) => setShowOnCanvas(e.target.checked)} data-testid="draft-on-canvas" />
-                显示在画布上
-                {fromCanvas && <span className="drawer-note [font-size:var(--fs-cap)] [color:var(--text-faint)]">从画布新建，总在画布上</span>}
-              </label>
-            )}
-            <label className="pick-row flex items-center gap-1.5 flex-wrap draft-oncanvas [font-size:var(--fs-sm)] [color:var(--text-dim)] cursor-pointer" title="主控负责协调它的专题（不在专题里时是它的项目）：拆任务、排画布、写专题文档；具体的活由各任务的会话做。之后在任务页随时可以改">
-              <span className="pick-lab w-11 flex-none [font-size:var(--fs-cap)] [color:var(--text-faint)] [letter-spacing:0.06em]" />
-              <input type="checkbox" checked={!!draft.lead} onChange={(e) => update({ lead: e.target.checked })} data-testid="draft-lead" />
-              设为主控
-              <span className="drawer-note [font-size:var(--fs-cap)] [color:var(--text-faint)]">协调{topic ? "这个专题" : "这个项目"}的任务</span>
-            </label>
-            {deskShown && !resume && <DraftSquadRow picker={squadPicker} on={squadOn} onToggle={setSquadOn} busy={busy} />}
-            </>}
-          </div>
-
-          {resume && (
-            <div className="draft-resume flex flex-col gap-1 [padding:10px_12px] [border-width:1px] [border-style:solid] [border-color:var(--border-strong)] [border-left-width:3px] [border-left-style:solid] [border-left-color:var(--primary)] [border-radius:var(--r-m)] [background:var(--tint)]" data-testid="draft-resume">
-              <div className="draft-resume-head flex items-baseline gap-2 flex-wrap [&_.link-btn:first-of-type]:ml-auto">
-                <span className="pick-lab w-11 flex-none [font-size:var(--fs-cap)] [color:var(--text-faint)] [letter-spacing:0.06em]">接续</span>
-                <span className="draft-resume-title font-semibold wrap-anywhere">{resume.title}</span>
-                <span className="draft-resume-sub [font-size:var(--fs-sm)] [color:var(--text-dim)]">
-                  {SOURCE_LABEL[resume.source]} · {relativeTime(resume.lastModified)}
-                </span>
-                <button type="button" className="link-btn" onClick={() => setPickingResume(true)}>
-                  换一个
-                </button>
-                <button type="button" className="link-btn" onClick={() => setResume(null)} data-testid="draft-resume-clear">
-                  不接续了
-                </button>
-              </div>
-              {(() => {
-                const project = projects.find((w) => w.id === draft.projectId);
-                if (project && sameDir(project.path, resume.cwd)) return null;
-                return (
-                  <span className="draft-resume-note [font-size:var(--fs-sm)] [color:var(--text-dim)] wrap-anywhere [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px]" data-testid="draft-resume-where">
-                    原来在 <code>{resume.cwd}</code> 里工作，接过来后在{project ? <>项目目录 <code>{project.path}</code></> : "公共目录"}里继续。
-                    {!resume.workspaceId && (
-                      <>
-                        {" "}
-                        <button type="button" className="link-btn" onClick={() => void addProject(resume.cwd)} data-testid="draft-resume-add-project">
-                          把原目录添加为项目
-                        </button>
-                      </>
+            <>
+              {/* Context pill bar: 工作台 folder OR 项目 / 专题 + 预设 / 画布 / 主控 + 小队 */}
+              {deskMode ? (
+                existingDesk ? (
+                  <div
+                    className="flex items-center gap-2 rounded-xl border border-border/80 bg-muted/45 px-3 py-2 text-xs text-muted-foreground"
+                    data-testid="draft-desk-exists"
+                  >
+                    <span>已有工作台主控「{existingDesk.title}」</span>
+                    {onDesk && (
+                      <button
+                        type="button"
+                        className="ml-auto inline-flex h-6 items-center rounded-md border border-border bg-background px-2 text-xs font-medium text-foreground hover:bg-accent cursor-pointer"
+                        onClick={onDesk}
+                      >
+                        打开工作台
+                      </button>
                     )}
-                  </span>
-                );
-              })()}
-              <span className="draft-resume-note [font-size:var(--fs-sm)] [color:var(--text-dim)] wrap-anywhere [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px]">接过来的是一份副本，原会话不动。第一句话可以不写：不写就只接过来，等你发消息。</span>
-            </div>
-          )}
-
-          <div
-            className={dragging ? "draft-composer relative [border:1px_solid_var(--border-strong)] [border-radius:var(--r-l)] [background:var(--panel)] [box-shadow:0_1px_0_var(--shadow-soft)] focus-within:[box-shadow:0_0_0_3px_var(--tint)] [&.dropping]:[border-style:dashed] [&.dropping]:[border-color:var(--attention-border)] [&.dropping]:[background:color-mix(in_srgb,var(--selection)_40%,var(--panel))] [&_textarea]:block [&_textarea]:w-full [&_textarea]:box-border [&_textarea]:min-h-24 [&_textarea]:[padding:14px_16px_6px] [&_textarea]:border-0 [&_textarea]:outline-none [&_textarea]:resize-none [&_textarea]:bg-transparent [&_textarea]:[color:var(--text)] [&_textarea]:[font-style:inherit] [&_textarea]:[font-variant:inherit] [&_textarea]:[font-weight:inherit] [&_textarea]:[font-family:inherit] [&_textarea]:text-[15px] [&_textarea]:[line-height:1.7] [&_textarea]:[field-sizing:content] [&_textarea]:max-h-80 [&_textarea::placeholder]:[color:var(--text-faint)] dropping" : "draft-composer relative [border:1px_solid_var(--border-strong)] [border-radius:var(--r-l)] [background:var(--panel)] [box-shadow:0_1px_0_var(--shadow-soft)] focus-within:[box-shadow:0_0_0_3px_var(--tint)] [&.dropping]:[border-style:dashed] [&.dropping]:[border-color:var(--attention-border)] [&.dropping]:[background:color-mix(in_srgb,var(--selection)_40%,var(--panel))] [&_textarea]:block [&_textarea]:w-full [&_textarea]:box-border [&_textarea]:min-h-24 [&_textarea]:[padding:14px_16px_6px] [&_textarea]:border-0 [&_textarea]:outline-none [&_textarea]:resize-none [&_textarea]:bg-transparent [&_textarea]:[color:var(--text)] [&_textarea]:[font-style:inherit] [&_textarea]:[font-variant:inherit] [&_textarea]:[font-weight:inherit] [&_textarea]:[font-family:inherit] [&_textarea]:text-[15px] [&_textarea]:[line-height:1.7] [&_textarea]:[field-sizing:content] [&_textarea]:max-h-80 [&_textarea::placeholder]:[color:var(--text-faint)]"}
-            onDragOver={(e) => {
-              if (attach.onDragOver(e)) setDragging(true);
-            }}
-            onDragLeave={(e) => {
-              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
-            }}
-            onDrop={(e) => {
-              setDragging(false);
-              attach.onDrop(e);
-            }}
-          >
-            <AttachTray attach={attach} />
-            <textarea
-              ref={input}
-              value={draft.text}
-              rows={3}
-              aria-label="第一句话"
-              placeholder={resume ? "接过来后先说的话，可以不写。打 @ 引用项目、任务或文件。" : "比如：导入器遇到网络错误直接崩，给 fetch 加上失败重试，最多 3 次。打 @ 引用项目、任务或文件。"}
-              onChange={(e) => {
-                update({ text: e.target.value });
-                mentions.track(e.target);
-              }}
-              onSelect={(e) => mentions.track(e.currentTarget)}
-              onPaste={attach.onPaste}
-              onKeyDown={(e) => {
-                if (mentions.onKeyDown(e)) return;
-                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                  e.preventDefault();
-                  void submit(e.ctrlKey || e.metaKey);
-                }
-              }}
-            />
-            <MentionList mentions={mentions} />
-            <div className="cbar flex items-center gap-2 flex-wrap [padding:8px_10px] [border-top:1px_solid_var(--border)] [&.presets]:pt-1.5 [&.presets]:pb-2 [.new-session-dialog_.new-session-model_&]:flex [.new-session-dialog_.new-session-model_&]:flex-wrap [.new-session-dialog_.new-session-model_&]:items-center [.new-session-dialog_.new-session-model_&]:gap-2">
-              <button type="button" className="round-btn [.wb-tab-panel_.chat-bar_&.attach]:w-7 [.wb-tab-panel_.chat-bar_&.attach]:h-7 [.wb-tab-panel_.chat-bar_&.attach]:[border-radius:8px] [.wb-tab-panel_.chat-bar_&.attach]:[background:none] [.wb-tab-panel_.chat-bar_&.attach]:[color:var(--chat-foreground-faint)] [.wb-tab-panel_.chat-bar_&.attach:hover:not(:disabled)]:[background:var(--pill-hover-bg)] [.wb-tab-panel_.chat-bar_&.attach:hover:not(:disabled)]:[color:var(--chat-foreground)] [.wb-tab-panel_.chat-bar_&.send]:w-7.5 [.wb-tab-panel_.chat-bar_&.send]:h-7.5 [.wb-tab-panel_.chat-bar_&.stop]:w-7.5 [.wb-tab-panel_.chat-bar_&.stop]:h-7.5 [.wb-tab-panel_.chat-bar_&.send]:[background:var(--foreground)] [.wb-tab-panel_.chat-bar_&.send]:[color:var(--background)] [.wb-tab-panel_.chat-bar_&.send:disabled]:[background:color-mix(in_srgb,var(--foreground)_35%,var(--chat-canvas))] [.wb-tab-panel_.chat-bar_&.send:disabled]:[color:var(--chat-canvas)] [transition:color_150ms_cubic-bezier(0.4,0,0.2,1),background-color_150ms_cubic-bezier(0.4,0,0.2,1),border-color_150ms_cubic-bezier(0.4,0,0.2,1),opacity_150ms_cubic-bezier(0.4,0,0.2,1)] flex-none w-8 h-8 inline-flex items-center justify-center border-0 [border-radius:50%] cursor-pointer [&.send]:[background:var(--primary)] [&.send]:[color:var(--on-primary)] [&.send:disabled]:[background:var(--chat-hover)] [&.send:disabled]:[color:var(--chat-caption)] [&.send:disabled]:cursor-default [&.stop]:[background:var(--chat-hover)] [&.stop]:[color:var(--chat-label)] [&.stop:hover]:[background:color-mix(in_srgb,var(--chat-label)_18%,transparent)] [&:not(amo-x)]:[&.stop.stopping]:[background:var(--chat-hover)] [&.stop.stopping]:cursor-default [&.stop.stopping]:[color:var(--chat-caption)] [&.stop.stopping]:[animation:msg-delivery-pulse_1.4s_ease-in-out_infinite] [&:not(amo-x)]:[&.stop.stopping:hover]:[background:var(--chat-hover)] [&.stop.stopping:hover]:cursor-default [&:not(amo-x)]:[&.stop.stopping:hover]:[color:var(--chat-caption)] [&.stop.stopping:hover]:[animation:msg-delivery-pulse_1.4s_ease-in-out_infinite] [&:not(amo-x)]:[&.attach]:bg-transparent [&:not(amo-x)]:[&.attach]:[color:var(--chat-dim)] [&:not(amo-x)]:[&.attach:hover:not(:disabled)]:[background:var(--chat-hover)] [&:not(amo-x):not(amo-x)]:[&.attach:hover:not(:disabled)]:[color:var(--chat-label)] [&.attach:disabled]:cursor-default [&.attach:disabled]:[opacity:0.5] attach" aria-label="添加图片或文件" title="添加图片或文件（也可以粘贴或拖进来）" onClick={() => picker.current?.click()}>
-                <IconPaperclip />
-              </button>
-              <input
-                ref={picker}
-                type="file"
-                multiple
-                hidden
-                data-testid="draft-attach-input"
-                onChange={(e) => {
-                  attach.addDropped([...(e.currentTarget.files ?? [])]);
-                  e.currentTarget.value = "";
-                }}
-              />
-              <ModelRow link={link} profiles={profiles} pick={draft.pick} onPick={(pick) => update({ pick })} drawer={drawer} onToggleDrawer={() => setDrawer((v) => !v)} />
-            </div>
-            <div className="cbar flex items-center gap-2 flex-wrap [padding:8px_10px] [border-top:1px_solid_var(--border)] [&.presets]:pt-1.5 [&.presets]:pb-2 [.new-session-dialog_.new-session-model_&]:flex [.new-session-dialog_.new-session-model_&]:flex-wrap [.new-session-dialog_.new-session-model_&]:items-center [.new-session-dialog_.new-session-model_&]:gap-2">
-              {model && model.efforts.length > 0 && (
-                <EffortBars efforts={model.efforts} value={draft.options.effort ?? null} fallback={model.defaultEffort} onChange={(effort) => update({ options: { ...draft.options, effort } })} />
-              )}
-              <FastToggle fast={model?.fast} value={draft.options.fast} onChange={(fast) => update({ options: { ...draft.options, fast } })} />
-              {choices ? (
-                <PermissionSegments
-                  choices={choices}
-                  value={draft.options.permission ?? null}
-                  onChange={(permission) => update({ options: { ...draft.options, permission } })}
-                  expanded={morePerms}
-                  onExpand={() => setMorePerms(true)}
-                />
+                  </div>
+                ) : (
+                  <div className="px-0.5" data-testid="draft-desk-where">
+                    {desk && <DeskFolderRow link={link} info={desk} compact />}
+                  </div>
+                )
               ) : (
-                <span className="drawer-note [font-size:var(--fs-cap)] [color:var(--text-faint)]">正在读取这个模型的选项…</span>
+                <>
+                  <div className="flex flex-wrap items-center gap-1.5 px-0.5">
+                    <ChoicePopover
+                      kind="project"
+                      noun="项目"
+                      choices={rows.projectChoices}
+                      selected={draft.projectId}
+                      noneLabel="不选"
+                      noneHint="公共目录"
+                      onPick={rows.pickProject}
+                      {...(window.amo?.pickDirectory ? { onAdd: () => void addProject(), addLabel: "添加项目" } : {})}
+                      testId="draft-project"
+                    />
+                    <ChoicePopover
+                      kind="topic"
+                      noun="专题"
+                      choices={rows.topicChoices}
+                      selected={draft.topicId}
+                      noneLabel="不选"
+                      onPick={rows.pickTopic}
+                      testId="draft-topic"
+                    />
+                    <div className="ml-auto flex flex-wrap items-center gap-1.5">
+                      <PresetPopover
+                        presets={presets}
+                        profiles={profiles}
+                        pick={draft.pick}
+                        options={draft.options}
+                        onPick={(pick, options) => update({ pick, options })}
+                      />
+                      {topic && (
+                        <label
+                          className={cn(
+                            "inline-flex h-7 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors select-none",
+                            onCanvas
+                              ? "border-border bg-background text-foreground shadow-2xs"
+                              : "border-transparent bg-muted/65 text-muted-foreground hover:bg-pill-hover-bg hover:text-foreground",
+                            fromCanvas ? "opacity-75 cursor-default" : "cursor-pointer",
+                          )}
+                          title={
+                            fromCanvas
+                              ? "从画布新建，总在画布上"
+                              : "在专题的画布上显示这个任务的卡片；之后在任务页随时可以改"
+                          }
+                        >
+                          <span className="relative inline-flex size-3.5 shrink-0 items-center justify-center">
+                            <input
+                              type="checkbox"
+                              className="peer appearance-none size-3.5 rounded-[4px] border border-muted-foreground/45 bg-background transition-colors checked:border-foreground checked:bg-foreground disabled:cursor-default cursor-pointer"
+                              checked={onCanvas}
+                              disabled={fromCanvas}
+                              onChange={(e) => setShowOnCanvas(e.target.checked)}
+                              data-testid="draft-on-canvas"
+                            />
+                            <Check
+                              className="pointer-events-none absolute size-2.5 text-background opacity-0 transition-opacity peer-checked:opacity-100"
+                              strokeWidth={3}
+                            />
+                          </span>
+                          <span>显示在画布上</span>
+                        </label>
+                      )}
+                      <label
+                        className={cn(
+                          "inline-flex h-7 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer select-none",
+                          draft.lead
+                            ? "border-border bg-background text-foreground shadow-2xs"
+                            : "border-transparent bg-muted/65 text-muted-foreground hover:bg-pill-hover-bg hover:text-foreground",
+                        )}
+                        title={`主控负责协调${topic ? "这个专题" : "这个项目"}的任务：拆任务、排画布、写专题文档；具体的活由各任务的会话做。之后在任务页随时可以改`}
+                      >
+                        <span className="relative inline-flex size-3.5 shrink-0 items-center justify-center">
+                          <input
+                            type="checkbox"
+                            className="peer appearance-none size-3.5 rounded-[4px] border border-muted-foreground/45 bg-background transition-colors checked:border-foreground checked:bg-foreground cursor-pointer"
+                            checked={!!draft.lead}
+                            onChange={(e) => update({ lead: e.target.checked })}
+                            data-testid="draft-lead"
+                          />
+                          <Check
+                            className="pointer-events-none absolute size-2.5 text-background opacity-0 transition-opacity peer-checked:opacity-100"
+                            strokeWidth={3}
+                          />
+                        </span>
+                        <span>设为主控</span>
+                      </label>
+                    </div>
+                  </div>
+                  {deskShown && !resume && <DraftSquadRow picker={squadPicker} on={squadOn} onToggle={setSquadOn} busy={busy} />}
+                </>
               )}
-              <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
-              <button type="button" className="btn-ghost" onClick={() => void submit(true)} disabled={busy || !!resume || deskMode || (deskShown && squadOn)} title={resume ? "接续的会话不能放进待办" : "只建任务，放进待办，不开会话"}>
-                放进待办 <kbd>Ctrl ↵</kbd>
-              </button>
-              <button type="button" className="btn-primary" onClick={() => void submit(false)} disabled={busy || !draft.pick.profileId || (deskMode && !!existingDesk)} data-testid="draft-start">
-                {busy ? (resume ? "正在接续…" : "正在开始…") : resume ? "接续" : "开始"} <kbd>↵</kbd>
-              </button>
-            </div>
-            {/* DeepSeek · DSH with 工作区可写 in a project not set up for its sandbox (2026-10-23). */}
-            <SandboxHint
-              link={link}
-              workspaceId={draft.projectId ?? workspaces.find((w) => w.builtin === "common")?.id}
-              active={profiles.find((p) => p.id === draft.pick.profileId)?.runtime === "dsh" && !!choices && (draft.options.permission ?? choices.defaultPermission) === "workspace-write"}
-              onUseFull={() => update({ options: { ...draft.options, permission: DSH_FULL_ACCESS } })}
-            />
-            <div className="cbar flex items-center gap-2 flex-wrap [padding:8px_10px] [border-top:1px_solid_var(--border)] [&.presets]:pt-1.5 [&.presets]:pb-2 [.new-session-dialog_.new-session-model_&]:flex [.new-session-dialog_.new-session-model_&]:flex-wrap [.new-session-dialog_.new-session-model_&]:items-center [.new-session-dialog_.new-session-model_&]:gap-2 draft-mcp" data-testid="draft-mcp">
-              <span className="pick-lab w-11 flex-none [font-size:var(--fs-cap)] [color:var(--text-faint)] [letter-spacing:0.06em]">MCP</span>
-              <McpPick state={mcpOffer} want={draft.options.mcp ?? {}} onWant={(mcp) => update({ options: { ...draft.options, mcp } })} disabled={busy} />
-            </div>
-            <PresetChips presets={presets} profiles={profiles} pick={draft.pick} options={draft.options} onPick={(pick, options) => update({ pick, options })} />
-          </div>
 
-          <div className="foot-hints flex items-center gap-3.5 flex-wrap [font-size:var(--fs-cap)] [color:var(--text-faint)] [&_>_span]:inline-flex [&_>_span]:items-center [&_>_span]:gap-1.25">
-            <span>
-              <kbd>@</kbd>引用项目、任务、文件
-            </span>
-            <span>
-              <kbd>Alt 1–4</kbd>换常用模型
-            </span>
-            <span>
-              <kbd>Alt E</kbd>思考强度加一档
-            </span>
-            <span className="foot-where ml-auto [color:var(--text-dim)]" data-testid="scope-hint">
-              {where}
-            </span>
-          </div>
-          {error && (
-            <span className="form-error" role="alert">
-              {error}
-            </span>
-          )}
-          </>
+              {/* Resume banner when continuing an external Claude session */}
+              {resume && (
+                <div
+                  className="flex flex-col gap-1 rounded-xl border border-border bg-muted/50 px-3.5 py-2.5 text-xs"
+                  data-testid="draft-resume"
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1 rounded-md bg-background px-1.5 py-0.5 text-[11px] font-medium text-foreground border border-border/80">
+                      <History className="size-3" />
+                      接续
+                    </span>
+                    <span className="font-semibold text-foreground wrap-anywhere">{resume.title}</span>
+                    <span className="text-muted-foreground">
+                      {SOURCE_LABEL[resume.source]} · {relativeTime(resume.lastModified)}
+                    </span>
+                    <div className="ml-auto flex items-center gap-1">
+                      <button
+                        type="button"
+                        className="inline-flex h-6 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground cursor-pointer"
+                        onClick={() => setPickingResume(true)}
+                      >
+                        <RotateCcw className="size-3" />
+                        换一个
+                      </button>
+                      <button
+                        type="button"
+                        className="inline-flex h-6 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground cursor-pointer"
+                        onClick={() => setResume(null)}
+                        data-testid="draft-resume-clear"
+                      >
+                        <X className="size-3" />
+                        不接续了
+                      </button>
+                    </div>
+                  </div>
+                  {(() => {
+                    const project = projects.find((w) => w.id === draft.projectId);
+                    if (project && sameDir(project.path, resume.cwd)) return null;
+                    return (
+                      <span className="text-muted-foreground wrap-anywhere" data-testid="draft-resume-where">
+                        原来在 <code className="rounded bg-muted px-1 py-px font-mono text-[11px]">{resume.cwd}</code> 里工作，接过来后在
+                        {project ? (
+                          <>
+                            项目目录 <code className="rounded bg-muted px-1 py-px font-mono text-[11px]">{project.path}</code>
+                          </>
+                        ) : (
+                          "公共目录"
+                        )}
+                        里继续。
+                        {!resume.workspaceId && (
+                          <>
+                            {" "}
+                            <button
+                              type="button"
+                              className="text-foreground underline underline-offset-2 hover:opacity-80 cursor-pointer"
+                              onClick={() => void addProject(resume.cwd)}
+                              data-testid="draft-resume-add-project"
+                            >
+                              把原目录添加为项目
+                            </button>
+                          </>
+                        )}
+                      </span>
+                    );
+                  })()}
+                  <span className="text-muted-foreground">
+                    接过来的是一份副本，原会话不动。第一句话可以不写：不写就只接过来，等你发消息。
+                  </span>
+                </div>
+              )}
+
+              {/* Orca Composer Card */}
+              <div
+                className={cn(
+                  "draft-composer relative flex flex-col rounded-[14px] border border-chat-composer-border bg-chat-composer-surface shadow-[var(--chat-elevation)] transition-colors focus-within:border-chat-focus-ring",
+                  dragging && "dropping border-dashed border-agent-working bg-accent/40",
+                )}
+                onDragOver={(e) => {
+                  if (attach.onDragOver(e)) setDragging(true);
+                }}
+                onDragLeave={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
+                }}
+                onDrop={(e) => {
+                  setDragging(false);
+                  attach.onDrop(e);
+                }}
+              >
+                {/* Quiet optional task title row */}
+                <div className="border-b border-border/50 px-3.5">
+                  <input
+                    className="draft-title h-9 w-full bg-transparent text-[13px] font-medium text-foreground outline-none placeholder:font-normal placeholder:text-chat-hint"
+                    value={draft.title}
+                    onChange={(e) => update({ title: e.target.value })}
+                    placeholder="任务名称（可不填，用第一句话当名字）"
+                    aria-label="任务名"
+                    maxLength={100}
+                  />
+                </div>
+
+                <AttachTray attach={attach} />
+
+                <textarea
+                  ref={input}
+                  value={draft.text}
+                  rows={3}
+                  aria-label="第一句话"
+                  placeholder={
+                    resume
+                      ? "接过来后先说的话，可以不写。打 @ 引用项目、任务或文件。"
+                      : "描述你想推进的任务… 打 @ 引用项目、任务、文件或模板"
+                  }
+                  className="block w-full min-h-[104px] max-h-72 resize-none bg-transparent px-3.5 pt-3 pb-2 text-[14px] leading-[22px] text-chat-foreground-strong outline-none [field-sizing:content] placeholder:text-chat-hint"
+                  onChange={(e) => {
+                    update({ text: e.target.value });
+                    mentions.track(e.target);
+                  }}
+                  onSelect={(e) => mentions.track(e.currentTarget)}
+                  onPaste={attach.onPaste}
+                  onKeyDown={(e) => {
+                    if (mentions.onKeyDown(e)) return;
+                    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                      e.preventDefault();
+                      void submit(e.ctrlKey || e.metaKey);
+                    }
+                  }}
+                />
+                <MentionList mentions={mentions} />
+
+                {/* Single-row Orca composer bar */}
+                <div className="flex items-center gap-0.5 px-2 pb-2 pt-1 @max-[560px]/pane:flex-wrap">
+                  <button
+                    type="button"
+                    className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-chat-foreground-faint transition-colors hover:bg-pill-hover-bg hover:text-chat-foreground cursor-pointer"
+                    aria-label="添加图片或文件"
+                    title="添加图片或文件（也可以粘贴或拖进来）"
+                    onClick={() => picker.current?.click()}
+                  >
+                    <Plus className="size-4" strokeWidth={2} />
+                  </button>
+                  <input
+                    ref={picker}
+                    type="file"
+                    multiple
+                    hidden
+                    data-testid="draft-attach-input"
+                    onChange={(e) => {
+                      attach.addDropped([...(e.currentTarget.files ?? [])]);
+                      e.currentTarget.value = "";
+                    }}
+                  />
+
+                  <PermissionPopover
+                    choices={choices}
+                    value={draft.options.permission ?? null}
+                    onChange={(permission) => update({ options: { ...draft.options, permission } })}
+                    disabled={busy}
+                  />
+
+                  <McpPopover
+                    state={mcpOffer}
+                    want={draft.options.mcp ?? {}}
+                    onWant={(mcp) => update({ options: { ...draft.options, mcp } })}
+                    disabled={busy}
+                    testId="draft-mcp"
+                  />
+
+                  <div className="flex-1 min-w-1" />
+
+                  <ModelPopover
+                    link={link}
+                    profiles={profiles}
+                    pick={draft.pick}
+                    onPick={(pick) => update({ pick })}
+                    disabled={busy}
+                  />
+
+                  <div className="status-line inline-flex shrink-0 items-center gap-0.5 [&_.effort]:!h-7 [&_.effort]:!rounded-lg [&_.effort]:!border-transparent [&_.effort]:!bg-transparent [&_.effort]:!px-1.5 [&_.effort]:hover:!bg-pill-hover-bg [&_.fast-toggle]:!h-7 [&_.fast-toggle]:!rounded-lg [&_.fast-toggle]:!border-transparent [&_.fast-toggle]:!bg-transparent [&_.fast-toggle]:!px-1.5 [&_.fast-toggle]:hover:!bg-pill-hover-bg">
+                    {model && model.efforts.length > 0 && (
+                      <EffortBars
+                        efforts={model.efforts}
+                        value={draft.options.effort ?? null}
+                        fallback={model.defaultEffort}
+                        onChange={(effort) => update({ options: { ...draft.options, effort } })}
+                        disabled={busy}
+                        small
+                      />
+                    )}
+
+                    <FastToggle
+                      fast={model?.fast}
+                      value={draft.options.fast}
+                      onChange={(fast) => update({ options: { ...draft.options, fast } })}
+                      disabled={busy}
+                      small
+                    />
+                  </div>
+
+                  <button
+                    type="button"
+                    className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-medium text-muted-foreground whitespace-nowrap transition-colors hover:bg-pill-hover-bg hover:text-foreground disabled:opacity-40 disabled:cursor-default cursor-pointer"
+                    onClick={() => void submit(true)}
+                    disabled={busy || !!resume || deskMode || (deskShown && squadOn)}
+                    title={resume ? "接续的会话不能放进待办" : "只建任务，放进待办，不开会话（Ctrl+Enter）"}
+                  >
+                    <BookmarkPlus className="size-3.5 shrink-0" />
+                    <span>放进待办</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="ml-0.5 inline-flex h-7.5 shrink-0 items-center gap-1 rounded-full bg-foreground px-3 text-xs font-medium text-background whitespace-nowrap transition-opacity hover:opacity-90 disabled:opacity-35 disabled:cursor-default cursor-pointer"
+                    onClick={() => void submit(false)}
+                    disabled={!canStart}
+                    title={resume ? "接续会话（Enter）" : "创建任务并开始（Enter）"}
+                    data-testid="draft-start"
+                  >
+                    <span>{busy ? (resume ? "接续中…" : "启动中…") : resume ? "接续" : "开始"}</span>
+                    <ArrowUp className="size-3.5 shrink-0" strokeWidth={2.25} />
+                  </button>
+                </div>
+              </div>
+
+              {/* DeepSeek · DSH with 工作区可写 in a project not set up for its sandbox (2026-10-23). */}
+              <SandboxHint
+                link={link}
+                workspaceId={draft.projectId ?? workspaces.find((w) => w.builtin === "common")?.id}
+                active={
+                  profiles.find((p) => p.id === draft.pick.profileId)?.runtime === "dsh" &&
+                  !!choices &&
+                  (draft.options.permission ?? choices.defaultPermission) === "workspace-write"
+                }
+                onUseFull={() => update({ options: { ...draft.options, permission: DSH_FULL_ACCESS } })}
+              />
+
+              {/* Subtle footer metadata line */}
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-1 text-[11.5px] text-chat-hint">
+                <span className="text-muted-foreground" data-testid="scope-hint">
+                  {where}
+                </span>
+                <span className="flex flex-wrap items-center gap-2.5">
+                  <span>@ 引用</span>
+                  <span>Alt 1–4 常用模型</span>
+                  <span>Alt E 思考强度</span>
+                  <span>Ctrl+↵ 待办</span>
+                  <span>草稿自动保存</span>
+                </span>
+              </div>
+
+              {error && (
+                <div className={cn(LINE.row("error"), "px-1")} role="alert">
+                  <span className={stateDot("error")} aria-hidden="true" />
+                  <span className={LINE.text}>{error}</span>
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>
+
       {finding && draft.projectId && (
         <FileSelector
           link={link}
@@ -533,7 +810,15 @@ export function NewTaskPage({ link, workspaces, topics, tasks, sessions = [], pr
           }}
         />
       )}
-      {pickingResume && <ResumePicker link={link} projects={projects} projectId={draft.projectId} onPick={pickResume} onClose={() => setPickingResume(false)} />}
+      {pickingResume && (
+        <ResumePicker
+          link={link}
+          projects={projects}
+          projectId={draft.projectId}
+          onPick={pickResume}
+          onClose={() => setPickingResume(false)}
+        />
+      )}
       {starting && <StartingCover label={starting} />}
     </section>
   );

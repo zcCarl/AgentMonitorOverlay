@@ -86,9 +86,9 @@ test("a third-party Codex channel: added in 设置 with its balance, runs a sess
 
   await backToBoard(page);
   await page.getByTestId("new-task").click();
-  await expect(page.getByRole("group", { name: "模型" })).not.toContainText("中转 GPT");
-  await page.getByTestId("all-models").click();
+  await page.getByTestId("draft-model-trigger").click();
   await expect(page.getByTestId("model-drawer")).not.toContainText("中转 GPT");
+  await page.keyboard.press("Escape");
 });
 
 test("a third-party Claude channel runs Claude Code against its address; the last visible channel cannot be hidden", async () => {
@@ -166,16 +166,17 @@ test("设置 → 模型 → 快速选择: the automatic row, dragged into the pe
   await screenshot(app, "stage-18", "S18-quick-models", page);
   await page.keyboard.press("Escape");
 
-  // The new-task page shows them in that order; the model the draft has now (Mock 模型) always shows, in the last place.
+  // The new-task page's 常用 list shows them in that order; the model the draft has now (Mock 模型) always shows, in the last place.
   await page.getByTestId("new-task").click();
-  const tiles = page.getByRole("group", { name: "模型" }).getByRole("button").filter({ hasNotText: "全部型号" });
+  await page.getByTestId("draft-model-trigger").click();
+  const tiles = page.getByTestId("model-recents").getByTestId("model-tile");
   await expect(tiles).toHaveCount(3);
-  await expect(tiles.nth(0)).toHaveAttribute("title", /^Mock Claude/);
-  await expect(tiles.nth(1)).toHaveAttribute("title", /^Claude/);
-  await expect(tiles.nth(2)).toHaveAttribute("title", /^Mock 模型/);
+  await expect(tiles.nth(0)).toContainText("Mock Claude");
+  await expect(tiles.nth(1)).toContainText("Claude");
+  await expect(tiles.nth(2)).toContainText("Mock 模型");
   await tiles.nth(0).click();
   await page.keyboard.press("Alt+3");
-  await expect(tiles.nth(2)).toHaveAttribute("title", /mock-claude-b|Mock Claude B/i);
+  await expect(page.getByTestId("draft-model-trigger")).toContainText(/mock-claude-b|Mock Claude B/i);
 });
 
 test("设置 → 模型 → a channel's 自动压缩点: 272k by default, its own value, the CLI's, or back to the default (S18)", async () => {
@@ -320,7 +321,8 @@ test("without a Claude Code client the Claude channels are unavailable, and 设�
 
   // Not offered for a new task.
   await page.getByTestId("new-task").click();
-  const tiles = page.getByRole("group", { name: "模型" }).getByTestId("model-tile");
+  await page.getByTestId("draft-model-trigger").click();
+  const tiles = page.getByTestId("model-recents").getByTestId("model-tile");
   await expect(tiles.filter({ hasText: "Mock 模型" })).not.toHaveCount(0);
   await expect(tiles.filter({ hasText: "Mock Claude" })).toHaveCount(0);
 });
@@ -345,8 +347,7 @@ test("hiding the picked model moves 新建任务 to the default; Claude 订阅 s
   studio = await launchStudio();
   const { page, app } = studio;
   await page.getByTestId("new-task").click();
-  const tiles = page.getByRole("group", { name: "模型" }).getByTestId("model-tile");
-  await expect(tiles.filter({ hasText: "Mock 模型" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("draft-model-trigger")).toContainText(/Mock 模型|Mock Model/i);
 
   // The Host reads the person's real ~/.claude here, so the page gets a stand-in answer.
   await page.route("**/api/profiles/claude-subscription/endpoint", (route) =>
@@ -379,6 +380,8 @@ test("hiding the picked model moves 新建任务 to the default; Claude 订阅 s
   await dialog.getByTestId("channel-page").getByTestId("channel-hidden").check();
   await expect(dialog.locator('[data-testid="channel-nav"][data-id="codex-mock"]')).toContainText("已隐藏");
   await page.keyboard.press("Escape");
-  await expect(tiles.filter({ hasText: "Mock 模型" })).toHaveCount(0);
-  await expect(page.getByRole("group", { name: "模型" }).locator('[data-testid="model-tile"][aria-pressed="true"]')).toHaveCount(1);
+  await expect(page.getByTestId("draft-model-trigger")).not.toContainText(/Mock 模型|Mock Model/i);
+  await page.getByTestId("draft-model-trigger").click();
+  await expect(page.getByTestId("model-drawer")).not.toContainText("Mock 模型");
+  await expect(page.getByTestId("model-recents").locator('[data-testid="model-tile"][data-active="true"]')).toHaveCount(1);
 });

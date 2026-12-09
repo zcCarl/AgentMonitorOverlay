@@ -326,3 +326,34 @@ export async function turnOver(studio: Studio, sessionId: string, replies: numbe
   };
   await expect.poll(now, { timeout: 60_000 }).toEqual({ running: false, replies });
 }
+
+/** Orca new-task page (2026-12-09): opens the 项目 or 专题 popover and selects an item (or "不选"). */
+export async function pickDraftChoice(page: Page, kind: "project" | "topic", name: string): Promise<void> {
+  await page.getByTestId(`draft-${kind}`).click();
+  const popover = page.getByTestId(`draft-${kind}-popover`);
+  await expect(popover).toBeVisible();
+  if (name === "不选") {
+    await popover.getByTestId(`draft-${kind}-none`).click();
+  } else {
+    await popover.getByTestId(`draft-${kind}-option`).filter({ hasText: name }).first().click();
+  }
+  await expect(popover).toHaveCount(0);
+}
+
+/** Orca new-task page (2026-12-09): opens the searchable model popover and selects a model by text or account/model. */
+export async function pickDraftModel(page: Page, name: string | RegExp, account?: string): Promise<void> {
+  await page.getByTestId("draft-model-trigger").click();
+  const drawer = page.getByTestId("model-drawer");
+  await expect(drawer).toBeVisible();
+  const scope = account ? drawer.locator(`[aria-label="${account}"]`) : drawer;
+  await scope.getByRole("option").filter({ hasText: name }).first().click();
+  await expect(drawer).toHaveCount(0);
+}
+
+/** Orca remote new-task page (2026-12-09): opens the remote model popover and selects a model. */
+export async function pickRemoteModel(page: Page, name: string | RegExp): Promise<void> {
+  await page.getByTestId("remote-draft-model-trigger").click();
+  const item = page.getByTestId("remote-draft-model").filter({ hasText: name }).first();
+  await expect(item).toBeVisible();
+  await item.click();
+}

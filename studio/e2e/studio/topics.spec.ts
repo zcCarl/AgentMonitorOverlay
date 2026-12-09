@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { StateSnapshot, Workspace } from "@amo-studio/protocol";
-import { launchStudio, screenshot, type Studio, backToBoard } from "../support/studio.js";
+import { launchStudio, screenshot, type Studio, backToBoard, pickDraftChoice } from "../support/studio.js";
 
 // Structure v2 (design/structure.md): a topic gathers tasks from several projects on its own canvas; a task moves
 // between topics or out of them.
@@ -26,15 +26,15 @@ test("a topic gathers tasks from two projects on its own canvas, and a task can 
 
   // Two tasks from the new-task page: one started in alpha, one filed in beta. The topic is preselected.
   await page.getByTestId("new-task").click();
-  await expect(page.getByRole("group", { name: "专题" }).getByRole("button", { name: "掉落表重构" })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("group", { name: "项目" }).getByRole("button", { name: "alpha" }).click();
+  await expect(page.getByTestId("draft-topic")).toHaveAccessibleName("专题：掉落表重构");
+  await pickDraftChoice(page, "project", "alpha");
   await page.getByTestId("draft-on-canvas").check(); // off by default outside the canvas (S11-A)
   await page.getByLabel("第一句话").fill("掉落表概率校验");
   await page.getByLabel("第一句话").press("Enter");
   await expect(page.getByTestId("msg-agent")).toContainText("MOCK: 掉落表概率校验", { timeout: 30_000 });
   await expect(page.getByTestId("session-project")).toContainText("alpha");
   await page.getByTestId("new-task").click();
-  await page.getByRole("group", { name: "项目" }).getByRole("button", { name: "beta" }).click();
+  await pickDraftChoice(page, "project", "beta");
   await page.getByTestId("draft-on-canvas").check();
   await page.getByLabel("第一句话").fill("Elite 表补测试");
   await page.getByRole("button", { name: "放进待办" }).click();
@@ -52,7 +52,7 @@ test("a topic gathers tasks from two projects on its own canvas, and a task can 
 
   // The canvas has its own way into the draft page, with the topic picked.
   await page.getByRole("button", { name: "+ 在专题里新建任务" }).click();
-  await expect(page.getByRole("group", { name: "专题" }).getByRole("button", { name: "掉落表重构" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("draft-topic")).toHaveAccessibleName("专题：掉落表重构");
 
   // Transfer: the filed task leaves the topic from its task page, and leaves the canvas with it.
   await backToBoard(page);

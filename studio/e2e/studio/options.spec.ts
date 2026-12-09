@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Workspace } from "@amo-studio/protocol";
-import { launchStudio, screenshot, type Studio } from "../support/studio.js";
+import { launchStudio, screenshot, type Studio, pickDraftModel } from "../support/studio.js";
 
 // 型号 / 思考强度 / 权限: chosen for a new task, switched inside a session (panel or a 常用预设 chip), and each choice
 // reaches the model request (Codex sends model and reasoning effort with every turn).
@@ -40,12 +40,14 @@ test("model, effort and permissions: new task, presets, switching inside a sessi
 
   // New task with the highest effort: one click on the last bar.
   await page.getByTestId("new-task").click();
-  await page.getByRole("group", { name: "模型" }).getByTestId("model-tile").filter({ hasText: "Mock 模型" }).click();
+  await pickDraftModel(page, "Mock 模型");
   await page.getByTestId("effort").getByRole("button", { name: "最高" }).click();
-  await expect(page.getByTestId("preset-chip")).toHaveText("快速全自动");
+  await page.getByTestId("draft-presets-trigger").click();
+  await expect(page.getByTestId("draft-presets-popover").getByTestId("preset-chip")).toContainText("快速全自动");
+  await page.keyboard.press("Escape");
   await screenshot(app, "stage-9", "options-newtask", page);
   await page.getByLabel("第一句话").fill("first effort");
-  await page.getByRole("button", { name: "开始" }).click();
+  await page.getByTestId("draft-start").click();
   await expect(page.getByTestId("msg-agent").last()).toContainText("MOCK: first effort", { timeout: 60_000 });
   expect(lastBody("first effort")?.reasoning?.effort).toBe("max");
   // Codex's own instructions only: Studio adds none.

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { Session, StateSnapshot, Task, Workspace } from "@amo-studio/protocol";
-import { launchStudio, screenshot, type Studio, backToBoard } from "../support/studio.js";
+import { launchStudio, screenshot, type Studio, backToBoard, pickDraftModel } from "../support/studio.js";
 
 // 新会话 (2026-11-17, the user: 统一迭代一下 task 下 session 的新会话，也用弹窗的形式吧，不在左侧了，然后创建时允许编辑名称，像常规新任务
 // 一样选择模型、各种内容以及 mcp 选项): the task head's 新会话 opens a dialog — its name, an optional first message, the model
@@ -70,15 +70,17 @@ test("新会话 is a dialog: a name, the first message, the model, its options a
   await dialog.getByRole("button", { name: "开始新会话" }).click();
   await expect(page.getByTestId("session-row")).toHaveCount(3, { timeout: 30_000 });
 
-  // The new-task page has the same MCP row (Claude: per session; the choice goes with the first session).
+  // The new-task page has the same MCP choices in its Orca popover (Claude: per session).
   await backToBoard(page);
   await page.getByTestId("new-task").click();
-  await page.getByRole("group", { name: "模型" }).getByTestId("model-tile").filter({ hasText: "Mock Claude" }).click();
+  await pickDraftModel(page, "Mock Claude");
+  await page.getByTestId("draft-mcp-trigger").click();
   const draftMcp = page.getByTestId("draft-mcp");
   await expect(draftMcp.getByTestId("mcp-pick-figma")).toHaveAttribute("aria-pressed", "true", { timeout: 30_000 });
   await draftMcp.getByTestId("mcp-pick-figma").click();
-  await page.getByLabel("第一句话").fill("新任务带 MCP");
   await screenshot(studio.app, "studio", "new-task-mcp", page);
+  await page.keyboard.press("Escape");
+  await page.getByLabel("第一句话").fill("新任务带 MCP");
   await page.getByLabel("第一句话").press("Enter");
   await expect(page.getByTestId("task-title")).toContainText("新任务带 MCP", { timeout: 60_000 });
   const state = await studio.api<StateSnapshot>("GET", "/api/state");

@@ -142,7 +142,7 @@ test("Antigravity can be set up without an existing account, and a pending Googl
     return dialog;
   };
   await page.getByTestId("new-task").click();
-  await page.getByTestId("all-models").click();
+  await page.getByTestId("draft-model-trigger").click();
   const connect = page.getByTestId("model-drawer").getByRole("button", { name: "连接 Antigravity" });
   await expect(connect.locator('[data-model-icon="antigravity"]')).toBeVisible();
   await connect.click();
@@ -272,11 +272,11 @@ test("new sessions keep the chosen Antigravity model and its supported thinking 
   await settings.getByRole("button", { name: "关闭设置" }).click();
 
   await page.getByTestId("new-task").click();
-  await page.getByTestId("all-models").click();
-  await page.getByRole("group", { name: profile.label, exact: true }).getByRole("button", { name: "Gemini Pro" }).click();
-  const picked = page.getByRole("group", { name: "模型", exact: true }).getByTestId("model-tile").filter({ hasText: "Gemini Pro" });
-  await expect(picked).toHaveAttribute("aria-pressed", "true");
-  await expect(picked.locator('[data-model-icon="antigravity"]')).toBeVisible();
+  await page.getByTestId("draft-model-trigger").click();
+  await page.getByTestId("model-drawer").locator(`[aria-label="${profile.label}"]`).getByRole("option", { name: "Gemini Pro" }).click();
+  const trigger = page.getByTestId("draft-model-trigger");
+  await expect(trigger).toContainText("Gemini Pro");
+  await expect(trigger.locator('[data-model-icon="antigravity"]')).toBeVisible();
   const upload = page.waitForRequest((r) => r.method() === "POST" && new URL(r.url()).pathname === "/api/attachments");
   await page.getByTestId("draft-attach-input").setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("用于测试的文本附件") });
   const uploaded = new URL((await upload).url());
@@ -286,7 +286,8 @@ test("new sessions keep the chosen Antigravity model and its supported thinking 
   await expect(page.getByTestId("attach-media")).toContainText("notes.txt");
   await expect(page.getByTestId("attach-tray").locator("img")).toHaveCount(0);
 
-  await page.getByRole("group", { name: "Mock Claude", exact: true }).getByRole("button").first().click();
+  await page.getByTestId("draft-model-trigger").click();
+  await page.getByTestId("model-drawer").locator('[aria-label="Mock Claude"]').getByRole("option").first().click();
   const create = page.waitForRequest((r) => r.method() === "POST" && new URL(r.url()).pathname === "/api/tasks");
   await page.route("**/api/tasks", (route) => route.fulfill({ status: 400, json: { error: { code: "bad_request", message: "测试用任务" } } }));
   await page.getByLabel("第一句话").fill("看下这个附件");

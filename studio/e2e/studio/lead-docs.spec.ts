@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { StateSnapshot, Task, Topic, TopicDoc, Workspace } from "@amo-studio/protocol";
-import { launchStudio, screenshot, type Studio, backToTab, backToBoard } from "../support/studio.js";
+import { launchStudio, screenshot, type Studio, backToTab, backToBoard, pickDraftChoice, pickDraftModel } from "../support/studio.js";
 
 // Stage 16 (the stage 15 design, first part): a task marked 主控 when made or later, shown on its cards and page; a
 // topic's documents on its canvas page (文档), which agents read with topic_docs.
@@ -20,10 +20,10 @@ test("主控 from the new task page and the task's menu; a topic's documents on 
 
   // A new task in the topic, marked 主控.
   await page.getByTestId("new-task").click();
-  await page.getByRole("group", { name: "项目" }).getByRole("button", { name: "alpha" }).click();
-  await page.getByRole("group", { name: "专题" }).getByRole("button", { name: "迁移" }).click();
+  await pickDraftChoice(page, "project", "alpha");
+  await pickDraftChoice(page, "topic", "迁移");
   await page.getByTestId("draft-lead").check();
-  await page.getByRole("group", { name: "模型" }).getByTestId("model-tile").filter({ hasText: "Mock Claude" }).click();
+  await pickDraftModel(page, "Mock Claude");
   await page.getByLabel("第一句话").fill("拆一下迁移的任务");
   await page.getByLabel("第一句话").press("Enter");
   await expect(page.getByTestId("task-lead")).toHaveText("主控", { timeout: 60_000 });

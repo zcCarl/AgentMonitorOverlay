@@ -8,7 +8,7 @@ import { expect, test, type ElectronApplication, type Page } from "@playwright/t
 import { REMOTE_MCP_SINCE, withFileRefs, type RemoteState, type Session, type SessionItem, type StateSnapshot, type Task, type Workspace } from "@amo-studio/protocol";
 import { removeTempDir } from "@amo-studio/testkit";
 import { routeOnce } from "../support/routes.js";
-import { launchStudio, screenshot, studioRoot, type Studio } from "../support/studio.js";
+import { launchStudio, screenshot, studioRoot, type Studio, pickDraftChoice, pickRemoteModel } from "../support/studio.js";
 
 // 远程补取和远程选 MCP (2026-11-17): two Studios on this machine (each its own AMO_HOME and data, the mock models), paired
 // through a relay service started here — never the team server.
@@ -195,9 +195,9 @@ test("远程选 MCP: B picks A's MCP servers for a task it creates there and cha
   // B: 新任务 → 在别的设备上 → the project and Claude: A's MCP, as A would start them (figma on, webtool off).
   await b.page.getByTestId("new-task").click();
   await b.page.getByTestId("draft-side").getByRole("button", { name: "在别的设备上" }).click();
-  const draft = b.page.getByTestId("remote-draft");
-  await draft.getByRole("group", { name: "项目" }).getByRole("button", { name: /带 MCP 的项目/ }).click();
-  await b.page.getByTestId("remote-draft-model").filter({ hasText: "Mock Claude" }).click();
+  await pickDraftChoice(b.page, "project", "带 MCP 的项目");
+  await pickRemoteModel(b.page, "Mock Claude");
+  await b.page.getByTestId("remote-draft-mcp-trigger").click();
   const pick = b.page.getByTestId("remote-draft-mcp");
   await expect(pick.getByTestId("mcp-pick-figma")).toHaveAttribute("aria-pressed", "true", { timeout: 30_000 });
   await expect(pick.getByTestId("mcp-pick-webtool")).toHaveAttribute("aria-pressed", "false");
@@ -205,15 +205,20 @@ test("远程选 MCP: B picks A's MCP servers for a task it creates there and cha
   await pick.getByTestId("mcp-pick-webtool").click();
   await expect(pick.getByTestId("mcp-pick-figma")).toContainText("改过");
   expect(await leaked(b.page)).toBeNull();
-  await b.page.getByTestId("remote-draft-text").fill("带着 webtool 开始");
   await screenshot(b.app, "studio", "remote-mcp-new-task", b.page);
+  await b.page.keyboard.press("Escape");
+  await b.page.getByTestId("remote-draft-text").fill("带着 webtool 开始");
   // Codex there cannot take a choice per session: listed, not to be ticked.
-  await b.page.getByTestId("remote-draft-model").filter({ hasText: "Codex" }).click();
+  await pickRemoteModel(b.page, "Codex");
+  await b.page.getByTestId("remote-draft-mcp-trigger").click();
   await expect(pick.getByTestId("mcp-pick-figma")).toBeDisabled({ timeout: 30_000 });
   await expect(pick).toContainText("Codex 的 MCP 在它启动时就定了");
-  await b.page.getByTestId("remote-draft-model").filter({ hasText: "Mock Claude" }).click();
+  await b.page.keyboard.press("Escape");
+  await pickRemoteModel(b.page, "Mock Claude");
+  await b.page.getByTestId("remote-draft-mcp-trigger").click();
   await pick.getByTestId("mcp-pick-figma").click();
   await pick.getByTestId("mcp-pick-webtool").click();
+  await b.page.keyboard.press("Escape");
   await b.page.getByTestId("remote-draft-text").press("Enter");
 
   // Made on A with that choice.

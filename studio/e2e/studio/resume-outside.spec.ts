@@ -73,7 +73,7 @@ test("接续已有会话: pick a desktop app session on the new-task page, go on
   const banner = page.getByTestId("draft-resume");
   await expect(banner).toContainText("每日巡检");
   await expect(page.getByLabel("任务名")).toHaveValue("每日巡检");
-  await expect(page.getByRole("group", { name: "项目" }).getByRole("button", { name: "alpha" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("draft-project")).toHaveAccessibleName("项目：alpha");
   await expect(page.getByTestId("draft-resume-where")).toContainText("brave-otter");
   await expect(page.getByTestId("draft-start")).toHaveText(/接续/);
   await screenshot(app, "resume-outside", "resume-02-draft", page);
@@ -99,7 +99,7 @@ test("接续已有会话: pick a desktop app session on the new-task page, go on
   await dialog.getByTestId("resume-item").dblclick();
   await expect(page.getByTestId("draft-resume-where")).toContainText("公共目录");
   await page.getByTestId("draft-resume-add-project").click();
-  await expect(page.getByRole("group", { name: "项目" }).getByRole("button", { name: "scratch" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("draft-project")).toHaveAccessibleName("项目：scratch");
   await expect(page.getByTestId("draft-resume-where")).toHaveCount(0);
   await page.getByTestId("draft-start").click();
   await expect(page.getByTestId("msg-agent").last()).toContainText("整理好了。", { timeout: 30_000 });
