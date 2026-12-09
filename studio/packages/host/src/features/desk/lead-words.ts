@@ -8,8 +8,8 @@ import type { Store } from "../../store/store.js";
 // What a 领队 and its 小队 have for the person besides the conversation (R4-14 第 3 步, 2026-12-08, plans/done/lead-talk.md):
 // 领队告诉你, the last it said in the chat, and 小结. No model.
 
-const TOLD_KEY = "desk-told:";
-const CHAT_KEY = "desk-lead-chat:";
+const toldKey = (id: Id) => `desk-told:${id}`;
+const chatKey = (id: Id) => `desk-lead-chat:${id}`;
 const TOLD_KEPT = 50;
 const BEFORE_KEPT = 5;
 const TOLD_MAX = 2000;
@@ -28,8 +28,8 @@ function readJson<T>(store: Store, key: string): T | undefined {
   }
 }
 
-export const readTold = (store: Store, leadId: Id): SquadTold[] => readJson<SquadTold[]>(store, TOLD_KEY + leadId) ?? [];
-export const readLeadChat = (store: Store, leadId: Id): LeadChat | undefined => readJson<LeadChat>(store, CHAT_KEY + leadId);
+export const readTold = (store: Store, leadId: Id): SquadTold[] => readJson<SquadTold[]>(store, toldKey(leadId)) ?? [];
+export const readLeadChat = (store: Store, leadId: Id): LeadChat | undefined => readJson<LeadChat>(store, chatKey(leadId));
 
 /** desk_tell: the card of this 事项, new or changed. */
 export function tell(store: Store, leadId: Id, input: { item?: unknown; text?: unknown }, now = new Date().toISOString()): { told: SquadTold; first: boolean } {
@@ -41,7 +41,7 @@ export function tell(store: Store, leadId: Id, input: { item?: unknown; text?: u
   const old = all.find((t) => t.key === itemKey(item));
   const spoke = !!old && store.findItems(leadId, "user", {}, { newest: true, limit: 50 }).some((u) => u.createdAt > old.placedAt && personTyped(u) !== null);
   const told: SquadTold = { key: itemKey(item), item, text, at: now, placedAt: old && !spoke ? old.placedAt : now, before: old ? [...old.before, { at: old.at, text: old.text }].slice(-BEFORE_KEPT) : [] };
-  store.setKv(TOLD_KEY + leadId, JSON.stringify([...all.filter((t) => t !== old), told].slice(-TOLD_KEPT)));
+  store.setKv(toldKey(leadId), JSON.stringify([...all.filter((t) => t !== old), told].slice(-TOLD_KEPT)));
   return { told, first: !old };
 }
 
@@ -58,7 +58,7 @@ export function noteLeadChat(store: Store, squad: SquadView): void {
   const shown = chat.findLast((i) => i.seq > last.seq && (i.type === "agent" || i.type === "error"));
   if (!shown && readLeadChat(store, leadId)) return;
   const text = shown?.type === "agent" ? shown.markdown.trim() : shown?.type === "error" ? shown.message : "";
-  store.setKv(CHAT_KEY + leadId, JSON.stringify({ at: shown ? new Date().toISOString() : "", text: text.length > CHAT_MAX ? `${text.slice(0, CHAT_MAX)}…` : text } satisfies LeadChat));
+  store.setKv(chatKey(leadId), JSON.stringify({ at: shown ? new Date().toISOString() : "", text: text.length > CHAT_MAX ? `${text.slice(0, CHAT_MAX)}…` : text } satisfies LeadChat));
 }
 
 /** The first line of what a 队员 sent, without the heads Studio and it put over it. */

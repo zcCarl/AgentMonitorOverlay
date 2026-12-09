@@ -4,10 +4,10 @@
 //
 // scope: what one value belongs to. "global": one value for the Host. "session" / "task" / "workspace": the key is
 // the prefix + that id, and Store.purge deletes it with what it belongs to. "folder" / "token": the prefix + a folder
-// path or an MCP token (the token's key goes with its session, see Store.purge). "outside": the prefix + the id of a
-// Claude session started outside Studio (接续已有会话, 2026-11-05).
+// path or an MCP token (the token's key goes with its session, see Store.purge). "service": the prefix + a desk service name.
+// "outside": the prefix + the id of a Claude session started outside Studio (接续已有会话, 2026-11-05).
 
-export type KvScope = "global" | "session" | "task" | "workspace" | "folder" | "token" | "outside";
+export type KvScope = "global" | "session" | "task" | "workspace" | "folder" | "token" | "service" | "outside";
 
 export interface KvKey {
   /** The whole key, or for a scope other than global the prefix the id is appended to. */
@@ -27,6 +27,9 @@ export const KV_KEYS: readonly KvKey[] = [
   { key: "settings:agent-shell-help", scope: "global", owner: "runtime/agent-env.ts", what: "设置 → 功能 → 命令行适配：关掉时为 0（默认开）" },
   { key: "settings:quota-display", scope: "global", owner: "core/shared.ts", what: "设置 → 额度：各账号的额度显示在哪" },
   { key: "settings:quick-models", scope: "global", owner: "core/shared.ts", what: "设置 → 模型 → 快速选择" },
+  { key: "settings:show-board", scope: "global", owner: "core/shared.ts", what: "任务列表是否显示看板" },
+  { key: "settings:quick-filters", scope: "global", owner: "core/shared.ts", what: "任务列表的快捷标签" },
+  { key: "settings:auto-title", scope: "global", owner: "core/shared.ts", what: "是否自动命名任务" },
   { key: "settings:subsession-notes", scope: "global", owner: "core/shared.ts", what: "设置 → 子会话：人写的模型用法" },
   { key: "settings:project-groups", scope: "global", owner: "core/shared.ts", what: "左栏的项目分组" },
   { key: "settings:topic-groups", scope: "global", owner: "core/shared.ts", what: "左栏的专题分组" },
@@ -99,9 +102,15 @@ export const KV_KEYS: readonly KvKey[] = [
   { key: "desk:squads", scope: "global", owner: "core/squads.ts", what: "小队和领队的记录" },
   { key: "desk:squad-members", scope: "global", owner: "core/squads.ts", what: "小队队员" },
   { key: "desk:squad-last", scope: "global", owner: "core/squads.ts", what: "小队队员最近一轮" },
+  { key: "desk:services-running", scope: "global", owner: "features/desk/services.ts", what: "当前工作台服务进程，异常退出后用来核对" },
+  { key: "desk:service-ok:", scope: "service", owner: "features/desk/services.ts", what: "人批准过该工作台服务的目录" },
   { key: "settings:nav-sections", scope: "global", owner: "features/config/service.ts", what: "左栏专题、小队和项目的顺序" },
   { key: "settings:pinned-tasks", scope: "global", owner: "features/config/service.ts", what: "置顶任务" },
   { key: "desk-handoff:", scope: "session", owner: "features/desk/squads.ts", what: "队员的交接或卡点" },
+  { key: "desk-report-turn:", scope: "session", owner: "features/desk/squads.ts", what: "队员已汇报过的回合" },
+  { key: "desk-report-person:", scope: "session", owner: "features/desk/squads.ts", what: "队员收到的人发消息已汇报到哪一条" },
+  { key: "desk-told:", scope: "session", owner: "features/desk/lead-words.ts", what: "领队告诉你的事项" },
+  { key: "desk-lead-chat:", scope: "session", owner: "features/desk/lead-words.ts", what: "领队最后一条给人看的消息" },
   { key: "sessions.for-person:", scope: "session", owner: "features/sessions/service.ts", what: "替人开这个会话的会话" },
   { key: "report-person:", scope: "session", owner: "features/sessions/service.ts", what: "给队员的人的消息已汇报到哪一条" },
   { key: "report-when:", scope: "session", owner: "features/sessions/service.ts", what: "队员何时叫醒领队" },
