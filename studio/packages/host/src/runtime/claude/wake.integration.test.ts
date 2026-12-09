@@ -24,7 +24,7 @@ let task: Task;
 
 type Internals = {
   live: Map<string, unknown>;
-  onMessage(sessionId: string, live: unknown, m: unknown): void;
+  processes: { onMessage(sessionId: string, live: unknown, m: unknown): void };
   asks: { askPerson(sessionId: string, live: unknown, toolName: string, input: Record<string, unknown>, ctx: { signal: AbortSignal; toolUseID?: string }): Promise<unknown> };
 };
 const internals = () => runtime as unknown as Internals;
@@ -33,7 +33,7 @@ const alive = (sessionId: string) => internals().live.has(sessionId);
 const feed = (sessionId: string, m: Record<string, unknown>) => {
   const live = internals().live.get(sessionId);
   if (!live) throw new Error(`no process for ${sessionId}`);
-  internals().onMessage(sessionId, live, { parent_tool_use_id: null, ...m });
+  internals().processes.onMessage(sessionId, live, { parent_tool_use_id: null, ...m });
 };
 const assistant = (content: unknown[], extra: Record<string, unknown> = {}) => ({ type: "assistant", message: { role: "assistant", content }, ...extra });
 const toolResult = (id: string, text: string, result: unknown) => ({ type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: id, content: text }] }, tool_use_result: result });
