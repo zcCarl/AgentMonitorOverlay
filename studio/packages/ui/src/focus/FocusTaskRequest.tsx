@@ -24,7 +24,7 @@ export function FocusTaskRequest({ link, request }: { link: HostLink; request: R
   }
   return (
     <div className="focus-entry open" data-tone="att" data-testid="focus-task-request">
-      <div className="focus-row static">
+      <div className="focus-row is-static">
         <StatusWord tone="att" word={request.preset ? "确认" : "请求"} />
         <span className="focus-row-text">
           <span className="focus-title">

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Session, StateSnapshot, Task, Topic, Workspace } from "@amo-studio/protocol";
-import { launchStudio, screenshot, type Studio } from "../support/studio.js";
+import { launchStudio, screenshot, type Studio, scopeNav, closeScopeNav } from "../support/studio.js";
 
 // Archiving a project or a topic from the left column, and 设置 → 数据管理: restoring, or deleting for good after a
 // confirmation that says what goes with it (2026-10-14).
@@ -20,7 +20,7 @@ test("projects and topics are archived from the left column; 数据管理 restor
   const topic = await studio.api<Topic>("POST", "/api/topics", { title: "数值" });
   await studio.api<{ task: Task; session: Session }>("POST", "/api/tasks", { title: "掉落表", workspaceId: alpha.id, firstSession: { profileId: "codex-mock", text: "hello" } });
   await studio.api<{ task: Task }>("POST", "/api/tasks", { title: "专题里的任务", workspaceId: beta.id, topicId: topic.id });
-  const nav = page.getByRole("navigation", { name: "范围" });
+  const nav = await scopeNav(page);
 
   // 归档项目 from the project's right-click menu, after a confirmation.
   await nav.getByTestId("scope-ws-alpha").click({ button: "right" });
@@ -38,6 +38,7 @@ test("projects and topics are archived from the left column; 数据管理 restor
   await page.getByTestId("archive-topic").click();
   await page.getByTestId("archive-scope-confirm").getByTestId("confirm-action").click();
   await expect(nav.getByTestId("scope-topic-数值")).toHaveCount(0);
+  await closeScopeNav(page);
 
   // 设置 → 数据管理 lists both, newest first.
   await page.getByRole("button", { name: "设置" }).click();
@@ -53,7 +54,8 @@ test("projects and topics are archived from the left column; 数据管理 restor
   await rows.filter({ hasText: "数值" }).getByTestId("data-restore").click();
   await expect(dialog.getByTestId("data-message")).toContainText("已恢复专题「数值」");
   await expect(rows).toHaveCount(1);
-  await expect(nav.getByTestId("scope-topic-数值")).toBeVisible();
+  // The workbench's own topic list, behind the settings dialog.
+  await expect(page.getByRole("complementary", { name: "工作台导航" }).getByTestId("scope-topic-数值")).toBeVisible();
 
   // Delete the project for good: the confirmation says what goes with it.
   await rows.filter({ hasText: "alpha" }).getByTestId("data-delete").click();

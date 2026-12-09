@@ -2,7 +2,7 @@ import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import type { StateSnapshot, StudioSettings, Task, Topic, Workspace } from "@amo-studio/protocol";
-import { launchStudio, screenshot, type Studio } from "../support/studio.js";
+import { launchStudio, screenshot, type Studio, backToBoard, scopeNav, closeScopeNav } from "../support/studio.js";
 
 let studio: Studio | undefined;
 
@@ -21,7 +21,8 @@ test("creates a task from the blank task page and streams the first reply", asyn
   studio = await launchStudio();
   const { page } = studio;
   await registerWorkspaces(studio, ["alpha", "beta"]);
-  await expect(page.getByTestId("scope-ws-beta")).toBeVisible();
+  await expect((await scopeNav(page)).getByTestId("scope-ws-beta")).toBeVisible();
+  await closeScopeNav(page);
 
   await page.getByTestId("new-task").click();
   await expect(page.getByText("要推进什么？")).toBeVisible();
@@ -64,7 +65,7 @@ test("creates a task from the blank task page and streams the first reply", asyn
   await expect(page.getByTestId("msg-agent")).not.toHaveAttribute("data-streaming", /.+/, { timeout: 30_000 });
   await screenshot(studio.app, "stage-1", "S1-10-first-reply", page);
 
-  await page.getByRole("button", { name: "返回看板" }).click();
+  await backToBoard(page);
   await expect(page.getByTestId("column-doing").getByTestId("task-card")).toHaveCount(1);
 });
 
@@ -73,7 +74,7 @@ test("files a task into 待办 in the topic in scope, without starting a session
   const { page } = studio;
   const [, beta] = await registerWorkspaces(studio, ["alpha", "beta"]);
   const topic = await studio.api<Topic>("POST", "/api/topics", { title: "掉落表重构" });
-  await page.getByTestId("scope-topic-掉落表重构").click();
+  await (await scopeNav(page)).getByTestId("scope-topic-掉落表重构").click();
   await page.getByTestId("new-task").click();
   await expect(page.getByRole("group", { name: "专题" }).getByRole("button", { name: "掉落表重构" })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("group", { name: "项目" }).getByRole("button", { name: "beta" }).click();
@@ -112,7 +113,7 @@ test("a task without a project runs in the common folder", async () => {
   expect(state.tasks[0]!.workspaceId).toBe(commonWorkspace.id);
   expect(state.sessions[0]!.workspaceId).toBe(commonWorkspace.id);
   // The page names no project for it.
-  await expect(page.locator(".page-head")).toContainText("未指定项目");
+  await expect(page.getByTestId("session-project")).toContainText("未指定项目");
 });
 
 test("the topic comes first and picks its one preferred project; Ctrl N opens the quick bar with the same draft (2026-10-29)", async () => {
@@ -158,7 +159,7 @@ test("the topic comes first and picks its one preferred project; Ctrl N opens th
   await screenshot(studio.app, "studio", "newtask-topic-first-light", page);
 
   // Leave the page: the draft stays; Ctrl N shows it in the quick bar, with the topic and project as two pickers.
-  await page.getByRole("button", { name: "返回看板" }).click();
+  await backToBoard(page);
   await page.keyboard.press("Control+N");
   const quick = page.getByRole("dialog", { name: "快速新任务" });
   await expect(quick.getByLabel("快速新任务")).toHaveValue("校验掉落表 #1");
@@ -197,7 +198,7 @@ test("编辑专题 sets its 常用项目, which the new-task page then picks wit
   const { page } = studio;
   const [, beta] = await registerWorkspaces(studio, ["alpha", "beta"]);
   const topic = await studio.api<Topic>("POST", "/api/topics", { title: "数值" });
-  await page.getByTestId("scope-topic-数值").click({ button: "right" });
+  await (await scopeNav(page)).getByTestId("scope-topic-数值").click({ button: "right" });
   await page.getByTestId("edit-topic-item").click();
   const dialog = page.getByTestId("edit-topic");
   const row = dialog.getByTestId("edit-topic-projects");
@@ -210,7 +211,7 @@ test("编辑专题 sets its 常用项目, which the new-task page then picks wit
   await expect.poll(async () => (await studio!.api<StateSnapshot>("GET", "/api/state")).topics.find((t) => t.id === topic.id)?.workspaceIds).toEqual([beta!.id]);
 
   // In the topic's scope, the new task starts in its one project.
-  await page.getByTestId("scope-topic-数值").click();
+  await (await scopeNav(page)).getByTestId("scope-topic-数值").click();
   await page.getByTestId("new-task").click();
   await expect(page.getByRole("group", { name: "专题" }).getByRole("button", { name: "数值" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("group", { name: "项目" }).getByRole("button", { name: /beta/ })).toHaveAttribute("aria-pressed", "true");
@@ -318,7 +319,7 @@ test("@ 开子会话… on the new-task page: the setup goes with the first sent
   await expect(text).toHaveValue(/^先查原因 @子会话·.+·默认强度 $/);
   const tag = (await text.inputValue()).slice("先查原因 @".length).trim();
   // Back to the board and in again: the pick is kept with the draft.
-  await page.getByRole("button", { name: "返回看板" }).click();
+  await backToBoard(page);
   await page.getByTestId("new-task").click();
   await expect(text).toHaveValue(`先查原因 @${tag} `);
   // A filed task has no session to keep it for: refused, saying so.
@@ -412,7 +413,8 @@ test("设置 → 默认路径: 选择文件夹 starts there when adding a projec
   await expect.poll(async () => (await studio!.api<StateSnapshot>("GET", "/api/state")).workspaces.some((w) => w.path === join(root, "游戏"))).toBe(true);
 
   // A path typed in; no way to the system dialog (it hung again, 2026-10-25).
-  await page.getByRole("button", { name: "添加项目", exact: true }).click();
+  await closeScopeNav(page);
+  await page.getByRole("complementary", { name: "工作台导航" }).getByRole("button", { name: "添加项目", exact: true }).first().click();
   await page.getByRole("button", { name: "选择文件夹…" }).click();
   await expect(picker.getByRole("button", { name: "用系统对话框…" })).toHaveCount(0);
   await picker.getByRole("textbox", { name: "路径" }).fill(game);

@@ -218,8 +218,8 @@ test("设置 → 模型 → DeepSeek: signs in with the DSH desktop app's accoun
     await expect(section.getByTestId("dsh-account")).toContainText("✓ 桌面版已登录 DeepSeek 账号");
     await expect(section.getByTestId("dsh-account")).toContainText(join(home, ".credentials.yaml"));
     await screenshot(studio.app, "studio", "dsh-auth-account", page);
-    const choices = await studio.api<{ models: Array<{ id: string }> }>("GET", "/api/profiles/dsh-mock/choices");
-    expect(choices.models.map((m) => m.id)).toEqual(["deepseek-account/deepseek-flash", "deepseek-account/deepseek-v4-pro"]);
+    const choices = () => studio!.api<{ models: Array<{ id: string }> }>("GET", "/api/profiles/dsh-mock/choices").then((c) => c.models.map((m) => m.id));
+    await expect.poll(choices, { timeout: 20_000 }).toEqual(["deepseek-account/deepseek-flash", "deepseek-account/deepseek-v4-pro"]);
 
     await section.getByTestId("dsh-auth-key").click();
     await expect(section.getByTestId("dsh-key")).toContainText("Key 已保存");

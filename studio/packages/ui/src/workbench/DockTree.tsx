@@ -114,7 +114,7 @@ function SplitHandle({ node, dispatch }: { node: DockSplit; dispatch: DockTreePr
       onKeyDown={(e) => {
         const arrows = axis === "x" ? ["ArrowLeft", "ArrowRight"] : ["ArrowUp", "ArrowDown"];
         const direction = arrows.indexOf(e.key);
-        if (direction < 0) return;
+        if (direction < 0 || e.altKey || e.ctrlKey || e.metaKey) return;
         e.preventDefault();
         change(e.currentTarget, node.ratio + (direction === 0 ? -0.05 : 0.05));
       }}
@@ -184,6 +184,7 @@ function DockLeaf({ pane, layout, dispatch, select, close, details, add, mount, 
                     event.dataTransfer.setData(dragType, `${pane.id}\n${tab.id}`);
                   }}>
                   <div role="tab" aria-selected={shown} aria-label={name} tabIndex={shown ? 0 : -1} title={name} onClick={() => select(pane.id, tab.id)}
+                    data-view={tab.target.kind === "page" ? tab.target.view.kind : tab.target.kind}
                     onMouseDown={(event) => { if (event.button === 1) { event.preventDefault(); close(pane.id, tab.id); } }}
                     className={cn("w-full group relative flex items-center h-pill px-2 text-xs cursor-pointer select-none [-webkit-app-region:no-drag] rounded-md border border-transparent",
                       "focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
@@ -192,6 +193,8 @@ function DockLeaf({ pane, layout, dispatch, select, close, details, add, mount, 
                         : "bg-pill-bg text-tab-inactive-foreground hover:bg-pill-hover-bg hover:text-tab-active-foreground",
                       dropAt === tab.id && "before:absolute before:inset-y-1 before:-left-[3px] before:w-0.5 before:rounded-full before:bg-primary")}
                     onKeyDown={(event) => {
+                      // Alt+← / Alt+→ are 后退 / 前进 (App), not a step along the strip.
+                      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
                       const steps: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, Home: -i, End: pane.tabs.length - i - 1 };
                       const step = steps[event.key];
                       if (step === undefined) return;

@@ -34,7 +34,6 @@ import { installFolderIpc } from "./folders.js";
 //                         data/ next to the exe, see paths.ts)
 //   AMO_STUDIO_PORTABLE_DIR  tests: behave as the portable build installed in this folder
 //   AMO_STUDIO_DEV_URL    load the UI from the Vite dev server instead of the Host
-//   AMO_STUDIO_INITIAL_LAYOUT=workbench  use the workbench when this profile has no saved layout
 //   AMO_STUDIO_TEST=1     test mode: hidden window that never takes focus, Host stops with the app, no tray icon (its
 //                         menu is reached through globals instead)
 //   AMO_STUDIO_PORT       Host port (tests use 0)
@@ -900,7 +899,6 @@ function createMainWindow(conn: HostConnection): BrowserWindow {
     win.on("close", remember);
   }
   const location = new URL(process.env.AMO_STUDIO_DEV_URL ?? `${conn.url}/`);
-  if (process.env.AMO_STUDIO_INITIAL_LAYOUT === "workbench") location.searchParams.set("layout", "workbench");
   void win.loadURL(location.href);
   return win;
 }

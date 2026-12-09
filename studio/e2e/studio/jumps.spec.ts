@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Session, Task, Workspace } from "@amo-studio/protocol";
-import { launchStudio, longTurn, screenshot, showMainWindow, type Studio } from "../support/studio.js";
+import { launchStudio, longTurn, screenshot, showMainWindow, type Studio, backToBoard } from "../support/studio.js";
 
 let studio: Studio | undefined;
 
@@ -69,7 +69,7 @@ test("jumps up reply by reply through long turns not drawn yet, each landing on 
     await expect(replies).toHaveCount(n, { timeout: 30_000 });
   }
   // Opened anew from the board: none of its turns drawn.
-  await page.getByRole("button", { name: /返回看板|看板/ }).first().click();
+  await backToBoard(page);
   await page.getByTestId("task-card").first().click();
   const thread = page.getByTestId("thread");
   await expect.poll(() => thread.evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight)).toBeLessThan(40);

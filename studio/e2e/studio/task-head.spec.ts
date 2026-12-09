@@ -3,7 +3,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import type { StateSnapshot, Task, Topic, Workspace } from "@amo-studio/protocol";
-import { launchStudio, screenshot, type Studio } from "../support/studio.js";
+import { launchStudio, screenshot, type Studio, scopeNav, closeScopeNav } from "../support/studio.js";
 
 // The task page head (2026-10-14, 方案 A): the title, and under it status · project · branch · topic as quiet words
 // that open their own pickers; the right column hidden until 侧栏; 编辑项目 from the project word and the left column.
@@ -31,6 +31,11 @@ test("status, topic and project from the line under the title; the right column 
   await studio.api<Topic>("POST", "/api/topics", { title: "数值" });
   const { task } = await studio.api<{ task: Task }>("POST", "/api/tasks", { title: "掉落表", workspaceId: ws.id, firstSession: { profileId: "codex-mock", text: "hello" } });
   await page.getByTestId("task-card").filter({ hasText: "掉落表" }).click();
+  // The right column is off by default; 侧栏 brings it, the task's name and meta line at its top (2026-12-09: the
+  // conversation's head in the workbench is one row of icons).
+  await expect(page.getByTestId("task-meta")).toHaveCount(0);
+  await page.getByTestId("sidebar-toggle").click();
+  await expect(page.getByTestId("task-inspector-head")).toBeVisible();
 
   const meta = page.getByTestId("task-meta");
   await expect(page.getByTestId("task-status")).toHaveText("进行中");
@@ -40,8 +45,6 @@ test("status, topic and project from the line under the title; the right column 
   await expect(meta).toContainText("·");
   // Project and branch are only shown; status and topic open something, the id (S18) copies itself.
   await expect(meta.getByRole("button")).toHaveCount(3);
-  // The right column is off by default; 侧栏 brings it.
-  await expect(page.getByText("进度", { exact: true })).toHaveCount(0);
   await screenshot(app, "stage-14", "S14-E-task-head", page);
 
   // Status: a small menu, also by number.
@@ -63,7 +66,7 @@ test("status, topic and project from the line under the title; the right column 
   expect(state.topics.find((t) => t.id === state.tasks.find((x) => x.id === task.id)!.topicId)!.title).toBe("关卡");
 
   // Project: its name in AMO and a note, from the left column.
-  await page.getByTestId("scope-ws-mining").click({ button: "right" });
+  await (await scopeNav(page)).getByTestId("scope-ws-mining").click({ button: "right" });
   await page.getByTestId("edit-project-item").click();
   const edit = page.getByTestId("edit-project");
   await edit.getByTestId("edit-project-name").fill("挖矿主工程");
@@ -71,14 +74,13 @@ test("status, topic and project from the line under the title; the right column 
   await screenshot(app, "stage-14", "S14-E-edit-project", page);
   await edit.getByTestId("edit-project-save").click();
   await expect(page.getByTestId("task-project")).toHaveText("挖矿主工程");
-  await expect(page.getByTestId("scope-ws-挖矿主工程")).toBeVisible();
+  await expect((await scopeNav(page)).getByTestId("scope-ws-挖矿主工程")).toBeVisible();
+  await closeScopeNav(page);
   const after = await studio.api<StateSnapshot>("GET", "/api/state");
   expect(after.workspaces.find((w) => w.id === ws.id)).toMatchObject({ name: "挖矿主工程", description: "Unity 主工程，策划表在 Docs/" });
 
-  // The left column folds to a strip; 会话 in the head hides the session list completely (no strip), and is
-  // remembered; 新会话 brings the list back with its form.
-  await page.getByTestId("nav-collapse").click();
-  await expect(page.getByTestId("scope-all")).toHaveCount(0);
+  // 会话 in the head hides the session list completely (no strip), and is remembered; 新会话 is a dialog that leaves it
+  // as it is. (The tests start with the list shown: e2e/support/studio.ts.)
   const sessionsToggle = page.getByTestId("sessions-toggle");
   await expect(sessionsToggle).toHaveAttribute("aria-pressed", "true");
   await sessionsToggle.click();
@@ -95,15 +97,14 @@ test("status, topic and project from the line under the title; the right column 
   await expect(newSession).toHaveCount(0);
   await page.reload();
   // Back on the same task after the reload (2026-10-15: the place is remembered).
-  await expect(page.locator(".page-head")).toContainText("掉落表");
+  await expect(page.getByTestId("task-title")).toContainText("掉落表");
   await expect(page.getByTestId("session-row")).toHaveCount(0);
   await page.getByTestId("sessions-toggle").click();
   await expect(page.getByTestId("session-row")).toHaveCount(1);
-  await page.getByTestId("nav-expand").click();
-  await expect(page.getByTestId("scope-all")).toBeVisible();
+  await page.reload();
+  await expect(page.getByTestId("session-row")).toHaveCount(1);
 
-  // 侧栏 shows the right column, and is remembered.
-  await page.getByTestId("sidebar-toggle").click();
+  // 侧栏 stayed open through the reloads: it is remembered.
   await expect(page.getByTestId("sidebar-toggle")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("note-count")).toBeVisible();
   // What is being written in the session's box survives a reload (2026-10-15: a restart emptied it).
@@ -120,14 +121,13 @@ test("status, topic and project from the line under the title; the right column 
   await expect(bar.getByRole("button", { name: "在终端打开" })).toHaveCount(0);
   await expect(bar.getByTestId("session-fork")).toHaveCount(0);
   await screenshot(app, "stage-14", "S14-I-session-bar", page);
+  // 归档 keeps its red glyph on a plain face (2026-10-28, 「B」); in the workbench (2026-12-09) the bar is a row of
+  // small icon buttons floating over the conversation, so no longer 30px tall.
   const archive = bar.getByTestId("session-archive");
-  expect((await archive.boundingBox())!.height).toBeGreaterThanOrEqual(30);
   await expect(archive).toHaveClass(/soft-danger/);
-  // 「B」 (2026-10-28): a plain face, only the glyph in deep red — the task's 归档 the same.
   const glyph = (el: Element) => getComputedStyle(el.querySelector("svg")!).color;
   expect(await archive.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
   expect(await archive.evaluate(glyph)).not.toBe(await bar.getByTestId("session-track").evaluate(glyph));
-  expect(await page.getByTestId("task-archive").evaluate(glyph)).toBe(await archive.evaluate(glyph));
   await page.getByTestId("session-more").click();
   const { vscode } = await studio.api<{ vscode: boolean }>("GET", "/api/open-in/apps");
   // (绑定到待办… follows when 便签 is there to bind to.)
@@ -144,11 +144,12 @@ test("编辑项目 from the left column's right-click menu", async () => {
   studio = await launchStudio();
   const { page } = studio;
   const ws = await studio.api<Workspace>("POST", "/api/workspaces", { path: studio.workspace("alpha") });
-  await page.getByTestId("scope-ws-alpha").click({ button: "right" });
+  await (await scopeNav(page)).getByTestId("scope-ws-alpha").click({ button: "right" });
   await page.getByTestId("edit-project-item").click();
   await page.getByTestId("edit-project-name").fill("阿尔法");
   await page.getByTestId("edit-project-save").click();
-  await expect(page.getByTestId("scope-ws-阿尔法")).toBeVisible();
+  await expect((await scopeNav(page)).getByTestId("scope-ws-阿尔法")).toBeVisible();
+  await closeScopeNav(page);
   const state = await studio.api<StateSnapshot>("GET", "/api/state");
   expect(state.workspaces.find((w) => w.id === ws.id)!.name).toBe("阿尔法");
 });
@@ -157,7 +158,7 @@ test("编辑专题 from the left column's right-click menu: name and a note agen
   studio = await launchStudio();
   const { page, app } = studio;
   const topic = await studio.api<Topic>("POST", "/api/topics", { title: "数值" });
-  await page.getByTestId(`scope-topic-数值`).click({ button: "right" });
+  await (await scopeNav(page)).getByTestId(`scope-topic-数值`).click({ button: "right" });
   await page.getByTestId("edit-topic-item").click();
   const dialog = page.getByTestId("edit-topic");
   await dialog.getByTestId("edit-topic-name").fill("第三章数值");
@@ -165,7 +166,8 @@ test("编辑专题 from the left column's right-click menu: name and a note agen
   await screenshot(app, "stage-14", "S14-M-edit-topic", page);
   await dialog.getByTestId("edit-topic-save").click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByTestId("scope-topic-第三章数值")).toBeVisible();
+  await expect((await scopeNav(page)).getByTestId("scope-topic-第三章数值")).toBeVisible();
+  await closeScopeNav(page);
   const state = await studio.api<StateSnapshot>("GET", "/api/state");
   expect(state.topics.find((t) => t.id === topic.id)).toMatchObject({ title: "第三章数值", description: "中期掉落更平滑，先在测试服验证" });
 });

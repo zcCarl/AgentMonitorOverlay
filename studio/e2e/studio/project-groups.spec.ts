@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Workspace } from "@amo-studio/protocol";
-import { launchStudio, screenshot, type Studio } from "../support/studio.js";
+import { launchStudio, screenshot, type Studio, scopeNav } from "../support/studio.js";
 
 // 项目分组 (2026-10-22, design B 树形): right-click a project → 加入分组 (a group or 新建分组…), 移出分组; a group folds,
 // takes projects dragged onto it, and is renamed, described or dissolved from its own right-click menu.
@@ -15,7 +15,7 @@ test("projects go into groups from their menu or by dragging; groups fold, are e
   studio = await launchStudio();
   const { page, app } = studio;
   for (const name of ["alpha", "beta", "gamma"]) await studio.api<Workspace>("POST", "/api/workspaces", { path: studio.workspace(name) });
-  const nav = page.getByRole("navigation", { name: "范围", exact: true });
+  const nav = await scopeNav(page);
   const projects = nav.getByRole("region", { name: "项目", exact: true });
   const row = (name: string) => nav.getByTestId(`scope-ws-${name}`);
   const group = (name: string) => projects.getByRole("group", { name, exact: true });
@@ -67,6 +67,7 @@ test("projects go into groups from their menu or by dragging; groups fold, are e
 
   // Kept by the Host: still there after a reload.
   await page.reload();
+  await scopeNav(page);
   await expect(members("前端")).toHaveText(["alpha", "beta"]);
   await screenshot(app, "stage-18", "S18-project-groups", page);
 

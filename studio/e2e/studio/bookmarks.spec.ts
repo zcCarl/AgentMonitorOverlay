@@ -1,7 +1,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import type { Bookmark, Session, Task, Topic, Workspace } from "@amo-studio/protocol";
 import { selectAndRelease } from "../support/selection.js";
-import { launchStudio, longTurn, screenshot, showMainWindow, type Studio, confirmBookmarkNote } from "../support/studio.js";
+import { launchStudio, longTurn, screenshot, showMainWindow, type Studio, confirmBookmarkNote, backToBoard, taskAction, scopeNav } from "../support/studio.js";
 
 // 书签 (2026-10-19): a passage of a reply bookmarked from the selection bar goes under the task's topic; the bookmarks
 // window groups by topic, a passage row drags out as a quote and 打开对话 brings the workbench back to it, flashing
@@ -16,7 +16,7 @@ test.afterEach(async () => {
 
 async function openMarksWindow(app: ElectronApplication, page: Page): Promise<Page> {
   const opened = app.waitForEvent("window");
-  await page.getByTestId("task-marks").click();
+  await taskAction(page, "task-marks");
   const win = await opened;
   await win.waitForLoadState("domcontentloaded");
   return win;
@@ -92,15 +92,15 @@ test("bookmarks a passage under the task's topic, drags it out as a quote, goes 
   await screenshot(app, "stage-18", "S18-bookmarks-window", marks, "marks");
 
   // 打开对话: the workbench goes back to the task (from the board here) and flashes the passage itself.
-  await page.getByRole("button", { name: /返回看板|看板/ }).first().click();
+  await backToBoard(page);
   await expect(page.getByTestId("task-card").first()).toBeVisible();
   await row.getByTestId("mark-open-passage").click();
   await expect(page.getByTestId("task-title")).toHaveText("校验掉落表");
   await expect.poll(() => painted(page, "amo-annotation-flash"), { timeout: 5_000 }).toEqual(["发现 3 张表"]);
 
   // The topic page's 书签 tab lists the topic's bookmarks.
-  await page.getByRole("button", { name: /返回看板|看板/ }).first().click();
-  await page.getByTestId(`scope-topic-掉落`).click();
+  await backToBoard(page);
+  await (await scopeNav(page)).getByTestId(`scope-topic-掉落`).click();
   await page.getByTestId("nav-canvas").click();
   await page.getByRole("tab", { name: "书签" }).click();
   const side = page.getByTestId("topic-bookmarks");
@@ -141,7 +141,7 @@ test("打开对话 on a passage far up a long conversation scrolls it into view 
   await expect.poll(() => thread.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(2000);
 
   const marks = await openMarksWindow(app, page);
-  await page.getByRole("button", { name: /返回看板|看板/ }).first().click();
+  await backToBoard(page);
   await expect(page.getByTestId("task-card").first()).toBeVisible();
   await marks.locator('[data-testid="mark-row"][data-kind="chat"]').getByTestId("mark-open-passage").click();
   await expect(page.getByTestId("task-title")).toHaveText("很长的对话");
@@ -195,7 +195,7 @@ test("打开对话 on a passage with long turns above it, none drawn yet, still 
 
   const marks = await openMarksWindow(app, page);
   // From the board: the task page comes anew, none of its turns drawn yet.
-  await page.getByRole("button", { name: /返回看板|看板/ }).first().click();
+  await backToBoard(page);
   await expect(page.getByTestId("task-card").first()).toBeVisible();
   await marks.locator('[data-testid="mark-row"][data-kind="chat"]').getByTestId("mark-open-passage").click();
   await expect(page.getByTestId("task-title")).toHaveText("很长的对话");

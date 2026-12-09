@@ -190,7 +190,7 @@ export function PromptCard({ link, sessionId, item, onClose, eyebrow, onReply, a
                 );
               })}
               {(q.other || !q.options.length) && (
-                <label className={`qc-other${q.options.length ? " inline" : " block"}${draft.other.trim() ? " on" : ""}`}>
+                <label className={`qc-other${q.options.length ? " is-inline" : " block"}${draft.other.trim() ? " on" : ""}`}>
                   {q.options.length > 0 && (
                     <span className={q.multiSelect ? `qc-check${draft.other.trim() ? " on" : ""}` : "qc-num"} aria-hidden="true">
                       {q.multiSelect ? draft.other.trim() && <IconCheck /> : <IconEdit />}

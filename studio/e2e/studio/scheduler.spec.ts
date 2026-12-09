@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { CanvasDoc, Session, Task, TodoItem, Workspace, Topic } from "@amo-studio/protocol";
-import { launchStudio, screenshot, type Studio } from "../support/studio.js";
+import { launchStudio, screenshot, type Studio, backToTab, backToBoard } from "../support/studio.js";
 
 // Stage 7: whole-picture todos become tasks, projects show whether they are free, and the scheduler proposes work
 // that the person approves.
@@ -32,7 +32,7 @@ test("a todo converted on a topic's canvas joins the topic, in the group bound t
   await form.getByRole("button", { name: "建任务" }).click();
 
   // The new task opens; it sits in the bound group; nothing was sent to a model.
-  await expect(page.locator(".page-head")).toContainText("统一掉落表格式");
+  await expect(page.getByTestId("task-title")).toContainText("统一掉落表格式");
   const task = (await studio.api<{ tasks: Task[]; sessions: Session[] }>("GET", "/api/state")).tasks.find((t) => t.title === "统一掉落表格式")!;
   expect((await studio.api<CanvasDoc>("GET", `/api/topics/${topic.id}/canvas`)).nodes.find((n) => n.kind === "task" && n.taskId === task.id)?.groupId).toBe("g-alpha");
   await expect(page.getByTestId("msg-user")).toHaveCount(0);
@@ -42,7 +42,7 @@ test("a todo converted on a topic's canvas joins the topic, in the group bound t
   await page.getByRole("tab", { name: "整体待办" }).click();
   await expect(todos).toContainText("已完成 1");
   await todos.getByRole("button", { name: "打开任务 统一掉落表格式" }).click();
-  await expect(page.locator(".page-head")).toContainText("统一掉落表格式");
+  await expect(page.getByTestId("task-title")).toContainText("统一掉落表格式");
 });
 
 test("canvas groups bound to a workspace say whether the project is free", async () => {
@@ -107,7 +107,7 @@ test("scheduler proposals wait on the board until the person approves or rejects
   await cards.first().getByLabel("提案提示词").fill("统一 drops.json 的字段，先别改 skills");
   await cards.first().getByLabel("提案模型").selectOption({ label: "Codex · Mock 模型" });
   await cards.first().getByRole("button", { name: "批准开工" }).click();
-  await expect(page.locator(".page-head")).toContainText("统一掉落表格式");
+  await expect(page.getByTestId("task-title")).toContainText("统一掉落表格式");
   await expect(page.getByTestId("msg-agent").last()).toContainText("MOCK: 统一 drops.json 的字段，先别改 skills", { timeout: 60_000 });
   await expect(focus.getByTestId("focus-proposals")).toHaveCount(0);
 });
@@ -128,7 +128,7 @@ test("stage 7 acceptance: a scheduler round by hand, a proposal, approval, work 
   await expect(todos.getByTestId("todo").first()).toContainText("现在空闲");
   await todos.getByLabel("调度用的模型").selectOption({ label: "Codex · Mock 模型" });
   await todos.getByRole("button", { name: "让调度看一次" }).click();
-  await expect(page.locator(".page-head")).toContainText("调度");
+  await expect(page.getByTestId("task-title")).toContainText("调度");
   await expect(page.getByTestId("msg-user").first()).toContainText(`todoId=${todo.id}：统一掉落表格式（适合：alpha）`);
   await expect(page.getByTestId("msg-agent").last()).toContainText("MOCK: 你是 AMO Studio 的调度 agent", { timeout: 60_000 });
 
@@ -141,14 +141,14 @@ test("stage 7 acceptance: a scheduler round by hand, a proposal, approval, work 
 
   // On the board: approve; the todo's task starts with the proposed prompt. (The round was opened from the canvas,
   // so the task page's "←" goes back there; the board is the top bar's tab.)
-  await page.getByRole("button", { name: "返回画布" }).click();
-  await page.getByRole("button", { name: "看板", exact: true }).click();
+  await backToTab(page, "canvas");
+  await backToBoard(page);
   const card = page.getByTestId("proposal-card");
   await expect(card).toContainText("统一掉落表格式");
   await expect(card).toContainText("alpha 空闲");
   await screenshot(studio.app, "stage-7", "S7-05-acceptance", page);
   await card.getByRole("button", { name: "批准开工" }).click();
-  await expect(page.locator(".page-head")).toContainText("统一掉落表格式");
+  await expect(page.getByTestId("task-title")).toContainText("统一掉落表格式");
   await expect(page.getByTestId("msg-agent").last()).toContainText("MOCK: 统一 drops.json 的字段", { timeout: 60_000 });
   const state = await studio.api<{ tasks: Task[] }>("GET", "/api/state");
   const task = state.tasks.find((t) => t.title === "统一掉落表格式")!;

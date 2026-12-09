@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { X } from "lucide-react";
 import { DEFAULT_REMOTE_SECURITY, isCommon, NO_REMOTE_PROJECTS, PEER_PRESENCE_LABEL, peerPresence, projectWorkspaces, REMOTE_PERMISSION_LABEL, REMOTE_PERMISSIONS, remoteCreateOpen, RUNTIME_LABELS, type ModelProfile, type PeerPresence, type RemoteAllowed, type RemoteAllowedProjects, type RemoteConnection, type RemotePeer, type RemotePermission, type RemotePingResult, type RemoteSecurity, type RemoteStart, type RemoteState, type Task, type Topic, type Workspace } from "@amo-studio/protocol";
 import { call, HostApiError, type HostLink } from "../host/client.js";
 import { ConfirmDialog } from "../lib/ConfirmDialog.js";
@@ -80,8 +81,8 @@ function RemoteModal({ label, testId, className, onClose, head, children }: { la
         <span className="modal-title">{label}</span>
         <span className="spacer" />
         {head}
-        <button type="button" className="link-btn" onClick={onClose} aria-label={`关闭${label}`} data-testid={`${testId}-close`}>
-          关闭
+        <button type="button" className="modal-x" onClick={onClose} aria-label={`关闭${label}`} title="关闭" data-testid={`${testId}-close`}>
+          <X aria-hidden="true" />
         </button>
       </div>
       {children}

@@ -4,7 +4,7 @@ import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Session, Task, Workspace } from "@amo-studio/protocol";
 import { listenInStudioRange } from "@amo-studio/testkit";
-import { launchStudio, screenshot, type Studio } from "../support/studio.js";
+import { launchStudio, screenshot, type Studio, scopeNav } from "../support/studio.js";
 
 let studio: Studio | undefined;
 test.afterEach(async () => {
@@ -61,7 +61,8 @@ test("selects the already open conversation from another pane without replacing 
   const rightDraft = right.getByRole("textbox", { name: "输入消息" });
   await leftDraft.fill("甲的草稿");
   await rightDraft.fill("乙的草稿");
-  await right.getByTestId("sessions-toggle").click();
+  // (The session list is open: e2e starts with it shown, support/studio.ts.)
+  await expect(right.getByTestId("sessions-toggle")).toHaveAttribute("aria-pressed", "true");
   await right.getByTestId("session-row").filter({ hasText: "会话甲" }).click();
 
   await expect(left).toHaveAttribute("data-active", "true");
@@ -246,7 +247,8 @@ test("opens and reuses the named agent's real conversation", async () => {
 });
 
 test("references a project file by dropping it into another pane's composer", async () => {
-  studio = await launchStudio();
+  // Without the 检查器: in a half-width pane it is a drawer over the conversation, its composer too.
+  studio = await launchStudio({ taskSidebar: false });
   const { page } = studio;
   const folder = studio.workspace("workbench-files");
   await writeFile(join(folder, "review-checklist.md"), "# Review checklist");

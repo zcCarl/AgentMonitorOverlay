@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { CanvasDoc, Session, Task, Workspace, Topic } from "@amo-studio/protocol";
-import { launchStudio, screenshot, type Studio } from "../support/studio.js";
+import { launchStudio, screenshot, type Studio, backToBoard } from "../support/studio.js";
 
 // Managed sessions get the AMO MCP automatically: a Codex session (over HTTP with an MCP-only token) and a Claude
 // session (in-process) each read the canvas and quote it in their reply. Mock models only.
@@ -29,7 +29,7 @@ test("Codex and Claude sessions read the canvas through the AMO MCP", async () =
       workspaceId: ws.id, topicId: topic.id,
       firstSession: { profileId, text: "[[mcp: canvas_read]]" },
     });
-    await page.getByRole("button", { name: "返回看板" }).click().catch(() => undefined);
+    await backToBoard(page);
     await page.getByTestId("task-card").filter({ hasText: title }).click();
     try {
       await expect(page.getByTestId("msg-agent").last()).toContainText("MOCK-MCP:", { timeout: 60_000 });
@@ -80,7 +80,7 @@ test("canvas changes from Codex and Claude sessions wait for the person's approv
       workspaceId: ws.id, topicId: topic.id,
       firstSession: { profileId, text: `[[mcp: canvas_group_create {"title":"${title}"}]]` },
     });
-    await page.getByRole("button", { name: "返回看板" }).click().catch(() => undefined);
+    await backToBoard(page);
     await page.getByTestId("task-card").filter({ hasText: title }).click();
     // Codex asks through an MCP elicitation, Claude through canUseTool: both become the same approval card.
     const card = page.getByTestId("approval").last();

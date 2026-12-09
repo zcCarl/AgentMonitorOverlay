@@ -5,14 +5,11 @@ import { togglePin, usePins, type PinKind } from "../lib/pins.js";
 import { ContextMenu } from "../lib/ContextMenu.js";
 import { moveNav, navOrder, useNavOrder } from "./navOrder.js";
 import type { Scope } from "./Board.js";
-import { UsageFooter } from "./UsageFooter.js";
 import { KindIcon } from "./KindIcon.js";
 import { GroupItems, ProjectReviewMenu, type MenuGroups, type ProjectMenuAt } from "../gitreview/ProjectReviewMenu.js";
 import { ConfirmDialog } from "../lib/ConfirmDialog.js";
 import { EditProjectDialog } from "./EditProjectDialog.js";
 import { EditTopicDialog } from "./EditTopicDialog.js";
-import { useDragWidth, useNavWidthVar } from "../lib/dragWidth.js";
-import { FoldIcon } from "../task/SessionTree.js";
 import { useSettings } from "../settings/useSettings.js";
 import { useStoredIds } from "../lib/storedIds.js";
 import { needsPerson } from "../lib/status.js";
@@ -20,9 +17,6 @@ import { fromProjectGroups, fromTopicGroups, groupEntries, groupOwners, joinGrou
 import { EditGroupDialog } from "./EditGroupDialog.js";
 import { readStored, writeStored, readStoredJson, writeStoredJson } from "../lib/stored.js";
 
-/** The left column folded to a strip (2026-10-14), remembered per window. */
-const NAV_FOLD_KEY = "amo.navCollapsed";
-const readNavFolded = (): boolean => readStored(NAV_FOLD_KEY) === "1";
 import { showToast } from "../lib/toast.js";
 import { useWaitingQuestions } from "../canvas/useCallouts.js";
 import { pickFolder } from "../lib/profiles.js";
@@ -50,8 +44,6 @@ interface ScopeNavProps {
   live: boolean;
   /** Opened from the workbench's 添加项目 (2026-12-09): the add-a-project form open from the start. */
   startAdding?: boolean;
-  /** Opens the settings (the button under the Host status). */
-  onSettings?: () => void;
   onScope(scope: Scope): void;
   /**
    * 全景 (测试功能, 11-04, the user's call): its own entry under 全部任务 — later the list of panoramas, one for now. Left
@@ -69,11 +61,12 @@ function readFolded(): Record<PinKind, boolean> {
 }
 
 /**
- * Left column: all tasks, then topics and projects (the common space is not listed). Topics and projects can be
- * pinned (they come first, here and wherever they are picked) and each section folds down to its pinned entries. The
- * lists scroll between the fixed top and the Host / usage footer.
+ * 管理项目与专题 (the classic left column until 2026-12-09, now the workbench's dialog): all tasks, then topics and
+ * projects (the common space is not listed). Topics and projects can be pinned (they come first, here and wherever
+ * they are picked) and each section folds down to its pinned entries. The lists scroll under the fixed top; the Host,
+ * usage and 设置 are in the workbench's status bar and nav, so the column's footer, width and folding went with it.
  */
-export function ScopeNav({ link, workspaces, topics, tasks, sessions = [], scope, live, startAdding = false, onScope, onSettings, panorama }: ScopeNavProps) {
+export function ScopeNav({ link, workspaces, topics, tasks, sessions = [], scope, live, startAdding = false, onScope, panorama }: ScopeNavProps) {
   const [adding, setAdding] = useState(startAdding);
   const [newTopic, setNewTopic] = useState<string | null>(null);
   const [path, setPath] = useState("");
@@ -86,15 +79,6 @@ export function ScopeNav({ link, workspaces, topics, tasks, sessions = [], scope
   const [archiveBusy, setArchiveBusy] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [editingTopicId, setEditingTopic] = useState<string | null>(null);
-  const [collapsed, setCollapsedState] = useState(readNavFolded);
-  const settingsTitle = "设置：界面主题、公共目录、模型、便签、功能、数据管理";
-  // The column's width, dragged at its right edge (2026-10-15); it also lines up the brand in the title bar.
-  const navW = useDragWidth("amo.navWidth", 224, 180, 420);
-  useNavWidthVar(navW.width, !collapsed);
-  const setCollapsed = (on: boolean) => {
-    setCollapsedState(on);
-    writeStored(NAV_FOLD_KEY, on ? "1" : "0");
-  };
   const editingWs = editing ? workspaces.find((w) => w.id === editing) : undefined;
   const editingTopic = editingTopicId ? topics.find((t) => t.id === editingTopicId) : undefined;
   const pins = usePins();
@@ -396,24 +380,6 @@ export function ScopeNav({ link, workspaces, topics, tasks, sessions = [], scope
     if (dir) await register(dir);
   }
 
-  if (collapsed)
-    return (
-      <nav className="scope-nav collapsed" aria-label="范围">
-        <span className="spacer" />
-        {onSettings && (
-          <button type="button" className="fold-btn nav-settings-folded" onClick={onSettings} aria-label="设置" title="设置">
-            <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M6.9 1.5h2.2l.4 1.8 1.2.5 1.6-1 1.5 1.5-1 1.6.5 1.2 1.8.4v2.2l-1.8.4-.5 1.2 1 1.6-1.5 1.5-1.6-1-1.2.5-.4 1.8H6.9l-.4-1.8-1.2-.5-1.6 1-1.5-1.5 1-1.6-.5-1.2-1.8-.4V6.9l1.8-.4.5-1.2-1-1.6 1.5-1.5 1.6 1 1.2-.5Z" />
-              <circle cx="8" cy="8" r="2.2" />
-            </svg>
-          </button>
-        )}
-        <button type="button" className="fold-btn" aria-label="展开左栏" title="展开左栏" onClick={() => setCollapsed(false)} data-testid="nav-expand">
-          <FoldIcon dir="right" />
-        </button>
-      </nav>
-    );
-
   return (
     <>
     <nav className="scope-nav" aria-label="范围">
@@ -563,23 +529,6 @@ export function ScopeNav({ link, workspaces, topics, tasks, sessions = [], scope
         ))}
       </div>
 
-      <UsageFooter link={link} live={live} sessions={sessions} />
-      {/* Settings and, at its right, folding the column (2026-10-15: beside 全部任务 it pushed that row short of the
-          lists' right edge); folded, the same corner unfolds it. */}
-      <div className="nav-bottom">
-      {onSettings && (
-        <button type="button" className="nav-settings" onClick={onSettings} aria-label="设置" title={settingsTitle}>
-          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M6.9 1.5h2.2l.4 1.8 1.2.5 1.6-1 1.5 1.5-1 1.6.5 1.2 1.8.4v2.2l-1.8.4-.5 1.2 1 1.6-1.5 1.5-1.6-1-1.2.5-.4 1.8H6.9l-.4-1.8-1.2-.5-1.6 1-1.5-1.5 1-1.6-.5-1.2-1.8-.4V6.9l1.8-.4.5-1.2-1-1.6 1.5-1.5 1.6 1 1.2-.5Z" />
-            <circle cx="8" cy="8" r="2.2" />
-          </svg>
-          设置
-        </button>
-      )}
-        <button type="button" className="fold-btn" aria-label="收起左栏" title="收起左栏" onClick={() => setCollapsed(true)} data-testid="nav-collapse">
-          <FoldIcon dir="left" />
-        </button>
-      </div>
       {menu && (
         <ProjectReviewMenu
           link={link}
@@ -655,7 +604,6 @@ export function ScopeNav({ link, workspaces, topics, tasks, sessions = [], scope
         </ConfirmDialog>
       )}
     </nav>
-    {navW.handle("调整左栏宽度")}
     </>
   );
 }

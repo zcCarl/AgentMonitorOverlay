@@ -190,7 +190,7 @@ export function AccountPage({ view }: { view: PlatformView }) {
         <dl className="pf-facts">
           <dt>服务器</dt>
           <dd>
-            <code className="pf-path inline" data-testid="pf-account-server">
+            <code className="pf-path is-inline" data-testid="pf-account-server">
               {server}
             </code>
             {data?.service ? <span className="pf-hint"> · 团队「{data.service}」</span> : null}

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Topic, Workspace } from "@amo-studio/protocol";
-import { launchStudio, screenshot, type Studio } from "../support/studio.js";
+import { launchStudio, screenshot, type Studio, scopeNav } from "../support/studio.js";
 
 let studio: Studio | undefined;
 test.afterEach(async () => { await studio?.close(); studio = undefined; });
@@ -14,7 +14,7 @@ test("sidebar projects, topics and sections reorder by dragging and retain their
     projects.push(await studio.api<Workspace>("POST", "/api/workspaces", { path: studio.workspace(name) }));
     topics.push(await studio.api<Topic>("POST", "/api/topics", { title: `${name} topic` }));
   }
-  const nav = page.getByRole("navigation", { name: "范围", exact: true });
+  const nav = await scopeNav(page);
   const projectsSection = nav.getByRole("region", { name: "项目", exact: true });
   const topicsSection = nav.getByRole("region", { name: "专题", exact: true });
   const projectNames = projectsSection.locator(".nav-row .name");
@@ -50,6 +50,7 @@ test("sidebar projects, topics and sections reorder by dragging and retain their
   await expect(nav.locator(".nav-section-box").first()).toHaveAttribute("aria-label", "专题");
   await projectsSection.locator(".nav-head").dragTo(topicsSection.locator(".nav-head"));
   await page.reload();
+  await scopeNav(page);
   await expect(projectNames).toHaveText(expectedProjects);
   await expect(topicNames).toHaveText(expectedTopics);
   await expect(nav.locator(".nav-section-box").first()).toHaveAttribute("aria-label", "项目");
@@ -69,7 +70,7 @@ test("sidebar projects, topics and sections reorder by dragging and retain their
   await studio.close({ keepData: true });
   studio = undefined;
   studio = await launchStudio({ root, env: { AMO_STUDIO_PORT: port } });
-  const reopened = studio.page.getByRole("navigation", { name: "范围", exact: true });
+  const reopened = await scopeNav(studio.page);
   await expect(reopened.locator(".nav-section-box").first()).toHaveAttribute("aria-label", "项目");
   await expect(reopened.locator('[data-testid^="scope-ws-"] .name')).toHaveText(expectedProjects);
   await expect(reopened.locator('[data-testid^="scope-topic-"] .name')).toHaveText([...expectedTopics, "new topic"]);
@@ -79,7 +80,7 @@ test("pinned entries stay first, reorder within their group, and folding preserv
   studio = await launchStudio();
   const { page } = studio;
   for (const name of ["alpha", "beta", "gamma", "delta"]) await studio.api("POST", "/api/workspaces", { path: studio.workspace(name) });
-  const nav = page.getByRole("navigation", { name: "范围", exact: true });
+  const nav = await scopeNav(page);
   const rows = nav.locator('[data-testid^="scope-ws-"] .name');
   const row = (name: string) => nav.getByTestId(`scope-ws-${name}`);
   const pin = (name: string) => row(name).locator("..").getByTestId("pin");
@@ -100,5 +101,6 @@ test("pinned entries stay first, reorder within their group, and folding preserv
   await row("gamma").press("Alt+ArrowUp");
   await expect(rows).toHaveText(["beta", "delta", "gamma", "alpha"]);
   await page.reload();
+  await scopeNav(page);
   await expect(rows).toHaveText(["beta", "delta", "gamma", "alpha"]);
 });

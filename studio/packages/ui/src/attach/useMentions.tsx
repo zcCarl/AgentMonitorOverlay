@@ -259,7 +259,7 @@ export function MentionList({ mentions, inline = false }: { mentions: ComposerMe
   if (!mentions.open) return null;
   let index = 0;
   return (
-    <div className={inline ? "suggest inline mention-list" : "suggest mention-list"} role="listbox" aria-label="提及" data-testid="suggest">
+    <div className={inline ? "suggest is-inline mention-list" : "suggest mention-list"} role="listbox" aria-label="提及" data-testid="suggest">
       {mentions.groups.map((g) => (
         <Fragment key={g.kind}>
           {g.heading && <div className="suggest-h">{g.heading}</div>}

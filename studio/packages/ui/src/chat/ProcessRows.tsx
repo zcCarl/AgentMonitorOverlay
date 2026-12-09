@@ -59,7 +59,7 @@ function RowButton({
   return (
     <button
       type="button"
-      className={`pr-row${expandable ? "" : " static"}${className ? ` ${className}` : ""}`}
+      className={`pr-row${expandable ? "" : " is-static"}${className ? ` ${className}` : ""}`}
       aria-expanded={expandable ? open : undefined}
       onClick={() => expandable && onToggle()}
       tabIndex={expandable ? 0 : -1}

@@ -1,7 +1,7 @@
 # 全部界面按 Orca 重写
 
 > 状态：进行中（2026-12-08 开工）。上一步的工作台接入见 `plans/orca-workbench.md`，其中「保留经典布局」一条被这里取代。
-> 12-09 停在：阶段 1、2 做完（经典布局已删，外壳是 Orca 的标题栏、侧边栏、标签条、状态栏）；阶段 3–5 先做了「换变量」这一步（见下文「旧页面先换变量」），所有窗口已是 Orca 的配色、字体、圆角、按钮和菜单，还没有逐页改成 Tailwind 组件。没提交。
+> 12-09 停在：阶段 1、2 做完（经典布局已删，外壳是 Orca 的标题栏、侧边栏、标签条、状态栏），e2e 全部改到工作台上；阶段 3–5 先做了「换变量」这一步（见下文「旧页面先换变量」），所有窗口已是 Orca 的配色、字体、圆角、按钮、勾选框、下拉框和菜单，还没有逐页改成 Tailwind 组件。阶段 6 只删了经典布局的代码（顶栏、左栏的宽度和折叠、页脚），旧变量和 `data-layout` 那块还在。教程（`docs/tutorial/`）的示意图还画着经典布局，只改了文字里的按钮名，要照工作台重画。第一批提交是 e6aa23df，之后的没提交。
 
 ## 用户决定
 
@@ -26,11 +26,15 @@
 - 两个文件不再挂在 `data-layout="workbench"` 下：经典布局没了，其它工具也要同样的样子。每个入口（`main.tsx`、`notes-main.tsx`、`platform-main.tsx`、`reviewer-main.tsx`、中转的 `relay-ui/src/main.tsx`）在 `controls.css` 后引 `theme.css`，最后引 `pages.css`。
 - `pages.css` 的选择器都以 `html` 开头：Vite 会把几个窗口共用的样式拆成自己的块，引入顺序保证不了谁在后面；多一个元素选择器，就能压过页面样式里同样的类，同时仍输给页面里更具体的写法（归档按钮的红色悬停、某个对话框的宽度）。不用新的 cascade layer，是因为 layer 会连这些更具体的写法一起压掉。
 
-**e2e 跟着换**（2026-12-09）：e2e 以前在经典布局里跑（`AMO_STUDIO_INITIAL_LAYOUT`），经典布局删了以后很多用例要改到工作台上。已改：「+ 新任务」→ 侧边栏的「新建任务」（`new-task`）；「+ 添加项目」→ 侧边栏的「添加项目」（直接打开项目与专题对话框里的添加表单）；「画布」→ `nav-canvas`；顶栏的 `topbar-*` 测试编号留在状态栏上。还没改的几类：
-- 测经典左栏的（`nav.spec`、`nav-order`、`project-groups`、`topic-groups`、`task-head` 的右键编辑）：置顶、折叠、排序、分组现在在「管理项目与专题」对话框里，用例要先打开它，再在对话框里找。
-- 工作台把切走的标签页留在页面里（隐藏），同一个测试编号会出现两次（strict mode violation：`task-marks`、`draft-side-remote`、`alert`、`task-card`），要限定到当前标签页。
-- 停靠式会话头只在任务名和会话名不同时显示 `task-title`，`.page-head` 也没有了（`naming`、`starting`、`canvas-refs`、`scheduler`）。
-- 新建任务页默认用 codex-mock：这台机器没装 codex CLI，凡是开 codex-mock 会话的都在 `app-server did not become ready` 失败（12-09 全量跑 255 条里 111 条是这个），要在装了 codex 的机器上跑。
+**类名撞车**（2026-12-09）：Tailwind 扫全部源码生成工具类，AMO 自己的类名碰上工具类名就被它改了样子（`hidden` 把设置里隐藏的渠道整个藏掉，`static` 把定位改成 static）。已把 AMO 的 `hidden`、`static`、`inline` 改成 `is-hidden`、`is-static`、`is-inline`。Orca 的 `orca.css` 不在 layer 里，比 AMO 的样式优先：它给 `.titlebar` 定了 36px 高，把书签、Reviewer、查看器这些窗口共用 `titlebar` 类的标题栏截掉了，现在那条规则排除了 AMO 自己的窗口头。新写 AMO 类名时避开 Tailwind 的工具类名（`block`、`flex`、`grid`、`hidden`、`static`、`inline`、`group`、`grow`……）。
+
+**e2e 跟着换**（2026-12-09）：e2e 以前在经典布局里跑（`AMO_STUDIO_INITIAL_LAYOUT`），经典布局删了以后全部改到工作台上。「+ 新任务」→ 侧边栏的「新建任务」（`new-task`）；「+ 添加项目」→ 侧边栏的「添加项目」；「画布」→ `nav-canvas`；顶栏的 `topbar-*` 测试编号留在状态栏上。`e2e/support/studio.ts` 里的几个帮手管工作台和经典布局的差别：
+- `skipHiddenTabs`：工作台把切走的标签页留在页面里（隐藏），同一个测试编号会出现两次；`launchStudio` 让 `page.getByTestId / getByLabel / getByPlaceholder / getByTitle / getByText` 跳过隐藏标签页里的元素（`getByRole` 本来就跳过）。
+- `scopeNav` / `closeScopeNav`：置顶、折叠、排序、分组、右键菜单都在「管理项目与专题」对话框里，用例先打开它再在里面找；点一行会打开那个范围的看板并关掉对话框，只做了检查或右键编辑的要自己关。
+- `backToBoard` / `backToTab(page, 页面种类)`：「返回看板」「返回画布」「返回全景」变成选中那个页面的标签（标签上有 `data-view`）。
+- `taskAction`：书签、复制编号、归档、专题这些任务操作在任务的「⋯」菜单里。
+- 任务名、状态、专题、项目、编号和会话名、会话编号在检查器（任务页的右栏）顶上；检查器关着时，会话头里还有 `task-title` 和 `task-status`。测试默认开着检查器、开着会话列表（`taskSidebar`，`amo.workbench.sessions`）。
+- 这台机器 12-09 装了 codex CLI（`npm install -g @openai/codex`，用户同意的），用 codex-mock 的用例能跑了。
 
 **移植时的规矩**：
 - 保留 Orca 的类名组合、尺寸、时长和缓动，只改数据来源和文字（中文）。删掉 AMO 用不到的分支（插件主题、窗口材质、移动端）。

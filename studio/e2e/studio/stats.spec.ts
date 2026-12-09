@@ -85,7 +85,8 @@ test("设置 → 统计 counts the turns' tokens by model, as a line, an area or
   expect(Math.round(after.height - before.height)).toBe(50);
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "设置" }).click();
-  expect(Math.round((await dialog.boundingBox())!.width)).toBe(Math.round(after.width));
+  // Polled: the dialog opens with a short zoom (Orca's, 2026-12-09), so its box is a little smaller at first.
+  await expect.poll(async () => Math.round((await dialog.boundingBox())!.width)).toBe(Math.round(after.width));
   await dialog.getByTestId("settings-grip").dblclick();
-  expect(Math.round((await dialog.boundingBox())!.width)).toBe(Math.round(before.width));
+  await expect.poll(async () => Math.round((await dialog.boundingBox())!.width)).toBe(Math.round(before.width));
 });

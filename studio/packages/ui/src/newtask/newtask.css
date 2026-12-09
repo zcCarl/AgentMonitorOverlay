@@ -82,7 +82,7 @@
   position: absolute; left: 16px; top: 64px; z-index: 20; min-width: 280px; max-width: 420px; padding: 4px; border-radius: var(--r-l);
   border: 1px solid var(--border-strong); background: var(--menu-bg); box-shadow: 0 14px 36px var(--shadow);
 }
-.suggest.inline { position: static; max-width: none; border: none; border-top: 1px solid var(--border); border-radius: 0; box-shadow: none; padding: 6px 8px; }
+.suggest.is-inline { position: static; max-width: none; border: none; border-top: 1px solid var(--border); border-radius: 0; box-shadow: none; padding: 6px 8px; }
 .suggest-h { padding: 4px 8px; font-size: 11px; color: var(--text-faint); letter-spacing: 0.06em; }
 .suggest button {
   width: 100%; display: flex; align-items: center; gap: 10px; padding: 6px 8px; border: none; border-radius: var(--r-s);

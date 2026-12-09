@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { StateSnapshot, Workspace } from "@amo-studio/protocol";
-import { launchStudio, screenshot, type Studio } from "../support/studio.js";
+import { launchStudio, screenshot, type Studio, backToBoard } from "../support/studio.js";
 
 // Structure v2 (design/structure.md): a topic gathers tasks from several projects on its own canvas; a task moves
 // between topics or out of them.
@@ -32,7 +32,7 @@ test("a topic gathers tasks from two projects on its own canvas, and a task can 
   await page.getByLabel("第一句话").fill("掉落表概率校验");
   await page.getByLabel("第一句话").press("Enter");
   await expect(page.getByTestId("msg-agent")).toContainText("MOCK: 掉落表概率校验", { timeout: 30_000 });
-  await expect(page.locator(".page-head")).toContainText("alpha");
+  await expect(page.getByTestId("session-project")).toContainText("alpha");
   await page.getByTestId("new-task").click();
   await page.getByRole("group", { name: "项目" }).getByRole("button", { name: "beta" }).click();
   await page.getByTestId("draft-on-canvas").check();
@@ -55,7 +55,7 @@ test("a topic gathers tasks from two projects on its own canvas, and a task can 
   await expect(page.getByRole("group", { name: "专题" }).getByRole("button", { name: "掉落表重构" })).toHaveAttribute("aria-pressed", "true");
 
   // Transfer: the filed task leaves the topic from its task page, and leaves the canvas with it.
-  await page.getByRole("button", { name: "看板", exact: true }).click();
+  await backToBoard(page);
   await page.getByTestId("task-card").filter({ hasText: "Elite 表补测试" }).click();
   await page.getByTestId("task-topic").click();
   await page.getByTestId("topic-picker").getByTestId("topic-option").filter({ hasText: "不放进专题" }).click();

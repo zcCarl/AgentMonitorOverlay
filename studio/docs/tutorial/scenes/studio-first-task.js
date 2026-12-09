@@ -45,7 +45,7 @@
     steps: [
       { say: "新的 Studio 看板是空的。第一步在左栏登记项目：点 [[项目]] 下面的 [[+ 添加项目]]。", do: [["hl", "addProject"], ["click", "addProject"], ["unhl", "addProject"], ["hide", "addProject"], ["show", "form"]] },
       { say: "点 [[选择文件夹…]]，选项目所在的文件夹（也可以把路径粘进 [[或输入路径]] 下面的框，再点 [[登记]]）。", do: [["click", "pickDir"], ["wait", 400], ["hide", "form"], ["show", "newProject"], ["text", "navProjectCount", "1"], ["off", "navAll", "cur"], ["on", "newProject", "cur"], ["text", "scope", "MyGame"]] },
-      { say: "登记好就进到这个项目的看板。点右上角的 [[+ 新任务]]。", do: [["click", "newBtn"], ["off", "app", "with-nav"], ["hide", "board"], ["show", "draft"]] },
+      { say: "登记好就进到这个项目的看板。点左栏顶上的 [[新建任务]]（加号）。", do: [["click", "newBtn"], ["off", "app", "with-nav"], ["hide", "board"], ["show", "draft"]] },
       { say: "主区域变成一页草稿：[[要推进什么？]] 从项目里点的，[[项目]] 已经选好；[[专题]] 可以 [[不选]]。写下第一句话：", do: [["hl", "chipProject"], ["move", "text", 0.1, 0.4], ["unhl", "chipProject"], ["type", "text", "导入器遇到网络错误直接崩，给 fetch 加上失败重试，最多 3 次。"]] },
       { say: "下面一排是常用的模型，点一下就换（名字看你在 [[设置]] → [[模型]] 里有哪些渠道）。权限先用默认的 [[每次询问]]：每条命令都先问你。", do: [["hl", "models"], ["move", "tile1"], ["unhl", "models"], ["hl", "perm"], ["move", "perm", 0.2, 0.5]] },
       { say: "点 [[开始]]（或直接回车），第一段会话就开起来了。只想先记下这件事，就点 [[放进待办]]。", do: [["unhl", "perm"], ["click", "start"], ["show", "cover"]] },

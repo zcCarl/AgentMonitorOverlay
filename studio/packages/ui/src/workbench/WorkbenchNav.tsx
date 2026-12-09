@@ -73,6 +73,15 @@ function SectionHeader({ title, actions }: { title: string; actions?: ReactNode 
 
 export function WorkbenchNav({ context, activeId, activeTarget, onOpen, onSearch, onManageProjects, onAddProject, onDuty, needs, panorama = false, footer }: NavProps) {
   const { state, scope } = context;
+  // 新建任务 with a canvas in front starts in that canvas's topic, as the classic page did (its topic is the one in
+  // scope, else the first live one: canvas/view.tsx).
+  const newTaskTab = () => {
+    if (activeTarget?.kind !== "page" || activeTarget.view.kind !== "canvas") return pageTab({ kind: "new" }, scope);
+    const live = state.topics.filter((topic) => !topic.archivedAt);
+    const at = activeTarget.scope;
+    const topic = (at.kind === "topic" ? live.find((item) => item.id === at.id) : undefined) ?? live[0];
+    return pageTab(topic ? { kind: "new", topicId: topic.id, back: { kind: "canvas" } } : { kind: "new" }, at);
+  };
   const [folded, setFolded] = useState(readFolded);
   const { projects, remote, sessionsByTask, topics } = useMemo(() => {
     const projects = projectWorkspaces(state.workspaces).filter((workspace) => !workspace.archivedAt)
@@ -239,7 +248,7 @@ export function WorkbenchNav({ context, activeId, activeTarget, onOpen, onSearch
       <SectionHeader title="项目" actions={<>
         <Hint label="管理项目与专题"><button type="button" className={HEADER_ACTION} aria-label="管理项目与专题" onClick={onManageProjects}><SlidersHorizontal className="size-3.5" /></button></Hint>
         <Hint label="添加项目"><button type="button" className={HEADER_ACTION} aria-label="添加项目" onClick={onAddProject}><FolderPlus className="size-3.5" /></button></Hint>
-        <Hint label="新建任务"><button type="button" className={HEADER_ACTION} aria-label="新建任务" onClick={() => onOpen(pageTab({ kind: "new" }, scope))} data-testid="new-task"><Plus className="size-3.5" /></button></Hint>
+        <Hint label="新建任务"><button type="button" className={HEADER_ACTION} aria-label="新建任务" onClick={() => onOpen(newTaskTab())} data-testid="new-task"><Plus className="size-3.5" /></button></Hint>
       </>} />
       <div className="wb-tree min-h-0 flex-1 overflow-y-auto scrollbar-sleek px-1.5 pb-2">
         {projects.length > 0 && remote.length > 0 && hostRow(Server, "本机", projects.length)}

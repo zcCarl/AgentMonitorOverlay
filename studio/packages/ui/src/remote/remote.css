@@ -1,13 +1,5 @@
-/* 远程 (2026-10-29): a dialog from the top bar (its own page until the evening of 10-29), 远程设置 a second dialog on top,
-   the pair dialog, and the bits the task page's 授权给… box shares. */
-
-/* The top bar's 「远程」: like the other buttons there; while its dialog is open it looks pressed. */
-.tb-btn.remote-toggle[aria-current="page"] { border-color: var(--border-strong); background: var(--panel); color: var(--text); font-weight: 600; }
-.tb-btn.remote-toggle .settings-dot { margin-left: 0; }
-/* 补同步的读条 (2026-11-01): a thin bar along the button's bottom while copies catch up after being away. */
-.tb-btn.remote-toggle[data-syncing] { position: relative; }
-.remote-sync-bar { position: absolute; left: 6px; right: 6px; bottom: 2px; height: 2px; border-radius: 1px; background: color-mix(in srgb, var(--primary) 20%, transparent); overflow: hidden; }
-.remote-sync-bar > span { display: block; height: 100%; min-width: 8%; background: var(--primary); transition: width 0.3s ease; }
+/* 远程 (2026-10-29): a dialog from the status bar's 「远程」 (shell/StudioChrome.tsx; the top bar's until 12-09), 远程设置 a
+   second dialog on top, the pair dialog, and the bits the task page's 授权给… box shares. */
 
 .remote-modal { gap: 14px; overflow: hidden; padding-bottom: 16px; }
 .remote-modal:focus { outline: none; }
@@ -44,7 +36,10 @@
 .remote-section > .remote-row { padding: 6px 2px; }
 /* 问题 #5 (2026-11-01): a list of tasks shows at most 10 rows (a row: a small button, 5px above and below, its line on
    top — none on the first), the rest scroll inside it; the filter sits on the right of 任务's heading. */
-.remote-list { display: flex; flex-direction: column; max-height: calc(10 * (var(--ctl-s) + 11px) - 1px); overflow-y: auto; padding-right: 4px; }
+/* 2026-12-09: the rows are a fixed height (a line of Geist text with Orca's line height came out 2px over the button),
+   so the 10 rows always fit the list's height exactly. */
+.remote-list { --remote-row-h: calc(var(--ctl-s) + 13px); display: flex; flex-direction: column; max-height: calc(10 * var(--remote-row-h) - 1px); overflow-y: auto; padding-right: 4px; }
+.remote-list > .remote-row { flex: none; height: var(--remote-row-h); }
 .remote-filter { width: 220px; }
 
 .remote-peer-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 10px; }

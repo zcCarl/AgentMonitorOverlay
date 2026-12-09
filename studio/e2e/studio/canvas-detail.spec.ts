@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import type { CanvasDoc, StateSnapshot, Task, Topic, Workspace } from "@amo-studio/protocol";
-import { launchStudio, screenshot, type Studio } from "../support/studio.js";
+import { launchStudio, screenshot, type Studio, backToTab } from "../support/studio.js";
 
 // 2026-10-29 (the user): the canvas sidebar has a 侧栏 switch and a width to drag like the task page's, both kept; the
 // details of the selected card float in a box beside it (not modal) instead of a sidebar tab — following the card as the
@@ -207,7 +207,7 @@ test("the 详情框: beside the selected card, follows a pan, closed by Esc, × 
   // 打开任务: the task page; back to the canvas.
   await detail.getByRole("button", { name: "打开任务" }).click();
   await expect(page.getByTestId("task-title")).toHaveText("改导入");
-  await page.getByRole("button", { name: "返回画布" }).click();
+  await backToTab(page, "canvas");
   await expect(page.getByTestId("canvas-group")).toHaveCount(1);
 
   // A review item's details.

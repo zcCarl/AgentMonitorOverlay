@@ -14,7 +14,7 @@ import { SettingsDialog, type SettingsPage } from "./settings/SettingsDialog.js"
 import { useSettings } from "./settings/useSettings.js";
 import { DevUiBar } from "./settings/DevUi.js";
 import { setQuickModels } from "./lib/recents.js";
-import { useFocusToggle } from "./shell/TopBar.js";
+import { useFocusToggle } from "./shell/StudioChrome.js";
 import { OrcaWindowControls, SidebarToolbar, TitlebarLeft } from "./shell/StudioChrome.js";
 import { LoadingSpinner } from "./orca/components/ui/LoadingSpinner.js";
 import { withOrigin, type View, type ViewContext } from "./shell/views.js";

@@ -258,7 +258,7 @@ function TurnView({
       {finished && seg.rows.length > 0 && (
         <button
           type="button"
-          className={`turn-fold${canFold ? "" : " static"}${seg.turn?.state === "failed" ? " failed" : seg.turn?.state === "interrupted" ? " stopped" : ""}`}
+          className={`turn-fold${canFold ? "" : " is-static"}${seg.turn?.state === "failed" ? " failed" : seg.turn?.state === "interrupted" ? " stopped" : ""}`}
           data-testid="turn-fold"
           aria-expanded={canFold ? !folded : undefined}
           onClick={() => canFold && onToggle()}

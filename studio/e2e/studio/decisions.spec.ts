@@ -118,12 +118,15 @@ for (const profileId of ["codex-mock", "claude-mock", "dsh-mock"]) {
     const records = page.getByTestId("thread-decisions");
     expect((await records.boundingBox())!.height).toBeLessThan(65);
     const thread = page.getByTestId("thread");
-    const threadHeight = (await thread.boundingBox())!.height;
     await expect(page.getByLabel("输入消息")).toBeVisible();
     await card.getByPlaceholder("其他：写下你的答案").fill("只启动 dev 工程，先不要改主工程");
+    // Measured once the conversation has settled (the workbench's composer and 检查器 fill in a moment after the page).
+    const height = async () => (await thread.boundingBox())!.height;
+    let threadHeight = 0;
+    await expect.poll(async () => { const before = threadHeight; threadHeight = await height(); return threadHeight === before; }, { intervals: [300] }).toBe(true);
     await card.getByRole("button", { name: "收起问题卡片" }).click();
     expect((await popup.boundingBox())!.height).toBeLessThan(140);
-    expect((await thread.boundingBox())!.height).toBe(threadHeight);
+    await expect.poll(height).toBe(threadHeight);
     await card.getByRole("button", { name: "展开问题卡片" }).click();
     await card.getByRole("button", { name: "关闭问题卡片" }).click();
     await expect(popup).toHaveCount(0);

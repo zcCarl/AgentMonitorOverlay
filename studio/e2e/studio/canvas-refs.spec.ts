@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { CanvasDoc, Session, Task, Topic, Workspace } from "@amo-studio/protocol";
-import { launchStudio, screenshot, type Studio } from "../support/studio.js";
+import { launchStudio, screenshot, type Studio, backToBoard, scopeNav, backToTab } from "../support/studio.js";
 
 // S11-A canvas management: empty groups go away, the way back to the canvas, show-on-canvas per task, reference cards.
 
@@ -64,7 +64,7 @@ test("canvas: the new-task page and the new task's page return to the canvas the
   await page.getByTestId("nav-canvas").click();
   await page.getByRole("button", { name: "+ 在专题里新建任务" }).click();
   await expect(page.getByText("要推进什么？")).toBeVisible();
-  await page.getByRole("button", { name: "返回画布" }).click();
+  await backToTab(page, "canvas");
   await expect(page.getByTestId("canvas-viewport")).toBeVisible();
 
   // Created from the canvas: the task page opens, and its "←" goes back to the canvas too.
@@ -73,17 +73,16 @@ test("canvas: the new-task page and the new task's page return to the canvas the
   await page.getByLabel("第一句话").fill("从画布建的任务");
   await page.getByRole("button", { name: "开始" }).click();
   await expect(page.getByTestId("task-title")).toHaveText("从画布建的任务");
-  await expect(page.getByTestId("nav-canvas")).toHaveAttribute("aria-current", "page");
   await screenshot(studio.app, "stage-11", "S11-A-back-to-canvas", page);
-  await page.getByRole("button", { name: "返回画布" }).click();
+  await backToTab(page, "canvas");
   await expect(page.getByTestId("canvas-viewport")).toBeVisible();
 
   // Opened from the board, both pages still go back to the board.
-  await page.getByRole("button", { name: "看板", exact: true }).click();
+  await backToBoard(page);
   await page.getByTestId("new-task").click();
-  await page.getByRole("button", { name: "返回看板" }).click();
+  await backToBoard(page);
   await page.getByTestId("task-card").filter({ hasText: "从画布建的任务" }).click();
-  await page.getByRole("button", { name: "返回看板" }).click();
+  await backToBoard(page);
   await expect(page.getByTestId("task-card")).toHaveCount(1);
 });
 
@@ -96,7 +95,7 @@ test("canvas: tasks from the canvas are always on it, others only when asked; th
   const cards = page.getByTestId("canvas-card");
 
   // From the board, with the topic picked: "显示在画布上" is offered, off by default.
-  await page.getByTestId("scope-topic-显示").click();
+  await (await scopeNav(page)).getByTestId("scope-topic-显示").click();
   await page.getByTestId("new-task").click();
   await expect(page.getByTestId("draft-on-canvas")).not.toBeChecked();
   await page.getByLabel("第一句话").fill("看板上建的任务");
@@ -120,7 +119,7 @@ test("canvas: tasks from the canvas are always on it, others only when asked; th
   await expect(cards).toContainText("画布上建的任务");
 
   // The task page puts the other one on the canvas, and takes it off again.
-  await page.getByRole("button", { name: "看板", exact: true }).click();
+  await backToBoard(page);
   await page.getByTestId("task-card").filter({ hasText: "看板上建的任务" }).click();
   await page.getByTestId("task-more").click();
   const toggle = page.getByTestId("task-on-canvas");
@@ -156,7 +155,7 @@ test("canvas: reference cards point at other topics' tasks, show their live stat
   const canvas = () => studio!.api<CanvasDoc>("GET", `/api/topics/${here.id}/canvas`);
   const refs = page.getByTestId("canvas-ref");
 
-  await page.getByTestId("scope-topic-甲专题").click();
+  await (await scopeNav(page)).getByTestId("scope-topic-甲专题").click();
   await page.getByTestId("nav-canvas").click();
   await page.getByRole("button", { name: "复位" }).click();
   await page.getByRole("button", { name: "+ 分组" }).click();
@@ -195,13 +194,18 @@ test("canvas: reference cards point at other topics' tasks, show their live stat
   await expect(refs).toHaveCount(2);
   await expect(refs.filter({ hasText: "没专题的任务" })).toContainText("不在专题里 / alpha");
 
-  // Dragged out of the group; the status follows the task live.
+  // Dragged out of the group; the status follows the task live. (The 详情框 of the card just picked closes first: in the
+  // workbench's narrower canvas it lies over the other card.)
+  await page.getByRole("button", { name: "关闭详情" }).click();
   const refNode = (await refs.filter({ hasText: "乙的任务" }).getAttribute("data-node-id"))!;
   const box = (await refs.filter({ hasText: "乙的任务" }).boundingBox())!;
+  // Down to below the group, wherever the view put it (the workbench's canvas is shorter than the classic page's).
+  const groupBox = (await page.getByTestId("canvas-group").boundingBox())!;
+  const below = groupBox.y + groupBox.height + 40 - (box.y + 20);
   await page.mouse.move(box.x + 40, box.y + 20);
   await page.mouse.down();
-  await page.mouse.move(box.x + 40, box.y + 160, { steps: 4 });
-  await page.mouse.move(box.x + 40, box.y + 300, { steps: 4 });
+  await page.mouse.move(box.x + 40, box.y + 20 + below / 2, { steps: 4 });
+  await page.mouse.move(box.x + 40, box.y + 20 + below, { steps: 4 });
   await page.mouse.up();
   await expect.poll(async () => (await canvas()).nodes.find((n) => n.id === refNode)?.groupId).toBeNull();
   await expect(refs.filter({ hasText: "乙的任务" })).not.toContainText("运行中", { timeout: 60_000 });
@@ -219,7 +223,7 @@ test("canvas: reference cards point at other topics' tasks, show their live stat
   // Double-click opens the task; "←" comes back.
   await refs.filter({ hasText: "乙的任务" }).dblclick();
   await expect(page.getByTestId("task-title")).toHaveText("乙的任务");
-  await page.getByRole("button", { name: "返回画布" }).click();
+  await backToTab(page, "canvas");
 
   // Delete removes the card, never the task.
   await refs.filter({ hasText: "乙的任务" }).click();

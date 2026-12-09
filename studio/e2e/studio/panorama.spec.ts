@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { CanvasDoc, Session, StateSnapshot, Task, Topic, Workspace } from "@amo-studio/protocol";
-import { launchStudio, screenshot, type Studio } from "../support/studio.js";
+import { launchStudio, screenshot, type Studio, backToTab } from "../support/studio.js";
 
 // 全景 (设置 → 测试功能, 2026-11-01): off by default; turned on, it shows every live topic's tasks as lanes on a deck.gl
 // map, sessions as nodes, the ones waiting on the person with signs. Every click on the map is a real mouse click
@@ -81,7 +81,7 @@ test("全景: off by default, turned on in 测试功能, opened from the left co
   const entry = page.getByTestId("nav-panorama");
   await expect(page.getByTestId("scope-all")).toBeVisible();
   await expect(entry).toHaveCount(0);
-  await expect(page.locator(".view-tab", { hasText: "全景" })).toHaveCount(0);
+  await expect(page.locator('[role="tab"][data-view="panorama"]')).toHaveCount(0);
   expect((await studio.api<{ experimentalFeatures: string[] }>("GET", "/api/settings")).experimentalFeatures).toEqual([]);
 
   // 设置 → 测试功能 → 全景.
@@ -117,14 +117,13 @@ test("全景: off by default, turned on in 测试功能, opened from the left co
   await screenshot(app, "studio", "panorama-settings", page);
   await page.keyboard.press("Escape");
 
-  // 「全景」 right under 全部任务; the tab row stays as it was.
+  // 「全景」 in the workbench nav's list of pages, right under 画布 (2026-12-09; under 全部任务 in the classic left column).
   await expect(entry).toBeVisible();
   await expect(entry).toHaveText("全景");
-  await expect(page.locator(".view-tab", { hasText: "全景" })).toHaveCount(0);
-  const allBox = (await page.getByTestId("scope-all").boundingBox())!;
+  const canvasBox = (await page.getByTestId("nav-canvas").boundingBox())!;
   const entryBox = (await entry.boundingBox())!;
-  expect(entryBox.y).toBeGreaterThan(allBox.y);
-  expect(entryBox.y - allBox.y).toBeLessThan(allBox.height * 2);
+  expect(entryBox.y).toBeGreaterThan(canvasBox.y);
+  expect(entryBox.y - canvasBox.y).toBeLessThan(canvasBox.height * 2);
   await screenshot(app, "studio", "panorama-entry", page);
   await entry.click();
 
@@ -132,9 +131,9 @@ test("全景: off by default, turned on in 测试功能, opened from the left co
   const pano = page.getByTestId("panorama");
   await expect(pano).toHaveAttribute("data-mode", "map", { timeout: 20_000 });
   await expect(pano).toHaveAttribute("data-theme", "terrain");
-  await expect(page.locator(".scope-nav")).toBeVisible();
-  await expect(entry).toHaveAttribute("aria-current", "true");
-  await expect(page.getByTestId("scope-all")).toHaveAttribute("aria-current", "false");
+  await expect(page.locator("[data-app-left-column]")).toBeVisible();
+  await expect(entry).toHaveAttribute("aria-current", "page");
+  await expect(page.getByTestId("scope-all")).not.toHaveAttribute("aria-current", "page");
   await expect(pano.locator(".pn-k")).toHaveText("全景 · 3 个专题");
   await expect(pano.locator(".pn-ttl")).toHaveText("全部专题");
   await expect(pano.locator(".pn-ttl")).toHaveAttribute("title", "全景测试\n第二个专题\n没归专题的任务");
@@ -196,12 +195,10 @@ test("全景: off by default, turned on in 测试功能, opened from the left co
   await settle(page);
   await screenshot(app, "studio", "panorama-node", page);
 
-  // 「打开任务」 opens the task on that session, the left column still showing 全景 as where it came from; "←" comes back.
+  // 「打开任务」 opens the task on that session in a tab of its own; 全景's tab stays and takes it back.
   await win.getByTestId("panorama-open-task").click();
   await expect(page.getByTestId("task-title")).toHaveText("整理关卡数据");
-  await expect(entry).toHaveAttribute("aria-current", "true");
-  await expect(page.getByTestId("back")).toHaveAccessibleName("返回全景");
-  await page.getByTestId("back").click();
+  expect(await backToTab(page, "panorama")).toBe(true);
   await expect(pano).toHaveAttribute("data-mode", "map", { timeout: 20_000 });
 
   // 地铁 from the switch in the corner: the map is drawn again that way, and it is remembered.
@@ -215,13 +212,14 @@ test("全景: off by default, turned on in 测试功能, opened from the left co
   expect(await page.evaluate(() => localStorage.getItem("amo.panorama.look"))).toBe("metro");
   await regions(page, ["全景测试", "第二个专题", "没归专题的任务"]);
   await screenshot(app, "studio", "panorama-metro", page);
-  await page.getByTestId("scope-all").click();
+  // Closed and opened again (a workbench tab stays mounted while another is in front): still 地铁.
+  await page.getByRole("button", { name: "关闭标签 全景" }).click();
   await entry.click();
   await expect(pano).toHaveAttribute("data-theme", "metro");
 
   // Without WebGL the page is a list, not a blank area.
   await page.evaluate(() => localStorage.setItem("amo.panorama.noWebgl", "1"));
-  await page.getByTestId("scope-all").click();
+  await page.getByRole("button", { name: "关闭标签 全景" }).click();
   await entry.click();
   await expect(page.getByTestId("panorama-list")).toBeVisible();
   await expect(page.getByTestId("panorama-list")).toContainText("2 件等你");

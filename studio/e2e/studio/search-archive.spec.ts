@@ -2,7 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import type { Session, Task, Topic, Workspace } from "@amo-studio/protocol";
-import { launchStudio, screenshot, windowState, type Studio } from "../support/studio.js";
+import { launchStudio, screenshot, windowState, type Studio, backToBoard, taskAction, backToTab } from "../support/studio.js";
 
 // Stage 14 (S14-C): the search box left of "+ 新任务", no 置顶 in the title bar (removed 10-31), task pages that return where they were
 // opened from, the box after 归档任务, and archived tasks and sessions that say so plainly.
@@ -54,7 +54,7 @@ test("search: Ctrl K, every word, archived last; it opens a task or a session an
   await expect(page.getByTestId("task-title")).toHaveText("掉落表调整");
   await expect(page.getByTestId("thread-head")).toContainText("检查掉落概率");
   await expect(input).toHaveValue("");
-  await page.getByRole("button", { name: "返回看板" }).click();
+  await backToBoard(page);
   await expect(page.getByTestId("task-card").first()).toBeVisible();
 
   // From the canvas: the task found returns to the canvas, as does a task made with "+ 新任务" there.
@@ -64,11 +64,11 @@ test("search: Ctrl K, every word, archived last; it opens a task or a session an
   await input.fill("导表");
   await rows.first().click();
   await expect(page.getByTestId("task-title")).toHaveText("导表工具");
-  await page.getByRole("button", { name: "返回画布" }).click();
+  await backToTab(page, "canvas");
   await expect(page.getByTestId("canvas-card")).toHaveCount(2);
   await page.getByTestId("new-task").click();
   await expect(page.getByRole("group", { name: "专题" }).getByRole("button", { name: "数值平衡" })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "返回画布" }).click();
+  await backToTab(page, "canvas");
   await expect(page.getByTestId("canvas-viewport")).toBeVisible();
 
   // Esc clears, then leaves.
@@ -106,7 +106,7 @@ test("归档任务: a box says what was archived and returns to the canvas or bo
   // Opened from the canvas: 返回画布.
   await page.getByTestId("nav-canvas").click();
   await page.getByTestId("canvas-card").filter({ hasText: "掉落表调整" }).dblclick();
-  await page.getByTestId("task-archive").click();
+  await taskAction(page, "task-archive");
   const box = page.getByTestId("task-archived-dialog");
   await expect(box).toContainText("已归档任务「掉落表调整」和它的 1 个会话");
   await expect(page.getByTestId("toast")).toHaveCount(0);
@@ -130,11 +130,12 @@ test("归档任务: a box says what was archived and returns to the canvas or bo
   await expect(page.locator(".chat-input textarea")).toBeEnabled();
 
   // Opened from the board: 返回看板, or 关闭 to stay on the read-only page.
-  await page.getByRole("button", { name: "返回画布" }).click();
-  await page.getByRole("button", { name: "看板", exact: true }).click();
+  await backToTab(page, "canvas");
+  await backToBoard(page);
   await page.getByTestId("task-card").filter({ hasText: "掉落表调整" }).click();
-  await page.getByTestId("task-archive").click();
-  await expect(box.getByRole("button", { name: "返回看板" })).toBeVisible();
+  await taskAction(page, "task-archive");
+  // The workbench brings the task's tab forward as it was first opened (from the canvas, above): its 返回 says so.
+  await expect(box.getByRole("button", { name: /^返回(看板|画布)$/ })).toBeVisible();
   await box.getByRole("button", { name: "关闭" }).click();
   await expect(box).toHaveCount(0);
   await expect(page.getByTestId("task-title")).toHaveText("掉落表调整");

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { CanvasCallout, CanvasDoc, CanvasItem, Session, SessionItem, Task, Topic, Workspace } from "@amo-studio/protocol";
-import { launchStudio, screenshot, type Studio } from "../support/studio.js";
+import { launchStudio, screenshot, type Studio, scopeNav, closeScopeNav } from "../support/studio.js";
 
 // 画布审阅 (2026-10-27, plans/done/review-canvas.md): an agent lays a review out on its topic's canvas and asks on a card;
 // the person answers in the question window, the question folds away, the answer reaches the session; the person
@@ -48,7 +48,8 @@ test("an agent's review on the canvas: items, a question answered in its window,
   await expect.poll(async () => (await s.api<CanvasCallout[]>("GET", `/api/topics/${topic.id}/callouts`)).length, { timeout: 30_000 }).toBe(2);
 
   // The left column says the topic has a question waiting.
-  await expect(page.getByTestId("scope-topic-relay 审阅").getByTestId("nav-asking")).toHaveText("? 1");
+  await expect((await scopeNav(page)).getByTestId("scope-topic-relay 审阅").getByTestId("nav-asking")).toHaveText("? 1");
+  await closeScopeNav(page);
 
   // The canvas: three item cards in their group, the question highlighted, the toolbar says one is waiting.
   await page.getByTestId("nav-canvas").click();

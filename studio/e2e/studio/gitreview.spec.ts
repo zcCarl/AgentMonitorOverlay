@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import type { Session, Task, Workspace } from "@amo-studio/protocol";
-import { launchStudio, screenshot, windowState, type Studio, confirmBookmarkNote } from "../support/studio.js";
+import { launchStudio, screenshot, windowState, type Studio, confirmBookmarkNote, scopeNav } from "../support/studio.js";
 
 // S11-D acceptance: a project under git → Review from the task page → file list and both diff views → a comment on
 // a line → 复制注释 (2026-10-23, in place of 发给会话: the person pastes them where the work goes on). The window is
@@ -187,13 +187,13 @@ test("review a project's changes, comment a line and send it to the session", as
   await screenshot(app, "stage-11", "S11-D-sent", page);
 
   // The left column: a project under git offers Git Review, a plain folder does not.
-  await page.getByTestId("scope-ws-plain").click({ button: "right" });
+  await (await scopeNav(page)).getByTestId("scope-ws-plain").click({ button: "right" });
   const reviewItem = page.getByRole("menu", { name: "项目" }).getByRole("menuitem").filter({ hasText: "Git Review" });
   await expect(reviewItem).toHaveText("Git Review（不是 git 仓库）");
   await expect(reviewItem).toBeDisabled();
   await page.keyboard.press("Escape");
   const reopened = app.waitForEvent("window");
-  await page.getByTestId("scope-ws-game").click({ button: "right" });
+  await (await scopeNav(page)).getByTestId("scope-ws-game").click({ button: "right" });
   await page.getByRole("menu", { name: "项目" }).getByRole("menuitem", { name: "Git Review" }).click();
   const fromProject = await reopened;
   expect(fromProject.url()).toContain(`#review?workspace=${ws.id}`);
@@ -248,7 +248,7 @@ test("S12-A: file tree, syntax colours, side by side and opening files", async (
   const apps = await studio.api<{ vscode: boolean }>("GET", "/api/open-in/apps");
 
   const opened = app.waitForEvent("window");
-  await page.getByTestId("scope-ws-unity").click({ button: "right" });
+  await (await scopeNav(page)).getByTestId("scope-ws-unity").click({ button: "right" });
   await page.getByRole("menu", { name: "项目" }).getByRole("menuitem", { name: "Git Review" }).click();
   const review = await opened;
   await review.waitForLoadState("domcontentloaded");

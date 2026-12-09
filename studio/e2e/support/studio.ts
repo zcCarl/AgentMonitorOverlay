@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { _electron, expect, type ElectronApplication, type Page } from "@playwright/test";
+import { _electron, expect, type ElectronApplication, type Locator, type Page } from "@playwright/test";
 import { programLaunch } from "./packed.js";
 import { fakeAcpAgent, MOCK_MODEL_CATALOG, removeTempDir, startMockAnthropic, startMockModel, type ClaudeMockServer, type MockModelServer } from "@amo-studio/testkit";
 
@@ -88,6 +88,7 @@ export async function launchStudio(
     },
   });
   const page = await app.firstWindow();
+  skipHiddenTabs(page);
   await page.waitForLoadState("domcontentloaded");
   await page.evaluate(
     ({ view, sidebar, focusCollapsed }) => {
@@ -95,6 +96,10 @@ export async function launchStudio(
       window.dispatchEvent(new CustomEvent("amo:transcript-view", { detail: view }));
       // The task page's right column is off for people by default; most specs work in it, so it starts on here.
       localStorage.setItem("amo.taskSidebar", sidebar ? "1" : "0");
+      // The same in the workbench's conversation tabs (TaskPage's dock keys): the 检查器 as the right column, and the
+      // session list shown, as on the classic task page the specs were written for (2026-12-09).
+      localStorage.setItem("amo.workbench.inspector", sidebar ? "1" : "0");
+      localStorage.setItem("amo.workbench.sessions", "0");
       localStorage.setItem("amo.focusCollapsed", focusCollapsed ? "1" : "0");
     },
     { view: options.transcriptView ?? "verbose", sidebar: options.taskSidebar ?? true, focusCollapsed: options.focusCollapsed ?? false },
@@ -133,6 +138,75 @@ export async function launchStudio(
       if (!keepData) removeTempDir(root);
     },
   };
+}
+
+/**
+ * The workbench keeps a tab it switched away from mounted in a hidden panel (its draft and scroll place stay), so one
+ * test id can name the element in view and its copies in tabs behind it. The specs were written for the classic layout,
+ * one page at a time (2026-12-09, plans/orca-ui.md): on the main window getByTestId, getByLabel, getByPlaceholder,
+ * getByTitle and getByText leave out what sits in a hidden tab. getByRole already does (hidden elements are out of the
+ * accessibility tree); page.locator(css) is left as written.
+ */
+export function skipHiddenTabs(page: Page): void {
+  const shown = () => page.locator(":not(.wb-tab-panel[hidden] *)");
+  const byTestId = page.getByTestId.bind(page);
+  const byLabel = page.getByLabel.bind(page);
+  const byPlaceholder = page.getByPlaceholder.bind(page);
+  const byTitle = page.getByTitle.bind(page);
+  const byText = page.getByText.bind(page);
+  page.getByTestId = ((testId: string | RegExp) => byTestId(testId).and(shown())) as Page["getByTestId"];
+  page.getByLabel = ((text: string | RegExp, options?: { exact?: boolean }) => byLabel(text, options).and(shown())) as Page["getByLabel"];
+  page.getByPlaceholder = ((text: string | RegExp, options?: { exact?: boolean }) => byPlaceholder(text, options).and(shown())) as Page["getByPlaceholder"];
+  page.getByTitle = ((text: string | RegExp, options?: { exact?: boolean }) => byTitle(text, options).and(shown())) as Page["getByTitle"];
+  page.getByText = ((text: string | RegExp, options?: { exact?: boolean }) => byText(text, options).and(shown())) as Page["getByText"];
+}
+
+/**
+ * The classic left column (board/ScopeNav.tsx: 置顶, 折叠, 分组, 排序, a project's or topic's right-click menu) lives in
+ * the workbench's 管理项目与专题 dialog since the classic layout went (2026-12-09): opens it unless it is open, and
+ * returns its 范围 navigation. Choosing a scope in it closes it.
+ */
+export async function scopeNav(page: Page): Promise<Locator> {
+  const dialog = page.getByRole("dialog", { name: "管理项目与专题" });
+  if (!(await dialog.isVisible())) await page.getByRole("button", { name: "管理项目与专题", exact: true }).click();
+  const nav = dialog.getByRole("navigation", { name: "范围", exact: true });
+  await expect(nav).toBeVisible();
+  return nav;
+}
+
+/** Closes 管理项目与专题 when it is open (after an edit made from a row's menu, which leaves it open). */
+export async function closeScopeNav(page: Page): Promise<void> {
+  const dialog = page.getByRole("dialog", { name: "管理项目与专题" });
+  // It may be closing on its own (a project just added opens its board and closes it): then the click finds nothing.
+  if (await dialog.isVisible()) await dialog.getByRole("button", { name: "关闭项目与专题" }).click({ timeout: 3_000 }).catch(() => undefined);
+  await expect(dialog).toHaveCount(0);
+}
+
+/**
+ * The classic task and new-task pages' 「返回看板」 (← and where it goes back to): in the workbench the board stays open in
+ * its own tab beside them (2026-12-09), so this selects the last board tab, or opens 全部任务 when there is none.
+ */
+export async function backToBoard(page: Page): Promise<void> {
+  if (!(await backToTab(page, "board"))) await page.getByTestId("scope-all").first().click();
+}
+
+/** 「返回画布」, 「返回全景」…: selects the last open tab of that page (the view's kind); false when there is none. */
+export async function backToTab(page: Page, view: string): Promise<boolean> {
+  const tab = page.locator(`[role="tab"][data-view="${view}"]`).last();
+  if (!(await tab.count())) return false;
+  await tab.click();
+  return true;
+}
+
+/** The task's own actions sit in its ⋯ (任务) menu on a conversation's head in the workbench: opens it and picks one. */
+export async function taskAction(page: Page, testId: "task-marks" | "task-copy-ref" | "task-archive" | "task-topic" | "task-describe" | "task-grant" | "task-lead-toggle" | "task-bind-todo"): Promise<void> {
+  // A task without a session has no conversation head: its page keeps the plain head, 书签 and 归档 on it as buttons.
+  // (⋯ is on both heads: wait for it, so the page is there before looking.)
+  await expect(page.getByTestId("task-more")).toBeVisible();
+  const direct = page.locator(".task-head-actions").getByTestId(testId).and(page.locator(":not(.wb-tab-panel[hidden] *)"));
+  if (await direct.isVisible()) return direct.click();
+  await page.getByTestId("task-more").click();
+  await page.getByTestId("task-menu").getByTestId(testId).click();
 }
 
 /** The environment without a data dir, so a portable launch picks its own. */

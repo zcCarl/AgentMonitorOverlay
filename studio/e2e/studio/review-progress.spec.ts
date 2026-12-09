@@ -45,7 +45,9 @@ const FLAGGED = "有一处我拿不准：30 级和 31 级的 Boss 有 3 件掉�
 const box = async (l: Locator) => (await l.boundingBox())!;
 
 test("a line at each reply's right: left click reads down to a block, right click marks 「!」; the 「!」 go to the AI once", async () => {
-  studio = await launchStudio({ transcriptView: "standard" });
+  // Without the 检查器 the conversation is as wide as it was in the classic page: all three replies stay within the
+  // rails' reach (ReviewProgress.tsx NEAR), the first one too.
+  studio = await launchStudio({ transcriptView: "standard", taskSidebar: false });
   const { page, app } = studio;
   const ws = await studio.api<Workspace>("POST", "/api/workspaces", { path: studio.workspace("alpha") });
   const { session } = await studio.api<{ task: Task; session: Session }>("POST", "/api/tasks", { title: "掉落表复盘", workspaceId: ws.id, firstSession: { profileId: "codex-mock", text: "先看一下掉落表" } });
@@ -54,6 +56,8 @@ test("a line at each reply's right: left click reads down to a block, right clic
   await expect(replies).toHaveCount(1, { timeout: 30_000 });
   await studio.api("POST", `/api/sessions/${session.id}/messages`, { text: LONG });
   await expect(replies).toHaveCount(2, { timeout: 30_000 });
+  // Once that round is over: sent while it still runs, the message joins it, and the long reply becomes its process.
+  await expect(page.getByRole("button", { name: "发送" })).toBeVisible({ timeout: 30_000 });
   await studio.api("POST", `/api/sessions/${session.id}/messages`, { text: "好的，收到" });
   await expect(replies).toHaveCount(3, { timeout: 30_000 });
   await expect(page.getByRole("button", { name: "发送" })).toBeVisible({ timeout: 30_000 });
@@ -154,6 +158,8 @@ test("a line at each reply's right: left click reads down to a block, right clic
     w.setSize(width! - 180, height!);
     return { width: width!, height: height! };
   });
+  // The 检查器 beside it narrows it further (the workbench's nav column takes less than the classic left column did).
+  await page.getByTestId("sidebar-toggle").click();
   await expect.poll(async () => (await box(page.getByTestId("thread"))).width).toBeLessThan(600);
   const narrowSeg = long.getByTestId("read-seg").nth(4);
   await narrowSeg.evaluate((el) => el.scrollIntoView({ block: "center" }));

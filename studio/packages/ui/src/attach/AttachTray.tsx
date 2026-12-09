@@ -42,7 +42,7 @@ export function AttachTray({ attach, disabled }: { attach: AttachmentsState; dis
             <span className="file-chip-name">{baseName(path)}</span>
           </FileLink>
           {note && <span className="file-chip-note">{note}</span>}
-          <button type="button" className="attach-x inline" aria-label={`移除引用 ${baseName(path)}`} disabled={disabled} onClick={() => attach.removeFile(path)}>
+          <button type="button" className="attach-x is-inline" aria-label={`移除引用 ${baseName(path)}`} disabled={disabled} onClick={() => attach.removeFile(path)}>
             <IconClose />
           </button>
         </span>

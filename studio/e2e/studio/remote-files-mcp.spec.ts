@@ -217,7 +217,7 @@ test("远程选 MCP: B picks A's MCP servers for a task it creates there and cha
   await b.page.getByTestId("remote-draft-text").press("Enter");
 
   // Made on A with that choice.
-  await expect(b.page.locator(".page-head")).toContainText("带着 webtool 开始", { timeout: 60_000 });
+  await expect(b.page.getByTestId("task-title")).toContainText("带着 webtool 开始", { timeout: 60_000 });
   const made = await until(() => a.api<StateSnapshot>("GET", "/api/state"), (s) => s.tasks.some((t) => t.title === "带着 webtool 开始"), "made on A");
   const task = made.tasks.find((t) => t.title === "带着 webtool 开始")!;
   const onA = () => a.api<StateSnapshot>("GET", "/api/state").then((s) => s.sessions.find((x) => x.taskId === task.id)!);

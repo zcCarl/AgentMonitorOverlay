@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import type { RemoteState, Session, Task, Workspace } from "@amo-studio/protocol";
 import { removeTempDir } from "@amo-studio/testkit";
-import { launchStudio, screenshot, studioRoot, type Studio } from "../support/studio.js";
+import { launchStudio, screenshot, studioRoot, type Studio, backToBoard, taskAction } from "../support/studio.js";
 
 // 远程, step 2 (plans/done/remote-session.md, 2026-10-29): two Studios on this machine (each its own AMO_HOME and data, the
 // mock model), paired through a relay service started here on a free port — never the team server. A grants a task to
@@ -133,7 +133,7 @@ test("A grants a task; B works in it, sees approvals A's Focus leaves to it, rid
   await a.page.keyboard.press("Escape");
   await expect(remote).toHaveCount(0);
   // The board card on A says it is granted.
-  await a.page.getByTestId("back").click();
+  await backToBoard(a.page);
   await expect(a.page.getByTestId("task-card").filter({ hasText: "远程一起做的任务" }).getByTestId("card-granted")).toHaveText("已授权给 B 笔记本");
   await a.page.getByTestId("task-card").filter({ hasText: "远程一起做的任务" }).click();
 
@@ -197,11 +197,12 @@ test("A grants a task; B works in it, sees approvals A's Focus leaves to it, rid
   await b.page.getByRole("textbox", { name: "任务名" }).press("Enter");
   await expect(b.page.getByTestId("task-title")).toHaveText("远程一起做的任务（B 改名）");
   await expect(a.page.getByTestId("task-title")).toHaveText("远程一起做的任务（B 改名）", { timeout: 30_000 });
-  await b.page.getByTestId("thread-head").locator(".thread-title button").click();
+  // The session's name is renamed in the 检查器 (2026-12-09: the workbench's conversation head is a row of icons).
+  await b.page.getByTestId("inspector-session").locator(".thread-title button").click();
   await b.page.getByRole("textbox", { name: "会话名" }).fill("B 起的会话名");
   await b.page.getByRole("textbox", { name: "会话名" }).press("Enter");
-  await expect(b.page.getByTestId("thread-head")).toContainText("B 起的会话名");
-  await expect(a.page.getByTestId("thread-head")).toContainText("B 起的会话名", { timeout: 30_000 });
+  await expect(b.page.getByTestId("inspector-session")).toContainText("B 起的会话名");
+  await expect(a.page.getByTestId("inspector-session")).toContainText("B 起的会话名", { timeout: 30_000 });
   // 归档 from B too: archived on A, restored from B's banner.
   await b.page.getByTestId("session-archive").click();
   await expect(a.page.getByTestId("session-archived-banner")).toBeVisible({ timeout: 30_000 });
@@ -279,12 +280,12 @@ test("A grants a task; B works in it, sees approvals A's Focus leaves to it, rid
   await expect(b.page.getByTestId("remote-banner")).toContainText("授权已收回");
   await expect(b.page.getByTestId("msg-agent").filter({ hasText: "B 断线时 A 说的" })).toBeVisible();
   await screenshot(b.app, "studio", "remote-b-revoked", b.page);
-  await b.page.getByTestId("back").click();
+  await backToBoard(b.page);
   await expect(b.page.getByTestId("task-card").filter({ hasText: "远程一起做的任务" })).toHaveAttribute("data-remote", "revoked");
   await screenshot(b.app, "studio", "remote-b-board-revoked", b.page);
   // Archived on B: the copy goes from B (back on the board), the task stays on A.
   await b.page.getByTestId("task-card").filter({ hasText: "远程一起做的任务" }).click();
-  await b.page.getByTestId("task-archive").click();
+  await taskAction(b.page, "task-archive");
   await expect(b.page.getByTestId("task-card").filter({ hasText: "远程一起做的任务" })).toHaveCount(0);
   await expect(b.page.getByTestId("column-doing")).toBeVisible();
   expect((await a.api<{ tasks: Task[] }>("GET", "/api/state")).tasks.find((t) => t.id === task.id)?.archivedAt).toBeNull();

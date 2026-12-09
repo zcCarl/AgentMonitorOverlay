@@ -42,7 +42,7 @@ export function ChannelNavItem({ profile, channel, selected, onSelect }: { profi
     <button
       type="button"
       aria-current={selected ? "page" : undefined}
-      className={`models-nav-item${profile.hidden || profile.unavailable ? " hidden" : ""}`}
+      className={`models-nav-item${profile.hidden || profile.unavailable ? " is-hidden" : ""}`}
       onClick={onSelect}
       title={profile.unavailable ? `${profile.label}（${profile.unavailable}）` : profile.hidden ? `${profile.label}（已隐藏）` : profile.label}
       data-testid="channel-nav"

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Session, Task, Topic, Workspace } from "@amo-studio/protocol";
-import { launchStudio, screenshot, windowState, type Studio } from "../support/studio.js";
+import { launchStudio, screenshot, windowState, type Studio, backToBoard, scopeNav, closeScopeNav } from "../support/studio.js";
 
 let studio: Studio | undefined;
 
@@ -19,11 +19,14 @@ test("registers a sandbox workspace and shows tasks on the board", async () => {
   await page.getByRole("complementary", { name: "工作台导航" }).getByRole("button", { name: "添加项目", exact: true }).first().click();
   await page.getByLabel("项目路径").fill(alpha);
   await page.getByRole("button", { name: "登记", exact: true }).click();
-  await expect(page.getByTestId("scope-ws-alpha")).toBeVisible();
-  // The common space is a project nobody picks: never listed.
-  await expect(page.locator('[data-testid^="scope-ws-"]')).toHaveCount(1);
-  // The new project's board opens in a tab (the classic top bar named the scope; 2026-12-09 the workbench is the only layout).
+  // The new project's board opens in a tab (the classic top bar named the scope; 2026-12-09 the workbench is the only
+  // layout), and 管理项目与专题 closes: wait for that before opening it again.
   await expect(page.getByRole("tab", { selected: true })).toContainText("alpha");
+  await expect(page.getByRole("dialog", { name: "管理项目与专题" })).toHaveCount(0);
+  await expect((await scopeNav(page)).getByTestId("scope-ws-alpha")).toBeVisible();
+  // The common space is a project nobody picks: never listed.
+  await expect((await scopeNav(page)).locator('[data-testid^="scope-ws-"]')).toHaveCount(1);
+  await closeScopeNav(page);
 
   // Tasks are created through the API here; the new-task page arrives in S1-10.
   const ws = (await studio.api<{ workspaces: Workspace[] }>("GET", "/api/state")).workspaces.find((w) => !w.builtin)!;
@@ -51,7 +54,7 @@ test("registers a sandbox workspace and shows tasks on the board", async () => {
 
   // Scope filter: a topic holds only its own tasks.
   const topic = await studio.api<Topic>("POST", "/api/topics", { title: "掉落表重构" });
-  await page.getByTestId("scope-topic-掉落表重构").click();
+  await (await scopeNav(page)).getByTestId("scope-topic-掉落表重构").click();
   await expect(page.getByTestId("task-card")).toHaveCount(0);
   await studio.api("PATCH", `/api/tasks/${quiet.task.id}`, { topicId: topic.id });
   await expect(page.getByTestId("task-card")).toHaveCount(1);
@@ -72,7 +75,7 @@ test("registers a sandbox workspace and shows tasks on the board", async () => {
   await expect(page.getByTestId("column-doing").getByTestId("card-where")).toHaveText("未归专题›alpha");
   await screenshot(studio.app, "stage-18", "S18-board-where", page);
   // A topic's own board names neither its topic nor offers the toggle.
-  await page.getByTestId("scope-topic-掉落表重构").click();
+  await (await scopeNav(page)).getByTestId("scope-topic-掉落表重构").click();
   await expect(page.getByTestId("board-group-topics")).toHaveCount(0);
   await expect(page.getByTestId("card-where")).toHaveText("alpha");
   await page.getByTestId("scope-all").click();
@@ -120,7 +123,7 @@ test("archived tasks leave the board; the 完成 column lists them, they open re
   await row.click();
   await expect(page.getByTestId("task-archived-banner")).toContainText("已归档 · 只读");
   await page.getByRole("button", { name: "恢复任务" }).click();
-  await page.getByRole("button", { name: "返回看板" }).click();
+  await backToBoard(page);
   await expect(page.getByTestId("task-card")).toHaveCount(2);
   await expect(page.getByTestId("archived-open")).toHaveCount(0);
 });

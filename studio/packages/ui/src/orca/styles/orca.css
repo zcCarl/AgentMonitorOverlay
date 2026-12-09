@@ -2330,7 +2330,9 @@ html.native-shell .app-layout {
   pointer-events: none !important;
 }
 
-.titlebar {
+/* AMO (2026-12-09): not AMO's own window heads, which share the class for dragging (shell.css) and wrap their tools
+   onto a second row in a narrow window; a fixed 36px cut the 书签 window's tools off at the top. */
+.titlebar:not(.mk-head, .gr-head, .vw-head, .plan-win-bar, .canvas-mini-bar, .round-win-head, .win-titlebar) {
   height: 36px;
   min-height: 36px;
   display: flex;

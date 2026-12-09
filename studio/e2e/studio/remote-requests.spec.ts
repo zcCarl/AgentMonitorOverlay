@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import type { RemoteState, Workspace } from "@amo-studio/protocol";
 import { removeTempDir } from "@amo-studio/testkit";
-import { launchStudio, screenshot, studioRoot, type Studio } from "../support/studio.js";
+import { launchStudio, screenshot, studioRoot, type Studio, backToBoard } from "../support/studio.js";
 
 // 远程, step 4 (plans/done/remote-session.md 方式 2, 2026-10-29): two Studios on this machine (each its own AMO_HOME and data,
 // the mock model), paired through a relay service started here — never the team server. B asks A to run a task (as an
@@ -133,7 +133,7 @@ test("B asks A to run a task; A's Focus shows it, A picks the project and an all
   await card.click();
   await expect(b.page.getByTestId("msg-agent").last()).toContainText("MOCK: 请帮我跑一下这个", { timeout: 60_000 });
   await screenshot(b.app, "studio", "remote-request-running", b.page);
-  await b.page.getByTestId("back").click();
+  await backToBoard(b.page);
 
   // A second request, refused with a reason: B reads it (and the dot on the top bar's 「远程」 says there is something to see).
   const again = await openRemote(b.page);

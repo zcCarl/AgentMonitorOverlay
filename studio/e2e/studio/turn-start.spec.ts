@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { Session, Task, Workspace } from "@amo-studio/protocol";
-import { launchStudio, screenshot, type Studio } from "../support/studio.js";
+import { launchStudio, screenshot, type Studio, backToBoard } from "../support/studio.js";
 
 // 2026-10-15 evening: 「按 ↑ 回到本轮回复开始」 after a turn ends with its start out of sight, and Focus listing replies
 // that ended (「完成待审核」, a green robot) until the person looks at them.
@@ -103,7 +103,7 @@ test("Focus lists replies that ended while the session was not on screen, until 
 
   // Another one, looked at in Focus itself: its row only opens it (2026-10-26, the user: a click on the title took it
   // off the list as if reviewed); 我知道了 counts as seen.
-  await page.getByRole("button", { name: /返回|看板/ }).first().click();
+  await backToBoard(page);
   await studio.api<{ task: Task; session: Session }>("POST", "/api/tasks", { title: "另一个", workspaceId: ws.id, firstSession: { profileId: "codex-mock", text: "再回复一次" } });
   await expect(focus.getByTestId("focus-entry")).toHaveCount(1, { timeout: 60_000 });
   // A finished entry may already be open; the row's click only opens or folds it.

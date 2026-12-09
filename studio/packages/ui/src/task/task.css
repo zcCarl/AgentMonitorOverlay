@@ -201,7 +201,7 @@
 .meta-item { height: 22px; padding: 0 4px; margin: 0 -4px; border: 0; border-radius: var(--r-btn); background: transparent; color: inherit; font: inherit; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap; }
 .meta-item:hover:not(:disabled) { background: var(--tint); color: var(--text); }
 .meta-item:disabled { cursor: default; }
-.meta-item.static { cursor: default; }
+.meta-item.is-static { cursor: default; }
 .meta-item.status { color: var(--text); font-weight: 600; }
 .meta-item.mono { font-family: var(--font-code); font-size: 12px; }
 /* S18: the task's and the session's id; a click copies the whole id. */

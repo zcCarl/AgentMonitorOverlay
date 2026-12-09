@@ -24,8 +24,8 @@
   border: 1px solid var(--border); border-radius: 50%; background: var(--overlay-strong); color: var(--text);
 }
 .attach-x:hover { border-color: var(--border-strong); }
-.attach-x.inline { position: static; border: none; background: transparent; color: var(--text-faint); }
-.attach-x.inline:hover { color: var(--text); }
+.attach-x.is-inline { position: static; border: none; background: transparent; color: var(--text-faint); }
+.attach-x.is-inline:hover { color: var(--text); }
 .attach-notice { font-size: 12px; color: var(--attention); }
 
 .round-btn.attach { background: transparent; color: var(--chat-dim); }

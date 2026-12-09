@@ -406,7 +406,7 @@ function RootBanner({ view }: { view: PlatformView }) {
     return (
       <div className="pf-banner error" role="alert" data-testid="pf-root-issue">
         <span>
-          ! 这个文件夹不能写入（<code className="pf-path inline">{r.path}</code>），平台装不了工具也更新不了。把整个文件夹移到能写的位置（比如 D:\TOOLS）再打开。
+          ! 这个文件夹不能写入（<code className="pf-path is-inline">{r.path}</code>），平台装不了工具也更新不了。把整个文件夹移到能写的位置（比如 D:\TOOLS）再打开。
         </span>
       </div>
     );
@@ -414,7 +414,7 @@ function RootBanner({ view }: { view: PlatformView }) {
     return (
       <div className="pf-banner warn" role="status" data-testid="pf-root-issue">
         <span>
-          ! 平台在网络盘上（<code className="pf-path inline">{r.path}</code>）：工具共用的文件在这里多半没法硬链接，每个工具会各复制一份；网络断了平台和工具都打不开。建议把整个文件夹移到本机硬盘（比如 D:\TOOLS）。
+          ! 平台在网络盘上（<code className="pf-path is-inline">{r.path}</code>）：工具共用的文件在这里多半没法硬链接，每个工具会各复制一份；网络断了平台和工具都打不开。建议把整个文件夹移到本机硬盘（比如 D:\TOOLS）。
         </span>
       </div>
     );
@@ -422,7 +422,7 @@ function RootBanner({ view }: { view: PlatformView }) {
     return (
       <div className="pf-banner warn" role="status" data-testid="pf-root-issue">
         <span>
-          ! 平台在可移动盘上（<code className="pf-path inline">{r.path}</code>）：盘拔掉后平台和工具都打不开；有的盘不支持硬链接，工具共用的文件会各复制一份。建议把整个文件夹移到本机硬盘（比如 D:\TOOLS）。
+          ! 平台在可移动盘上（<code className="pf-path is-inline">{r.path}</code>）：盘拔掉后平台和工具都打不开；有的盘不支持硬链接，工具共用的文件会各复制一份。建议把整个文件夹移到本机硬盘（比如 D:\TOOLS）。
         </span>
       </div>
     );
@@ -928,6 +928,16 @@ const THEMES: Array<[PlatformView["theme"], string]> = [
 ];
 
 function SettingsPage({ view, onChangelog }: { view: PlatformView; onChangelog: (tool: string) => void }) {
+  // 开机时启动 shows the click at once (2026-12-09): the view it is drawn from comes back only after the platform has
+  // registered it, and until then React put the box back, so a quick look (or a second click) saw the old state.
+  const [loginStart, setLoginStart] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (loginStart === view.openAtLogin) setLoginStart(null);
+  }, [loginStart, view.openAtLogin]);
+  const setLogin = (on: boolean) => {
+    setLoginStart(on);
+    call("setOpenAtLogin", on).catch(() => setLoginStart(null));
+  };
   // The team server and 退出登录 are on 账号 (2026-10-28).
   return (
     <div className="pf-page">
@@ -967,7 +977,7 @@ function SettingsPage({ view, onChangelog }: { view: PlatformView; onChangelog: 
       <section className="pf-section" aria-label="启动">
         <h2 className="pf-h2">启动</h2>
         <label className="pf-check">
-          <input type="checkbox" checked={view.openAtLogin} onChange={(e) => void call("setOpenAtLogin", e.target.checked)} data-testid="pf-login-start" />
+          <input type="checkbox" checked={loginStart ?? view.openAtLogin} onChange={(e) => setLogin(e.target.checked)} data-testid="pf-login-start" />
           开机时启动平台（只在托盘里，不弹窗口）
         </label>
         <p className="pf-hint">关掉窗口后平台留在托盘里。从平台打开的工具不再各放一个托盘图标，都在平台的托盘菜单里（右键）：打开、关闭、显示便签；单击托盘图标打开便签或 Studio，在菜单最下面选。</p>

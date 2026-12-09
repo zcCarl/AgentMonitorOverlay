@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net";
 import { expect, test } from "@playwright/test";
 import type { ModelChannel, ModelProfile, Session, StateSnapshot, StudioSettings, Task, Workspace } from "@amo-studio/protocol";
 import { listenInStudioRange } from "@amo-studio/testkit";
-import { launchStudio, screenshot, type Studio } from "../support/studio.js";
+import { launchStudio, screenshot, type Studio, backToBoard } from "../support/studio.js";
 
 // 设置 → 模型 → 渠道 (2026-10-15): the person's own third-party Codex and Claude endpoints, run against the mocks; the
 // balance through CC Switch's 通用 template; 「隐藏」 takes a channel out of the pickers. S18 (2026-10-18): the page is a
@@ -74,7 +74,7 @@ test("a third-party Codex channel: added in 设置 with its balance, runs a sess
   await dialog.getByRole("tab", { name: "模型" }).click();
   await nav.click();
   await card.getByTestId("channel-hidden").check();
-  await expect(nav).toHaveClass(/hidden/);
+  await expect(nav).toHaveClass(/is-hidden/);
   await expect(nav).toContainText("已隐藏");
   const state = await studio.api<StateSnapshot>("GET", "/api/state");
   expect(state.profiles.find((p: ModelProfile) => p.id === channel!.id)!.hidden).toBe(true);
@@ -84,7 +84,7 @@ test("a third-party Codex channel: added in 设置 with its balance, runs a sess
   await expect(dialog.getByTestId("credential-message")).toContainText("有 1 个会话用这个渠道");
   await page.keyboard.press("Escape");
 
-  await page.getByTestId("back").click();
+  await backToBoard(page);
   await page.getByTestId("new-task").click();
   await expect(page.getByRole("group", { name: "模型" })).not.toContainText("中转 GPT");
   await page.getByTestId("all-models").click();

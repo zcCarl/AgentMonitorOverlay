@@ -238,33 +238,33 @@ export function TaskMeta({
   // 能看到 task 属于哪个 project), when that computer says it (an older one does not).
   if (task.remote) {
     parts.push(
-      <span key="where" className="meta-item static" title="模型调用和命令都在那台电脑上，用的是那边的项目文件夹" data-testid="task-remote-where">
+      <span key="where" className="meta-item is-static" title="模型调用和命令都在那台电脑上，用的是那边的项目文件夹" data-testid="task-remote-where">
         <span className="remote-badge">远程</span>在 {task.remote.name} 上（{task.remote.account}）
       </span>,
     );
     if (task.remote.project !== undefined)
       parts.push(
-        <span key="project" className="meta-item static" title={task.remote.project ? `${task.remote.name} 上的项目` : `在 ${task.remote.name} 的公共目录里运行`} data-testid="task-project">
+        <span key="project" className="meta-item is-static" title={task.remote.project ? `${task.remote.name} 上的项目` : `在 ${task.remote.name} 的公共目录里运行`} data-testid="task-project">
           {Icon.folder}
           {task.remote.project ?? "未指定项目"}
         </span>,
       );
   } else if (workspace && !isCommon(workspace))
     parts.push(
-      <span key="project" className="meta-item static" title={[workspace.path, workspace.description, "左栏右键项目可以改名字和说明"].filter(Boolean).join("\n")} data-testid="task-project">
+      <span key="project" className="meta-item is-static" title={[workspace.path, workspace.description, "左栏右键项目可以改名字和说明"].filter(Boolean).join("\n")} data-testid="task-project">
         {Icon.folder}
         {workspace.name}
       </span>,
     );
   else
     parts.push(
-      <span key="project" className="meta-item static" title={workspace ? `在公共目录里运行：${workspace.path}` : undefined}>
+      <span key="project" className="meta-item is-static" title={workspace ? `在公共目录里运行：${workspace.path}` : undefined}>
         {Icon.folder}未指定项目
       </span>,
     );
   if (branch)
     parts.push(
-      <span key="branch" className="meta-item static mono" title="当前分支" data-testid="task-branch">
+      <span key="branch" className="meta-item is-static mono" title="当前分支" data-testid="task-branch">
         {Icon.branch}
         {branch}
       </span>,

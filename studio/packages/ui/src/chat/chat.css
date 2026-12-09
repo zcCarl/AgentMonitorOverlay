@@ -190,8 +190,8 @@
   background: none; color: var(--chat-dim); font: inherit; font-size: 13px; cursor: pointer;
 }
 .turn-earlier:hover { color: var(--chat-dim-hover); border-color: var(--chat-dim); }
-.turn-fold.static { cursor: default; }
-.turn-fold.static:hover { color: var(--chat-dim); }
+.turn-fold.is-static { cursor: default; }
+.turn-fold.is-static:hover { color: var(--chat-dim); }
 .turn-fold.failed .turn-fold-label { color: var(--chat-error); }
 .turn-fold.stopped .turn-fold-label { color: var(--chat-warn); }
 .turn-fold-label { font-variant-numeric: tabular-nums; }
@@ -206,8 +206,8 @@
   text-align: left; cursor: pointer; transition: color 100ms ease;
 }
 .pr-row:hover, .pr-row[aria-expanded="true"] { color: var(--chat-dim-hover); }
-.pr-row.static { cursor: default; }
-.pr-row.static:hover { color: var(--chat-dim); }
+.pr-row.is-static { cursor: default; }
+.pr-row.is-static:hover { color: var(--chat-dim); }
 .pr-lead { position: relative; flex: none; width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center; }
 .pr-icon, .pr-chev { position: absolute; inset: 0; display: inline-flex; align-items: center; justify-content: center; transition: opacity 100ms ease; }
 .pr-chev { opacity: 0; }

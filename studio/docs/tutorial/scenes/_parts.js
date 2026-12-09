@@ -1,10 +1,10 @@
 // 几个演示共用的简化界面：Studio 主窗口的外壳（顶栏、视图栏、左栏）、看板、平台窗口的外壳。
-// 照 packages/ui/src/shell/TopBar.tsx、board/ScopeNav.tsx、board/Board.tsx、platform/PlatformApp.tsx 画，只留名字和位置。
+// 照 packages/ui/src/shell/TopBar.tsx（2026-12-09 已删，经典布局换成了 workbench/）、board/ScopeNav.tsx、board/Board.tsx、platform/PlatformApp.tsx 画，只留名字和位置。还画着经典布局，要照工作台重画（plans/orca-ui.md）。
 (function () {
   const T = globalThis.AMO_TUTORIAL;
   const P = (T.parts = {});
 
-  T.uses("AMO Studio", "书签", "远程", "便签", "Focus", "置顶", "需要你", "看板", "画布", "搜索任务或会话", "+ 新任务", "全部任务", "专题", "项目", "Host 运行中", "设置", "+ 新专题", "+ 添加项目");
+  T.uses("AMO Studio", "书签", "远程", "便签", "Focus", "置顶", "需要你", "看板", "画布", "搜索任务或会话", "新建任务", "全部任务", "专题", "项目", "Host 运行中", "设置", "+ 新专题", "+ 添加项目");
   /** Studio 主窗口。nav / main 是里面的内容；needs: 顶栏的「需要你」先显示出来。 */
   P.studio = ({ nav, main, needs = false, scope = "", withNav = false }) => `
     <div class="s-app${withNav ? " with-nav" : ""}" data-k="app">
@@ -25,7 +25,7 @@
       <div class="s-viewbar">
         <span class="s-tab on" data-k="tabBoard">看板</span><span class="s-tab" data-k="tabCanvas">画布</span>
         <span class="s-sp"></span><span class="s-search">搜索任务或会话</span>
-        <span class="s-btn pri" data-k="newBtn">+ 新任务</span>
+        <span class="s-btn pri" data-k="newBtn">新建任务</span>
       </div>
       <div class="s-main">${main}</div>
     </div>`;

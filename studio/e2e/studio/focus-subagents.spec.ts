@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { Task, Workspace } from "@amo-studio/protocol";
-import { launchStudio, screenshot, type Studio } from "../support/studio.js";
+import { launchStudio, screenshot, type Studio, backToBoard } from "../support/studio.js";
 
 // 2026-10-21: a Claude session that ended its turn while its background subagents still run is 进行中, not 完成待审核
 // (Focus had called it finished — and the robot come out — each time the session took a moment's turn); its running
@@ -136,13 +136,13 @@ test("opened to deal with it — from Focus or from the board — a long reply o
   await expect(hint).toHaveCount(0);
 
   // From the board: the other one, still unseen.
-  await page.getByRole("button", { name: "看板", exact: true }).click();
+  await backToBoard(page);
   await page.getByTestId("task-card").filter({ hasText: "长回复二" }).click();
   await expect(page.getByTestId("task-title")).toHaveText("长回复二");
   await expect(hint).toBeVisible({ timeout: 15_000 });
 
   // Back to one already looked at: nothing to deal with, no hint.
-  await page.getByRole("button", { name: "看板", exact: true }).click();
+  await backToBoard(page);
   await page.getByTestId("task-card").filter({ hasText: "长回复一" }).click();
   await expect(page.getByTestId("task-title")).toHaveText("长回复一");
   await expect(page.getByTestId("msg-agent").first()).toBeVisible();

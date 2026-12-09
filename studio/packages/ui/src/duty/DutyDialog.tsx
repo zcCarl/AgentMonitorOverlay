@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { X } from "lucide-react";
 import type { DutyState, Id, StateSnapshot } from "@amo-studio/protocol";
 import { call, HostApiError, type HostLink } from "../host/client.js";
 import { actionText, runMark, scheduleText, when, type DutyCtx } from "../settings/DutyPage.js";
@@ -29,8 +30,8 @@ export function DutyDialog({ link, state, onClose, onOpenTask, onSettings }: { l
         <button type="button" className="link-btn" onClick={onSettings} data-testid="duty-dialog-settings">
           新建、编辑在设置里
         </button>
-        <button type="button" className="link-btn" onClick={onClose} aria-label="关闭值守">
-          关闭
+        <button type="button" className="modal-x" onClick={onClose} aria-label="关闭值守" title="关闭">
+          <X aria-hidden="true" />
         </button>
       </div>
       {!duty ? (

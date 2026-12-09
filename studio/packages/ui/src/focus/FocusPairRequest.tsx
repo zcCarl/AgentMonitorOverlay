@@ -24,7 +24,7 @@ export function FocusPairRequest({ link, request }: { link: HostLink; request: R
   }
   return (
     <div className="focus-entry open" data-tone="att" data-testid="focus-pair-request">
-      <div className="focus-row static">
+      <div className="focus-row is-static">
         <StatusWord tone="att" word="配对" />
         <span className="focus-row-text">
           <span className="focus-title">配对请求 · {request.account}（{request.name}）</span>

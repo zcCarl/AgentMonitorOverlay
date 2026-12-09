@@ -69,11 +69,3 @@ export function useDragWidth(key: string, def: number, min: number, max: number,
   );
   return { width, handle };
 }
-
-/** The left column's width also lines up the brand in the title bar (`--nav-w`). */
-export function useNavWidthVar(width: number, on: boolean): void {
-  useEffect(() => {
-    if (on) document.documentElement.style.setProperty("--nav-w", `${Math.round(width)}px`);
-    else document.documentElement.style.removeProperty("--nav-w");
-  }, [width, on]);
-}

@@ -94,7 +94,7 @@
 .models-nav-item:hover { background: var(--tint); }
 .models-nav-item[aria-current="page"] { background: var(--chip); }
 .models-nav-item.plain { padding: 6px 8px; font-size: 13px; }
-.models-nav-item.hidden .models-nav-name, .models-nav-item.hidden .mark { opacity: 0.55; }
+.models-nav-item.is-hidden .models-nav-name, .models-nav-item.is-hidden .mark { opacity: 0.55; }
 .models-nav-text { display: flex; flex-direction: column; min-width: 0; }
 .models-nav-name { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .models-nav-sub { font-size: 11px; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -232,7 +232,6 @@
 .grant-peer:has(input:checked) { border-color: var(--primary); }
 /* Something waits: the dot on the top bar's 「远程」 (beside 设置 until 2026-10-29). */
 .settings-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--attention); margin-left: 6px; vertical-align: middle; flex: none; }
-.nav-settings-folded { position: relative; }
 .settings-dot.corner { position: absolute; top: 3px; right: 3px; margin: 0; }
 /* 值守 (2026-10-31): one card per item — toggle, name, times and buttons; what it does; how its last run went. */
 .duty-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -261,7 +260,6 @@
 .duty-chip { flex: none; display: inline-block; font-size: 11px; line-height: 16px; padding: 0 5px; border: 1px solid currentColor; border-radius: 4px; color: var(--primary); white-space: nowrap; font-weight: 500; }
 .card-title .duty-chip { margin-right: 6px; vertical-align: 1px; }
 .meta-item .duty-chip { margin-right: 4px; }
-.tb-btn.duty-toggle-btn:not([data-on]) { color: var(--text-dim); }
 .duty-form .settings-row .field.duty-grow { flex: 1; min-width: 220px; }
 .settings-hint.error { color: var(--error); }
 

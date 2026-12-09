@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 import { expect, test, type ElectronApplication } from "@playwright/test";
 import type { CoworkJoin, Session, Task, Workspace } from "@amo-studio/protocol";
 import { removeTempDir } from "@amo-studio/testkit";
-import { launchStudio, screenshot, studioRoot, type Studio } from "../support/studio.js";
+import { launchStudio, screenshot, studioRoot, type Studio, taskAction } from "../support/studio.js";
 
 // 协作 (2026-11-23, plans/cowork.md 第 4 步): the planner brings a Studio session into a 协作 the coder started on AMO 中转 (a
 // relay service started here, never the team server); its line shows how its AI stands there; the coder @-s it and the
@@ -85,7 +85,7 @@ test("协作: 拉进协作, the AI's state, an @ folded into the conversation, c
   await expect.poll(() => lastCopied(app)).toBe(`Studio 会话「射速文档」 ${mark}（任务 ${task.id}）`);
   await expect(page.getByTestId("copied-ref")).toContainText(`已复制会话引用：Studio 会话「射速文档」 ${mark}`);
   await screenshot(app, "cowork", "C8-copied-session-ref", page);
-  await page.getByTestId("task-copy-ref").click();
+  await taskAction(page, "task-copy-ref");
   await expect.poll(() => lastCopied(app)).toBe(`任务「射速文档」 ${task.id}`);
   await expect(page.getByTestId("copied-ref").last()).toContainText(`已复制任务编号：任务「射速文档」 ${task.id}`);
 

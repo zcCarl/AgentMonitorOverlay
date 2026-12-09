@@ -79,6 +79,14 @@ html:root:root:root[data-layout="workbench"] {
 .wb-tab-panel .task-copy-ref { flex: none; }
 .wb-tab-panel .task-head-actions { grid-column: 1 / -1; flex-wrap: wrap; justify-content: flex-start; gap: 3px; }
 .wb-tab-panel .task-head-actions .btn-ghost { padding-inline: 6px; }
+/* The task's own head as the 检查器's first section (2026-12-09): the name, 复制编号, then the meta line wrapping. */
+.wb-tab-panel .task-head-inspector { display: block; padding: 2px 2px 12px; margin-bottom: 4px; border-bottom: 1px solid var(--border); background: none; }
+.wb-tab-panel .task-head-inspector .task-title-row { flex-wrap: wrap; row-gap: 2px; }
+.wb-tab-panel .task-head-inspector .task-meta { padding-left: 0; margin-top: 4px; row-gap: 4px; }
+.wb-tab-panel .task-session-meta .meta-label { color: var(--muted-foreground); }
+/* A long session name (a first message) ends in … at the panel's edge; the whole name is on its tab's tooltip. */
+.wb-tab-panel .task-session-meta .thread-title { flex: 1 1 100%; min-width: 0; overflow: hidden; }
+.wb-tab-panel .task-session-meta .task-title-btn { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wb-tab-panel .thread-head { min-height: 36px; padding: 3px 12px; flex-wrap: wrap; gap: 3px 7px; }
 .wb-tab-panel .thread-title { flex: 1 1 auto; min-width: 110px; overflow: hidden; text-overflow: ellipsis; }
 .wb-tab-panel .composer-card { border-radius: 12px; background: var(--wb-raised); border-color: var(--wb-edge); }
@@ -91,6 +99,9 @@ html:root:root:root[data-layout="workbench"] {
   .wb-tab-panel .task-body > .anno-panel {
     position: absolute; inset: 0 0 0 auto; z-index: 2; width: min(335px, 94%); min-width: 0;
     background: var(--wb-raised); box-shadow: -8px 0 20px var(--wb-shadow);
+    /* The conversation's floating head (z-index 6, top right) stays above it, with 侧栏 to close it: the panel's own
+       rows start below the head (2026-12-09: it lay over 待决策's 回答). */
+    padding-top: 52px;
   }
   .wb-tab-panel .task-body > .file-preview {
     position: absolute; inset: 0 0 0 auto; z-index: 3; width: min(520px, 100%); min-width: 0;
@@ -130,13 +141,12 @@ html:root:root:root[data-layout="workbench"] {
 .wb-tab-panel .thread-head.docked .bar-label { display: none; }
 .wb-tab-panel .thread-head.docked .bar-btn { height: 28px; min-width: 28px; padding: 0 5px; }
 .wb-tab-panel .thread-head.docked .bar-btn svg { width: 16px; height: 16px; }
-/* Red only when about to act: a row of quiet icons, as Orca's. */
-.wb-tab-panel .thread-head.docked .bar-btn.soft-danger:not(:hover), .wb-tab-panel .thread-head.docked .bar-btn.soft-danger:not(:hover) svg { color: var(--wb-muted); }
+/* 归档 keeps its deep red glyph among the quiet icons (2026-10-28, the user's 「B」; greyed here until 12-09). */
 .thread-task-state { display: inline-flex; align-items: center; gap: 5px; flex: none; height: 24px; padding: 0 7px 0 6px; border: 1px solid var(--wb-line); border-radius: 12px; background: none; color: var(--wb-muted); font: inherit; font-size: 12px; cursor: pointer; }
 .thread-task-state:hover:not(:disabled) { background: var(--wb-hover); color: var(--wb-ink); }
 .thread-task-state .meta-dot { width: 7px; height: 7px; border-radius: 50%; }
 .thread-task-name { flex: 0 1 auto; min-width: 0; max-width: 32%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--wb-muted); font-size: 13px; }
-.thread-crumb { margin-left: 6px; color: var(--wb-soft); }
+.thread-crumb { flex: none; margin-left: -2px; color: var(--wb-soft); }
 .thread-task-actions { display: flex; align-items: center; flex: none; gap: 1px; padding-left: 5px; margin-left: 2px; border-left: 1px solid var(--wb-line); }
 .thread-task-actions .btn-ghost.small { display: inline-flex; align-items: center; gap: 3px; height: 28px; min-width: 28px; justify-content: center; padding: 0 5px; color: var(--wb-muted); }
 .thread-task-actions .btn-ghost.small:hover:not(:disabled) { color: var(--wb-ink); }
@@ -145,7 +155,7 @@ html:root:root:root[data-layout="workbench"] {
 .thread-task-actions .head-sep { display: none; }
 .thread-task-actions .sidebar-count { margin-left: 1px; }
 @container (max-width: 520px) {
-  .wb-tab-panel .thread-head.docked .thread-model, .thread-task-name { display: none; }
+  .wb-tab-panel .thread-head.docked .thread-model, .thread-task-name, .thread-crumb { display: none; }
   .thread-task-state .btn-label { display: none; }
 }
 
@@ -160,11 +170,8 @@ html:root:root:root[data-layout="workbench"] {
   height: 30px; border: 1px solid var(--wb-line); border-radius: 6px; background-color: var(--wb-raised); color: var(--wb-ink); font: inherit; font-size: 13px;
 }
 :root[data-layout="workbench"] :is(.wb-shell, .modal) textarea.field { height: auto; padding: 7px 9px; line-height: 1.5; }
-:root[data-layout="workbench"] :is(.wb-shell, .modal) select {
-  appearance: none; padding: 0 28px 0 9px;
-  background-image: linear-gradient(45deg, transparent 50%, var(--wb-muted) 50%), linear-gradient(135deg, var(--wb-muted) 50%, transparent 50%);
-  background-position: calc(100% - 14px) 50%, calc(100% - 10px) 50%; background-size: 4px 4px; background-repeat: no-repeat;
-}
+/* The chevron is Orca's, for every window's drop-downs (orca/pages.css). */
+:root[data-layout="workbench"] :is(.wb-shell, .modal) select { padding: 0 28px 0 9px; }
 :root[data-layout="workbench"] :is(.wb-shell, .modal) :is(.field, select):hover:not(:disabled) { border-color: var(--wb-edge); }
 :root[data-layout="workbench"] :is(.wb-shell, .modal) :is(.field, select):focus-visible { outline: 2px solid var(--wb-focus); outline-offset: -1px; border-color: transparent; }
 :root[data-layout="workbench"] :is(.wb-shell, .modal) :is(.btn-primary, .btn-ghost) { display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 30px; padding: 0 12px; border-radius: 6px; font-size: 13px; font-weight: 500; }
@@ -267,8 +274,10 @@ html:root:root:root[data-layout="workbench"] {
 .wb-tab-panel .thread-head.docked { position: absolute; top: 8px; right: 12px; z-index: 6; width: auto; min-height: 0; padding: 2px; gap: 1px;
   border: 1px solid var(--border); border-radius: 10px; background: var(--popover); box-shadow: 0 4px 14px var(--wb-shadow); opacity: 0.45; transition: opacity 120ms ease; }
 .wb-tab-panel .thread-col:hover > .thread-head.docked, .wb-tab-panel .thread-head.docked:focus-within { opacity: 1; }
-.wb-tab-panel .thread-head.docked :is(.thread-task-state, .thread-task-name, .thread-title, .thread-model, .thread-project, .spacer) { display: none; }
+.wb-tab-panel .thread-head.docked :is(.thread-task-state, .thread-task-name, .thread-crumb, .thread-title, .thread-model, .thread-project, .spacer) { display: none; }
 .wb-tab-panel .thread-head.docked .thread-task-actions { margin: 0; padding-left: 3px; }
+/* The reply jumps (↑ n / m ↓) sat under the floating actions, at the same corner: they go just below them. */
+.wb-tab-panel .thread-col:has(> .thread-head.docked) .reply-nav { top: 52px; right: 12px; }
 .wb-tab-panel .thread-head.docked .writer { padding: 0 6px; font-size: 11px; }
 
 /* Room above the first message for the floating actions (they otherwise sat on the person's first bubble). */
@@ -276,6 +285,8 @@ html:root:root:root[data-layout="workbench"] {
 /* What sits under the bar before the messages (archived / handed to a terminal, 协作, 对话 | 白板) starts below the
    floating actions too, so its buttons (立即收回, 恢复会话…) are not under them. */
 .wb-tab-panel .thread-head.docked + :is(.archived-banner, .handoff-banner, .cowork-bar, .tower-switch) { margin-top: 48px; }
+/* 待决策 heads the conversation's own wrap (2026-12-09: the floating head lay over its 回答). */
+.wb-tab-panel .thread-col:has(> .thread-head.docked) .thread-wrap > .thread-decisions:first-child { margin-top: 48px; }
 
 /* ── Every pane at every width (2026-12-08, the user: 分栏以后所有界面的适配要做好). Each pane is a size container;
    what it shows narrows down before it runs out of room, in the steps Orca's composer takes (labels, then the least
@@ -313,7 +324,7 @@ html:root:root:root[data-layout="workbench"] { --workspace-tab-row-height: 36px;
 /* ── Orca's motion (2026-12-08, the user: 动态效果等也要一起复刻), from its main.css, text-shimmer.css and components. ── */
 
 /* Colour changes ease as Orca's (Tailwind's transition-colors: 150ms, cubic-bezier(0.4, 0, 0.2, 1)). */
-:is(.wb-icon-button, .seg-btn, .round-btn, .tb-btn, .turn-fold) {
+:is(.wb-icon-button, .seg-btn, .round-btn, .turn-fold) {
   transition: color 150ms cubic-bezier(0.4, 0, 0.2, 1), background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), border-color 150ms cubic-bezier(0.4, 0, 0.2, 1), opacity 150ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 @keyframes orca-reveal { from { opacity: 0; transform: translateY(-2px); } to { opacity: 1; transform: translateY(0); } }

@@ -149,8 +149,11 @@ function whiteboardShell(): void {
     e.preventDefault();
     const t = e.target as HTMLElement;
     const node = t.closest ? t.closest("[data-node]") : null;
-    // The words under the pointer, when it is on a small piece of text and not on a whole node or the page.
-    const words = t !== node && t !== document.body && t !== document.documentElement ? (t.innerText || "").replace(/\s+/g, " ").trim() : "";
+    // The words under the pointer, when it is on a small piece of text and not on a whole node or the page — nor on the
+    // empty part of a column or of the board around the nodes (2026-12-09: a narrow board's column reached down to
+    // where the person right-clicked, and its first 80 characters became the note's quote).
+    const container = !!(t.querySelector && t.querySelector("[data-node]"));
+    const words = t !== node && !container && t !== document.body && t !== document.documentElement ? (t.innerText || "").replace(/\s+/g, " ").trim() : "";
     const quote = words && words.length <= 200 ? words.slice(0, 80) : "";
     const x = e.pageX;
     const y = e.pageY;

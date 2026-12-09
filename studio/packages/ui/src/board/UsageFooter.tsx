@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { AccountUsage, ModelProfile, Session, UsageWindow } from "@amo-studio/protocol";
 import { call, HostApiError, type HostLink } from "../host/client.js";
@@ -6,7 +6,7 @@ import { IconClock } from "../chat/icons.js";
 import { useSettings } from "../settings/useSettings.js";
 import { balanceText, money, useBalance, useProfiles } from "../lib/balance.js";
 import { quotaOf, shownWindows } from "../lib/quota.js";
-import { readStored, writeStored, readStoredJson, writeStoredJson } from "../lib/stored.js";
+import { readStoredJson, writeStoredJson } from "../lib/stored.js";
 
 // Bottom of the left column: whether the Host runs, how much of the GPT and Claude subscriptions is used, and the
 // balance of channels whose site tells it — the accounts 设置 → 额度 shows here. One line folded (the highest use of
@@ -17,7 +17,6 @@ import { readStored, writeStored, readStoredJson, writeStoredJson } from "../lib
 // account in use with what is left of it; open, every account as a card — the one in use tinted, without 切换 —, its
 // windows side by side, its name at Claude and plan under the person's own name.
 
-const OPEN_KEY = "amo.usageOpen";
 const STORED_KEY = "amo.usage";
 const REFRESH_MS = 5 * 60_000;
 
@@ -65,7 +64,18 @@ export function useNow(on: boolean): Date {
 }
 
 export function UsageFooter({ link, live, sessions = [] }: { link: HostLink; live: boolean; sessions?: readonly Session[] }) {
-  const [open, setOpen] = useState(() => readStored(OPEN_KEY) === "1");
+  // A popover over the workbench's status bar (2026-12-09; it was the classic left column's footer, open or folded and
+  // remembered): a click outside it or Esc closes it, as Orca's popovers do, so it never sits over 设置 or the nav.
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented) setOpen(false); };
+    document.addEventListener("pointerdown", away, true);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", away, true); document.removeEventListener("keydown", esc); };
+  }, [open]);
   const [usage, setUsage] = useState<AccountUsage[]>(readSavedUsage);
   const [loading, setLoading] = useState(false);
   const now = useNow(open);
@@ -116,14 +126,10 @@ export function UsageFooter({ link, live, sessions = [] }: { link: HostLink; liv
     }
   }
 
-  const toggle = () =>
-    setOpen((v) => {
-      writeStored(OPEN_KEY, v ? "0" : "1");
-      return !v;
-    });
+  const toggle = () => setOpen((v) => !v);
 
   return (
-    <div className={open ? "nav-footer open" : "nav-footer"}>
+    <div className={open ? "nav-footer open" : "nav-footer"} ref={box}>
       {open && (
         <div className="usage-list" data-testid="usage-list">
           {shown.length === 0 && balances.length === 0 && <span className="usage-note">没有要显示的额度。在 设置 → 额度 里选。</span>}

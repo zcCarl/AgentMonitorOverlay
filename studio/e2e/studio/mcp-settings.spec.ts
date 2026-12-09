@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import type { Session, StateSnapshot, Task, Workspace } from "@amo-studio/protocol";
 import { removeTempDir } from "@amo-studio/testkit";
-import { launchStudio, screenshot, type Studio } from "../support/studio.js";
+import { launchStudio, screenshot, type Studio, scopeNav, closeScopeNav } from "../support/studio.js";
 
 // MCP 设置 (2026-11-04, plans/done/mcp.md): 设置 → MCP (the person's own Claude Code servers and Studio's, pasted as JSON),
 // 编辑项目's MCP (its .mcp.json), the composer's MCP button; a DSH session gets them, and a change from its next message.
@@ -55,7 +55,7 @@ test("MCP: settings page, a project's .mcp.json, a session's own choice", async 
   await expect(page.getByTestId("msg-agent").last()).toContainText("MCP-LIST amo:http,figma:http,img:stdio", { timeout: 30_000 });
 
   // 编辑项目: the project's .mcp.json, not approved in Claude Code, turned on for this project.
-  await page.getByTestId("scope-ws-alpha").click({ button: "right" });
+  await (await scopeNav(page)).getByTestId("scope-ws-alpha").click({ button: "right" });
   await page.getByTestId("edit-project-item").click();
   const edit = page.getByTestId("edit-project");
   await expect(edit.getByTestId("mcp-entry-shared-new")).toContainText("还没批准");
@@ -63,6 +63,7 @@ test("MCP: settings page, a project's .mcp.json, a session's own choice", async 
   await expect(edit.getByTestId("mcp-choice-shared-new-on")).toHaveAttribute("aria-pressed", "true");
   await screenshot(app, "studio", "mcp-project", page);
   await edit.getByRole("button", { name: "取消" }).click();
+  await closeScopeNav(page);
 
   // The composer's MCP: figma off for this session alone; from its next message.
   await page.getByTestId("switch-mcp").click();

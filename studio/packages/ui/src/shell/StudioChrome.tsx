@@ -64,6 +64,17 @@ const footButton = "inline-flex size-6 shrink-0 items-center justify-center roun
 /** Focus window on/off, mirrored from the Electron shell (absent in a plain browser). */
 export interface FocusToggle { on: boolean; available: boolean; set(on: boolean): void }
 
+export function useFocusToggle(): FocusToggle {
+  const api = window.amo?.focus;
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    if (!api) return;
+    void api.get().then(setOn);
+    return api.onChange(setOn);
+  }, [api]);
+  return { on, available: !!api, set: (next) => void api?.set(next) };
+}
+
 /**
  * Orca's SidebarToolbar: one row under the list, 设置 on the left, the small tools on the right (书签, 便签, Focus).
  * `inline`: the same buttons for the status bar while the sidebar is hidden.

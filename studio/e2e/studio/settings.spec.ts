@@ -2,7 +2,7 @@ import { existsSync, lstatSync, mkdirSync, readdirSync, writeFileSync } from "no
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import type { ClaudeAccountsState, Session, Task, Workspace, Topic, StateSnapshot, StudioSettings } from "@amo-studio/protocol";
-import { launchStudio, screenshot, type Studio } from "../support/studio.js";
+import { launchStudio, screenshot, type Studio, scopeNav, closeScopeNav } from "../support/studio.js";
 
 // 设置: the theme (dark, light, or following the system; remembered, shared with Focus), the common space, and how the
 // Claude subscription signs in (the person's own Claude Code login; the token mode is gone since 2026-10-27).
@@ -27,11 +27,14 @@ test("light theme from the settings dialog, remembered and shared with Focus", a
   // Explicit dark first (the test machine's own theme must not decide the result).
   await page.getByRole("button", { name: "设置" }).click();
   const dialog = page.getByRole("dialog", { name: "设置" });
+  // Orca's palette (2026-12-09): <html> carries .dark or .light, and the page's ground follows.
   await dialog.getByRole("radio", { name: "深色" }).click();
-  expect(await bg(page)).toBe("rgb(17, 19, 22)");
+  await expect(page.locator("html")).toHaveClass(/(^|\s)dark(\s|$)/);
+  const darkBg = await bg(page);
   await dialog.getByRole("radio", { name: "浅色" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  expect(await bg(page)).toBe("rgb(239, 237, 232)");
+  await expect(page.locator("html")).toHaveClass(/(^|\s)light(\s|$)/);
+  await expect.poll(() => bg(page)).not.toBe(darkBg);
   await screenshot(app, "settings", "settings-dialog-light", page);
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
@@ -104,7 +107,8 @@ test("the common folder: where work without a project runs, moved in settings", 
   await expect(dialog.getByTestId("settings-message")).toHaveText(`公共目录：${elsewhere}`);
   await page.keyboard.press("Escape");
   // It is not a project: the left column lists only alpha.
-  await expect(page.locator('[data-testid^="scope-ws-"]')).toHaveCount(1);
+  await expect((await scopeNav(page)).locator('[data-testid^="scope-ws-"]')).toHaveCount(1);
+  await closeScopeNav(page);
 
   // A task filed without a project runs there.
   await page.getByTestId("new-task").click();
@@ -224,6 +228,9 @@ test("Claude 多账号: a second account in 设置, the quota per account at the
   await expect(other.getByTestId("usage-switch")).toBeDisabled();
   // A model's own weekly limit (the mock's Fable 每周) only once 设置 → 额度 turns it on.
   await expect(current.getByTestId("usage-window")).toHaveCount(2);
+  // The usage popover lies over the nav's foot, 设置 included: Esc closes it.
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("usage-list")).toHaveCount(0);
   await page.getByRole("button", { name: "设置" }).click();
   await dialog.getByRole("tab", { name: "额度" }).click();
   const fable = dialog.locator('[data-testid="quota-row"][data-id="claude-subscription"]').getByTestId("quota-model-weekly");
@@ -233,6 +240,7 @@ test("Claude 多账号: a second account in 设置, the quota per account at the
   await fable.click();
   await expect(fable).toBeChecked();
   await page.keyboard.press("Escape");
+  await page.getByTestId("host-status").click();
   await expect(current.getByTestId("usage-window")).toHaveCount(3);
   await expect(current.getByTestId("usage-window").nth(2)).toContainText("Fable 每周");
   await expect(current.getByTestId("usage-window").nth(2)).toContainText("剩 52%");
@@ -244,6 +252,7 @@ test("Claude 多账号: a second account in 设置, the quota per account at the
   // Once it is over, 切换 from the quota list; the session goes on under the work account.
   await page.getByTestId("task-card").first().click();
   await expect(page.getByTestId("msg-agent").last()).toContainText("slow slow", { timeout: 60_000 });
+  await page.getByTestId("host-status").click();
   await expect(other.getByTestId("usage-switch")).toBeEnabled({ timeout: 30_000 });
   await other.getByTestId("usage-switch").click();
   await expect(page.locator(`[data-testid="usage-account"][data-current="1"][data-account="${work.id}"]`)).toBeVisible();

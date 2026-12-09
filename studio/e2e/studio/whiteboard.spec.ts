@@ -79,7 +79,9 @@ test("a session's 白板: its AI writes it, the person pins notes on a node and 
   await expect(frame.locator(".amo-pin.draft")).toHaveCount(1);
   // A note at a place of the page: right click on the empty board…
   const box = (await page.getByTestId("wb-frame").boundingBox())!;
-  await page.mouse.click(box.x + box.width - 60, box.y + box.height - 60, { button: "right" });
+  // (Bottom left, under the one-node column: with the 检查器 open the board is narrower, and its bottom right corner is
+  // under 方案 B.)
+  await page.mouse.click(box.x + 60, box.y + box.height - 60, { button: "right" });
   await expect(editor).toContainText("在白板的一个位置上");
   await page.getByTestId("wb-note-input").fill("这里加一栏「风险」");
   await page.getByTestId("wb-note-input").press("Control+Enter");
@@ -141,7 +143,11 @@ test("a session's 白板: its AI writes it, the person pins notes on a node and 
   // The theme changes: the page's colours follow (the frame is told, it cannot read the workbench's styles).
   const frameBg = () => frame.locator("html").evaluate((el) => getComputedStyle(el).backgroundColor);
   const light = await frameBg();
-  await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
+  // As lib/theme.ts switches it: data-theme, and the .dark class Orca's palette reads (2026-12-09).
+  await page.evaluate(() => {
+    document.documentElement.dataset.theme = "dark";
+    document.documentElement.classList.replace("light", "dark");
+  });
   await expect.poll(frameBg).not.toBe(light);
   await frame.locator('p[data-node="a"]').click();
   await page.waitForTimeout(300);

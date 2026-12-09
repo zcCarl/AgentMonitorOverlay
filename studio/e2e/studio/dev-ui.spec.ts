@@ -33,14 +33,19 @@ test("开发界面目录: a folder without index.html is refused, a UI build is 
 
   await field.fill(dev);
   await screenshot(app, "studio", "dev-ui-settings", page);
+  // The window reloads from the folder: the strip says where the UI comes from. (It shows in the page before the reload
+  // too, from the settings it is sent: wait for the new page.)
+  const reloaded = page.waitForEvent("load");
   await dialog.getByTestId("dev-ui-use").click();
-  // The window reloads from the folder: the strip says where the UI comes from.
+  await reloaded;
   await expect(page.getByTestId("dev-ui-bar")).toBeVisible({ timeout: 15_000 });
   await expect(page.getByTestId("dev-ui-bar")).toContainText(dev);
   expect((await studio.api<{ devUiDir: string | null }>("GET", "/api/settings")).devUiDir).toBe(dev);
   await screenshot(app, "studio", "dev-ui-bar", page);
 
+  const again = page.waitForEvent("load");
   await page.getByTestId("dev-ui-reload").click();
+  await again;
   await expect(page.getByTestId("dev-ui-bar")).toBeVisible({ timeout: 15_000 });
 
   await page.getByTestId("dev-ui-bar-off").click();

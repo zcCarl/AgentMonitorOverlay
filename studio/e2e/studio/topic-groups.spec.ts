@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Session, SessionItem, Topic, Workspace } from "@amo-studio/protocol";
-import { launchStudio, screenshot, type Studio } from "../support/studio.js";
+import { launchStudio, screenshot, type Studio, scopeNav } from "../support/studio.js";
 
 // 专题分组 (2026-10-27): topics go into groups the way projects do — from their right-click menu or by dragging onto a
 // group's heading; a folded group shows a dot when a question waits on one of its canvases. Project groups stay apart.
@@ -16,7 +16,7 @@ test("topics go into groups from their menu or by dragging; a folded group shows
   const { page, app } = studio;
   const made: Topic[] = [];
   for (const title of ["画布", "中转", "Focus"]) made.push(await studio.api<Topic>("POST", "/api/topics", { title }));
-  const nav = page.getByRole("navigation", { name: "范围", exact: true });
+  const nav = await scopeNav(page);
   const topics = nav.getByRole("region", { name: "专题", exact: true });
   const row = (title: string) => nav.getByTestId(`scope-topic-${title}`);
   const group = (name: string) => topics.getByRole("group", { name, exact: true });
@@ -64,6 +64,7 @@ test("topics go into groups from their menu or by dragging; a folded group shows
 
   // Kept by the Host, as topic groups only.
   await page.reload();
+  await scopeNav(page);
   await expect(nav.getByTestId("topic-group-Studio")).toBeVisible();
   const settings = await studio.api<{ topicGroups: Array<{ name: string; topicIds: string[] }>; projectGroups: unknown[] }>("GET", "/api/settings");
   expect(settings.topicGroups).toEqual([expect.objectContaining({ name: "Studio", topicIds: [made[0]!.id, made[1]!.id] })]);

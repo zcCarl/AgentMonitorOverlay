@@ -2,7 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import type { Session, SessionItem, StateSnapshot, Task, Workspace } from "@amo-studio/protocol";
-import { launchStudio, screenshot, type Studio } from "../support/studio.js";
+import { launchStudio, screenshot, type Studio, backToBoard } from "../support/studio.js";
 
 // A long session is drawn from its last turns (2026-10-24, after dsh-TUI): its earlier ones come on 「显示更早的对话」,
 // on a jump to something in them, and on 后退 to a place among them. 完全展开 here, where every turn's work is drawn.
@@ -70,7 +70,7 @@ test("a long session opens on its last turns; earlier ones on request, on a jump
   // Read up there, go to the board and back: the same turn, at the top of what is drawn anew.
   await page.locator(`[data-key="${firstKey}"]`).evaluate((el) => el.scrollIntoView({ block: "start" }));
   await page.waitForTimeout(300);
-  await page.getByRole("button", { name: "返回看板" }).click();
+  await backToBoard(page);
   await expect(page.getByTestId("task-card").first()).toBeVisible();
   await page.keyboard.press("Alt+ArrowLeft");
   await expect(page.getByTestId("task-title")).toHaveText("很长的会话");

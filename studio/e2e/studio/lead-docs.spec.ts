@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { StateSnapshot, Task, Topic, TopicDoc, Workspace } from "@amo-studio/protocol";
-import { launchStudio, screenshot, type Studio } from "../support/studio.js";
+import { launchStudio, screenshot, type Studio, backToTab, backToBoard } from "../support/studio.js";
 
 // Stage 16 (the stage 15 design, first part): a task marked 主控 when made or later, shown on its cards and page; a
 // topic's documents on its canvas page (文档), which agents read with topic_docs.
@@ -43,7 +43,7 @@ test("主控 from the new task page and the task's menu; a topic's documents on 
 
   // The topic's canvas: the card says 主控; 文档 holds the topic's documents.
   await studio.api("PUT", `/api/tasks/${lead.id}/canvas`, { onCanvas: true });
-  await page.getByRole("button", { name: "返回画布" }).or(page.getByRole("button", { name: "返回看板" })).first().click();
+  if (!(await backToTab(page, "canvas"))) await backToBoard(page);
   await page.getByTestId("nav-canvas").click();
   await expect(page.getByTestId("canvas-card").getByTestId("lead-badge")).toBeVisible();
   await page.getByRole("tab", { name: "文档" }).click();

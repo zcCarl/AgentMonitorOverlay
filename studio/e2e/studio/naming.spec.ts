@@ -32,7 +32,7 @@ test("tasks and sessions are renamed in place; a task can be @-ed in a conversat
   await page.getByLabel("任务名").fill("导入器失败重试");
   await page.getByLabel("任务名").press("Enter");
   await expect(page.getByTestId("task-title")).toHaveText("导入器失败重试");
-  await page.getByTestId("thread-head").getByRole("button", { name: "先看看现状" }).click();
+  await page.getByTestId("inspector-session").getByRole("button", { name: "先看看现状" }).click();
   await page.getByLabel("会话名").fill("摸底");
   await page.getByLabel("会话名").press("Enter");
   // A task just made hides its session list; 会话 shows it.

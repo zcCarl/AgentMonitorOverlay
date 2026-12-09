@@ -2,7 +2,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import type { FileMark, Session, Task, Workspace } from "@amo-studio/protocol";
-import { launchStudio, screenshot, windowState, type Studio, confirmBookmarkNote } from "../support/studio.js";
+import { launchStudio, screenshot, windowState, type Studio, confirmBookmarkNote, taskAction } from "../support/studio.js";
 
 // S12-D acceptance: the file marks window (标记文件 from the project's file selector, a pasted path, files dropped from
 // Explorer; notes saved as typed; 查看 in the viewer window; missing files; delete), and handing marks to a session — @ 标记的文件,
@@ -30,7 +30,7 @@ async function openTask(s: Studio, dir: string) {
 /** Opens the marks window from the task page and waits for it. */
 async function openMarksWindow(app: ElectronApplication, page: Page): Promise<Page> {
   const opened = app.waitForEvent("window");
-  await page.getByTestId("task-marks").click();
+  await taskAction(page, "task-marks");
   const win = await opened;
   await win.waitForLoadState("domcontentloaded");
   return win;
@@ -276,7 +276,7 @@ test("显示范围: 当前专题 / 当前项目 / 全部, remembered per task (2
   const openFrom = async (title: string) => {
     await page.getByTestId("scope-all").click();
     await page.getByTestId("task-card").filter({ hasText: title }).click();
-    await page.getByTestId("task-marks").click();
+    await taskAction(page, "task-marks");
   };
 
   // From 任务甲: 全部 at first (nothing chosen yet), everything, 掉落 first.

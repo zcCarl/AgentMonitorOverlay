@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import type { ModelProfile, RemoteState, Session, SessionItem, Task, Topic, Workspace } from "@amo-studio/protocol";
 import { removeTempDir } from "@amo-studio/testkit";
-import { launchStudio, screenshot, studioRoot, type Studio } from "../support/studio.js";
+import { launchStudio, screenshot, studioRoot, type Studio, backToBoard } from "../support/studio.js";
 
 // 远程创建 (plans/done/remote-page-and-new-task.md 4.1, 2026-10-29): two Studios on this machine (each its own AMO_HOME and
 // data, the mock model), paired through a relay service started here — never the team server. A ticks 远端允许的模型 and
@@ -137,7 +137,7 @@ test("A ticks a project and a model; B creates a task on A from its new-task pag
   await side.getByRole("button", { name: "在这台电脑上" }).click();
   await expect(b.page.getByRole("group", { name: "设备" })).toHaveCount(0);
   await expect(b.page.getByRole("group", { name: "项目" })).toBeVisible();
-  await b.page.getByTestId("back").click();
+  await backToBoard(b.page);
 
 
   // B: 远程 → A's card → 在它上面新建任务: the new-task page in 「在别的设备上」, A picked, A's catalog.
@@ -183,7 +183,7 @@ test("A ticks a project and a model; B creates a task on A from its new-task pag
   await text.press("Enter");
 
   // B: the copy's task page, the session running on A.
-  await expect(b.page.locator(".page-head")).toContainText("在台式机上整理掉落表", { timeout: 60_000 });
+  await expect(b.page.getByTestId("task-title")).toContainText("在台式机上整理掉落表", { timeout: 60_000 });
   await expect(b.page.getByTestId("msg-agent").last()).toContainText("MOCK: 在台式机上整理掉落表", { timeout: 60_000 });
   await screenshot(b.app, "studio", "remote-create-running", b.page);
   // A: the task in the topic and the allowed project, granted to B, its session on the allowed model.
@@ -193,7 +193,7 @@ test("A ticks a project and a model; B creates a task on A from its new-task pag
   expect(aState.sessions.filter((s) => s.taskId === made.id).map((s) => s.profileId)).toEqual(["codex-mock"]);
   expect((await a.api<RemoteState>("GET", "/api/remote")).grants).toMatchObject([{ taskId: made.id, account: "笔记本的我" }]);
   // B's board: the remote card (the task page returns to the board: 远程 is a dialog).
-  await b.page.getByTestId("back").click();
+  await backToBoard(b.page);
   const card = b.page.getByTestId("task-card").filter({ hasText: "在台式机上整理掉落表" });
   await expect(card).toHaveAttribute("data-remote", "online", { timeout: 30_000 });
 });
@@ -259,6 +259,6 @@ test("安全: B is another account, so its task waits on A — B is told before 
   expect(ref && readFileSync(ref, "utf8")).toBe("Boss 掉率 5%");
   await expect(bRemote.getByTestId("remote-ask")).toContainText("A 台式机 同意了「等台式机点头再跑」", { timeout: 30_000 });
   await bRemote.getByTestId("remote-dialog-close").click();
-  await b.page.getByTestId("back").click();
+  await backToBoard(b.page);
   await expect(b.page.getByTestId("task-card").filter({ hasText: "等台式机点头再跑" })).toHaveAttribute("data-remote", "online", { timeout: 30_000 });
 });

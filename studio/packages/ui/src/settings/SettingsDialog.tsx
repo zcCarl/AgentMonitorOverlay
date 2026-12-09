@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { X } from "lucide-react";
 import type { StateSnapshot, StudioSettings } from "@amo-studio/protocol";
 import { call, HostApiError, type HostLink } from "../host/client.js";
 import { setThemePref, THEME_LABELS, themePref, type ThemePref } from "../lib/theme.js";
@@ -97,8 +98,8 @@ export function SettingsDialog({ link, state, settings, page: startPage, onClose
         <div className="modal-head">
           <span className="modal-title">设置</span>
           <span className="spacer" />
-          <button type="button" className="link-btn" onClick={onClose} aria-label="关闭设置">
-            关闭
+          <button type="button" className="modal-x" onClick={onClose} aria-label="关闭设置" title="关闭">
+            <X aria-hidden="true" />
           </button>
         </div>
         <div className="settings-body">

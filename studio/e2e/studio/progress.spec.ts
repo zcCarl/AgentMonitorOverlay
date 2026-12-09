@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { DecisionRequest, MailMessage, Session, Task, TaskNote, Workspace } from "@amo-studio/protocol";
-import { launchStudio, screenshot, type Studio } from "../support/studio.js";
+import { launchStudio, screenshot, type Studio, backToBoard } from "../support/studio.js";
 
 // What collaboration looks like in the workbench: the task page's progress (handoff on top, notes, the person's own
 // note) and the board's hints (open decisions and unread mail as counts, next to the one status).
@@ -62,6 +62,6 @@ test("progress on the task page and collaboration hints on the board", async () 
   await ask.getByRole("radio", { name: /^3/ }).first().click();
   await ask.getByRole("button", { name: "提交", exact: true }).click();
   await page.getByTestId("mail-card").filter({ hasText: "导入完成后告诉我" }).getByRole("button", { name: "忽略" }).click();
-  await page.getByRole("button", { name: "返回看板" }).click();
+  await backToBoard(page);
   await expect(card.getByTestId("card-asks")).toHaveCount(0);
 });

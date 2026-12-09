@@ -21,6 +21,39 @@ html .ctx-menu button { padding: 6px 8px; border-radius: var(--r-s); font-size: 
 html .modal-backdrop { background: rgb(0 0 0 / 0.5); animation: orca-fade-in 0.15s ease-out; }
 html .modal { border-radius: var(--radius); border-color: var(--border); background: var(--background); box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1); animation: orca-zoom-in 0.15s ease-out; }
 html .modal-title { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+/* Orca's DialogContent close: an X at the head's end, faint until hovered (dialog.tsx: opacity-70, [&_svg]:size-4). */
+html .modal-x { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; margin: -4px -6px -4px 0; padding: 0; border: none; border-radius: var(--r-s); background: transparent; color: var(--foreground); opacity: 0.7; cursor: pointer; transition: opacity 0.15s, background-color 0.15s; }
+html .modal-x:hover { opacity: 1; background: var(--accent); }
+html .modal-x:focus-visible { outline: none; opacity: 1; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent); }
+html .modal-x svg { width: 16px; height: 16px; }
+
+/* Native check boxes and radios as Orca's Checkbox and RadioGroupItem (checkbox.tsx, radio-group.tsx): a 16px box on
+   the page ground with the input edge, filled with the primary colour and a check when on; a dot for a radio. The
+   check is an image, so its colour follows the theme in two rules (the light primary is near-black, the dark one
+   near-white). They keep working as inputs: tests and labels still check them. */
+html input[type="checkbox"], html input[type="radio"] {
+  appearance: none; flex: none; width: 16px; height: 16px; border: 1px solid var(--input); background: var(--background) center / 12px no-repeat;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05); cursor: pointer; vertical-align: -3px; transition: box-shadow 0.15s, background-color 0.15s, border-color 0.15s;
+}
+html input[type="checkbox"] { border-radius: 4px; }
+html input[type="radio"] { border-radius: 50%; }
+html.dark input[type="checkbox"]:not(:checked), html.dark input[type="radio"] { border-color: color-mix(in srgb, var(--muted-foreground) 60%, transparent); background-color: color-mix(in srgb, var(--input) 30%, transparent); }
+html input[type="checkbox"]:checked {
+  border-color: var(--primary); background-color: var(--primary);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fafafa' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+}
+html.dark input[type="checkbox"]:checked { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23171717' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E"); }
+html input[type="checkbox"]:indeterminate { border-color: var(--primary); background-color: var(--primary); background-image: linear-gradient(var(--primary-foreground), var(--primary-foreground)); background-size: 8px 1.5px; }
+html input[type="radio"]:checked { background-image: radial-gradient(circle, var(--primary) 0 3.5px, transparent 4px); background-size: 100% 100%; }
+html :is(input[type="checkbox"], input[type="radio"]):focus-visible { outline: none; border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent); }
+html :is(input[type="checkbox"], input[type="radio"]):disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Native drop-downs with Orca's SelectTrigger chevron (lucide ChevronDown at 50% opacity) instead of the system's. */
+html select:not([multiple]):not([size]) {
+  appearance: none; padding-right: 28px; background-repeat: no-repeat; background-position: right 8px center; background-size: 14px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23737373' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+html.dark select:not([multiple]):not([size]) { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a1a1a1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
 
 /* Chosen chips and tiles: AMO outlined them in --primary, which is Orca's near-black, so they read as heavy black boxes.
    Orca marks a chosen toggle with the accent ground and a slightly darker edge (ToggleGroup's data-[state=on]). */
@@ -34,6 +67,17 @@ html .fast-toggle[aria-pressed="true"] { color: var(--foreground); border-color:
 html .perm button[aria-pressed="true"] { background: var(--accent); color: var(--foreground); font-weight: 500; }
 html .mk-scope[aria-checked="true"], html .kind-choice[aria-checked="true"] { border-color: color-mix(in srgb, var(--foreground) 35%, var(--background)); background: var(--accent); }
 html .rmcp-chip[aria-pressed="true"] { border-color: color-mix(in srgb, var(--foreground) 18%, var(--background)); background: var(--accent); color: var(--foreground); }
+/* One-of choices (a radiogroup of chips: 主题, 界面大小, 工作步骤展示…) as Orca's ToggleGroup, outline, no spacing: one
+   joined control with hairlines between the items, the chosen one on the accent ground. */
+html .chips[role="radiogroup"] { gap: 0; justify-content: flex-start; width: fit-content; max-width: 100%; border-radius: 6px; box-shadow: 0 1px 2px rgb(0 0 0 / 0.05); }
+html .chips[role="radiogroup"] > .chip { height: 30px; padding: 0 10px; border-radius: 0; border-left-width: 0; background: var(--background); }
+html .chips[role="radiogroup"] > .chip:first-child { border-left-width: 1px; border-radius: 6px 0 0 6px; }
+html .chips[role="radiogroup"] > .chip:last-child { border-radius: 0 6px 6px 0; }
+html .chips[role="radiogroup"] > .chip:only-child { border-radius: 6px; }
+html .chips[role="radiogroup"] > .chip:hover:not(:disabled) { background: var(--muted); color: var(--foreground); }
+html .chips[role="radiogroup"] > .chip:is([aria-checked="true"], [aria-pressed="true"]) { border-color: var(--border); background: var(--accent); color: var(--accent-foreground); }
+html.dark .chips[role="radiogroup"] > .chip { border-color: var(--input); background: color-mix(in srgb, var(--input) 30%, transparent); }
+html.dark .chips[role="radiogroup"] > .chip:is([aria-checked="true"], [aria-pressed="true"]) { background: var(--accent); }
 
 /* The board's column heads: Orca's section labels (small, medium weight, a hairline under), not a 2px rule in a display face. */
 html .column-head { border-bottom: 1px solid var(--border); font-size: 13px; font-weight: 600; padding-bottom: 8px; }

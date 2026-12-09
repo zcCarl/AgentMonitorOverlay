@@ -89,6 +89,8 @@ export function ReplyNav({ scroller, itemCount }: { scroller: RefObject<HTMLDivE
     el.addEventListener("scroll", onScroll, { passive: true });
     const onKey = (e: KeyboardEvent) => {
       if (!e.altKey || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+      // A workbench tab switched away from stays mounted, hidden (2026-12-09): only the conversation in view jumps.
+      if (!el.offsetParent) return;
       e.preventDefault();
       jump(e.key === "ArrowDown" ? 1 : -1);
     };

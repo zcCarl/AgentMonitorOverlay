@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 import { expect, test } from "@playwright/test";
 import type { Session, Task, TeamSend, Workspace } from "@amo-studio/protocol";
 import { removeTempDir } from "@amo-studio/testkit";
-import { launchStudio, screenshot, studioRoot, type Studio } from "../support/studio.js";
+import { launchStudio, screenshot, studioRoot, type Studio, backToBoard } from "../support/studio.js";
 
 // 会话里用中转 (2026-10-30, plans/done/relay-in-sessions.md): a session asks someone on the team through AMO 中转; the person
 // confirms it (Focus, the task page); it goes as them (AI 代发); the other person replies in 中转 and the reply comes back
@@ -102,7 +102,7 @@ test("会话里用中转: the session asks 程序老李, the person sends it, th
   await banner.getByTestId("team-taken-dismiss").click();
   await expect(banner.getByTestId("team-taken")).toHaveCount(0);
   await expect(banner.getByTestId("team-fold")).toHaveCount(0);
-  await page.getByRole("button", { name: /返回看板|看板/ }).first().click();
+  await backToBoard(page);
   await expect(page.getByTestId("task-card").filter({ hasText: "背包扩容" }).getByTestId("card-team-wait")).toContainText("等 程序老李 回复（中转）");
   await expect(page.getByTestId("task-card").filter({ hasText: "背包扩容" })).not.toContainText("已接手");
   await screenshot(app, "teamrelay", "T2-card-waiting", page);

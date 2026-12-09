@@ -4,6 +4,7 @@ import { call, HostApiError, type HostLink, type Passage } from "../host/client.
 import { rememberSession } from "../shell/lastPlace.js";
 import { navHistory } from "../shell/navHistory.js";
 import { shortModel } from "../lib/profiles.js";
+import { CopyId } from "../lib/CopyId.js";
 import { StartingCover } from "../lib/StartingCover.js";
 import { sessionModelName, useProfileChoices } from "../lib/choices.js";
 import { SessionTree } from "./SessionTree.js";
@@ -205,7 +206,7 @@ export function TaskPage({ link, task, sessions, tasks = [task], workspaces, top
   };
   // A task just made opens with its list hidden (it has one session: nothing to choose between); otherwise the list is
   // as the person last left it. The page is keyed by task, so this is read once per task opened.
-  const [sessionsHidden, setSessionsHiddenState] = useState(() => dock ? readStored("amo.workbench.sessions") !== "0" : justCreated || readFlag(SESSIONS_KEY));
+  const [sessionsHidden, setSessionsHiddenState] = useState(() => justCreated || (dock ? readStored("amo.workbench.sessions") !== "0" : readFlag(SESSIONS_KEY)));
   const setSessionsHidden = (on: boolean) => {
     setSessionsHiddenState(on);
     writeFlag(dock ? "amo.workbench.sessions" : SESSIONS_KEY, on);
@@ -498,10 +499,10 @@ export function TaskPage({ link, task, sessions, tasks = [task], workspaces, top
     </>
   );
 
-  return (
-    <section className="taskpage" aria-label="任务">
-      {!docked && <div className="page-head task-head">
-        <BackButton label={backLabel} onClick={onBack} />
+  // The task's name (renamed in place), 主控, 复制编号 and its meta line (状态, 专题, 项目, 分支, 值守, where a remote one
+  // runs). The classic page head; in the workbench (2026-12-09) the first section of the 检查器, as the conversation's
+  // own head there is one quiet row of icons.
+  const headMain = (
         <div className="task-head-main">
           <div className="task-title-row">
             <h1 className="task-title" data-testid="task-title">
@@ -534,6 +535,13 @@ export function TaskPage({ link, task, sessions, tasks = [task], workspaces, top
             onTopic={() => setPicking("topic")}
           />
         </div>
+  );
+
+  return (
+    <section className="taskpage" aria-label="任务">
+      {!docked && <div className="page-head task-head">
+        <BackButton label={backLabel} onClick={onBack} />
+        {headMain}
         <div className="task-head-actions">{headActions}</div>
       </div>}
       {statusAt && <StatusMenu at={statusAt} value={task.column} onPick={(c) => void setColumn(c)} onClose={() => setStatusAt(null)} />}
@@ -791,12 +799,16 @@ export function TaskPage({ link, task, sessions, tasks = [task], workspaces, top
               {...(!copy ? { onCopyRef: () => void copySessionRef(link, head.id) } : {})}
               {...(docked ? {
                 lead: <>
-                  <button type="button" className="thread-task-state" disabled={!!task.archivedAt || busy || !!copy} title={`任务状态：${COLUMN_NAMES[task.column]}（点击修改）`} aria-label={`任务状态：${COLUMN_NAMES[task.column]}`} onClick={(e) => setStatusAt(below(e.currentTarget))} data-testid="task-status">
+                  <button type="button" className="thread-task-state" disabled={!!task.archivedAt || busy || !!copy} title={`任务状态：${COLUMN_NAMES[task.column]}（点击修改）`} aria-label={`任务状态：${COLUMN_NAMES[task.column]}`} onClick={(e) => setStatusAt(below(e.currentTarget))} data-testid={sidebar ? undefined : "task-status"}>
                     <span className="meta-dot" style={{ background: STATUS_DOT[task.column] }} />
                     <span className="btn-label">{COLUMN_NAMES[task.column]}</span>
                   </button>
                   {/* The task's name only where the session's says something else (most tasks have one session of the same name). */}
-                  {task.title && task.title !== head.title && <span className="thread-task-name" title={`任务：${task.title}`} data-testid="task-title">{task.title}<span className="thread-crumb" aria-hidden="true">/</span></span>}
+                  {/* The crumb outside the name's element, so the name reads as itself (tests and screen readers). The
+                      element stays, hidden, where the names are the same: it is the task's title on this page. */}
+                  {/* The test id goes with the 检查器's name while it is open (it is the one to rename there). */}
+                  {task.title && <span className="thread-task-name" title={`任务：${task.title}`} data-testid={sidebar ? undefined : "task-title"} hidden={task.title === head.title}>{task.title}</span>}
+                  {task.title && task.title !== head.title && <span className="thread-crumb" aria-hidden="true">/</span>}
                 </>,
                 extra: <span className="thread-task-actions">{headActions}</span>,
               } : {})}
@@ -872,6 +884,17 @@ export function TaskPage({ link, task, sessions, tasks = [task], workspaces, top
         <AnnotationPanel
           header={
             <>
+            {docked && <section className="task-head task-head-inspector" aria-label="任务信息" data-testid="task-inspector-head">
+              {headMain}
+              {/* The conversation in front: its name (renamed here) and id. Its head in the workbench is a row of icons, the
+                  name only on the tab. */}
+              {session && <div className="task-meta task-session-meta" data-testid="inspector-session">
+                <span className="meta-label">会话</span>
+                <span className="thread-title"><EditableName value={session.title} placeholder="新会话" label="会话名" disabled={!!session.archivedAt}
+                  onSave={(title) => void run(() => call(link, "PATCH /api/sessions/:id", { id: session.id }, { title }))} /></span>
+                <CopyId id={session.id} label="会话" className="meta-item mono" testId="session-id" />
+              </div>}
+            </section>}
             {/* 事项清单 (2026-11-15; 设置 → 测试功能 → 脉络): the loops the session in front has going. */}
             {session && experimentalOn(settings?.experimentalFeatures, "tracks") && (
               <MattersPanel session={session} sessions={sessions} threads={teamThreads} items={items} decisions={decisions} onReveal={(itemId) => revealRow(itemId, 8)} onOpen={setSelected} />
