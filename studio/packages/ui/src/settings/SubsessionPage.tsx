@@ -6,6 +6,7 @@ import { pickable } from "../lib/profiles.js";
 import { useProfiles } from "../lib/balance.js";
 import { normalPick } from "../lib/recents.js";
 import { EffortBars, Mark } from "../chat/pickers.js";
+import { AntigravityConnect } from "./AntigravityConnect.js";
 
 // 设置 → 子会话 (2026-10-26): per model, the person's note on using it as a sub-session — what it suits, how to brief
 // it. The main model reads them in its role card (amo_whoami) and with 「@子会话N」 (@ 开子会话…).
@@ -125,6 +126,7 @@ export function SubsessionPage({ link, settings }: { link: HostLink; settings: S
   return (
     <section ref={page} className="settings-section flex flex-col gap-2 pt-3 [border-top:1px_solid_var(--border)] [.settings-page_>_&:first-child]:[border-top:none] [.settings-page_>_&:first-child]:pt-0 [.models-detail_>_&:first-of-type]:[border-top:none] [.models-detail_>_&:first-of-type]:pt-0 [.channel-page_>_&:first-child]:[border-top:none] [.channel-page_>_&:first-child]:pt-0 [&_>_.chips]:justify-start" aria-label="子会话">
       <span className="settings-heading [font-family:var(--font-display)] font-bold">子会话</span>
+      {profiles && <AntigravityConnect link={link} profiles={profiles} />}
       <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">
         每个型号作为子会话时的默认选项和用法。默认选项（思考强度、Fast、权限）是 @ 开子会话… 的初始值，主模型自己开子会话没写这几项时也用它们。用法写给主模型看：适合做什么、不适合做什么、怎么交代任务；它在 AMO 的身份说明（amo_whoami）里读到，用 @ 开子会话… 选了这个型号时消息里也会带上。点渠道下面的型号来设；「整个渠道」的用法、Fast 和权限对它的所有型号都适用（思考强度只管默认型号），某个型号另设了就用那个。用法每段最多{" "}
         {SUBSESSION_NOTE_MAX} 字，离开输入框时保存；选项改了马上保存。

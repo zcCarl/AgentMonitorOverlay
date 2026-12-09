@@ -20,7 +20,7 @@ export function Mark({ profile, model, small = false }: { profile: MarkProfile |
   const icon = isModelIcon(profile?.icon) ? profile.icon : brand;
   const size = small ? 14 : 16;
   const classes = `mark${small ? " small" : ""}`;
-  if (profile && (profile.runtime === "antigravity" || isAntigravityProfile(profile.id)) && !isModelIcon(profile.icon)) return <AntigravityIcon small={small} />;
+  if (icon === "antigravity" || (profile && (profile.runtime === "antigravity" || isAntigravityProfile(profile.id)) && !isModelIcon(profile.icon))) return <AntigravityIcon small={small} />;
   if (!icon || icon === "letter") {
     const knownTone = brand && BRAND_TONES[brand];
     const tone = mock ? "mock" : knownTone ?? (profile?.runtime === "claude" ? "cl" : "gpt");

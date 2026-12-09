@@ -85,6 +85,12 @@ export function AntigravityPage({ link, settings, profiles }: {
       switch (action) {
         case "toggle":
           return call(link, "PUT /api/antigravity/accounts", {}, { id, label: account.label, method: account.method, enabled: !account.enabled, binaryPath: account.binaryPath, project: account.project, location: account.location });
+        case "visibility": {
+          const profileId = antigravityProfileId(id);
+          const profile = profiles.find((p) => p.id === profileId);
+          if (profile) await call(link, "PUT /api/profiles/:id/hidden", { id: profileId }, { hidden: !profile.hidden });
+          return;
+        }
         case "login": {
           const started = await call(link, "POST /api/antigravity/accounts/:id/login", args);
           // A login can finish before the response arrives (API key), or after settings is reopened (Google OAuth).

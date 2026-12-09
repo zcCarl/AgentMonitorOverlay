@@ -44,6 +44,7 @@ export function QuickStart({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [picking, setPicking] = useState<"topic" | "project" | null>(null);
+  const [allModels, setAllModels] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const { choices } = useProfileChoices(link, draft.pick.profileId);
   const model = choices ? activeModel(choices, draft.pick.model ? { model: draft.pick.model } : {}) : undefined;
@@ -148,7 +149,7 @@ export function QuickStart({
           </span>
         )}
         <div className="quick-foot flex items-center gap-2 flex-wrap mt-2.5 [padding:10px_14px] [border-top:1px_solid_var(--border)] [background:var(--panel-raised)]">
-          <ModelRow link={link} profiles={profiles} pick={draft.pick} onPick={(pick) => update({ pick })} drawer={false} small />
+          <ModelRow link={link} profiles={profiles} pick={draft.pick} onPick={(pick) => update({ pick })} drawer={allModels} onToggleDrawer={() => setAllModels((open) => !open)} small />
           {model && model.efforts.length > 0 && (
             <EffortBars efforts={model.efforts} value={draft.options.effort ?? null} fallback={model.defaultEffort} onChange={(effort) => update({ options: { ...draft.options, effort } })} small />
           )}

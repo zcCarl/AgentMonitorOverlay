@@ -4,6 +4,7 @@ import type { AccountUsage, ModelProfile, Session, UsageWindow } from "@amo-stud
 import { call, HostApiError, type HostLink } from "../host/client.js";
 import { IconClock } from "../chat/icons.js";
 import { useSettings } from "../settings/useSettings.js";
+import { AntigravityIcon, isAntigravityProfile } from "../chat/AntigravityIcon.js";
 import { balanceText, money, useBalance, useProfiles } from "../lib/balance.js";
 import { quotaOf, shownWindows } from "../lib/quota.js";
 import { readStoredJson, writeStoredJson } from "../lib/stored.js";
@@ -249,10 +250,11 @@ function AccountCard({ usage: u, now, action }: { usage: AccountUsage; now: Date
 /** One subscription account in the open list: its windows (what is left, when it resets); `action`: 切换. Also the 远程 line's (RemoteBanner). */
 export function UsageAccount({ usage: u, now, action }: { usage: AccountUsage; now: Date; action?: ReactNode }) {
   const other = !!u.account && !u.account.current;
+  const antigravity = isAntigravityProfile(u.profileId);
   return (
     <div className={other ? "usage-acct grid [grid-template-columns:70px_minmax(0,1fr)] gap-x-2.5 items-start [padding:9px_0] [.usage-acct_+_&]:[border-top:1px_solid_var(--divider)] @max-[235px]:[grid-template-columns:minmax(0,1fr)] @max-[235px]:gap-y-1 [.remote-banner-usage_&]:[grid-template-columns:130px_minmax(0,1fr)] other" : "usage-acct grid [grid-template-columns:70px_minmax(0,1fr)] gap-x-2.5 items-start [padding:9px_0] [.usage-acct_+_&]:[border-top:1px_solid_var(--divider)] @max-[235px]:[grid-template-columns:minmax(0,1fr)] @max-[235px]:gap-y-1 [.remote-banner-usage_&]:[grid-template-columns:130px_minmax(0,1fr)]"} data-testid="usage-account" data-account={u.account?.id} data-current={u.account ? (u.account.current ? "1" : "0") : undefined}>
       <b className="usage-acct-name text-[12.5px] font-semibold [color:var(--text)] overflow-hidden text-ellipsis whitespace-nowrap leading-[18px] [.usage-acct.other_&]:font-medium [.usage-acct.other_&]:[color:var(--text-dim)]" title={u.account ? `${u.label} · ${u.account.label}` : u.label}>
-        {other ? u.account!.label : u.label}
+        {antigravity ? <span className="flex min-w-0 items-center gap-1"><AntigravityIcon small /><span className="truncate">{u.label.replace(/^Antigravity · /, "")}</span></span> : other ? u.account!.label : u.label}
       </b>
       <div className="usage-acct-body flex flex-col gap-1.25 min-w-0">
         {u.account && (

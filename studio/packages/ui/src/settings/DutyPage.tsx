@@ -3,6 +3,7 @@ import { DUTY_DONE_MARK, projectWorkspaces, type DutyAction, type DutyCheckOne, 
 import { call, HostApiError, type HostLink } from "../host/client.js";
 import { defaultModel, effortLabel, useProfileChoices } from "../lib/choices.js";
 import { dutyTree, setDuty, useDuty } from "../duty/duty.js";
+import { AntigravityConnect } from "./AntigravityConnect.js";
 
 // 设置 → 值守 (2026-10-31, plans/issues.md): items that run at set times — start a session with a set prompt, run a
 // command, or one of Studio's own jobs. The list says when each runs next and how its last run went; 立即运行 runs one
@@ -265,6 +266,7 @@ function DutyForm({ link, ctx, items, item, onDone }: { link: HostLink; ctx: Dut
           </div>
           {kind === "session" && (
             <>
+              <AntigravityConnect link={link} profiles={ctx.profiles} />
               <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5">
                 <span className="settings-label text-[13px] [color:var(--text-dim)] min-w-12 [.maintenance-cli_&]:min-w-22 [.maintenance-cli_&]:flex-none [.subsession-field_>_&]:flex-none [.subsession-field_>_&]:w-19 [.subsession-field_>_&]:pt-1.25">模型</span>
                 <select

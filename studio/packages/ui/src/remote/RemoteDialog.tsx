@@ -9,6 +9,8 @@ import { AskRows, IncomingTaskRequests } from "./RemoteRequests.js";
 import { PairDialog } from "./PairDialog.js";
 import { Modal } from "../lib/Modal.js";
 import { profileLabel } from "../lib/profiles.js";
+import { AntigravityConnect } from "../settings/AntigravityConnect.js";
+import { Mark } from "../chat/pickers.js";
 
 // 远程 (2026-10-29, plans/done/remote-page-and-new-task.md §1–3): opened from the top bar (设置 → 远程 before). A dialog since
 // the evening of 10-29 (the user: 「远程包成一个弹窗」; a page of its own before), and 远程设置 a second dialog on top of
@@ -464,7 +466,7 @@ export function RemoteDialog({
             )}
             <DeviceName link={link} remote={remote} busy={busy} run={run} />
             <Security key={JSON.stringify(remote.security)} security={remote.security ?? DEFAULT_REMOTE_SECURITY} account={remote.account.name} busy={busy} onSave={(next) => void run(() => call(link, "PUT /api/remote/security", {}, next), "已保存安全设置")} />
-            <AllowedModels key={JSON.stringify(remote.allowed)} allowed={remote.allowed} profiles={profiles} busy={busy} onSave={(next) => void run(() => call(link, "PUT /api/remote/allowed", {}, next), "已保存远端允许的模型")} />
+            <AllowedModels key={JSON.stringify(remote.allowed)} link={link} allowed={remote.allowed} profiles={profiles} busy={busy} onSave={(next) => void run(() => call(link, "PUT /api/remote/allowed", {}, next), "已保存远端允许的模型")} />
             <AllowedProjects
               key={JSON.stringify(remote.allowedProjects)}
               allowed={remote.allowedProjects ?? NO_REMOTE_PROJECTS}
@@ -656,7 +658,7 @@ function Security({ security, account, busy, onSave }: { security: RemoteSecurit
  * 远端允许的默认配置 (远程 step 2): which of this computer's models sessions started from a paired device may use, the one
  * offered first, and the permissions they get. Nothing ticked: only the models a task's own sessions already use.
  */
-function AllowedModels({ allowed, profiles, busy, onSave }: { allowed: RemoteAllowed; profiles: readonly ModelProfile[]; busy: boolean; onSave(next: RemoteAllowed): void }) {
+function AllowedModels({ link, allowed, profiles, busy, onSave }: { link: HostLink; allowed: RemoteAllowed; profiles: readonly ModelProfile[]; busy: boolean; onSave(next: RemoteAllowed): void }) {
   const [picked, setPicked] = useState<string[]>(allowed.profiles);
   const [first, setFirst] = useState<string>(allowed.defaultProfile ?? "");
   const [permission, setPermission] = useState<RemotePermission | "">(allowed.permission ?? "");
@@ -673,10 +675,12 @@ function AllowedModels({ allowed, profiles, busy, onSave }: { allowed: RemoteAll
         {own.map((p) => (
           <label key={p.id} className="remote-allowed-item inline-flex items-center gap-1.5 [font-size:var(--fs-sm)]" data-testid="remote-allowed-item">
             <input type="checkbox" checked={picked.includes(p.id)} onChange={(e) => setPicked((l) => (e.target.checked ? [...l, p.id] : l.filter((x) => x !== p.id)))} />
+            <Mark profile={p} small />
             {profileLabel(p)}
           </label>
         ))}
       </div>
+      <AntigravityConnect link={link} profiles={profiles} />
       <label className="remote-allowed-item inline-flex items-center gap-1.5 [font-size:var(--fs-sm)]" data-testid="remote-allowed-mcp">
         <input type="checkbox" checked={mcp} onChange={(e) => setMcp(e.target.checked)} />
         允许控制端选 MCP

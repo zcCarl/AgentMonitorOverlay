@@ -5,6 +5,7 @@ export const MODEL_ICON_CATALOG = {
   deepseek: { label: "DeepSeek", aliases: ["DSH", "深度求索"] },
   glm: { label: "GLM · 智谱", aliases: ["ChatGLM", "CodeGeeX", "Zhipu", "Z.ai", "Z-AI", "ZAI", "智谱"] },
   gemini: { label: "Gemini", aliases: ["Google Gemini", "Bard"] },
+  antigravity: { label: "Google Antigravity", aliases: ["Antigravity", "agy", "反重力"] },
   gemma: { label: "Gemma", aliases: ["Google Gemma"] },
   qwen: { label: "Qwen · 通义千问", aliases: ["QwQ", "QVQ", "Tongyi", "通义", "千问"] },
   kimi: { label: "Kimi · 月之暗面", aliases: ["Moonshot", "月之暗面"] },

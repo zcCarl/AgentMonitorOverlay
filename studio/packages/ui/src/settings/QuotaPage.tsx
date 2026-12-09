@@ -4,6 +4,7 @@ import { call, HostApiError, type HostLink } from "../host/client.js";
 import { Mark } from "../chat/pickers.js";
 import { balanceText, useBalance, useProfiles } from "../lib/balance.js";
 import { quotaOf } from "../lib/quota.js";
+import { AntigravityConnect } from "./AntigravityConnect.js";
 
 // 设置 → 额度 (2026-10-15): every account whose quota Studio can follow — the subscriptions' use (GPT, Claude) and the
 // balance of channels whose site tells it (设置 → 模型) — and where each shows: the bottom of the left column, Focus.
@@ -13,10 +14,12 @@ export function QuotaPage({ link, settings }: { link: HostLink; settings: Studio
   const [usage, setUsage] = useState<AccountUsage[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
+    let active = true;
     call(link, "GET /api/usage")
-      .then(setUsage)
-      .catch(() => setUsage([]));
-  }, [link]);
+      .then((value) => { if (active) setUsage(value); })
+      .catch(() => { if (active) setUsage([]); });
+    return () => { active = false; };
+  }, [link, profiles]);
 
   async function save(profileId: string, next: QuotaDisplay) {
     setError(null);
@@ -46,6 +49,7 @@ export function QuotaPage({ link, settings }: { link: HostLink; settings: Studio
           />
         ))}
       </div>
+      {profiles && <AntigravityConnect link={link} profiles={profiles} />}
       {error && (
         <span className="form-error" role="alert">
           {error}

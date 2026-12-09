@@ -49,6 +49,16 @@ test("Antigravity can be set up without an existing account, and a pending Googl
     await dialog.getByRole("button", { name: /^Antigravity/ }).click();
     return dialog;
   };
+  await page.getByTestId("new-task").click();
+  await page.getByTestId("all-models").click();
+  const connect = page.getByTestId("model-drawer").getByRole("button", { name: "连接 Antigravity" });
+  await expect(connect.locator('[data-model-icon="antigravity"]')).toBeVisible();
+  await connect.click();
+  const setup = page.getByRole("dialog", { name: "连接 Antigravity" });
+  await expect(setup.getByRole("region", { name: "Antigravity 运行时" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(setup).toHaveCount(0);
+  await backToBoard(page);
   let dialog = await open();
   const runtimeRegion = dialog.getByRole("region", { name: "Antigravity 运行时" });
   await expect(runtimeRegion).toContainText("未找到 agy");
@@ -99,6 +109,10 @@ test("new sessions keep the chosen Antigravity model and its supported thinking 
   });
   await page.route((url) => decodeURIComponent(url.pathname) === `/api/profiles/${profile.id}/choices`, (route) => route.fulfill({ json: choices }));
   await page.route((url) => url.pathname === "/api/mcp/offer" && url.searchParams.get("profile") === profile.id, (route) => route.fulfill({ json: { entries: [], perSession: true } }));
+  await page.route((url) => url.pathname === "/api/usage", (route) => route.fulfill({ json: [{
+    profileId: profile.id, label: profile.label, note: null, updatedAt: new Date().toISOString(),
+    windows: [{ label: "Gemini · 5 小时", usedPercent: 20, resetsAt: null }],
+  }] }));
   await page.reload();
   await page.getByTestId("task-card").filter({ hasText: "测试模型选择" }).click();
   await page.getByTestId("new-session-toggle").click();
@@ -119,11 +133,31 @@ test("new sessions keep the chosen Antigravity model and its supported thinking 
   await expect(dialog.getByRole("button", { name: "开始新会话" })).toBeEnabled();
   await page.keyboard.press("Escape");
   await backToBoard(page);
+
+  await page.getByRole("button", { name: "设置", exact: true }).click();
+  const settings = page.getByRole("dialog", { name: "设置", exact: true });
+  await settings.getByRole("tab", { name: "模型", exact: true }).click();
+  await settings.getByTestId("models-nav-quick").click();
+  await settings.getByTestId("quick-profile").selectOption(profile.id);
+  await expect(settings.getByTestId("quick-model").locator('option[value="pro-test"]')).toHaveText("Gemini Pro");
+  await settings.getByTestId("models-nav-presets").click();
+  await settings.getByLabel("预设的模型").selectOption(profile.id);
+  await settings.getByRole("combobox", { name: "型号", exact: true }).selectOption("pro-test");
+  await expect(settings.getByRole("combobox", { name: "思考强度", exact: true }).locator('option[value="high"]')).toHaveText("高");
+  await settings.getByRole("tab", { name: "子会话", exact: true }).click();
+  await expect(settings.getByTestId("subsession-channel").filter({ hasText: profile.label }).getByTestId("subsession-chip").filter({ hasText: "Gemini Pro" })).toBeVisible();
+  await settings.getByRole("tab", { name: "额度", exact: true }).click();
+  const quota = settings.getByTestId("quota-row").filter({ hasText: profile.label });
+  await expect(quota).toContainText("剩 80%");
+  await expect(quota.locator('[data-model-icon="antigravity"]')).toBeVisible();
+  await settings.getByRole("button", { name: "关闭设置" }).click();
+
   await page.getByTestId("new-task").click();
   await page.getByTestId("all-models").click();
   await page.getByRole("group", { name: profile.label, exact: true }).getByRole("button", { name: "Gemini Pro" }).click();
   const picked = page.getByRole("group", { name: "模型", exact: true }).getByTestId("model-tile").filter({ hasText: "Gemini Pro" });
   await expect(picked).toHaveAttribute("aria-pressed", "true");
+  await expect(picked.locator('[data-model-icon="antigravity"]')).toBeVisible();
   const upload = page.waitForRequest((r) => r.method() === "POST" && new URL(r.url()).pathname === "/api/attachments");
   await page.getByTestId("draft-attach-input").setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("用于测试的文本附件") });
   const uploaded = new URL((await upload).url());

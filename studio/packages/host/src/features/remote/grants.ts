@@ -207,7 +207,8 @@ export class RemoteGrants {
   profileView(pid: Id): RemoteProfileView {
     const p = this.ctx.host.profiles.find((x) => x.id === pid);
     if (!p) return { id: pid, label: pid };
-    return { id: pid, label: `${RUNTIME_LABELS[p.runtime]} · ${p.label}`, ...(p.runtime !== "remote" ? { runtime: p.runtime } : {}), ...(p.icon ? { icon: p.icon } : {}) };
+    const prefix = `${RUNTIME_LABELS[p.runtime]} · `;
+    return { id: pid, label: p.label.startsWith(prefix) ? p.label : prefix + p.label, ...(p.runtime !== "remote" ? { runtime: p.runtime } : {}), ...(p.icon ? { icon: p.icon } : {}) };
   }
 
   private profilesOf(taskId: Id, allowed: Id[]): RemoteProfileView[] {

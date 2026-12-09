@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { AntigravityConnect } from "./AntigravityConnect.js";
 import type { ModelProfile, SessionOptions, SessionPreset } from "@amo-studio/protocol";
 import { call, HostApiError, type HostLink } from "../host/client.js";
 import { optionsSummary, useProfileChoices } from "../lib/choices.js";
@@ -82,6 +83,7 @@ export function PresetsSection({ link, presets }: { link: HostLink; presets: rea
             ))}
           </select>
         </div>
+        <AntigravityConnect link={link} profiles={profiles} />
         <OptionsPicker choices={choices} value={options} onChange={setOptions} />
         <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5 end">
           <button

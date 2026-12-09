@@ -14,7 +14,7 @@ async function openSignIn(url: string) {
   else window.open(url, "_blank", "noopener,noreferrer");
 }
 
-export type AccountAction = "toggle" | "login" | "complete" | "cancel" | "logout" | "refresh" | "remove";
+export type AccountAction = "toggle" | "visibility" | "login" | "complete" | "cancel" | "logout" | "refresh" | "remove";
 
 export function AccountCard({ link, account, profile, settings, runtimeReady, busy, onEdit, onAction }: {
   link: HostLink;
@@ -54,6 +54,12 @@ export function AccountCard({ link, account, profile, settings, runtimeReady, bu
       {account.binaryPath && <code className="agy-path" title={account.binaryPath}>{[account.runtime?.version, account.binaryPath].filter(Boolean).join(" · ")}</code>}
       {error && <span className="form-error" role="alert">{error}</span>}
       {account.enabled && !runtimeReady && !error && <span className="agy-hint">{account.binaryPath ? "检查自定义 agy 路径，确认程序可运行。" : "安装运行时后即可登录。"}</span>}
+      {profile && account.enabled && account.signedIn && (
+        <label className="agy-inline agy-hint">
+          <input type="checkbox" checked={!!profile.hidden} disabled={!!busy} onChange={() => onAction("visibility")} />
+          在模型选择里隐藏
+        </label>
+      )}
       <div className="agy-actions">
         {account.enabled && !login && !account.signedIn && (
           <button type="button" className="btn-primary small" disabled={!!busy || !canConnect} onClick={() => onAction("login")}>

@@ -5,6 +5,7 @@ import { modelName, useChoicesFor } from "../lib/choices.js";
 import { pickable } from "../lib/profiles.js";
 import { autoPicks, normalPick, samePick, uniquePicks } from "../lib/recents.js";
 import { Mark } from "../chat/pickers.js";
+import { AntigravityConnect } from "./AntigravityConnect.js";
 
 // 设置 → 模型 → 快速选择 (2026-10-15): the model tiles of the new-task page, Quick Start and the new-session form —
 // which ones, in which order (Alt 1–6). 2026-10-18: the rows are dragged into order (or Alt ↑ / Alt ↓); without a
@@ -95,6 +96,7 @@ export function QuickModelsSection({ link, settings, profiles }: { link: HostLin
         新建任务、快速开始和新会话里那一排模型（Alt 1–{MAX_QUICK_MODELS}），最多 {MAX_QUICK_MODELS} 个。拖动调整顺序（也可以选中一行按 Alt ↑ / Alt ↓）。
         {auto ? "还没设置时自动显示最近用过的组合（同一个渠道的不同型号各占一个），再用渠道的默认型号补满；拖动、移除或添加之后就固定成你的这一排。" : ""}
       </span>
+      <AntigravityConnect link={link} profiles={profiles} />
       {list.length > 0 && (
         <ol className="quick-list list-none m-0 p-0 flex flex-col" data-testid="quick-list">
           {list.map((q, i) => {
