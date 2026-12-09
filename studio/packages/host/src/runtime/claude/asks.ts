@@ -4,6 +4,7 @@ import { claudeAnswers, storedAnswers, type ApprovalDecision, type ApprovalKind,
 import { CLAUDE_DEFAULT_PERMISSION, claudePermissionMode } from "../choices.js";
 import type { ClaudeCore } from "./core.js";
 import { waitingStatus, type Live, type PendingQuestion } from "./live.js";
+import { asksLeadFirst } from "../../core/squads.js";
 import { askedQuestions } from "./tool-use.js";
 
 // What waits for the person in canUseTool (stage 16 split out of claude-runtime.ts): approval cards, and AskUserQuestion
@@ -34,6 +35,8 @@ export class ClaudeAsks {
   ): Promise<PermissionResult> {
     const input = toolInput;
     if (toolName === "AskUserQuestion") {
+      const ask = asksLeadFirst(this.core.store, sessionId);
+      if (ask) return Promise.resolve({ behavior: "deny", message: ask });
       const questions = askedQuestions(input);
       if (questions.length) return this.askQuestion(sessionId, live, { kind: "ask", input, questions }, { source: "claude-ask", questions }, ctx);
     }

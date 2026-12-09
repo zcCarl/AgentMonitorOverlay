@@ -1,4 +1,5 @@
 import { inTurn, type Id, type MessageOrigin, type TaskNote, type MailMessage, type MailRecipient, type DecisionRequest, type ChecklistItem, type Session } from "@amo-studio/protocol";
+import { asksLeadFirst, askPersonNow, memberOfLead, squadPlace, squadTag } from "../../core/squads.js";
 import { newId } from "../../store/store.js";
 import { HostError, boundedText, MAX_NOTE_CHARS, MAX_QUESTION_CHARS, MAX_OPTION_CHARS } from "../../core/shared.js";
 import { Feature } from "../../core/feature.js";
@@ -81,22 +82,58 @@ export class CollabFeature extends Feature<"sessions"> {
   /** Mail an agent reads for itself (`mailbox_read`): its own and its owner's unread messages, then marked read. */
   readMailFromSession(sessionId: Id): MailMessage[] {
     const s = this.requireSession(sessionId);
-    const unread = this.store.listMail({ sessionId, ...(s.taskId ? { taskId: s.taskId } : { topicId: s.topicId! }), states: ["unread"] });
+    const unread = this.store.listMail({ sessionId, ...(s.taskId ? { taskId: s.taskId } : s.topicId ? { topicId: s.topicId } : {}), states: ["unread"] });
     return unread.map((m) => this.setMailState(m, "read"));
   }
 
-  decisions(filter: { state?: DecisionRequest["state"] } = {}): DecisionRequest[] {
-    return this.store.listDecisions(filter);
+  decisions(filter: { state?: DecisionRequest["state"]; sessionId?: Id } = {}): DecisionRequest[] {
+    return this.store.listDecisions(filter).filter((d) => !filter.sessionId || d.sessionId === filter.sessionId);
   }
 
-  requestDecisionFromSession(sessionId: Id, questionIn: unknown, optionsIn: unknown): DecisionRequest {
+  requestDecisionFromSession(sessionId: Id, questionIn: unknown, optionsIn: unknown, notice = false, details: { recommend?: unknown; background?: unknown; item?: unknown } = {}): DecisionRequest {
     const s = this.requireSession(sessionId);
     const question = boundedText(questionIn, "question", MAX_QUESTION_CHARS);
     const options = Array.isArray(optionsIn) ? optionsIn.filter((o): o is string => typeof o === "string" && !!o.trim()).map((o) => o.trim().slice(0, MAX_OPTION_CHARS)).slice(0, 6) : [];
-    const d: DecisionRequest = { id: newId("dec"), sessionId, taskId: s.taskId, topicId: s.topicId, question, options, state: "open", answer: null, createdAt: new Date().toISOString(), answeredAt: null };
+    const askLead = asksLeadFirst(this.store, sessionId);
+    if (askLead) throw new HostError("bad_request", askLead);
+    const place = squadPlace(this.store, sessionId);
+    if (notice && place?.role === "lead") throw new HostError("bad_request", "领队的知会请用 desk_tell");
+    if (notice && options.length) throw new HostError("bad_request", "知会不需要选择，去掉 options");
+    const squad = squadTag(this.store, sessionId);
+    if (squad && typeof details.item === "string" && details.item.trim()) squad.item = details.item.trim().slice(0, 120);
+    const extras = this.decisionDetail(options, details);
+
+    const d: DecisionRequest = { id: newId("dec"), sessionId, taskId: s.taskId, topicId: s.topicId, question, options, ...extras, ...(squad ? { squad } : {}), ...(notice ? { notice: true } : {}), state: "open", answer: null, createdAt: new Date().toISOString(), answeredAt: null };
     this.store.putDecision(d);
     this.publish({ type: "decision.upserted", decision: d });
     return d;
+  }
+
+  private decisionDetail(options: string[], details: { recommend?: unknown; background?: unknown }): { recommend?: string; detail?: string } {
+    const recommend = typeof details.recommend === "string" ? details.recommend.trim() : "";
+    if (recommend && !options.includes(recommend)) throw new HostError("bad_request", "推荐项必须是已有选项");
+    const detail = typeof details.background === "string" ? details.background.trim().slice(0, 2000) : "";
+    return { ...(recommend ? { recommend } : {}), ...(detail ? { detail } : {}) };
+  }
+
+  reviseDecision(sessionId: Id, id: Id, input: { withdraw?: boolean; question?: unknown; options?: unknown; notice?: unknown; recommend?: unknown; background?: unknown }): DecisionRequest {
+    const d = this.requireDecision(id);
+    if (d.sessionId !== sessionId) throw new HostError("bad_request", "只能撤回或修改自己提的问题");
+    if (d.state !== "open") throw new HostError("conflict", d.notice ? "这条知会已知道了" : "这个问题已经处理");
+    let next: DecisionRequest;
+    if (input.withdraw) next = { ...d, state: "withdrawn", withdrawnAt: new Date().toISOString() };
+    else {
+      if (input.notice !== undefined && input.notice !== !!d.notice) throw new HostError("bad_request", "知会和提问不能互相转换");
+      const question = input.question === undefined ? d.question : boundedText(input.question, "question", MAX_QUESTION_CHARS);
+      const options = input.options === undefined ? d.options : Array.isArray(input.options) ? input.options.filter((x): x is string => typeof x === "string" && !!x.trim()).map((x) => x.trim().slice(0, MAX_OPTION_CHARS)).slice(0, 6) : [];
+      if (d.notice && options.length) throw new HostError("bad_request", "知会不需要选择");
+      const recommend = input.recommend ?? (d.recommend && options.includes(d.recommend) ? d.recommend : undefined);
+      const details = this.decisionDetail(options, { recommend, background: input.background ?? d.detail });
+      next = { ...d, question, options, recommend: undefined, detail: undefined, ...details, editedAt: new Date().toISOString() };
+    }
+    this.store.putDecision(next);
+    this.publish({ type: "decision.upserted", decision: next });
+    return next;
   }
 
   answerDecision(id: Id, answerIn: unknown): DecisionRequest {
@@ -104,12 +141,61 @@ export class CollabFeature extends Feature<"sessions"> {
     if (!d) throw new HostError("not_found", `decision ${id} not found`);
     if (d.state !== "open") throw new HostError("conflict", "this decision was already answered");
     const answer = boundedText(answerIn, "answer", MAX_QUESTION_CHARS);
-    const mail = this.sendMail(null, { kind: "session", sessionId: d.sessionId }, `针对你的问题「${d.question}」，我的决定：${answer}`);
+    const mail = this.sendMail(null, { kind: "session", sessionId: d.sessionId }, d.notice ? `你知会我的「${d.question}」，我回一句：${answer}` : `针对你的问题「${d.question}」，我的决定：${answer}`);
     const next: DecisionRequest = { ...d, state: "answered", answer, answeredAt: new Date().toISOString(), mailId: mail.id };
     this.store.putDecision(next);
     this.publish({ type: "decision.upserted", decision: next });
     this.deliverAnswer(next);
     return next;
+  }
+
+  seeNotice(id: Id): DecisionRequest {
+    const d = this.requireDecision(id);
+    if (!d.notice) throw new HostError("bad_request", "这不是知会，需要回复");
+    if (d.state !== "open") return d;
+    const next: DecisionRequest = { ...d, state: "answered", answeredAt: new Date().toISOString() };
+    this.store.putDecision(next);
+    this.publish({ type: "decision.upserted", decision: next });
+    return next;
+  }
+
+  declineDecision(id: Id, reasonIn: unknown): DecisionRequest {
+    const d = this.requireDecision(id);
+    if (d.notice) return this.seeNotice(id);
+    if (d.state !== "open") throw new HostError("conflict", "这个问题已经处理");
+    const reason = typeof reasonIn === "string" ? reasonIn.trim().slice(0, 500) : "";
+    const mail = this.sendMail(null, { kind: "session", sessionId: d.sessionId }, `针对你的问题「${d.question}」，我没答${reason ? `：${reason}` : "。"}`);
+    const next: DecisionRequest = { ...d, state: "declined", answeredAt: new Date().toISOString(), mailId: mail.id, ...(reason ? { declineReason: reason } : {}) };
+    this.store.putDecision(next);
+    this.publish({ type: "decision.upserted", decision: next });
+    this.deliverAnswer(next);
+    return next;
+  }
+
+  private requireDecision(id: Id): DecisionRequest {
+    const d = this.store.getDecision(id);
+    if (!d) throw new HostError("not_found", `decision ${id} not found`);
+    return d;
+  }
+
+  async handoff(sessionId: Id, summary: unknown, stuck: boolean): Promise<{ note: TaskNote; woke: boolean }> {
+    const s = this.requireSession(sessionId);
+    const text = boundedText(summary, "summary", MAX_NOTE_CHARS);
+    if (!s.taskId && !s.squadId) throw new HostError("bad_request", "这个会话不属于任务或小队");
+    const note: TaskNote = { id: newId("note"), taskId: s.taskId, sessionId, kind: "handoff", text, createdAt: new Date().toISOString() };
+    this.store.addTaskNote(note);
+    this.publish({ type: "task.note.added", note });
+    const woke = this.f.sessions.reportHandoff(s.id, text, stuck);
+    return { note, woke };
+  }
+
+  async leaveMail(sessionId: Id, to: MailRecipient, text: unknown): Promise<MailMessage> {
+    const lead = to.kind === "session" && memberOfLead(this.store, sessionId, to.sessionId);
+    const member = to.kind === "session" && memberOfLead(this.store, to.sessionId, sessionId);
+    const changed = lead ? askPersonNow(this.store, sessionId, to.sessionId) : null;
+    if (changed) throw new HostError("bad_request", changed);
+    const mail = this.sendMail(sessionId, to, text);
+    return lead || member ? this.forwardMail(mail.id) : mail;
   }
 
   /**
@@ -124,7 +210,7 @@ export class CollabFeature extends Feature<"sessions"> {
       if (e.type === "session.upserted" && this.answersFor.has(e.session.id) && !inTurn(e.session.status)) this.forwardAnswers(e.session);
     });
     // Answers a Host before a restart had not handed on yet (a decision without mailId predates this: left as it was).
-    for (const d of this.store.listDecisions({ state: "answered" })) if (d.mailId && this.store.getMail(d.mailId)?.state === "unread") this.deliverAnswer(d);
+    for (const d of this.store.listDecisions()) if ((d.state === "answered" || d.state === "declined") && d.mailId && this.store.getMail(d.mailId)?.state === "unread") this.deliverAnswer(d);
   }
 
   /** Sessions with an answered decision still to hand on: session id -> mail ids. */

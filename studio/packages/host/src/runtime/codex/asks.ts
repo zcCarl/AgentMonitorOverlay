@@ -1,6 +1,7 @@
 import { codexAnswers, elicitationForm, formContent, storedAnswers, type ApprovalDecision, type Id, type QuestionReply, type SessionItem } from "@amo-studio/protocol";
 import type { ServerRequest } from "./rpc-client.js";
 import type { CodexServerHandle } from "./server-manager.js";
+import { asksLeadFirst } from "../../core/squads.js";
 import { inputQuestions } from "./describe.js";
 import { approvalKey, ELICITATION, isApprovalMethod, USER_INPUT, type CodexCore, type PendingApproval, type PendingQuestion } from "./state.js";
 
@@ -73,6 +74,13 @@ export class CodexAsks {
     const params = r.params as { threadId?: string; turnId?: string | null; itemId?: string; questions?: unknown; message?: string; serverName?: string; requestedSchema?: unknown };
     const s = params.threadId ? this.core.findByThread(params.threadId) : undefined;
     if (!s) return;
+    if (r.method === USER_INPUT) {
+      const ask = asksLeadFirst(this.core.store, s.id);
+      if (ask) {
+        handle.client.respond(r.id, { answers: Object.fromEntries(inputQuestions(params.questions).map((q) => [q.id, { answers: [ask] }])) });
+        return;
+      }
+    }
     // Replayed on resubscribe: the item already stands for it.
     if ([...this.questions.values()].some((q) => q.profileId === handle.profileId && String(q.requestId) === String(r.id))) return;
     const raw = { method: r.method, ...(params.itemId ? { itemId: params.itemId } : {}), ...(params.turnId ? { turnId: params.turnId } : {}) };

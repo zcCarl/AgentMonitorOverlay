@@ -1,10 +1,16 @@
 import { resolve } from "node:path";
-import { experimentalEnabled, inTurn, isCommon, type ModelOption, type SubsessionNote, type SubsessionSetup, type Workspace, asyncAnswerText, composeAnnotationRefs, composeRoleUpdate, formContent, type Attachment, type SessionOptions, type ProfileChoices, type ApprovalDecision, type ForkRequest, type ForkTurn, type Id, type QuestionAnswer, type QuestionReply, type Session, type SessionItem, type TerminalAttach } from "@amo-studio/protocol";
+import { LATEST_ITEMS, REPORT_WHEN, type ReportWhen, sessionLatest, type SessionLatest, experimentalEnabled, inTurn, isCommon, type ModelOption, type SubsessionNote, type SubsessionSetup, type Workspace, asyncAnswerText, composeAnnotationRefs, composeRoleUpdate, formContent, type Attachment, type SessionOptions, type ProfileChoices, type ApprovalDecision, type ForkRequest, type ForkTurn, type Id, type QuestionAnswer, type QuestionReply, type Session, type SessionItem } from "@amo-studio/protocol";
 import type { SendMode, SendOptions } from "../../runtime/runtime.js";
-import type { TerminalHandle } from "../../terminal/launcher.js";
-import { HostError, isRemoteCopy, optionValue, boundedText, TERMINAL_TOKEN_ENV } from "../../core/shared.js";
 import { notPurging } from "../../core/purging.js";
-import { Feature } from "../../core/feature.js";
+import { HostError, isRemoteCopy, optionValue, boundedText } from "../../core/shared.js";
+import { FOR_PERSON_KEY, REPORT_PERSON_KEY, REPORT_WHEN_KEY } from "../../core/shared.js";
+import { readSquads, personTyped, memberOfLead } from "../../core/squads.js";
+import { startedPeer } from "../../core/owner.js";
+import type { Store } from "../../store/store.js";
+import { SessionTerminals } from "./terminals.js";
+import { isPeerRuntime, peerPermission, PERMISSIONS, PERMISSION_LEVELS, type PermissionLevel } from "./peer-permissions.js";
+
+export { peerPermission } from "./peer-permissions.js";
 import { roleUpdate } from "../../core/role.js";
 import { tracksHint } from "../../core/tracks.js";
 import { whiteboardHint, readWhiteboard } from "../../core/whiteboard.js";
@@ -42,15 +48,9 @@ export const SLOW_SEND_MS = 5000;
 const busy = (s: Session) => inTurn(s.status);
 
 /** Sessions: conversation, approvals, branches, archive, names and options, terminals. */
-export class SessionsFeature extends Feature<"attachments" | "collab" | "config" | "mcp" | "remote" | "review" | "tasks"> {
+export class SessionsFeature extends SessionTerminals {
   /** Messages from agents and from Studio: held until the session is free (inbox.ts). */
   readonly inbox = new SessionInbox(this.host, this);
-
-  /** Terminals that hold a Claude session (handoff); closing one gives the session back. */
-  private readonly handoffs = new Map<Id, TerminalHandle>();
-
-  /** One reclaim at a time per session, or the terminal's additions would be imported twice. */
-  private readonly reclaiming = new Map<Id, Promise<Session>>();
 
   /** Renames a session in its own runtime (the stored title follows the runtime's name). */
   renameSession(sessionId: Id, titleIn: unknown): Promise<Session> {
@@ -69,6 +69,17 @@ export class SessionsFeature extends Feature<"attachments" | "collab" | "config"
   }
 
   /** `tail`: only the last that many (0: all), and the questions and approvals still waiting from before them. */
+  /** 任务列表 · 会话在前 (2026-12-01): each session's row words from its last items (protocol latest.ts). */
+  latest(ids: unknown): Record<Id, SessionLatest> {
+    if (!Array.isArray(ids) || ids.length > 200 || ids.some((id) => typeof id !== "string")) throw new HostError("bad_request", "ids must be at most 200 session ids");
+    const out: Record<Id, SessionLatest> = {};
+    for (const id of ids as Id[]) {
+      const s = this.store.getSession(id);
+      if (s) out[id] = sessionLatest(s, this.store.listLastItems(id, LATEST_ITEMS));
+    }
+    return out;
+  }
+
   items(sessionId: Id, afterSeq = 0, tail = 0): SessionItem[] {
     this.requireSession(sessionId);
     if (tail <= 0) return this.store.listItems(sessionId, afterSeq);
@@ -330,88 +341,6 @@ export class SessionsFeature extends Feature<"attachments" | "collab" | "config"
   }
 
   /**
-   * Codex: opens the real TUI on the same app-server (`codex --remote … resume`). Both sides keep writing, so the
-   * session becomes "terminal-shared". With `launch: false` only the command is returned (tests, copy to clipboard).
-   */
-  async terminal(sessionId: Id, launch: boolean): Promise<TerminalAttach> {
-    const s = this.requireSession(sessionId);
-    if (s.archivedAt) throw new HostError("read_only", "archived sessions cannot be opened in a terminal");
-    if (s.runtime === "claude") return this.handToTerminal(s, launch);
-    const info = await this.wrap(() => this.runtime.attachInfo(sessionId));
-    const command = `codex --remote ${info.url} --remote-auth-token-env ${TERMINAL_TOKEN_ENV} resume ${info.threadId}`;
-    if (launch) {
-      if (!this.options.launcher) throw new HostError("bad_request", "no terminal launcher configured");
-      const ws = this.store.getWorkspace(s.workspaceId);
-      this.options.launcher.launch({
-        command,
-        cwd: ws?.path ?? process.cwd(),
-        env: { [TERMINAL_TOKEN_ENV]: info.token },
-        title: `AMO Studio · ${s.title || "会话"}`,
-      });
-      this.runtime.setWriter(sessionId, "terminal-shared");
-    }
-    return { command, envVar: TERMINAL_TOKEN_ENV, launched: launch };
-  }
-
-  /**
-   * Claude: `claude --resume` in a terminal holds the session alone (two writers would lose turns), so Studio turns
-   * read-only and takes the session back when the terminal closes — or at once with "立即收回", which closes it.
-   */
-  private async handToTerminal(s: Session, launch: boolean): Promise<TerminalAttach> {
-    if (!launch) throw new HostError("bad_request", "a Claude session can only be handed to a terminal directly");
-    if (s.kind === "sub") throw new HostError("read_only", "a Claude subagent cannot be opened in a terminal");
-    const launcher = this.options.launcher;
-    if (!launcher) throw new HostError("bad_request", "no terminal launcher configured");
-    if (!this.runtime.handoff) throw new HostError("bad_request", "this Host cannot hand Claude sessions to a terminal");
-    const plan = await this.wrap(() => this.runtime.handoff!(s.id), "conflict");
-    let handle: TerminalHandle | undefined;
-    try {
-      // The complete environment: nothing Claude-related from the Host's own environment leaks into the terminal.
-      handle = launcher.launch({ command: plan.command, cwd: plan.cwd, env: plan.env, envMode: "replace", track: true, title: `AMO Studio · ${s.title || "Claude 会话"}` });
-    } catch (err) {
-      await this.reclaim(s.id).catch(() => undefined);
-      throw err;
-    }
-    if (handle) {
-      this.handoffs.set(s.id, handle);
-      handle.onExit(() => {
-        if (this.handoffs.get(s.id) !== handle) return;
-        this.handoffs.delete(s.id);
-        void this.reclaim(s.id).catch(() => undefined);
-      });
-    }
-    return { command: plan.command, envVar: null, launched: true };
-  }
-
-  /**
-   * Back to workbench-only writing: after closing a Codex TUI, or taking a Claude handoff back (closing its terminal
-   * if it is still open, then importing what it added).
-   */
-  async reclaim(sessionId: Id): Promise<Session> {
-    const s = this.requireSession(sessionId);
-    if (s.archivedAt) throw new HostError("read_only", "archived sessions cannot be reclaimed");
-    const pending = this.reclaiming.get(sessionId);
-    if (pending) return pending;
-    const run = (async () => {
-      const handle = this.handoffs.get(sessionId);
-      if (handle?.running) {
-        this.handoffs.delete(sessionId);
-        const exited = new Promise<void>((r) => handle.onExit(r));
-        handle.kill();
-        // The terminal's Claude process must be gone before Studio starts its own for the same session id.
-        await Promise.race([exited, new Promise((r) => setTimeout(r, 5000))]);
-      }
-      return this.wrap(() => (this.runtime.reclaim ? this.runtime.reclaim(sessionId) : Promise.resolve(this.runtime.setWriter(sessionId, "workbench"))));
-    })();
-    this.reclaiming.set(sessionId, run);
-    try {
-      return await run;
-    } finally {
-      this.reclaiming.delete(sessionId);
-    }
-  }
-
-  /**
    * 开会话 (session_start, 2026-10-22): a session of a task starts another main session in the same task, at once (the
    * person chose not to be asked: they watch the task, and can stop it). The model is the caller's unless named. With
    * `report`, each of the new session's turns that ends goes back into the caller's conversation (watchReports).
@@ -419,12 +348,22 @@ export class SessionsFeature extends Feature<"attachments" | "collab" | "config"
    * `workspace` runs it in another project (by name, id or path) while it stays the task's; `permission` (read-only /
    * write / full) picks its runtime's matching permission instead of the model's default.
    */
-  async startPeer(fromSessionId: Id, input: { text?: unknown; model?: unknown; title?: unknown; report?: unknown; workspace?: unknown; permission?: unknown; effort?: unknown; forPerson?: unknown; setup?: unknown; fast?: unknown; mcp?: unknown }): Promise<Session> {
+  async startPeer(fromSessionId: Id, input: { text?: unknown; model?: unknown; title?: unknown; report?: unknown; workspace?: unknown; permission?: unknown; effort?: unknown; forPerson?: unknown; setup?: unknown; fast?: unknown; mcp?: unknown; tools?: unknown }, into?: Id | { squadId: Id }, opener = "工作台主控"): Promise<Session> {
     const from = this.requireSession(fromSessionId);
     if (from.kind === "sub") throw new HostError("bad_request", "子 agent 不能开 AMO 会话：交给你的主会话来开。");
-    if (!from.taskId) throw new HostError("bad_request", "你是专题会话，没有自己的任务：开任务要用 task_plan_propose 提案。");
-    const task = this.requireTask(from.taskId);
-    if (task.archivedAt) throw new HostError("read_only", "这个任务已归档，不能再开会话");
+    if (from.topicId) throw new HostError("bad_request", "你是专题会话，没有自己的任务：开任务要用 task_plan_propose 提案。");
+    const squadId = typeof into === "object" ? into.squadId : into ? undefined : from.squadId;
+    const taskId = squadId ? null : typeof into === "string" ? into : from.taskId;
+    // 自由 session (the user 12-07): nobody opens one, people or AI — so one does not open more of them.
+    if (!squadId && !taskId) throw new HostError("bad_request", "你不在任何任务或小队里，不能开会话。");
+    if (squadId && readSquads(this.store).some((q) => q.id === squadId && q.endedAt)) throw new HostError("read_only", "这个小队已归档，不能再开会话");
+    const task = taskId ? this.requireTask(taskId) : null;
+    const across = !!into && (typeof into === "object" || into !== from.taskId);
+    const beside = task ? "本任务的会话" : "小队里的会话";
+    const peer = task ? "同一任务里的另一个会话" : "同一小队里的另一个会话";
+    // Where it works when not told: its task's project; in a 小队, where the one opening it works.
+    const homeId = task?.workspaceId ?? from.workspaceId;
+    if (task?.archivedAt) throw new HostError("read_only", "这个任务已归档，不能再开会话");
     const text = boundedText(input.text, "text", 20_000);
     const title = input.title === undefined || input.title === null || input.title === "" ? null : boundedText(input.title, "title", 100);
     if (input.fast !== undefined && input.fast !== null && typeof input.fast !== "boolean") throw new HostError("bad_request", "fast must be true or false");
@@ -439,12 +378,16 @@ export class SessionsFeature extends Feature<"attachments" | "collab" | "config"
     // For the person (2026-10-26: 「本 task 里另起一个 session，我来处理」 came out as one hung under its starter, which
     // Focus leaves to the starter): a session of the task like one they opened, not reporting back.
     const forPerson = input.forPerson === true;
-    if (forPerson && input.report === true) throw new HostError("bad_request", "forPerson 的会话是给人自己推进的，结果不回到你这里：去掉 report");
-    const report = input.report === true;
-    const workspace = input.workspace === undefined || input.workspace === null || input.workspace === "" ? this.requireLiveWorkspace(task.workspaceId) : this.workspaceByRef(input.workspace);
+    const when = reportWhenOf(input.report);
+    // R3-4 (2026-12-03): a 手动 队员 is the person's session that still tells its 领队 when it hands over or is stuck.
+    if (forPerson && when === "each") throw new HostError("bad_request", "forPerson 的会话是给人自己推进的，结果不回到你这里：去掉 report（要交接或卡住时告诉你，用 report: \"handoff\"）");
+    // 2026-11-25 (the user 11-24: 主控和执行): its result comes back by default — as messages of the 委派事项.
+    const report = forPerson ? when === "handoff" : when === "each" || when === "handoff";
+    const onHandoff = report && when === "handoff";
+    const workspace = input.workspace === undefined || input.workspace === null || input.workspace === "" ? this.requireLiveWorkspace(homeId) : this.workspaceByRef(input.workspace);
     // 远程 (step 2, 「授权范围」): a task granted to a paired device keeps its sessions in its own project and on the
     // models allowed for remote use (another one is swapped for the default allowed one, and the new session told).
-    const remote = this.f.remote.grants.limitDelegation(task.id, { profileId: picked.profileId, elsewhere: workspace.id !== task.workspaceId });
+    const remote = task ? this.f.remote.grants.limitDelegation(task.id, { profileId: picked.profileId, elsewhere: workspace.id !== homeId }) : null;
     if (remote?.note) picked = { profileId: remote.profileId };
     const profileId = picked.profileId;
     // 设置 → 子会话's defaults for this model (2026-11-05, the user's choice): used for what the agent leaves out.
@@ -481,29 +424,36 @@ export class SessionsFeature extends Feature<"attachments" | "collab" | "config"
       }
     }
     // Checked alone: startSession puts the task's latest choices under it.
-    const mcp = this.f.mcp.chooseFor(workspace.id, task.id, this.requireProfile(profileId).runtime, input.mcp, {});
+    const mcp = this.f.mcp.chooseFor(workspace.id, task?.id ?? null, this.requireProfile(profileId).runtime, input.mcp, {});
     if (mcp) options = { ...options, mcp };
-    const elsewhere = workspace.id !== task.workspaceId;
+    const elsewhere = !!task && workspace.id !== homeId;
     const message = [
-      forPerson ? `【本任务的会话「${from.title || "未命名会话"}」应人的要求开启：人会在这里和你一起推进】` : `【由本任务的会话「${from.title || "未命名会话"}」开启】`,
+      forPerson ? `【${across ? opener : beside}「${from.title || "未命名会话"}」应人的要求开启：人会在这里和你一起推进】` : across ? `【由${opener}「${from.title || "未命名会话"}」开启】` : `【由${beside}「${from.title || "未命名会话"}」开启】`,
       ...(elsewhere ? [`（你在项目「${isCommon(workspace) ? "公共目录" : workspace.name}」的文件夹 ${workspace.path} 里工作，和任务本身的项目不同。）`] : []),
       ...(remote?.note ? [remote.note] : []),
       text,
       ...(setup?.extra ? ["", `【人对这个子会话补充的话（@${setup.name}）】`, setup.extra] : []),
       "",
       forPerson
-        ? `（这个会话是同一任务里的另一个会话（${from.id}）替人通过 AMO Studio 开的，之后听人的。要告诉那个会话什么，用 mailbox_send 给会话 ${from.id}。）`
-        : report
-          ? `（这个会话是同一任务里的另一个会话（${from.id}）通过 AMO Studio 开的。每一轮做完后，你最后的回复会自动转给它（被人停下或出错时也会告诉它）；中途要告诉它什么，用 mailbox_send 给会话 ${from.id}。）`
-          : `（这个会话是同一任务里的另一个会话（${from.id}）通过 AMO Studio 开的。要告诉它什么，用 mailbox_send 给会话 ${from.id}。）`,
+        ? `（这个会话是${across ? opener : peer}（${from.id}）替人通过 AMO Studio 开的，之后听人的。${onHandoff ? `做完用 handoff_submit 交接、卡住了用 handoff_submit 带 stuck: true，它会收到；出错停下、碰到额度上限时也会告诉它。` : ""}要告诉那个会话什么，用 mailbox_send 给会话 ${from.id}。）`
+        : onHandoff
+          ? `（这个会话是${across ? opener : peer}（${from.id}）通过 AMO Studio 开的，它不是每轮都收你的回复：做完用 handoff_submit 交接（做了什么、怎么验证的、还剩什么），卡住了用 handoff_submit 带 stuck: true 写清卡在哪，它这时才会收到；出错停下、碰到额度上限时 Studio 也会告诉它。中途要问它或告诉它什么，用 mailbox_send 给会话 ${from.id}。）`
+          : report
+            ? `（这个会话是${across ? opener : peer}（${from.id}）通过 AMO Studio 开的，每一轮做完后，你最后的回复会自动转给它（被人停下或出错时也会告诉它），不用另外留言；中途要问它或告诉它什么，用 mailbox_send 给会话 ${from.id}，会自动送到它那里。）`
+            : `（这个会话是${across ? opener : peer}（${from.id}）通过 AMO Studio 开的，要告诉它什么，用 mailbox_send 给会话 ${from.id}，会自动送到它那里。）`,
       // Claude's read-only is plan mode (2026-11-09): its prompt ends with ExitPlanMode, which Studio declines in a
       // session opened this way (ClaudeAsks) — said up front so the result is not written twice.
       ...(!forPerson && options?.permission === PERMISSIONS.claude["read-only"] ? ["（你是以只读方式开的，用的是 Claude 的计划模式。这里没有人审批计划：做完直接把结果写成最后的回复，不要调用 ExitPlanMode。）"] : []),
     ].join("\n");
-    const started = await this.f.tasks.startSession({ taskId: task.id, topicId: null }, workspace, { profileId, text: message, ...(options ? { options } : {}) });
+    // The title goes in at the start (2026-11-25): renamed only afterwards, a runtime naming an untitled session after
+    // its first message as it sends it (Codex) could do so after the rename — the 11-25 run's 执行 kept 「【由本任务的会话…」.
+    const started = await this.f.tasks.startSession({ taskId, topicId: null, ...(squadId ? { squadId } : {}) }, workspace,
+      { profileId, text: message, ...(title ? { title } : {}), ...(options ? { options } : {}) }, { kind: "session", sessionId: from.id });
     // 委派 (10-22): the session list shows it under the caller; otherwise it is a main session like any other. One for
-    // the person stands on its own, beside the caller.
+    // the person stands on its own, beside the caller (and its 背景更新 go in with the person's next message).
     if (!forPerson) this.store.setSessionStartedBy(started.id, from.id);
+    else this.store.setKv(FOR_PERSON_KEY + started.id, from.id);
+    if (onHandoff) this.store.setKv(REPORT_WHEN_KEY + started.id, "handoff");
     const session = report ? this.store.setSessionReportTo(started.id, from.id) : this.store.getSession(started.id)!;
     this.publish({ type: "session.upserted", session });
     const named = title ? await this.renameSession(session.id, title).catch(() => session) : session;
@@ -529,7 +479,7 @@ export class SessionsFeature extends Feature<"attachments" | "collab" | "config"
     const title = boundedText(input.title, "title", 100);
     if (id !== from.id) {
       const s = this.store.getSession(id);
-      if (!s || s.startedBy !== from.id || s.taskId !== from.taskId) throw new HostError("bad_request", `会话 ${id} 不是你用 session_start 开的，不能改名：只能改你自己，或你自己开的会话（人开的、别的会话开的、forPerson 开给人的都不行）。`);
+      if (!s || !startedPeer(from, s)) throw new HostError("bad_request", `会话 ${id} 不是你用 session_start 开的，不能改名：只能改你自己，或你自己开的会话（人开的、别的会话开的、forPerson 开给人的都不行）。`);
     }
     return this.renameSession(id, title);
   }
@@ -539,7 +489,7 @@ export class SessionsFeature extends Feature<"attachments" | "collab" | "config"
     if (typeof input.sessionId !== "string" || !input.sessionId) throw new HostError("bad_request", "sessionId is required");
     if (input.sessionId === from.id) throw new HostError("bad_request", "不能归档你自己：只能归档你用 session_start 开的会话。");
     const s = this.store.getSession(input.sessionId);
-    if (!s || s.startedBy !== from.id || s.taskId !== from.taskId) throw new HostError("bad_request", `会话 ${input.sessionId} 不是你用 session_start 开的，不能归档：只能归档你自己开的会话（人开的、别的会话开的、forPerson 开给人的都不行）。`);
+    if (!s || (!startedPeer(from, s) && !(memberOfLead(this.store, s.id, from.id) && openedForPersonBy(this.store, s.id) === from.id))) throw new HostError("bad_request", `会话 ${input.sessionId} 不是你用 session_start 开的，不能归档：只能归档你自己开的会话（人开的、别的会话开的、forPerson 开给人的都不行）。`);
     if (s.archivedAt) throw new HostError("bad_request", `会话 ${s.id} 已经归档了`);
     if (busy(s) && input.stop !== true) throw new HostError("conflict", `会话「${s.title || s.id}」还在跑（${s.status}），归档会打断它这一轮：等它做完再归档，或者带 stop: true 停掉它再归档。`);
     if (busy(s)) await this.interrupt(s.id).catch(() => undefined);
@@ -558,7 +508,7 @@ export class SessionsFeature extends Feature<"attachments" | "collab" | "config"
     if (typeof input.sessionId !== "string" || !input.sessionId) throw new HostError("bad_request", "sessionId is required");
     if (input.sessionId === from.id) throw new HostError("bad_request", "不能发给你自己：只能发给你用 session_start 开的会话。");
     const s = this.store.getSession(input.sessionId);
-    if (!s || s.startedBy !== from.id || s.taskId !== from.taskId) throw new HostError("bad_request", `会话 ${input.sessionId} 不是你用 session_start 开的，不能往里发：只能发给你自己开的会话（人开的、别的会话开的、forPerson 开给人的都不行）。`);
+    if (!s || !startedPeer(from, s)) throw new HostError("bad_request", `会话 ${input.sessionId} 不是你用 session_start 开的，不能往里发：只能发给你自己开的会话（人开的、别的会话开的、forPerson 开给人的都不行）。`);
     if (s.archivedAt) throw new HostError("bad_request", `会话 ${s.id} 已经归档了：要接着做就用 session_start 开个新的。`);
     const text = boundedText(input.text, "text", 20_000);
     const { delivered, waiting } = await this.inbox.put(s.id, `【开启你的会话「${from.title || "未命名会话"}」（${from.id}）发来】\n${text}`, { kind: "send", from: from.title || "未命名会话", sessionId: from.id });
@@ -710,12 +660,77 @@ export class SessionsFeature extends Feature<"attachments" | "collab" | "config"
     this.inbox.watch();
   }
 
+  /**
+   * What the person said to it directly since it last woke its caller (R3-4 第二批 a: the AMO 维护 领队 stopped a 队员 that
+   * was following the person's own words, which it had not seen). Its own messages: a user item with no origin (not
+   * another session's, not a report), not its first message (its starter's). The newest few, each on one line. By the
+   * items' order (seq), not their times: a runtime may store a message after its turn.
+   */
+  personSince(s: Session): string {
+    const key = REPORT_PERSON_KEY + s.id;
+    const marked = this.store.getKv(key)?.value;
+    const after = marked !== undefined ? Number(marked) || 0 : this.personToldBefore(s);
+    const users = this.store.findItems(s.id, "user", {}, { after });
+    const first = this.store.findItems(s.id, "user", {}, { limit: 1 })[0]?.id;
+    const last = users.at(-1);
+    if (last) this.store.setKv(key, String(last.seq));
+    const said = users.flatMap((u) => {
+      const text = u.id !== first ? personTyped(u) : null;
+      return text ? [{ createdAt: u.createdAt, text }] : [];
+    });
+    if (!said.length) return "";
+    const shown = said.slice(-PERSON_SHOWN);
+    const when = (iso: string) => {
+      const d = new Date(iso);
+      return `${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    };
+    const line = (t: string) => {
+      const one = t.trim().replace(/\s*\n\s*/g, " / ");
+      return one.length > PERSON_LINE_MAX ? `${one.slice(0, PERSON_LINE_MAX)}…` : one;
+    };
+    return [
+      "",
+      "",
+      `【这段时间人直接对它说过的话（${said.length} 条）：它照这些做的，不算越权】`,
+      ...(said.length > shown.length ? [`（前面还有 ${said.length - shown.length} 条，见它的对话）`] : []),
+      ...shown.map((u) => `- ${when(u.createdAt)}：${line(u.text)}`),
+    ].join("\n");
+  }
+
+  /**
+   * Where personSince starts for a session with no mark yet: after its last report to its caller, or from its start when
+   * it never reported. R3-22 (2026-12-05): the mark came with R3-4 第二批, and the first report of a session started
+   * before then carried every word since its start — the AMO 维护 领队 got 「12-03 21:07：先修 main.ts:613…」 with a report
+   * of 12-04, said a day before, long dealt with. By the times here: a report has no item of the session to count by.
+   */
+  private personToldBefore(s: Session): number {
+    const last = this.store
+      .listMail({ sessionId: s.reportTo! })
+      .filter((m) => m.fromSessionId === s.id && m.to.kind === "session" && m.to.sessionId === s.reportTo)
+      .at(-1);
+    if (!last) return 0;
+    return this.store.findItems(s.id, "user").filter((u) => u.createdAt <= last.createdAt).at(-1)?.seq ?? 0;
+  }
+
+  reportWhen(sessionId: Id): ReportWhen {
+    return reportWhenFor(this.store, sessionId);
+  }
+
+  reportHandoff(sessionId: Id, summary: string, stuck: boolean): boolean {
+    const s = this.store.getSession(sessionId);
+    if (!s?.reportTo || s.archivedAt || isRemoteCopy(s) || (!stuck && this.reportWhen(s.id) !== "handoff")) return false;
+    const text = `【你开的会话「${s.title || "未命名会话"}」（${s.id}）${stuck ? "卡住了" : "交接"}】\n${summary}${memberOfLead(this.store, s.id, s.reportTo) ? this.personSince(s) : ""}`;
+    this.inbox.put(s.reportTo, text, { kind: "report", from: s.title || "未命名会话", sessionId: s.id, state: stuck ? "failed" : "done" }).catch(() => undefined);
+    return true;
+  }
+
   private checkReport(s: Session): void {
     // A copy of a remote session (远程 step 2) is reported where it runs, never again from here.
     if (isRemoteCopy(s)) return;
     if (!s.reportTo || s.archivedAt || !(s.status === "idle" || s.status === "completed" || s.status === "interrupted" || s.status === "error")) return;
     const [turn] = this.store.findItems(s.id, "turn", {}, { newest: true, limit: 1 });
     if (!turn || turn.type !== "turn" || turn.state === "running") return;
+    if (reportWhenFor(this.store, s.id) === "handoff" && turn.state !== "failed" && turn.state !== "interrupted" && !s.wake?.limit) return;
     const key = `report-turn:${s.id}`;
     if (this.store.getKv(key)?.value === turn.id) return;
     this.store.setKv(key, turn.id);
@@ -732,6 +747,7 @@ export class SessionsFeature extends Feature<"attachments" | "collab" | "config"
       text = mailed ? `【你开的会话${name}这一轮做完了，它已经用留言把结果发给你】` : `【你开的会话${name}这一轮做完了】\n${excerpt || "（它没有回复文字）"}`;
     }
     // Into the caller's inbox (2026-11-04): it goes in once the caller is free, rather than into its running turn.
+    if (memberOfLead(this.store, s.id, to)) text += this.personSince(s);
     this.inbox.put(to, text, { kind: "report", from: s.title || "未命名会话", sessionId: s.id, state: turn.state === "interrupted" ? "stopped" : turn.state === "failed" ? "failed" : "done" }).catch(() => {
       // The caller is gone or archived: it can still read it as mail.
       try {
@@ -743,66 +759,31 @@ export class SessionsFeature extends Feature<"attachments" | "collab" | "config"
   }
 }
 
-/** session_start's permission levels, as each runtime's own permission option. */
-const PERMISSION_LEVELS = ["read-only", "write", "full"] as const;
-type PermissionLevel = (typeof PERMISSION_LEVELS)[number];
-type PeerRuntime = Exclude<Session["runtime"], "remote">;
-const PERMISSIONS: Record<PeerRuntime, Record<PermissionLevel, string>> = {
-  codex: { "read-only": "read-only", write: "workspace-write", full: "full-auto" },
-  // write = 帮我审批 (10-29): 自动接受编辑 asked about every command, read-only ones too — narrower than the caller's
-  // 帮我审批 and than Codex's and DSH's write, which run commands in their folder without asking.
-  claude: { "read-only": "plan", write: "auto", full: "bypassPermissions" },
-  dsh: { "read-only": "read-only", write: "workspace-write", full: "full-access" },
-  antigravity: { "read-only": "read-only", write: "approval-required", full: "full-access" },
-};
-/** Each runtime's permission options, narrowest first (for 「不比开它的会话宽」 on the same CLI). */
-const PERMISSION_ORDER: Record<PeerRuntime, string[]> = {
-  codex: ["read-only", "ask", "workspace-write", "auto-review", "on-request", "full-auto"],
-  claude: ["plan", "default", "acceptEdits", "auto", "bypassPermissions"],
-  dsh: ["read-only", "workspace-write", "full-access"],
-  antigravity: ["read-only", "plan", "approval-required", "auto-accept-edits", "auto", "full-access"],
-};
-
-function isPeerRuntime(runtime: string): runtime is PeerRuntime {
-  return runtime in PERMISSIONS;
+/**
+ * From now on (a session joining a 小队, R3-22): what the person said to it before is not told to its caller. 设为领队
+ * takes in sessions it opened before; words said to them then were between the person and that session.
+ */
+export function personToldFromNow(store: Pick<Store, "findItems" | "setKv">, sessionId: Id): void {
+  const [last] = store.findItems(sessionId, "user", {}, { newest: true, limit: 1 });
+  if (last) store.setKv(REPORT_PERSON_KEY + sessionId, String(last.seq));
 }
+/** How many of them, and how much of each, a report carries. */
+const PERSON_SHOWN = 8;
+const PERSON_LINE_MAX = 600;
 
-/** The level a permission amounts to across CLIs: 0 read-only, 1 write (anything between), 2 full. */
-function permissionLevel(runtime: PeerRuntime, permission: string): number {
-  return permission === PERMISSIONS[runtime]["read-only"] || (runtime === "antigravity" && permission === "plan") ? 0 : permission === PERMISSIONS[runtime].full ? 2 : 1;
-}
+/** The session that opened this one for the person (session_start forPerson), which then has no startedBy. */
+export const openedForPersonBy = (store: { getKv(key: string): { value: string } | undefined }, sessionId: Id): Id | null => store.getKv(FOR_PERSON_KEY + sessionId)?.value || null;
 
-/** Whether `permission` (of `runtime`) lets a session do more than the caller's: by order on the same CLI, by level across. */
-function widerPermission(runtime: PeerRuntime, permission: string, callerRuntime: PeerRuntime, callerPermission: string): boolean {
-  if (runtime === callerRuntime) {
-    const order = PERMISSION_ORDER[runtime];
-    const [a, b] = [order.indexOf(permission), order.indexOf(callerPermission)];
-    if (a >= 0 && b >= 0) return a > b;
-  }
-  return permissionLevel(runtime, permission) > permissionLevel(callerRuntime, callerPermission);
-}
+/** The wake rule a session was started with (REPORT_WHEN_KEY). */
+export const reportWhenFor = (store: { getKv(key: string): { value: string } | undefined }, sessionId: Id): ReportWhen => (store.getKv(REPORT_WHEN_KEY + sessionId)?.value === "handoff" ? "handoff" : "each");
 
-/** 开会话's permission for a session of `runtime` (see SessionService.peerPermission); undefined = the model's default. */
-export function peerPermission(caller: { runtime: PeerRuntime; permission: string } | null, runtime: PeerRuntime, level: PermissionLevel | null, choices: Pick<ProfileChoices, "permissions" | "defaultPermission"> | null): string | undefined {
-  const usable = (id: string) => !choices || choices.permissions.some((p) => p.id === id && !p.unavailable);
-  const forLevel = (l: PermissionLevel) => {
-    const id = PERMISSIONS[runtime][l];
-    // 帮我审批 needs Anthropic's classifier: a Claude Code session on another endpoint (GLM…) gets 自动接受编辑.
-    return usable(id) ? id : runtime === "claude" && l === "write" ? "acceptEdits" : id;
-  };
-  if (level) {
-    const permission = forLevel(level);
-    if (caller && widerPermission(runtime, permission, caller.runtime, caller.permission)) {
-      const allowed = PERMISSION_LEVELS.filter((l) => !widerPermission(runtime, forLevel(l), caller.runtime, caller.permission));
-      throw new HostError("bad_request", `你自己的权限是 ${caller.permission}，开的会话不能比你宽：permission ${allowed.length ? `用 ${allowed.join(" 或 ")}，或者` : ""}不填（沿用你的）`);
-    }
-    return permission;
-  }
-  if (!caller) return undefined;
-  if (caller.runtime === runtime) return caller.permission;
-  const fallback = choices?.defaultPermission;
-  if (!fallback || !widerPermission(runtime, fallback, caller.runtime, caller.permission)) return undefined;
-  return forLevel(PERMISSION_LEVELS[permissionLevel(caller.runtime, caller.permission)]!);
+export function reportWhenOf(v: unknown): ReportWhen | null {
+  if (v === undefined || v === null || v === "") return null;
+  if (v === true) return "each";
+  if (v === false) return "none";
+  const w = REPORT_WHEN.find((r) => r === v);
+  if (!w) throw new HostError("bad_request", `report must be true, false or one of: ${REPORT_WHEN.join(", ")}`);
+  return w;
 }
 
 /** How much of the new session's reply a report carries. */

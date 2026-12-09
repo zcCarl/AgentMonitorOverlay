@@ -2,6 +2,7 @@ import type { HostService } from "../service.js";
 import { FEATURES } from "../features/index.js";
 import type { Task } from "@amo-studio/protocol";
 import { isRemoteCopy } from "../core/shared.js";
+import type { RoleSubject } from "../core/role.js";
 import { fail, toolContext, type AmoTool, type McpCaller } from "./tool-kit.js";
 
 // The AMO MCP tools, defined once: the Host serves them over HTTP at /mcp (Codex sessions), and Claude sessions get the
@@ -47,8 +48,8 @@ export function amoInstructions(service: HostService): string {
 }
 
 /** Every AMO tool for one caller (null: reading only): the features' tools, reading ones first; none of a feature turned off. */
-export function amoToolsFor(service: HostService, caller: McpCaller | null): AmoTool[] {
-  const ctx = toolContext(service, caller);
+export function amoToolsFor(service: HostService, caller: McpCaller | null, starting?: RoleSubject): AmoTool[] {
+  const ctx = toolContext(service, caller, starting);
   const off = new Set<string>(service.config.disabledFeatures());
   const tools = FEATURES.filter((f) => !off.has(f.name)).flatMap((f) => f.tools?.(ctx) ?? []).map((t) => keepOffRemoteCopies(service, t));
   return [...tools.filter((t) => t.readOnly), ...tools.filter((t) => !t.readOnly)];

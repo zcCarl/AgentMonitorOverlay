@@ -55,7 +55,7 @@ export interface CodexRuntimeOptions {
    * its place from the first turn, as a Claude one does from its MCP server's instructions. `roleGiven` notes that the
    * session was told (later changes then come with its next message).
    */
-  roleInstructions?: (draft: { taskId: Id | null; topicId: Id | null; workspaceId: Id }) => string | undefined;
+  roleInstructions?: (draft: { taskId: Id | null; topicId: Id | null; squadId?: Id; workspaceId: Id }) => string | undefined;
   roleGiven?: (sessionId: Id) => void;
   /** What an AMO tool call the person is asked to approve would change (AmoTool.approvalNote), for the card. */
   approvalNote?: (sessionId: Id, toolName: string, args: Record<string, unknown>) => string | undefined;
@@ -115,12 +115,12 @@ export class CodexRuntime extends RuntimeBase {
   // ---- operations -------------------------------------------------------------------------------------------------
 
   /** Creates a main session in a task and starts its Codex thread; sends `text` as the first turn when given. */
-  async startSession(input: { taskId: Id | null; topicId: Id | null; profileId: Id; workspace: Workspace; title?: string; text?: string; options?: SessionOptions }): Promise<Session> {
+  async startSession(input: Parameters<import("../runtime.js").SessionRuntimeApi["startSession"]>[0]): Promise<Session> {
     const profile = this.profile(input.profileId);
     const handle = await this.handleFor(profile.id);
     const token = this.options.identities?.issue();
     const options = input.options ?? {};
-    const developerInstructions = token ? this.options.roleInstructions?.({ taskId: input.taskId, topicId: input.topicId, workspaceId: input.workspace.id }) : undefined;
+    const developerInstructions = token ? this.options.roleInstructions?.({ taskId: input.taskId, topicId: input.topicId, ...(input.squadId ? { squadId: input.squadId } : {}), workspaceId: input.workspace.id }) : undefined;
     const started = await handle.client.request("thread/start", {
       cwd: input.workspace.path,
       ...this.permissions(options),
@@ -132,6 +132,7 @@ export class CodexRuntime extends RuntimeBase {
     const session = existing ?? this.createSession({
       taskId: input.taskId,
       topicId: input.topicId,
+      ...(input.squadId ? { squadId: input.squadId } : {}),
       parentId: null,
       kind: "main",
       profileId: profile.id,
@@ -145,7 +146,7 @@ export class CodexRuntime extends RuntimeBase {
     // MCP servers that are on but Codex cannot take (SSE) are left out of its config: say so instead of nothing (2026-11-09).
     const skipped = existing ? [] : (this.options.servers.unsupportedMcp?.() ?? []);
     if (skipped.length) this.appendItem(session.id, { type: "notice", level: "warning", message: mcpSkippedNotice(skipped, "Codex") });
-    if (input.text) await this.sendMessage(session.id, input.text);
+    if (input.text) await this.sendMessage(session.id, input.text, [], input.by ? { by: input.by } : {});
     return this.store.getSession(session.id)!;
   }
 
@@ -175,7 +176,7 @@ export class CodexRuntime extends RuntimeBase {
       if (row) setDelivery(row, "waiting");
       else {
         const pictures = images.map((a) => ({ id: a.id, path: a.path }));
-        row = this.appendItem(sessionId, { type: "user", text, ...(pictures.length ? { images: pictures } : {}), delivery: "waiting" }, { method: "user/steer", turnId: st.activeTurnId }).id;
+        row = this.appendItem(sessionId, { type: "user", text, ...(options.by ? { by: options.by } : {}), ...(pictures.length ? { images: pictures } : {}), delivery: "waiting" }, { method: "user/steer", turnId: st.activeTurnId }).id;
       }
       const entry = { itemId: row, kind: "steer" as const, input };
       st.sent.set(clientId, entry);
@@ -196,6 +197,10 @@ export class CodexRuntime extends RuntimeBase {
           throw err;
         }
       }
+    }
+    if (!row && options.by) {
+      const pictures = images.map((a) => ({ id: a.id, path: a.path }));
+      row = this.appendItem(sessionId, { type: "user", text, by: options.by, ...(pictures.length ? { images: pictures } : {}) }, { method: "user" }).id;
     }
     // A row shown already goes with an id, so its echo settles it rather than adding another.
     const clientId = row ? randomUUID() : undefined;

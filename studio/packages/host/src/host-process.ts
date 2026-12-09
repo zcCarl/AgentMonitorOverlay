@@ -34,6 +34,7 @@ import { ChannelRegistry } from "./runtime/channels.js";
 import { HostService } from "./service.js";
 import type { RemoteOptions } from "./features/remote/service.js";
 import type { TeamLinkOptions } from "./core/teamlink.js";
+import { backupBeforeUpgrade, migrationFailed, pendingUpgrade, pruneBackups } from "./store/backup.js";
 import { Store } from "./store/store.js";
 import { WindowsTerminalLauncher, type TerminalLauncher } from "./terminal/launcher.js";
 
@@ -225,7 +226,15 @@ export async function startHost(options: StartHostOptions): Promise<RunningHost>
     let mcp: { url: string; token: string } | null = null;
     /** The RunningHost returned below, for POST /api/shutdown (the server is made before it). */
     let self: RunningHost | null = null;
-    store = new Store(paths.db);
+    if (pendingUpgrade(paths.db)) {
+      const made = await backupBeforeUpgrade(paths.db, { version: options.version ?? "dev" });
+      try {
+        store = new Store(paths.db);
+      } catch (error) {
+        throw migrationFailed(error, made);
+      }
+    } else store = new Store(paths.db);
+    pruneBackups(paths.db);
     const liveKv = store;
     // The event log only serves windows catching up: its newest part is kept, now and every hour (2026-10-20).
     store.pruneEvents(EVENTS_KEPT);
@@ -474,6 +483,8 @@ export async function startHost(options: StartHostOptions): Promise<RunningHost>
         service.remote.stop();
         service.teamLink.stop();
         await finalHttp.close();
+        service.desk.close();
+        await service.desk.services.pause();
         await finalClaude.closeAll();
         await finalDsh.closeAll();
         await agyRuntime.closeAll();

@@ -1,7 +1,7 @@
 import { z } from "zod";
-import type { Id } from "@amo-studio/protocol";
+import type { Id, MailRecipient } from "@amo-studio/protocol";
 import { HostError } from "../../core/shared.js";
-import { write, type AmoTool, type ToolContext } from "../../mcp/tool-kit.js";
+import { write, writeAsync, type AmoTool, type ToolContext } from "../../mcp/tool-kit.js";
 
 /** The AMO MCP tools of this feature (gathered in mcp/tools.ts). */
 export function collabTools({ service, caller, ownTask }: ToolContext): AmoTool[] {
@@ -19,10 +19,15 @@ export function collabTools({ service, caller, ownTask }: ToolContext): AmoTool[
       name: "handoff_submit",
       title: "提交交接",
       description: "Submit a handoff summary for your own AMO task: what is done, what is left, where the relevant files are, and anything the next session must know.",
-      inputSchema: { summary: z.string() },
+      inputSchema: { summary: z.string(), stuck: z.boolean().optional() },
       readOnly: false,
       autoApprove: true,
-      run: (args) => write(caller, (c) => service.collab.addTaskNote(ownTask(c), { text: args.summary, kind: "handoff" }, c.sessionId)),
+      run: (args) => writeAsync(caller, async (c) => {
+        const stuck = args.stuck === true;
+        const { note, woke } = await service.collab.handoff(c.sessionId, args.summary, stuck);
+        service.desk.noteHandoff(c.sessionId, note.text, stuck, woke);
+        return note;
+      }),
     },
     {
       name: "mailbox_send",
@@ -33,8 +38,8 @@ export function collabTools({ service, caller, ownTask }: ToolContext): AmoTool[
       readOnly: false,
       autoApprove: true,
       run: (args) =>
-        write(caller, (c) => {
-          const to =
+        writeAsync(caller, async (c) => {
+          const to: MailRecipient | null =
             typeof args.toSessionId === "string"
               ? { kind: "session", sessionId: args.toSessionId }
               : typeof args.toTaskId === "string"
@@ -43,7 +48,7 @@ export function collabTools({ service, caller, ownTask }: ToolContext): AmoTool[
                   ? { kind: "topic", topicId: args.toTopicId }
                   : null;
           if (!to) throw new HostError("bad_request", "give toSessionId, toTaskId or toTopicId");
-          const m = service.collab.sendMail(c.sessionId, to, args.text);
+          const m = await service.collab.leaveMail(c.sessionId, to, args.text);
           return { id: m.id, to: m.to, state: m.state };
         }),
     },
@@ -65,12 +70,15 @@ export function collabTools({ service, caller, ownTask }: ToolContext): AmoTool[
       title: "请求决策",
       description:
         "Ask the person to decide something you should not decide alone (offer short options when you can). It is shown in the workbench's question popup and the Focus window; it does not block your turn. While your turn goes on, the answer comes back as mail (mailbox_read); if your turn has ended before the person answers (or you have not read it by then), it comes into this conversation as a message.",
-      inputSchema: { question: z.string(), options: z.array(z.string()).optional() },
+      inputSchema: { question: z.string().optional(), options: z.array(z.string()).optional(), notice: z.boolean().optional(), item: z.string().optional(), recommend: z.string().optional(), background: z.string().optional(), edit: z.string().optional(), withdraw: z.string().optional() },
       readOnly: false,
       autoApprove: true,
       run: (args) =>
         write(caller, (c) => {
-          const d = service.collab.requestDecisionFromSession(c.sessionId, args.question, args.options);
+          const id = typeof args.withdraw === "string" ? args.withdraw : typeof args.edit === "string" ? args.edit : null;
+          const d = id
+            ? service.collab.reviseDecision(c.sessionId, id, { ...args, withdraw: typeof args.withdraw === "string" })
+            : service.collab.requestDecisionFromSession(c.sessionId, args.question, args.options, args.notice === true, args);
           return { id: d.id, state: d.state, note: "During this turn the answer arrives as mail (mailbox_read); after the turn it comes in as a message." };
         }),
     },

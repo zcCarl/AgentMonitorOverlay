@@ -169,3 +169,26 @@ export function placeRound(saved: Rect | null, main: Rect, displays: readonly Di
   }
   return r;
 }
+
+/**
+ * Where a 工作台窗口 opens (R3-6, 2026-12-03, plans/done/desk-windows.md): where this id was left (pulled back on screen as the
+ * workbench is); the first time, as a 会话弹窗 would — beside the workbench's right edge when there is room, else inside
+ * its right part — at `size`, stepping down and right off windows already open there. Pages give no position (a window
+ * cannot be put over something or off screen).
+ */
+export function placeDeskWin(saved: Rect | null, size: Size, main: Rect, displays: readonly DisplayInfo[], open: readonly Rect[] = []): Rect {
+  const kept = saved ? keptOnScreen(saved, displays) : null;
+  if (kept) return kept;
+  const a = displayFor(main, displays).workArea;
+  const width = Math.min(size.width, a.width);
+  const height = Math.min(size.height, a.height);
+  const beside = main.x + main.width + ROUND_GAP;
+  const x = beside + width <= a.x + a.width ? beside : main.x + main.width - width - 32;
+  let r = clampInto({ x, y: main.y + 56, width, height }, a);
+  for (let i = 0; i < 10; i++) {
+    const at = r;
+    if (!open.some((o) => Math.abs(o.x - at.x) < ROUND_GAP && Math.abs(o.y - at.y) < ROUND_GAP)) break;
+    r = clampInto({ ...at, x: at.x + ROUND_CASCADE, y: at.y + ROUND_CASCADE }, displayFor(at, displays).workArea);
+  }
+  return r;
+}

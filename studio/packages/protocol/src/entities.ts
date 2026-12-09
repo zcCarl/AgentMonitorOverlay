@@ -397,7 +397,12 @@ export interface MessageSender {
  */
 export type MessageOriginKind = "start" | "report" | "send" | "team" | "relay" | "mail" | "duty" | "cowork";
 
+export type MessageVia = "mail" | "start" | "report" | "send" | "relay" | "background" | "answer" | "note";
+
 export interface MessageOrigin {
+  /** Original local message metadata when a stored row carries it. */
+  via?: MessageVia;
+  seq?: number;
   kind: MessageOriginKind;
   /** Who said it, for the row's head: a session's or a task's title, the people who answered (中转), a 值守 item's title. */
   from: string;
@@ -940,6 +945,9 @@ export interface DecisionRequest {
   answeredAt: Timestamp | null;
   /** The mail the answer went back as (2026-11-05): still unread once the turn is over, it goes in as a message. */
   mailId?: Id;
+  /** The asker's suggested option and optional background. */
+  recommend?: string;
+  detail?: string;
   /** A desk notice needs no reply. */
   notice?: true;
   editedAt?: Timestamp;

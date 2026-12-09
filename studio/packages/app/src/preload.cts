@@ -5,6 +5,9 @@ import electron = require("electron");
 /** A bookmarked passage of a reply (书签, 2026-10-19): the workbench scrolls to it and flashes it. */
 type Passage = { itemId: string; start: number; end: number; quote: string };
 
+/** Tests of the floating 主控弹窗 only (desk-windows.ts): no 主控对话 window from this shell. */
+const leadPop = electron.ipcRenderer.sendSync("amo:deskwin-lead-pop") === true;
+
 electron.contextBridge.exposeInMainWorld("amo", {
   host: (): Promise<{ url: string; token: string } | null> => electron.ipcRenderer.invoke("amo:host"),
   workbenchGit: {
@@ -220,6 +223,47 @@ electron.contextBridge.exposeInMainWorld("amo", {
     pin: (): Promise<boolean> => electron.ipcRenderer.invoke("amo:round-pin"),
     state: (): Promise<{ pinned: boolean }> => electron.ipcRenderer.invoke("amo:round-state"),
     toChat: (itemId?: string): Promise<void> => electron.ipcRenderer.invoke("amo:round-chat", itemId),
+  },
+  /**
+   * 工作台窗口 (R3-6, 2026-12-03): amo.window.* of the 工作台 page (the workbench) and of the pages in these windows; the
+   * shell knows who asks by the window. Each call answers { ok, value } or { ok, error }. In a window: what it shows
+   * (spec, onSpec) and its head's 钉住 / 置顶 (set). From the workbench: restore, pageGone, off, and the 主控对话 (lead).
+   */
+  deskWin: {
+    open: (spec: unknown): Promise<unknown> => electron.ipcRenderer.invoke("amo:deskwin-open", spec),
+    close: (id?: string | null): Promise<unknown> => electron.ipcRenderer.invoke("amo:deskwin-close", id ?? null),
+    focus: (id: string): Promise<unknown> => electron.ipcRenderer.invoke("amo:deskwin-focus", id),
+    update: (id: string | null, patch: unknown): Promise<unknown> => electron.ipcRenderer.invoke("amo:deskwin-update", id, patch),
+    list: (): Promise<unknown> => electron.ipcRenderer.invoke("amo:deskwin-list"),
+    self: (): Promise<unknown> => electron.ipcRenderer.invoke("amo:deskwin-self"),
+    spec: (): Promise<unknown> => electron.ipcRenderer.invoke("amo:deskwin-spec"),
+    set: (patch: { pin?: boolean; top?: boolean }): Promise<unknown> => electron.ipcRenderer.invoke("amo:deskwin-set", patch),
+    restore: (): Promise<unknown> => electron.ipcRenderer.invoke("amo:deskwin-restore"),
+    pageGone: (): Promise<unknown> => electron.ipcRenderer.invoke("amo:deskwin-page-gone"),
+    off: (): Promise<unknown> => electron.ipcRenderer.invoke("amo:deskwin-off"),
+    /** Batch 3: JSON to another window ("page" = the 工作台 page); the workbench's page says it is there; a session's window_* through the workbench. */
+    send: (to: string, data: unknown): Promise<unknown> => electron.ipcRenderer.invoke("amo:deskwin-send", to, data),
+    pageHere: (): Promise<unknown> => electron.ipcRenderer.invoke("amo:deskwin-page-here"),
+    agent: (input: unknown): Promise<unknown> => electron.ipcRenderer.invoke("amo:deskwin-agent", input),
+    /** The 主控对话 window (batch 2): "toggle" (Ctrl J) or "open", with pin / top as last left. Left out in tests of the floating 主控弹窗. */
+    ...(leadPop ? {} : { lead: (input: { op: "toggle" | "open"; pin?: boolean; top?: boolean }): Promise<unknown> => electron.ipcRenderer.invoke("amo:deskwin-lead", input) }),
+    /** R3-25: AMO's own window on a session, for one without a task. */
+    session: (id: string): Promise<unknown> => electron.ipcRenderer.invoke("amo:deskwin-session", id),
+    onEvent: (cb: (e: unknown) => void): (() => void) => {
+      const listener = (_event: unknown, e: unknown) => cb(e);
+      electron.ipcRenderer.on("amo:deskwin-event", listener);
+      return () => electron.ipcRenderer.removeListener("amo:deskwin-event", listener);
+    },
+    onMessage: (cb: (m: unknown) => void): (() => void) => {
+      const listener = (_event: unknown, m: unknown) => cb(m);
+      electron.ipcRenderer.on("amo:deskwin-message", listener);
+      return () => electron.ipcRenderer.removeListener("amo:deskwin-message", listener);
+    },
+    onSpec: (cb: (spec: unknown) => void): (() => void) => {
+      const listener = (_event: unknown, spec: unknown) => cb(spec);
+      electron.ipcRenderer.on("amo:deskwin-spec", listener);
+      return () => electron.ipcRenderer.removeListener("amo:deskwin-spec", listener);
+    },
   },
   openInWorkbench: (target: { taskId?: string; sessionId?: string; show?: boolean; passage?: Passage; topicId?: string; calloutId?: string; settings?: "remote" }): Promise<void> =>
     electron.ipcRenderer.invoke("amo:open-in-workbench", target),

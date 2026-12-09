@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import type { Id, Session, Task, Topic } from "@amo-studio/protocol";
+import { taskLeadIn, type Id, type Session, type Task, type Topic } from "@amo-studio/protocol";
+import { leadCard, squadStamp, squadCard, squadTopicOf, startingLead, squadPlace } from "./squads.js";
 import type { Store } from "../store/store.js";
 import { readWorkbenchBotRole, workbenchBotRoleText, type WorkbenchBotRole } from "./workbench-bot-role.js";
 
@@ -13,7 +14,7 @@ export type RoleHost = { readonly store: Store };
 export type AmoRole = "lead" | "worker" | "topic" | "fork";
 
 /** What a role is worked out from: a stored session, or one about to start (its thread is told before it exists). */
-export type RoleSubject = Pick<Session, "taskId" | "topicId" | "kind" | "workspaceId" | "runtime"> & Partial<Pick<Session, "id" | "title">>;
+export type RoleSubject = Pick<Session, "taskId" | "topicId" | "kind" | "workspaceId" | "runtime"> & Partial<Pick<Session, "id" | "title" | "squadId">>;
 
 export interface RoleFacts {
   sessionId: Id | null;
@@ -24,6 +25,9 @@ export interface RoleFacts {
   /** Other topics whose canvases show the task as a reference card. */
   refTopics: Topic[];
   bot: WorkbenchBotRole | null;
+  squad: string | null;
+  squadTopic: Topic | null;
+  taskLead: boolean;
 }
 
 /** What the session is: 主控 (its task is marked so, or it is a topic's own session), 执行, or a branch of one. */
@@ -38,8 +42,18 @@ export function subjectFacts(host: RoleHost, session: RoleSubject): RoleFacts {
   const task = session.taskId ? (host.store.getTask(session.taskId) ?? null) : null;
   const topicId = session.topicId ?? task?.topicId ?? null;
   const topic = topicId ? (host.store.getTopic(topicId) ?? null) : null;
-  const role: AmoRole = !task ? "topic" : session.kind === "fork" ? "fork" : task.lead ? "lead" : "worker";
-  return { sessionId: session.id ?? null, role, session, task, topic, refTopics: task ? refTopics(host, task) : [], bot: readWorkbenchBotRole(host.store, task?.id ?? null) };
+  const draft = session.id ? null : startingLead(session);
+  const place = session.id ? squadPlace(host.store, session.id) : null;
+  const role: AmoRole = session.kind === "fork" ? "fork" : session.topicId ? "topic" : task?.lead || draft || place?.role === "lead" ? "lead" : "worker";
+  const squad = draft ? leadCard(draft) : session.id ? squadCard(host.store, session.id) : null;
+  const squadTopic = squadTopicOf(host.store, session.id);
+  const taskLead = !!task && session.kind === "main" && (session.id ? taskLeadOf(host.store, task.id) === session.id : !taskLeadOf(host.store, task.id));
+  return { sessionId: session.id ?? null, role, session, task, topic, squad, squadTopic, taskLead, refTopics: task ? refTopics(host, task) : [], bot: readWorkbenchBotRole(host.store, task?.id ?? null) };
+}
+
+/** The task's primary session, shared with the Studio's task and squad views. */
+export function taskLeadOf(store: Store, taskId: Id): Id | null {
+  return taskLeadIn(store.getTask(taskId), store.listSessions({ taskId }));
 }
 
 /** The topics, other than its own, whose canvases show the task as a reference card. */
@@ -75,23 +89,29 @@ interface RoleStamp {
   refs: Array<{ id: Id; title: string }>;
   description: string;
   bot?: string | null;
+  squad?: string;
+  squadTopic?: Id | null;
+  taskLead?: boolean;
 }
 
 const stampKey = (sessionId: Id) => `role-stamp:${sessionId}`;
 
-function stampOf(f: RoleFacts): RoleStamp {
+function stampOf(host: RoleHost, f: RoleFacts): RoleStamp {
   return {
     role: f.role,
     topic: f.topic ? { id: f.topic.id, title: f.topic.title } : null,
     refs: f.refTopics.map((t) => ({ id: t.id, title: t.title })),
     description: f.task?.description ?? "",
+    squad: f.sessionId ? squadStamp(host.store, f.sessionId) : "",
+    squadTopic: f.squadTopic?.id ?? null,
+    taskLead: f.taskLead,
     bot: f.bot ? createHash("sha256").update(JSON.stringify(f.bot)).digest("hex") : null,
   };
 }
 
 /** Notes that the session now knows its card (it was just given it: instructions, or an update). */
 export function recordRole(host: RoleHost, sessionId: Id): void {
-  host.store.setKv(stampKey(sessionId), JSON.stringify(stampOf(roleFacts(host, sessionId))));
+  host.store.setKv(stampKey(sessionId), JSON.stringify(stampOf(host, roleFacts(host, sessionId))));
 }
 
 /**
@@ -103,7 +123,7 @@ export function noteOwnDescription(host: RoleHost, sessionId: Id): void {
   if (!raw) return;
   try {
     const stamp = JSON.parse(raw) as RoleStamp;
-    host.store.setKv(stampKey(sessionId), JSON.stringify({ ...stamp, description: stampOf(roleFacts(host, sessionId)).description }));
+    host.store.setKv(stampKey(sessionId), JSON.stringify({ ...stamp, description: stampOf(host, roleFacts(host, sessionId)).description }));
   } catch {
     // A stamp it cannot read is replaced when the session is next told.
   }
@@ -116,7 +136,7 @@ export function noteOwnDescription(host: RoleHost, sessionId: Id): void {
 export function roleUpdate(host: RoleHost, sessionId: Id): { lines: string[]; told: () => void } {
   const raw = host.store.getKv(stampKey(sessionId))?.value;
   const facts = roleFacts(host, sessionId);
-  const now = stampOf(facts);
+  const now = stampOf(host, facts);
   let before: RoleStamp | null = null;
   try {
     before = raw ? (JSON.parse(raw) as RoleStamp) : null;
@@ -128,6 +148,17 @@ export function roleUpdate(host: RoleHost, sessionId: Id): { lines: string[]; to
     if (facts.bot) lines.push(workbenchBotRoleText(facts.bot));
     else if (before?.bot) lines.push("当前任务已不再绑定原智能体档案，后续按当前任务和会话的指令工作。");
   }
+  if (facts.task && before && !!before.taskLead !== !!now.taskLead) {
+    if (now.taskLead) lines.push("你现在是这个任务的主控。");
+    else {
+      const lead = taskLeadOf(host.store, facts.task.id);
+      const session = lead ? host.store.getSession(lead) : undefined;
+      lines.push(`这个任务的主控换成了${session ? `会话「${session.title || "未命名会话"}」（${session.id}）` : "别的会话"}。${facts.squad ? "你在小队里的角色没变。" : ""}`);
+    }
+  }
+  if ((before?.squad ?? "") !== (now.squad ?? "")) lines.push(facts.squad ?? "你不在小队里了，照人和派活的会话说的做。");
+  if (before?.squadTopic !== now.squadTopic && facts.squadTopic) lines.push(`你所在的小队加进了专题「${facts.squadTopic.title}」（${facts.squadTopic.id}），用 topic_docs 或 canvas_read 读取。`);
+  else if (before?.squadTopic && !now.squadTopic) lines.push("你所在的小队已移出专题。");
   const told = () => {
     if (!before || lines.length) host.store.setKv(stampKey(sessionId), JSON.stringify(now));
   };

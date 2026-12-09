@@ -209,7 +209,7 @@ export class ClaudeRuntime extends RuntimeBase implements SessionRuntimeApi {
 
   // ---- operations -------------------------------------------------------------------------------------------------
 
-  async startSession(input: { taskId: Id | null; topicId: Id | null; profileId: Id; workspace: Workspace; title?: string; text?: string; options?: SessionOptions; resumeFrom?: string }): Promise<Session> {
+  async startSession(input: Parameters<import("../runtime.js").SessionRuntimeApi["startSession"]>[0]): Promise<Session> {
     const profile = this.profile(input.profileId);
     if (input.resumeFrom) return this.resumeOutside(input, profile, input.resumeFrom);
     // Fail early (missing provider, key or login) rather than on the first message.
@@ -219,6 +219,7 @@ export class ClaudeRuntime extends RuntimeBase implements SessionRuntimeApi {
     const session = this.createSession({
       taskId: input.taskId,
       topicId: input.topicId,
+      ...(input.squadId ? { squadId: input.squadId } : {}),
       parentId: null,
       kind: "main",
       profileId: profile.id,
@@ -228,7 +229,7 @@ export class ClaudeRuntime extends RuntimeBase implements SessionRuntimeApi {
       options: input.options ?? {},
     });
     rememberSessionLogin(this.store, session.id, home.login);
-    if (input.text) await this.sendMessage(session.id, input.text);
+    if (input.text) await this.sendMessage(session.id, input.text, [], input.by ? { by: input.by } : {});
     return this.store.getSession(session.id)!;
   }
 
@@ -273,7 +274,7 @@ export class ClaudeRuntime extends RuntimeBase implements SessionRuntimeApi {
    * sits beside the original (its folder is the original's); the CLI finds it by id from the project folder Studio runs
    * it in (checked 2026-11-05). The conversation since its last compaction is imported, as the model will see it.
    */
-  private async resumeOutside(input: { taskId: Id | null; topicId: Id | null; workspace: Workspace; title?: string; text?: string; options?: SessionOptions }, profile: ModelProfile, ref: string): Promise<Session> {
+  private async resumeOutside(input: { taskId: Id | null; topicId: Id | null; workspace: Workspace; title?: string; text?: string; options?: SessionOptions ; squadId?: Id; by?: import("@amo-studio/protocol").MessageSender }, profile: ModelProfile, ref: string): Promise<Session> {
     const { home, info } = await this.outsideSource(profile.id, ref);
     const original = (info.customTitle || info.summary || info.firstPrompt || "").trim().slice(0, 100);
     const title = (input.title?.trim() || original || "接续的会话").slice(0, 100);
@@ -281,6 +282,7 @@ export class ClaudeRuntime extends RuntimeBase implements SessionRuntimeApi {
     const session = this.createSession({
       taskId: input.taskId,
       topicId: input.topicId,
+      ...(input.squadId ? { squadId: input.squadId } : {}),
       parentId: null,
       kind: "main",
       profileId: profile.id,
@@ -301,7 +303,7 @@ export class ClaudeRuntime extends RuntimeBase implements SessionRuntimeApi {
     ];
     this.appendItem(session.id, { type: "notice", level: "info", message: parts.filter(Boolean).join("") });
     importTranscript(this.core, session.id, input.workspace.path, messages.filter((m) => !isCompactSummary(m)));
-    if (input.text) await this.sendMessage(session.id, input.text);
+    if (input.text) await this.sendMessage(session.id, input.text, [], input.by ? { by: input.by } : {});
     return this.store.getSession(session.id)!;
   }
 
@@ -317,7 +319,7 @@ export class ClaudeRuntime extends RuntimeBase implements SessionRuntimeApi {
     if (!session.title) this.updateSession(sessionId, { title: (text || "图片").slice(0, 60) });
     return this.deliver(session, content, options, (mode, delivery) => {
       const shown = images.map((a) => ({ id: a.id, path: a.path }));
-      return this.appendItem(sessionId, { type: "user", text, ...(shown.length ? { images: shown } : {}), ...(delivery ? { delivery } : {}) }, { method: mode === "queue" ? "user/queued" : "user" }).id;
+      return this.appendItem(sessionId, { type: "user", text, ...(options.by ? { by: options.by } : {}), ...(shown.length ? { images: shown } : {}), ...(delivery ? { delivery } : {}) }, { method: mode === "queue" ? "user/queued" : "user" }).id;
     });
   }
 
@@ -454,6 +456,7 @@ export class ClaudeRuntime extends RuntimeBase implements SessionRuntimeApi {
     const child = this.createSession({
       taskId: parent.taskId,
       topicId: parent.topicId,
+      ...(parent.squadId ? { squadId: parent.squadId } : {}),
       parentId: spec.peer ? null : parent.id,
       kind: spec.peer ? "main" : "fork",
       profileId: profile.id,

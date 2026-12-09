@@ -1,5 +1,5 @@
 import { splitRoleUpdate } from "./api.js";
-import type { MessageOrigin, MessageOriginKind, MessageSender } from "./entities.js";
+import type { MessageOrigin, MessageOriginKind, MessageSender, MessageVia } from "./entities.js";
 
 // 交流框架 (2026-11-15, plans/collab-framework.md): a message an agent or Studio put into a session is told apart from
 // the person's. New rows carry `origin`; rows from before (and the first message of a session another one opened,
@@ -86,15 +86,40 @@ export function originLabel(origin: MessageOrigin): string {
   }
 }
 
+const VIA_LABEL: Record<MessageVia, string> = {
+  mail: "留言",
+  start: "派活",
+  report: "结果",
+  send: "续发",
+  relay: "传话",
+  background: "背景更新",
+  answer: "回答",
+  note: "通知",
+};
+
 /**
  * What kind of message a row of a 事项 is, with its #number (R5-8): 「留言 #4」「结果 #5」「出错停下了 #6」 — said after the
  * name of the session it came from, which originLabel puts in its words. Rows from before `via` by their kind.
  */
 export function originWord(origin: MessageOrigin): string {
   const stopped = origin.state === "failed" ? "出错停下了" : origin.state === "stopped" ? "被人停下了" : null;
-  const kind: Partial<Record<MessageOrigin["kind"], string>> = { report: "回报", send: "发来", mail: "留言", relay: "传话", start: "开启了这个会话" };
-  return stopped ?? kind[origin.kind] ?? originLabel(origin);
+  if (!origin.via) {
+    const kind: Partial<Record<MessageOrigin["kind"], string>> = { report: "回报", send: "发来", mail: "留言", relay: "传话", start: "开启了这个会话" };
+    return stopped ?? kind[origin.kind] ?? originLabel(origin);
+  }
+  const word = stopped ?? VIA_LABEL[origin.via];
+  return origin.seq ? `${word} #${origin.seq}` : word;
 }
 
-/** The body returned by messageOrigin already excludes the legacy source header. */
-export const originBody = (_origin: MessageOrigin, body: string): string => body;
+/**
+ * What the person reads of a 事项's message (R5-8): without the 【…】 line over it and the how-to-answer line under it,
+ * both written for the model (matters.ts modelText) and said by the row's head instead. Only on rows that say they are
+ * one (`seq`); the model's text itself is unchanged.
+ */
+export function originBody(origin: MessageOrigin, body: string): string {
+  if (!origin.seq) return body;
+  const lines = body.replace(/\r\n/g, "\n").split("\n");
+  if (/^【[^】]*】/.test(lines[0] ?? "")) lines.shift();
+  const text = lines.join("\n").trim();
+  return origin.sessionId ? text.replace(/\n\n（[^\n]*）$/, "").trim() : text;
+}

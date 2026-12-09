@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import type { CanvasDoc, Id, NewSessionInput, OutsideSessionList, OutsideSessionPreview, Session, SessionOptions, Task, TaskColumn, TaskIssueSource, Workspace } from "@amo-studio/protocol";
+import type { MessageSender,  CanvasDoc, Id, NewSessionInput, OutsideSessionList, OutsideSessionPreview, Session, SessionOptions, Task, TaskColumn, TaskIssueSource, Workspace } from "@amo-studio/protocol";
 import { inTurn, isCommon, issueTaskId, MAIN_CANVAS_ID, removeTask, sessionSiblings, TASK_COLUMNS, TASK_DESCRIPTION_MAX, TASK_FIRST_MESSAGE_MAX } from "@amo-studio/protocol";
 import { HostError, sessionOptions, sessionMoving, LEGACY_COMMON_WORKSPACE_KEY, COMMON_NAME, SCHEDULER_TASK_KEY } from "../../core/shared.js";
 import { notPurging, purging } from "../../core/purging.js";
@@ -198,7 +198,7 @@ export class TasksFeature extends Feature<"canvases" | "config" | "mcp" | "remot
     return this.updateTask(id, patch);
   }
 
-  updateTask(id: Id, patch: { title?: unknown; description?: unknown; firstMessage?: unknown; lead?: unknown; relayAuto?: unknown; column?: unknown; workspaceId?: unknown; topicId?: unknown }): Task {
+  updateTask(id: Id, patch: { title?: unknown; description?: unknown; firstMessage?: unknown; lead?: unknown; leadSessionId?: unknown; relayAuto?: unknown; column?: unknown; workspaceId?: unknown; topicId?: unknown }): Task {
     const current = this.requireTask(id);
     if (current.remote) throw new HostError("read_only", `这是 ${current.remote.name} 上的远程任务：状态、说明和专题跟着那台电脑走，这里不能改（名字可以改，会改到那边）`);
     const clean: Partial<Pick<Task, "title" | "column" | "workspaceId" | "topicId" | "description" | "firstMessage" | "lead" | "relayAuto">> = {};
@@ -236,7 +236,12 @@ export class TasksFeature extends Feature<"canvases" | "config" | "mcp" | "remot
         if (current.topicId) this.f.canvases.leaveCanvas(current.topicId, id);
       }
     }
-    const task = this.store.updateTask(id, clean);
+    const lead = patch.leadSessionId;
+    if (lead !== undefined && (typeof lead !== "string" || !this.store.listSessions({ taskId: id }).some((s) => s.id === lead && s.kind === "main" && !s.archivedAt))) throw new HostError("bad_request", "请选择这个任务里未归档的主会话");
+    const task = this.store.transaction(() => {
+      const next = this.store.updateTask(id, clean);
+      return typeof lead === "string" ? this.store.setTaskLeadSession(id, lead) : next;
+    });
     this.publish({ type: "task.upserted", task });
     // A reference card to it on its new topic's canvas becomes its own card there.
     if (clean.topicId) this.f.canvases.joinCanvas(clean.topicId, id);
@@ -294,7 +299,7 @@ export class TasksFeature extends Feature<"canvases" | "config" | "mcp" | "remot
     return changed;
   }
 
-  async addSession(taskId: Id, input: NewSessionInput): Promise<Session> {
+  async addSession(taskId: Id, input: NewSessionInput, by?: MessageSender): Promise<Session> {
     const task = this.requireTask(taskId);
     if (task.archivedAt) throw new HostError("read_only", "archived tasks cannot get new sessions");
     // A copy of a remote task (远程 step 2): the session starts where the task runs, on a model allowed there.
@@ -302,7 +307,7 @@ export class TasksFeature extends Feature<"canvases" | "config" | "mcp" | "remot
     if (input.workspaceId && input.workspaceId !== task.workspaceId) throw new HostError("bad_request", "a task's sessions run in the task's own workspace");
     this.requireProfile(input.profileId);
     this.firstImages(input);
-    return this.startSession({ taskId: task.id, topicId: null }, this.requireWorkspace(task.workspaceId), input);
+    return this.startSession({ taskId: task.id, topicId: null }, this.requireWorkspace(task.workspaceId), input, by);
   }
 
   /** The images the first message carries, checked before anything is created; DSH sessions take none. */
@@ -335,7 +340,7 @@ export class TasksFeature extends Feature<"canvases" | "config" | "mcp" | "remot
     for (const s of sessions.filter((x) => !x.parentId && x.archivedAt && x.archivedAt >= since && !going.has(x.id))) await this.wrap(() => this.runtime.unarchive(s.id));
   }
 
-  async startSession(owner: { taskId: Id | null; topicId: Id | null }, workspace: Workspace, input: NewSessionInput): Promise<Session> {
+  async startSession(owner: { taskId: Id | null; topicId: Id | null; squadId?: Id }, workspace: Workspace, input: NewSessionInput, by?: MessageSender): Promise<Session> {
     const options = await this.withDefaults(input.profileId, sessionOptions(input.options));
     // 新会话 / 新任务 (2026-11-17): MCP picked for the session — only names its project offers, none for Codex — checked
     // here, the one path every new session takes (the dialog, the new-task page, a paired device, session_start).
@@ -352,8 +357,8 @@ export class TasksFeature extends Feature<"canvases" | "config" | "mcp" | "remot
     const images = this.firstImages(input);
     // A first message with images goes as an ordinary message once the session exists (the runtimes start with text only).
     const resumeFrom = this.resumeFrom(input);
-    const session = await this.wrap(() => this.runtime.startSession({ ...owner, profileId: input.profileId, workspace, ...(title ? { title } : {}), ...(input.text && !images.length ? { text: input.text } : {}), options, ...(resumeFrom ? { resumeFrom } : {}) }));
-    if (images.length) await this.f.sessions.sendMessage(session.id, input.text ?? "", images);
+    const session = await this.wrap(() => this.runtime.startSession({ ...owner, profileId: input.profileId, workspace, ...(title ? { title } : {}), ...(input.text && !images.length ? { text: input.text, ...(by ? { by } : {}) } : {}), options, ...(resumeFrom ? { resumeFrom } : {}) }));
+    if (images.length) await this.f.sessions.sendMessage(session.id, input.text ?? "", images, [], by ? { by } : {});
     // The owner's updatedAt moves with its sessions so the board can sort by activity.
     if (owner.taskId) this.publish({ type: "task.upserted", task: this.store.updateTask(owner.taskId, {}) });
     else if (owner.topicId) this.publish({ type: "topic.upserted", topic: this.store.updateTopic(owner.topicId, {}) });

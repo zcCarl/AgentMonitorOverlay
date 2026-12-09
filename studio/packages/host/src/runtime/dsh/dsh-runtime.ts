@@ -276,7 +276,7 @@ export class DshRuntime extends RuntimeBase implements SessionRuntimeApi {
 
   // ---- operations -------------------------------------------------------------------------------------------------
 
-  async startSession(input: { taskId: Id | null; topicId: Id | null; profileId: Id; workspace: Workspace; title?: string; text?: string; options?: SessionOptions }): Promise<Session> {
+  async startSession(input: Parameters<import("../runtime.js").SessionRuntimeApi["startSession"]>[0]): Promise<Session> {
     const profile = this.profile(input.profileId);
     // A channel's own model when none was picked (DSH's catalog id, `deepseek-official/<model>`).
     const options = { ...(profile.model && !input.options?.model ? { model: profile.model } : {}), ...(input.options ?? {}) };
@@ -297,6 +297,7 @@ export class DshRuntime extends RuntimeBase implements SessionRuntimeApi {
       session = this.createSession({
         taskId: input.taskId,
         topicId: input.topicId,
+      ...(input.squadId ? { squadId: input.squadId } : {}),
         parentId: null,
         kind: "main",
         profileId: profile.id,
@@ -314,7 +315,7 @@ export class DshRuntime extends RuntimeBase implements SessionRuntimeApi {
     live.mcpKey = extra.key;
     this.tellSkippedMcp(session.id, skipped);
     await this.applyOptions(session.id, live);
-    if (input.text) await this.sendMessage(session.id, input.text);
+    if (input.text) await this.sendMessage(session.id, input.text, [], input.by ? { by: input.by } : {});
     return this.store.getSession(session.id)!;
   }
 
@@ -325,7 +326,7 @@ export class DshRuntime extends RuntimeBase implements SessionRuntimeApi {
     if (!session.title) this.updateSession(sessionId, { title: (text || "图片").slice(0, 60) });
     const shown = images.map((a) => ({ id: a.id, path: a.path }));
     return this.deliver(session, blocks, text, options, (mode, live, delivery) => {
-      const item = { type: "user" as const, text, ...(shown.length ? { images: shown } : {}), ...(delivery ? { delivery } : {}) };
+      const item = { type: "user" as const, text, ...(options.by ? { by: options.by } : {}), ...(shown.length ? { images: shown } : {}), ...(delivery ? { delivery } : {}) };
       // Queued: shown in the running turn (as Claude's queued messages are), so that turn still reads as running.
       return this.appendItem(sessionId, item, mode === "queue" ? { method: "user/queued", ...live.transcript.turnRef() } : { method: "user" }).id;
     });

@@ -127,12 +127,12 @@ export class AntigravityRuntime extends RuntimeBase implements SessionRuntimeApi
     let adopted = false;
     try {
       await this.applyConfig(opened, profile, input.options ?? {});
-      const session = this.createSession({ taskId: input.taskId, topicId: input.topicId, parentId: null, kind: "main", profileId: profile.id,
+      const session = this.createSession({ taskId: input.taskId, topicId: input.topicId, ...(input.squadId ? { squadId: input.squadId } : {}), parentId: null, kind: "main", profileId: profile.id,
         workspaceId: input.workspace.id, title: input.title ?? "未命名会话", options: input.options, runtimeRef: opened.agent.sessionId });
       if (token) this.options.identities!.bind(token, session.id);
       this.flow(session, opened);
       adopted = true;
-      if (input.text?.trim()) await this.sendMessage(session.id, input.text);
+      if (input.text?.trim()) await this.sendMessage(session.id, input.text, [], input.by ? { by: input.by } : {});
       return this.requireSession(session.id);
     } catch (error) {
       if (!adopted) await opened.agent.close();
@@ -144,7 +144,7 @@ export class AntigravityRuntime extends RuntimeBase implements SessionRuntimeApi
     const session = this.writable(sessionId);
     checkPrompt(text, session.options.permission);
     const images = attachments.map((a) => ({ id: a.id, path: a.path, ...(a.mime.startsWith("image/") ? {} : { mime: a.mime }) }));
-    return this.flow(session).submit(text, attachments, options, (delivery, turnId) => this.appendItem(sessionId, { type: "user", text, delivery, ...(images.length ? { images } : {}) }, { method: turnId ? "user/queued" : "user", turnId }).id);
+    return this.flow(session).submit(text, attachments, options, (delivery, turnId) => this.appendItem(sessionId, { type: "user", text, delivery, ...(options.by ? { by: options.by } : {}), ...(images.length ? { images } : {}) }, { method: turnId ? "user/queued" : "user", turnId }).id);
   }
 
   async resend(sessionId: Id, itemId: Id, attachments: readonly Attachment[], options: SendOptions = {}): Promise<{ mode: SendMode }> {
@@ -219,7 +219,7 @@ export class AntigravityRuntime extends RuntimeBase implements SessionRuntimeApi
       fork: sameAccount && atTip && latest?.state !== "running" ? parent.runtimeRef! : undefined });
     try {
       await this.applyConfig(opened, profile, options, opened.forked);
-      const child = this.createSession({ taskId: parent.taskId, topicId: parent.topicId, parentId: spec.peer ? null : parent.id, kind: spec.peer ? "main" : "fork",
+      const child = this.createSession({ taskId: parent.taskId, topicId: parent.topicId, ...(parent.squadId ? { squadId: parent.squadId } : {}), parentId: spec.peer ? null : parent.id, kind: spec.peer ? "main" : "fork",
         profileId: profile.id, workspaceId: workspace.id, title: spec.title ?? `${parent.title} · 分支`, options, runtimeRef: opened.agent.sessionId });
       if (token) this.options.identities!.bind(token, child.id);
       if (!opened.forked) this.store.setKv(replayKey(child.id), "pending");

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { Id } from "@amo-studio/protocol";
 import type { HostService } from "../service.js";
+import type { RoleSubject } from "../core/role.js";
 import { HostError } from "../core/shared.js";
 import { NotFoundError, ReadModel } from "./read-model.js";
 
@@ -82,6 +83,8 @@ export async function writeAsync(caller: McpCaller | null, run: (caller: McpCall
 /** What a feature's tools get: the service, the caller (null: reading only), the read model and the caller's own task and topic. */
 export interface ToolContext {
   service: HostService;
+  /** The model of a session whose runtime has not stored its row yet. */
+  starting?: RoleSubject;
   caller: McpCaller | null;
   model: ReadModel;
   /** The caller's own task; refused for a topic session. */
@@ -92,7 +95,7 @@ export interface ToolContext {
   inOwnTopic(c: McpCaller, ...taskIds: unknown[]): void;
 }
 
-export function toolContext(service: HostService, caller: McpCaller | null): ToolContext {
+export function toolContext(service: HostService, caller: McpCaller | null, starting?: RoleSubject): ToolContext {
   const ownTask = (c: McpCaller): Id => {
     const taskId = service.store.getSession(c.sessionId)!.taskId;
     if (!taskId) throw new HostError("bad_request", "你是专题会话，没有自己的任务：用 mailbox_send 给任务或它们的会话留言。");
@@ -109,5 +112,5 @@ export function toolContext(service: HostService, caller: McpCaller | null): Too
       if (service.store.getTask(String(id))?.topicId !== topicId) throw new HostError("bad_request", `任务 ${String(id)} 不在你所在的专题里`);
     }
   };
-  return { service, caller, model: new ReadModel(service, caller), ownTask, ownTopic, inOwnTopic };
+  return { service, caller, starting, model: new ReadModel(service, caller), ownTask, ownTopic, inOwnTopic };
 }

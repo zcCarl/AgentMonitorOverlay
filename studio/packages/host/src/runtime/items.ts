@@ -116,5 +116,5 @@ type UserItem = Extract<SessionItem, { type: "user" }>;
 export function withDelivery(item: UserItem, delivery: UserDelivery | undefined): UserItem {
   if (item.delivery === delivery) return item;
   const { delivery: _old, ...rest } = item;
-  return delivery ? { ...rest, delivery } : rest;
+  return delivery ? { ...rest, delivery } : item.delivery === "held" || item.delivery === "waiting" ? { ...rest, readAt: new Date().toISOString() } : rest;
 }

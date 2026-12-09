@@ -1,6 +1,7 @@
 import { isCommon, type Id, type Task } from "@amo-studio/protocol";
 import type { FeatureHost } from "../../core/feature.js";
 import { ROLE_DUTY, ROLE_NAME, roleFacts, subjectFacts, type RoleFacts, type RoleSubject } from "../../core/role.js";
+import { MEMBER_TASK_LEAD } from "../../core/squads.js";
 import { workbenchBotRoleText } from "../../core/workbench-bot-role.js";
 
 // Who a session is in AMO (stage 16, from the stage 15 design): its role card. Claude sessions get it in their MCP
@@ -37,8 +38,13 @@ export function roleCardFor(service: CardHost, subject: RoleSubject): string {
 
 function cardOf(service: CardHost, f: RoleFacts): string {
   const ws = service.store.getWorkspace(f.session.workspaceId);
-  const lines: string[] = [`## 你在 AMO Studio 里的角色：${ROLE_NAME[f.role]}`, "", ROLE_DUTY[f.role], ""];
+  const position = f.squad?.includes("你是领队") ? "小队领队" : f.squad ? "小队队员" : ROLE_NAME[f.role];
+  const lines: string[] = [`## 你在 AMO Studio 里的角色：${position}`, "", ...(f.squad ? [] : [ROLE_DUTY[f.role], ""])];
+
   if (f.bot) lines.push(workbenchBotRoleText(f.bot), "");
+  if (f.squad) lines.push(f.squad, "");
+  if (f.taskLead && f.squad && position === "小队队员") lines.push(MEMBER_TASK_LEAD);
+  if (f.squadTopic && f.squadTopic.id !== f.topic?.id) lines.push(`- 你所在的小队在专题「${f.squadTopic.title}」（${f.squadTopic.id}）里，专题文档用 topic_docs 读。`);
   lines.push(`- 会话：${f.session.title || "（未命名）"}（${f.sessionId ?? "新会话"}，${f.session.runtime}）`);
   if (f.task) {
     lines.push(`- 任务：${taskName(f.task)}（${f.task.id}）· 状态 ${f.task.column}${f.task.lead ? " · 主控" : ""}`);
@@ -82,4 +88,4 @@ function cardOf(service: CardHost, f: RoleFacts): string {
   lines.push("", "完整用法：amo_guide。身份随看板变化，需要时再调 amo_whoami。");
   return lines.join("\n");
 }
-
+

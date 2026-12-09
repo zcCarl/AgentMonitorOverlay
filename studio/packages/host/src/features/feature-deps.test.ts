@@ -23,6 +23,7 @@ const GRAPH: Record<string, string[]> = {
   collab: ["sessions"],
   config: ["claudeaccounts", "scratchpad"],
   datamgmt: ["attachments", "projects"],
+  desk: ["canvas", "config", "projects", "sessions", "tasks"],
   duty: ["sessions", "tasks"],
   gitreview: ["projects", "remote", "sessions"],
   guide: ["config"],
@@ -80,7 +81,7 @@ const text = new Map(files.map((f) => [f, readFileSync(f, "utf8")]));
 /** HostService field → the folder of its feature (service.ts `readonly x: XFeature = new XFeature(this)`). */
 function featureFolders(): Map<string, string> {
   const classFolder = new Map<string, string>();
-  for (const f of files) for (const m of text.get(f)!.matchAll(/export class (\w+) extends Feature\b/g)) classFolder.set(m[1]!, folderOf(f)!);
+  for (const f of files) for (const m of text.get(f)!.matchAll(/export class (\w+) extends (?:Feature|DeskFiles|SessionTerminals)\b/g)) classFolder.set(m[1]!, folderOf(f)!);
   const out = new Map<string, string>();
   for (const m of readFileSync(join(SRC, "service.ts"), "utf8").matchAll(/readonly (\w+): (\w+) = new \w+\(this\)/g)) {
     const folder = classFolder.get(m[2]!);

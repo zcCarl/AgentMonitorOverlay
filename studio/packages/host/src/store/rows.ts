@@ -23,6 +23,7 @@ export function toWorkspace(r: Row): Workspace {
 
 export function toTask(r: Row): Task {
   return {
+    ...(r.lead_session ? { leadSessionId: str(r.lead_session) } : {}),
     id: str(r.id),
     title: str(r.title),
     // NULL only for tasks of the old cross-workspace area until the Host resolves them at start-up.
@@ -75,6 +76,7 @@ export function toSession(r: Row): Session {
     id: str(r.id),
     taskId: strOrNull(r.task_id),
     topicId: strOrNull(r.topic_id),
+    ...(r.squad_id ? { squadId: str(r.squad_id) } : {}),
     parentId: strOrNull(r.parent_id),
     kind: str(r.kind) as Session["kind"],
     ...(r.started_by ? { startedBy: str(r.started_by) } : {}),

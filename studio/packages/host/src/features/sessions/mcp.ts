@@ -19,12 +19,14 @@ export function sessionsTools({ service, caller, model }: ToolContext): AmoTool[
       title: "开会话",
       description:
         "Start another main session in your own task, at once (no approval), to work on a part in parallel or with a fresh context. text: its first message — enough to work on its own. model: a model's name or id from amo_whoami (default yours), or '<that name>/<one of its models>' for a particular model of it — e.g. a cheaper one to carry out a detailed plan of yours. title: its name in the session list (optional). report: true when you need its result — each time one of its turns ends, its last reply comes back into your conversation as a message (or that the person stopped it, or its error), and that message starts your next turn: once only its result is left to wait for, end your turn — do not sleep or poll for it; leave it out when you do not. workspace: another project to work in (its name, id or path from project_context) when the work is not in the task's own folder; it stays a session of your task. permission: read-only, write (its folder, asking beyond it) or full (no sandbox, no approvals — for long runs of commands); yours when left out (another CLI's model: its default). Never wider than your own: a wider one is refused. effort: its reasoning effort (low, medium, high, xhigh, max… — which ones depends on the model; a wrong one is refused with the list); the person's default when left out. fast: true for the model's Fast speed where it has one (Codex's Fast tier, Claude's fast mode — Claude's is billed as extra usage, so only when the person asked for it). setup: when the person's message names a sub-session they set up (「@子会话·模型·强度」, its line under 子会话的设定 gives the name), pass that name: the model, effort, Fast, permission and the person's own words for it come from there and win over yours; you still write text. Left out, what you leave out comes from the person's defaults for that model (设置 → 子会话), then the usual defaults. mcp: MCP servers to turn on or off in it, e.g. {\"playwright\": true, \"figma\": false} (names from mcp_server_list; amo always goes with it); left out, it has what the task's latest session has — name one when its work needs it (a browser, a design tool). Not for Codex, whose MCP is set when its app-server starts. It shows under you in the task's session list, where the person can watch or stop it; it is archived on its own. forPerson: true when the person asks for a session they will work in themselves (\"另起一个 session，我来处理…\"): it stands beside you in the list like one they opened, Focus tells them when it waits, and nothing comes back to you (no report). To tell it more later (the next stage, a correction), session_send. For another task use task_message (主控) or mailbox_send.",
-      inputSchema: { text: z.string(), model: z.string().optional(), title: z.string().optional(), report: z.boolean().optional(), workspace: z.string().optional(), permission: z.enum(["read-only", "write", "full"]).optional(), effort: z.string().optional(), forPerson: z.boolean().optional(), fast: z.boolean().optional(), setup: z.string().optional(), mcp: z.record(z.string(), z.boolean()).optional() },
+      inputSchema: { text: z.string(), item: z.string().optional(), model: z.string().optional(), title: z.string().optional(), report: z.boolean().optional(), workspace: z.string().optional(), permission: z.enum(["read-only", "write", "full"]).optional(), effort: z.string().optional(), forPerson: z.boolean().optional(), fast: z.boolean().optional(), setup: z.string().optional(), mcp: z.record(z.string(), z.boolean()).optional() },
       readOnly: false,
       autoApprove: true,
       run: (args) =>
         writeAsync(caller, async (c) => {
+          const since = new Date().toISOString();
           const s = await service.sessions.startPeer(c.sessionId, args);
+          service.desk.itemFor(c.sessionId, s.id, args.item, since)?.note(false);
           // A DeepSeek · DSH session sandboxed to its folder, where the folder is not set up for it (2026-10-23).
           const folder = s.runtime === "dsh" && dshPermissionMode(s.options.permission) === "workspace-write" ? await service.dsh.folder(s.workspaceId).catch(() => null) : null;
           const sandbox =
@@ -40,12 +42,14 @@ export function sessionsTools({ service, caller, model }: ToolContext): AmoTool[
       title: "往会话里续发",
       description:
         "Send another message into a session you started with session_start (its id from session_start or session_tree), at once (no approval) — the next stage, a correction, an answer to what it asked. It arrives marked as from you. Only sessions you started: not yourself, not the person's, not another session's, not one you opened forPerson, not an archived one. One still in a turn (running, or waiting on an approval or an answer) gets it when that turn is over — with report: true its report of that turn reaches you first; several sent meanwhile go in together. The person sees it in that session and can stop it.",
-      inputSchema: { sessionId: z.string(), text: z.string() },
+      inputSchema: { sessionId: z.string(), text: z.string(), item: z.string().optional() },
       readOnly: false,
       autoApprove: true,
       run: (args) =>
         writeAsync(caller, async (c) => {
-          const r = await service.sessions.sendPeer(c.sessionId, args);
+          const next = typeof args.sessionId === "string" && typeof args.text === "string" && args.text.trim() ? service.desk.itemFor(c.sessionId, args.sessionId, args.item) : null;
+          const r = await service.sessions.sendPeer(c.sessionId, next ? { ...args, text: `这件事：${next.item}\n${args.text}` } : args);
+          next?.note(!r.delivered);
           return { sessionId: r.session.id, title: r.session.title, delivered: r.delivered, waiting: r.waiting, note: r.delivered ? "已发进会话。" : `它这一轮还没结束（${r.session.status}），等它停下就送进去（排着 ${r.waiting} 条）。` };
         }),
     },

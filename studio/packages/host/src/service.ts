@@ -39,6 +39,7 @@ import { DutyFeature } from "./features/duty/service.js";
 import { TracksFeature } from "./features/tracks/service.js";
 import { ReviewProgressFeature } from "./features/reviewprogress/service.js";
 import { WhiteboardFeature } from "./features/whiteboard/service.js";
+import { DeskFeature } from "./features/desk/service.js";
 import { WorkbenchBotsFeature } from "./features/workbenchbots/service.js";
 import { ChatFilesFeature } from "./features/chatfiles/service.js";
 import { CliFeature } from "./features/cli/service.js";
@@ -114,6 +115,7 @@ export class HostService extends EventEmitter<HostServiceEvents> {
   readonly reviewProgress: ReviewProgressFeature = new ReviewProgressFeature(this);
   /** 白板 (2026-11-16): a session's working board, written by its AI, annotated by the person. */
   readonly whiteboard: WhiteboardFeature = new WhiteboardFeature(this);
+  readonly desk: DeskFeature = new DeskFeature(this);
   readonly workbenchBots: WorkbenchBotsFeature = new WorkbenchBotsFeature(this);
   /** The runtimes of this computer, plus "remote" for copies of tasks paired devices granted it (远程 step 2). */
   readonly runtime: SessionRuntimeApi;
@@ -161,6 +163,7 @@ export class HostService extends EventEmitter<HostServiceEvents> {
     this.tasks.watchColumns();
     this.duty.registerCheck(this.issues.dutyCheck());
     this.data.resume();
+    this.desk.watch();
   }
 
   /** The common space: where tasks without a project, the scheduler and topic sessions without a project run. */
@@ -177,6 +180,7 @@ export class HostService extends EventEmitter<HostServiceEvents> {
       tasks: this.store.listTasks(),
       sessions: this.store.listSessions(),
       profiles: this.allProfiles(),
+      ...(this.desk.enabled() ? { squads: this.desk.squads.views() } : {}),
       eventSeq: this.store.lastEventSeq(),
     };
   }

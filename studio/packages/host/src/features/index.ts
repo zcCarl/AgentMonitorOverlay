@@ -61,6 +61,9 @@ import { tracksTools } from "./tracks/mcp.js";
 import { reviewProgressRoutes } from "./reviewprogress/routes.js";
 import { whiteboardRoutes } from "./whiteboard/routes.js";
 import { whiteboardTools } from "./whiteboard/mcp.js";
+import { deskRoutes } from "./desk/routes.js";
+import { deskTools } from "./desk/mcp.js";
+import { deskWindowRoutes, windowTools } from "./desk/windows.js";
 import { workbenchBotsRoutes } from "./workbenchbots/routes.js";
 
 /**
@@ -116,5 +119,7 @@ export const FEATURES: readonly HostFeature[] = [
   { name: "tracks", routes: tracksRoutes, tools: tracksTools },
   { name: "reviewprogress", routes: reviewProgressRoutes },
   { name: "whiteboard", routes: whiteboardRoutes, tools: whiteboardTools },
+  { name: "desk", routes: deskRoutes, tools: deskTools },
+  { name: "deskwindows", routes: deskWindowRoutes, tools: windowTools },
   { name: "workbenchbots", routes: workbenchBotsRoutes },
 ];
