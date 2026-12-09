@@ -10,7 +10,7 @@ const SESSIONS_KEY = "amo.lastSessions";
 const MAX_SESSIONS = 100;
 
 type Back = { kind: "board" } | { kind: "canvas" } | { kind: "panorama" } | { kind: "desk" };
-type SavedView = { kind: "squad"; squadId: string; sessionId?: string } | { kind: "board" } | { kind: "canvas" } | { kind: "panorama" } | { kind: "new" } | { kind: "task"; taskId: string; back?: Back };
+type SavedView = { kind: "desk" } | { kind: "squad"; squadId: string; sessionId?: string } | { kind: "board" } | { kind: "canvas" } | { kind: "panorama" } | { kind: "new" } | { kind: "task"; taskId: string; back?: Back };
 
 const isBack = (v: unknown): v is Back => !!v && typeof v === "object" && ((v as Back).kind === "board" || (v as Back).kind === "canvas" || (v as Back).kind === "panorama" || (v as Back).kind === "desk");
 

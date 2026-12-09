@@ -45,7 +45,7 @@ export function SessionHead({
   onCopyRef,
   lead,
   extra,
-  compact, before, after, actions, menu, archiveOff, trackWhat, onReview, onArchiveUnder,
+  compact, before, after, actions, menu, archiveOff, trackWhat, onReview,
 }: {
   link: HostLink;
   session: Session;
@@ -246,7 +246,6 @@ ${dir}` : ""}` : `在公共目录里运行${dir ? `：${dir}` : ""}`} data-testi
           >
             书签
           </button>
-          {onArchiveUnder && <button type="button" role="menuitem" onClick={pick(onArchiveUnder)} data-testid="session-archive-under">归档做完的子会话…</button>}
           {menu?.map((item) => <button key={item.testId} type="button" role="menuitem" title={item.title} onClick={pick(item.run)} data-testid={item.testId}>{item.label}</button>)}
           {onBindTodo && (
             <button type="button" role="menuitem" title="选一条便签里的待办绑定到这个会话：在待办里点它就回到这里" onClick={pick(onBindTodo)} data-testid="session-bind-todo">

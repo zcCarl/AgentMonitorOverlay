@@ -227,6 +227,7 @@ export async function startHost(options: StartHostOptions): Promise<RunningHost>
     /** The RunningHost returned below, for POST /api/shutdown (the server is made before it). */
     let self: RunningHost | null = null;
     if (pendingUpgrade(paths.db)) {
+      await step("upgrade");
       const made = await backupBeforeUpgrade(paths.db, { version: options.version ?? "dev" });
       try {
         store = new Store(paths.db);
