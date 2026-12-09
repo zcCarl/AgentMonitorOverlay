@@ -41,6 +41,7 @@ import { ReviewProgressFeature } from "./features/reviewprogress/service.js";
 import { PermissionsFeature } from "./features/permissions/service.js";
 import { WhiteboardFeature } from "./features/whiteboard/service.js";
 import { DeskFeature } from "./features/desk/service.js";
+import { FastShellFeature } from "./features/fastshell/service.js";
 import { WorkbenchBotsFeature } from "./features/workbenchbots/service.js";
 import { ChatFilesFeature } from "./features/chatfiles/service.js";
 import { CliFeature } from "./features/cli/service.js";
@@ -118,6 +119,7 @@ export class HostService extends EventEmitter<HostServiceEvents> {
   readonly whiteboard: WhiteboardFeature = new WhiteboardFeature(this);
   readonly desk: DeskFeature = new DeskFeature(this);
   readonly permissions: PermissionsFeature = new PermissionsFeature(this);
+  readonly fastShell: FastShellFeature = new FastShellFeature(this);
   readonly workbenchBots: WorkbenchBotsFeature = new WorkbenchBotsFeature(this);
   /** The runtimes of this computer, plus "remote" for copies of tasks paired devices granted it (远程 step 2). */
   readonly runtime: SessionRuntimeApi;
@@ -164,6 +166,7 @@ export class HostService extends EventEmitter<HostServiceEvents> {
     this.config.watchClaudeAccounts();
     this.tasks.ensureStructure();
     this.sessions.watchReports();
+    this.fastShell.watch();
     this.collab.watchAnswers();
     this.tasks.watchColumns();
     this.permissions.watch();

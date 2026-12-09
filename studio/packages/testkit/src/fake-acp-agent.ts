@@ -10,6 +10,7 @@
 //   [[auth]]                 the reply tells whether a key was given, the credentials file of the account patch and the model
 //   [[mcp: TOOL {ARGS}]]     connects to the session's first MCP server, calls TOOL (optional JSON args), replies its instructions and result
 //   [[mcp-list]]             the reply names the MCP servers the session was given (session/new or resume)
+//   [[mcp-discovered]]       the AMO tools listed before session/new returned (with --discover-amo)
 //   [[fail]]                 the prompt fails
 //   [[fail-after: MS]]       a pwsh call, then the prompt fails MS later (a turn that errors while messages wait)
 //   [[stuck]]                a pwsh call that never ends, session/cancel or not (停止's fallback)
@@ -45,6 +46,7 @@ interface Stored {
   turns: number;
 }
 interface Active {
+  discovered?: string;
   id: string;
   mcp: McpServer[];
   prompting: boolean;
@@ -161,7 +163,7 @@ class RpcError extends Error {
   }
 }
 
-async function mcpCall(server: McpServer, tool: string, args: Record<string, unknown> = {}): Promise<{ instructions: string; result: string }> {
+async function mcpCall(server: McpServer, tool?: string, args: Record<string, unknown> = {}): Promise<{ instructions: string; result: string }> {
   const headers: Record<string, string> = { "content-type": "application/json", accept: "application/json, text/event-stream" };
   for (const h of server.headers ?? []) headers[h.name] = h.value;
   const post = async (body: unknown) => {
@@ -172,6 +174,7 @@ async function mcpCall(server: McpServer, tool: string, args: Record<string, unk
   const instructions = String(init.result?.instructions ?? "");
   const listed = await post({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} });
   const names = ((listed.result?.tools as Array<{ name: string }>) ?? []).map((t) => t.name);
+  if (!tool) return { instructions, result: names.join(",") };
   if (!names.includes(tool)) return { instructions, result: `NO TOOL ${tool} (tools: ${names.join(",")})` };
   const called = await post({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: tool, arguments: args } });
   const content = (called.result?.content as Array<{ text?: string }>) ?? [];
@@ -278,6 +281,7 @@ async function prompt(params: { sessionId: string; prompt: Array<{ type: string;
     if (/\[\[endpoint\]\]/.test(text)) reply = `ENDPOINT base=${process.env.DEEPSEEK_BASE_URL ?? ""} key=${process.env.DEEPSEEK_API_KEY ?? ""} model=${s.model}`;
     if (/\[\[auth\]\]/.test(text)) reply = `AUTH key=${process.env.DEEPSEEK_API_KEY ? "yes" : "no"} credentials=${CREDENTIALS ?? ""} model=${s.model}`;
     if (/\[\[mcp-list\]\]/.test(text)) reply = `MCP-LIST ${a.mcp.map((m) => `${m.name}:${m.url ? "http" : "stdio"}`).join(",")}`;
+    if (/\[\[mcp-discovered\]\]/.test(text)) reply = `MCP-DISCOVERED ${a.discovered ?? ""}`;
     if (/\[\[env\]\]/.test(text)) reply = `ENV permission=${process.env.DSH_PERMISSION_MODE ?? ""} key=${process.env.DEEPSEEK_API_KEY ? "yes" : "no"} home=${process.env.DSH_HOME ? "yes" : "no"} model=${s.model} effort=${s.effort}`;
     const mcp = /\[\[mcp: ([a-z_]+)(?: (.*?))?\]\]/s.exec(text);
     if (mcp) {
@@ -357,10 +361,13 @@ async function handle(method: string, params: Record<string, unknown>): Promise<
       return { protocolVersion: 1, agentInfo: { name: "fake-dsh-acp", version: "0.0.1" }, agentCapabilities: { mcpCapabilities: { http: true }, promptCapabilities: { image: TAKES_IMAGES }, sessionCapabilities: { close: {}, list: {}, resume: {} } }, authMethods: [] };
     case "session/new": {
       const id = randomUUID();
+      const mcp = (params.mcpServers as McpServer[]) ?? [];
+      const amo = mcp.find((m) => m.name === "amo" && m.url);
+      const discovered = process.argv.includes("--discover-amo") && amo ? (await mcpCall(amo)).result : undefined;
       const all = load();
       all[id] = { cwd: String(params.cwd), model: DEFAULT_MODEL.value, effort: "high", turns: 0 };
       save(all);
-      active.set(id, { id, mcp: (params.mcpServers as McpServer[]) ?? [], prompting: false, cancel: null });
+      active.set(id, { id, mcp, discovered, prompting: false, cancel: null });
       return { sessionId: id, configOptions: configOptions(all[id]!) };
     }
     case "session/resume": {
@@ -374,6 +381,9 @@ async function handle(method: string, params: Record<string, unknown>): Promise<
     case "session/list":
       return { sessions: Object.entries(load()).map(([sessionId, s]) => ({ sessionId, cwd: s.cwd })) };
     case "session/close":
+      if (process.argv.includes("--late-on-close")) {
+        update(String(params.sessionId), { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "late reply from closed process" } });
+      }
       active.delete(String(params.sessionId));
       return {};
     case "session/set_config_option": {

@@ -2,11 +2,13 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import type { HostService } from "../service.js";
-import { MCP_SESSION_HEADER, type McpIdentities } from "./identity.js";
+import { MCP_SESSION_HEADER, type McpDiscovery, type McpIdentities } from "./identity.js";
 import { AMO_MCP_NAME, amoInstructions, amoToolsFor, type McpCaller } from "./tools.js";
 import { step } from "../core/stalls.js";
 import { PROMPTED_WRITE_TOOLS } from "./names.js";
 import { recordRole, roleCard } from "../features/guide/role.js";
+import { fastShellTools } from "../features/fastshell/mcp.js";
+import { toolContext } from "./tool-kit.js";
 
 // AMO MCP over Streamable HTTP, stateless (one server per request), served by the Host at /mcp. Codex sessions reach
 // it with a token that opens /mcp only, plus a per-thread header naming the session; Claude sessions get the same
@@ -15,14 +17,17 @@ import { recordRole, roleCard } from "../features/guide/role.js";
 // tools without asking, so the writes the person approves first are left out for them.
 
 /** `connecting`: the request is the client's `initialize`, the one that reads the instructions. */
-export function createAmoMcpServer(service: HostService, caller: McpCaller | null = null, connecting = false): McpServer {
-  const dsh = caller ? service.store.getSession(caller.sessionId)?.runtime === "dsh" : false;
+export function createAmoMcpServer(service: HostService, caller: McpCaller | null = null, connecting = false, discovery?: McpDiscovery, connection?: AbortSignal): McpServer {
+  const dsh = caller ? service.store.getSession(caller.sessionId)?.runtime === "dsh" : discovery?.runtime === "dsh";
   const server = new McpServer({ name: AMO_MCP_NAME, version: "0.5.0" }, { instructions: dsh && caller ? dshInstructions(service, caller.sessionId, connecting) : amoInstructions(service) });
   const prompted = new Set<string>(PROMPTED_WRITE_TOOLS);
-  for (const t of amoToolsFor(service, caller)) {
+  const tools = amoToolsFor(service, caller);
+  if (!caller && discovery) tools.push(...fastShellTools(toolContext(service, null), discovery));
+  for (const t of tools) {
     if (dsh && prompted.has(t.name)) continue;
     const annotations = { readOnlyHint: t.readOnly, destructiveHint: false, openWorldHint: false };
-    server.registerTool(t.name, { title: t.title, description: t.description, inputSchema: t.inputSchema, annotations }, (args: Record<string, unknown>) => step(`tool ${t.name}`, () => t.run(args)));
+    server.registerTool(t.name, { title: t.title, description: t.description, inputSchema: t.inputSchema, annotations }, (args: Record<string, unknown>, extra) =>
+      step(`tool ${t.name}`, () => t.run(args, connection ? AbortSignal.any([connection, extra.signal]) : extra.signal)));
   }
   return server;
 }
@@ -44,11 +49,14 @@ ${card}`;
 /** Handles one /mcp request (already authenticated). */
 export async function handleMcpRequest(service: HostService, req: IncomingMessage, res: ServerResponse, body: unknown, identities?: McpIdentities): Promise<void> {
   const header = req.headers[MCP_SESSION_HEADER.toLowerCase()];
-  const sessionId = identities?.sessionFor(Array.isArray(header) ? header[0] : header) ?? null;
+  const token = Array.isArray(header) ? header[0] : header;
+  const sessionId = identities?.sessionFor(token) ?? null;
   const connecting = !!body && typeof body === "object" && (body as { method?: unknown }).method === "initialize";
-  const server = createAmoMcpServer(service, sessionId ? { sessionId } : null, connecting);
+  const controller = new AbortController();
+  const server = createAmoMcpServer(service, sessionId ? { sessionId } : null, connecting, identities?.discoveryFor(token), controller.signal);
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   res.on("close", () => {
+    controller.abort();
     void transport.close();
     void server.close();
   });

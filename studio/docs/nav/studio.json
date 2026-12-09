@@ -549,6 +549,21 @@
       "next": ["studio/packages/app/CHANGELOG.md"]
     },
     {
+      "id": "host.fastshell",
+      "label": "快速命令",
+      "aliases": ["快速命令", "fastshell", "shell_run", "shell_batch", "Git Bash", "命令批处理"],
+      "category": "host",
+      "purpose": "设置 → 测试功能里的快速命令实验。Host 按会话复用 Git Bash，按权限向 MCP 提供单命令和批量工具；关闭及会话结束时清理进程。",
+      "anchors": [
+        { "label": "执行入口和统计", "path": "studio/packages/host/src/features/fastshell/service.ts", "anchor": "export class FastShellFeature" },
+        { "label": "MCP 工具", "path": "studio/packages/host/src/features/fastshell/mcp.ts", "anchor": "export function fastShellTools" },
+        { "label": "受限会话的白名单", "path": "studio/packages/host/src/features/fastshell/permission.ts", "anchor": "export function restrictedPreparer" },
+        { "label": "Git Bash 与输出分隔", "path": "studio/packages/host/src/features/fastshell/worker.ts", "anchor": "export class ShellWorker" }
+      ],
+      "related": ["host.agentMcp", "studio.config"],
+      "next": ["studio/plans/fastshell.md"]
+    },
+    {
       "id": "studio.settingsMisc",
       "label": "设置里的维护、统计、数据管理",
       "aliases": ["维护终端", "MaintenanceFeature", "统计", "StatsFeature", "数据管理", "DataFeature", "彻底删除"],

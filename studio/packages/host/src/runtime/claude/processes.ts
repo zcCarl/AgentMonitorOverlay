@@ -352,7 +352,10 @@ export class ClaudeProcesses {
       name: AMO_MCP_NAME,
       version: "0.5.0",
       instructions: this.options.mcpInstructions?.(sessionId) ?? AMO_MCP_INSTRUCTIONS,
-      tools: tools.map((t) => tool(t.name, t.description, t.inputSchema, async (args) => step(`tool ${t.name}`, () => t.run(args as Record<string, unknown>)), { annotations: { readOnlyHint: t.readOnly } })),
+      tools: tools.map((t) => tool(t.name, t.description, t.inputSchema, async (args, extra) => {
+        const signal = (extra as { signal?: unknown } | undefined)?.signal;
+        return step(`tool ${t.name}`, () => t.run(args as Record<string, unknown>, signal instanceof AbortSignal ? signal : undefined));
+      }, { annotations: { readOnlyHint: t.readOnly } })),
       // Claude Code 2.1.304 (SDK 0.3.304) defers MCP tools behind ToolSearch by default: the agent would have to look
       // AMO's few, always-used tools up before every first use. They stay in the prompt (2026-10-20).
       alwaysLoad: true,

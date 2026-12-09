@@ -491,6 +491,7 @@ export async function startHost(options: StartHostOptions): Promise<RunningHost>
         service.teamRelay.stop();
         service.remote.stop();
         service.teamLink.stop();
+        await service.fastShell.shutdown();
         await finalHttp.close();
         service.desk.close();
         await service.desk.services.pause();

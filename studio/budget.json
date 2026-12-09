@@ -11,7 +11,7 @@
     },
     "gpt": {
       "limit": 300,
-      "used": 13
+      "used": 42
     },
     "claude": {
       "limit": 300,
@@ -582,6 +582,151 @@
       "at": "2026-11-22T19:25:39.307Z",
       "provider": "deepseek",
       "note": "cowork scenario 2026-11-22T19-22-28-gpt6.2sol-dxx-ds: coder turn from a delivery"
+    },
+    {
+      "at": "2026-12-09T06:25:19.374Z",
+      "provider": "gpt",
+      "note": "FastShell live Codex inventory A"
+    },
+    {
+      "at": "2026-12-09T06:25:29.088Z",
+      "provider": "gpt",
+      "note": "FastShell live Codex inventory B"
+    },
+    {
+      "at": "2026-12-09T06:25:37.869Z",
+      "provider": "gpt",
+      "note": "FastShell live Codex inventory C"
+    },
+    {
+      "at": "2026-12-09T06:26:21.941Z",
+      "provider": "gpt",
+      "note": "FastShell live Codex inventory B #2"
+    },
+    {
+      "at": "2026-12-09T06:26:33.911Z",
+      "provider": "gpt",
+      "note": "FastShell live Codex inventory C #2"
+    },
+    {
+      "at": "2026-12-09T06:26:48.918Z",
+      "provider": "gpt",
+      "note": "FastShell live Codex inventory A #2"
+    },
+    {
+      "at": "2026-12-09T06:26:58.288Z",
+      "provider": "gpt",
+      "note": "FastShell live Codex inventory C #3"
+    },
+    {
+      "at": "2026-12-09T06:27:09.662Z",
+      "provider": "gpt",
+      "note": "FastShell live Codex inventory A #3"
+    },
+    {
+      "at": "2026-12-09T06:27:21.496Z",
+      "provider": "gpt",
+      "note": "FastShell live Codex inventory B #3"
+    },
+    {
+      "at": "2026-12-09T06:36:01.913Z",
+      "provider": "gpt",
+      "note": "FastShell live Codex inventory D #1"
+    },
+    {
+      "at": "2026-12-09T06:36:14.096Z",
+      "provider": "gpt",
+      "note": "FastShell live Codex inventory D #2"
+    },
+    {
+      "at": "2026-12-09T06:36:26.799Z",
+      "provider": "gpt",
+      "note": "FastShell live Codex inventory D #3"
+    },
+    {
+      "at": "2026-12-09T07:10:25.454Z",
+      "provider": "gpt",
+      "note": "FastShell live Codex long-host-audit C #1"
+    },
+    {
+      "at": "2026-12-09T07:10:58.262Z",
+      "provider": "gpt",
+      "note": "FastShell live Codex long-host-audit D #1"
+    },
+    {
+      "at": "2026-12-09T07:15:17.850Z",
+      "provider": "gpt",
+      "note": "FastShell ten-minute Codex audit C chapter 1"
+    },
+    {
+      "at": "2026-12-09T07:15:17.978Z",
+      "provider": "gpt",
+      "note": "FastShell ten-minute Codex audit D chapter 1"
+    },
+    {
+      "at": "2026-12-09T07:17:58.651Z",
+      "provider": "gpt",
+      "note": "FastShell ten-minute Codex audit D chapter 2"
+    },
+    {
+      "at": "2026-12-09T07:18:59.921Z",
+      "provider": "gpt",
+      "note": "FastShell ten-minute Codex audit C chapter 2"
+    },
+    {
+      "at": "2026-12-09T07:20:06.988Z",
+      "provider": "gpt",
+      "note": "FastShell ten-minute Codex audit D chapter 3"
+    },
+    {
+      "at": "2026-12-09T07:21:37.006Z",
+      "provider": "gpt",
+      "note": "FastShell ten-minute Codex audit C chapter 3"
+    },
+    {
+      "at": "2026-12-09T07:55:50.938Z",
+      "provider": "gpt",
+      "note": "FastShell fixed three-way native chapter 1"
+    },
+    {
+      "at": "2026-12-09T07:55:50.944Z",
+      "provider": "gpt",
+      "note": "FastShell fixed three-way amo chapter 1"
+    },
+    {
+      "at": "2026-12-09T07:55:50.948Z",
+      "provider": "gpt",
+      "note": "FastShell fixed three-way fastsh chapter 1"
+    },
+    {
+      "at": "2026-12-09T07:57:22.719Z",
+      "provider": "gpt",
+      "note": "FastShell fixed three-way amo chapter 2"
+    },
+    {
+      "at": "2026-12-09T07:57:27.443Z",
+      "provider": "gpt",
+      "note": "FastShell fixed three-way fastsh chapter 2"
+    },
+    {
+      "at": "2026-12-09T07:58:34.295Z",
+      "provider": "gpt",
+      "note": "FastShell fixed three-way native chapter 2"
+    },
+    {
+      "at": "2026-12-09T07:58:54.595Z",
+      "provider": "gpt",
+      "note": "FastShell fixed three-way amo chapter 3"
+    },
+    {
+      "at": "2026-12-09T07:59:00.125Z",
+      "provider": "gpt",
+      "note": "FastShell fixed three-way fastsh chapter 3"
+    },
+    {
+      "at": "2026-12-09T08:01:26.554Z",
+      "provider": "gpt",
+      "note": "FastShell fixed three-way native chapter 3"
     }
   ]
 }

@@ -72,9 +72,9 @@ export class DshRuntime extends RuntimeBase implements SessionRuntimeApi {
     const profile = this.launcher.profile(input.profileId);
     // A channel's own model when none was picked (DSH's catalog id, `deepseek-official/<model>`).
     const options = { ...(profile.model && !input.options?.model ? { model: profile.model } : {}), ...(input.options ?? {}) };
-    const token = this.options.identities?.issue();
     const permission = dshPermissionMode(options.permission);
     const conn = this.launcher.spawn(input.workspace.path, profile, permission, `new-${Date.now()}`, options.model);
+    const token = this.options.identities?.issue({ runtime: "dsh", permission: options.permission });
     const extra = this.extraMcp({ workspaceId: input.workspace.id, ...(options.mcp ? { mcp: options.mcp } : {}) });
     let session: Session;
     let image = false;
@@ -99,6 +99,7 @@ export class DshRuntime extends RuntimeBase implements SessionRuntimeApi {
         options,
       });
     } catch (err) {
+      this.options.identities?.discard(token);
       conn.kill();
       throw this.launcher.explain(err);
     }
@@ -376,7 +377,8 @@ export class DshRuntime extends RuntimeBase implements SessionRuntimeApi {
     const live: Live = { conn, acpId: session.runtimeRef!, permission, applied, inflight: false, queue: [], images, imageKey: this.launcher.imageKey(this.options.profiles.find((p) => p.id === session.profileId) ?? null), model, transcript: new DshTranscript(this.makeCore(), session.id, this.store.getWorkspace(session.workspaceId)?.path, this.subagents), waiting: new Map(), idleTimer: null, measuredAt: 0, auto: null, mcpKey: "" };
     this.live.set(session.id, live);
     conn.on("notification", (method, params) => {
-      if (method !== "session/update") return;
+      // ACP can deliver buffered updates after release removes this process from the session.
+      if (method !== "session/update" || this.live.get(session.id) !== live) return;
       const p = params as { sessionId?: string; update?: AcpUpdate };
       if (p.sessionId !== live.acpId || !p.update) return;
       if (!live.inflight) this.autonomous(session.id, live, p.update);

@@ -25,6 +25,7 @@ const GRAPH: Record<string, string[]> = {
   datamgmt: ["attachments", "projects"],
   desk: ["canvas", "config", "projects", "sessions", "tasks"],
   duty: ["sessions", "tasks"],
+  fastshell: ["config"],
   gitreview: ["projects", "remote", "sessions"],
   guide: ["config"],
   marks: ["openin"],
@@ -36,7 +37,7 @@ const GRAPH: Record<string, string[]> = {
   retention: ["config", "datamgmt", "duty", "sessions", "tasks", "teamrelay"],
   review: ["sessions"],
   scratchpad: ["attachments"],
-  sessions: ["attachments", "collab", "config", "mcp", "remote", "review", "tasks"],
+  sessions: ["attachments", "collab", "config", "fastshell", "mcp", "remote", "review", "tasks"],
   taskplans: ["canvas", "collab", "sessions", "tasks"],
   tasks: ["canvas", "config", "mcp", "remote", "sessions"],
   // 协作 (2026-11-23): 转到我的会话 may start a new task's session.

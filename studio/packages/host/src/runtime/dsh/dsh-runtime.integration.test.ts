@@ -96,6 +96,39 @@ afterEach(async () => {
 });
 
 describe("DSH runtime", () => {
+  it("discovers quick commands before session/new returns, except in read-only sessions", async () => {
+    const fake = fakeAcpAgent();
+    const host = await boot({ dshAgent: { ...fake, args: [...fake.args, "--discover-amo"] } });
+    await call(host, "PUT", "/api/settings", { experimentalFeatures: ["fastshell"] });
+    const ws = await call<Workspace>(host, "POST", "/api/workspaces", { path: join(root, "ws") });
+    for (const permission of ["workspace-write", "read-only"]) {
+      const { session } = await call<{ session: Session }>(host, "POST", "/api/tasks", {
+        title: "DSH 快速命令", workspaceId: ws.id,
+        firstSession: { profileId: "dsh-deepseek", text: "[[mcp-discovered]]", options: { permission } },
+      });
+      await idle(host, session.id);
+      const discovered = replies(await items(host, session.id))[0]!;
+      expect(discovered).toMatch(/^MCP-DISCOVERED /);
+      const tools = discovered.slice("MCP-DISCOVERED ".length).split(",");
+      expect(tools).toContain("amo_whoami");
+      expect(tools.filter((name) => name.startsWith("shell_"))).toEqual(permission === "read-only" ? [] : ["shell_run", "shell_batch"]);
+    }
+  });
+
+  it("ignores updates from the DSH process it closes for a permission change", async () => {
+    const fake = fakeAcpAgent();
+    const host = await boot({ dshAgent: { ...fake, args: [...fake.args, "--late-on-close"] } });
+    const session = await start(host, "初始回复");
+    await idle(host, session.id);
+
+    await call(host, "PATCH", `/api/sessions/${session.id}/options`, { permission: "full-access" });
+    expect(replies(await items(host, session.id))).toEqual(["MOCK-DSH: 初始回复"]);
+
+    await call(host, "POST", `/api/sessions/${session.id}/messages`, { text: "继续" });
+    await idle(host, session.id);
+    expect(replies(await items(host, session.id))).toEqual(["MOCK-DSH: 初始回复", "MOCK-DSH: 继续"]);
+  });
+
   it("shows a subagent DSH starts itself as a child session filled from its log, while it runs (2026-11-06)", async () => {
     const host = await boot();
     const s = await start(host, "[[subagent: 1500]]");

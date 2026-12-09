@@ -234,7 +234,8 @@ describe("AMO MCP", () => {
     // Without a caller there is no "own topic": the topic is named.
     expect((await call(client, "canvas_read")).isError).toBe(true);
     const topics = (await call(client, "topic_list")).data;
-    expect(topics.topics).toEqual([expect.objectContaining({ title: "导入专题", projects: ["alpha", "beta"], openTasks: 2, sessions: 0 })]);
+    expect(topics.topics).toEqual([expect.objectContaining({ title: "导入专题", openTasks: 2, sessions: 0 })]);
+    expect([...topics.topics[0].projects].sort()).toEqual(["alpha", "beta"]);
     const topic = (await call(client, "topic_get", { topic: "导入专题" })).data;
     expect(topic.tasks.map((t: { title: string }) => t.title).sort()).toEqual(["导入重试", "统一配置键"]);
     expect(topic.canvas).toContain("分组「导入」");

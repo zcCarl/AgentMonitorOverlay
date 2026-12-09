@@ -227,7 +227,12 @@ export class SessionsFeature extends SessionTerminals {
   async interrupt(sessionId: Id): Promise<void> {
     this.requireSession(sessionId);
     this.inbox.pause(sessionId);
-    await this.wrap(() => this.runtime.interrupt(sessionId));
+    const resumeShell = this.f.fastShell.pause(sessionId);
+    try {
+      await this.wrap(() => this.runtime.interrupt(sessionId));
+    } finally {
+      resumeShell();
+    }
   }
 
   /** Stage 15: `{ stopLoop: true }` stops the session's loop; `{ autoContinue }` switches going on after a usage limit. */

@@ -10,20 +10,38 @@ import { MCP_SESSION_PREFIX, MCP_TOKEN_PREFIX } from "../store/kv-keys.js";
 
 export const MCP_SESSION_HEADER = "X-AMO-Session-Token";
 
+/** Enough to advertise tools during initial MCP discovery, before the runtime returns the new session ID. */
+export interface McpDiscovery {
+  runtime: "codex" | "dsh";
+  permission?: string;
+}
+
 const byToken = (token: string) => MCP_TOKEN_PREFIX + token;
 const bySession = (sessionId: Id) => MCP_SESSION_PREFIX + sessionId;
 
 export class McpIdentities {
+  private readonly pending = new Map<string, McpDiscovery>();
   constructor(private readonly store: Store) {}
 
   /** A new token, not yet tied to a session (a thread is started before Studio knows its session id). */
-  issue(): string {
-    return randomBytes(24).toString("hex");
+  issue(discovery?: McpDiscovery): string {
+    const token = randomBytes(24).toString("hex");
+    if (discovery) this.pending.set(token, discovery);
+    return token;
   }
 
   bind(token: string, sessionId: Id): void {
+    this.discard(token);
     this.store.setKv(byToken(token), sessionId);
     this.store.setKv(bySession(sessionId), token);
+  }
+
+  discard(token: string | undefined): void {
+    if (token) this.pending.delete(token);
+  }
+
+  discoveryFor(token: string | undefined): McpDiscovery | undefined {
+    return token ? this.pending.get(token) : undefined;
   }
 
   /** The session's token, created on first use (sessions from before stage 5 have none yet). */

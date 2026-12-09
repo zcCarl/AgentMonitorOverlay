@@ -288,7 +288,7 @@ export const OPTIONAL_FEATURES: readonly { id: OptionalFeature; label: string; h
  * 设置 → 测试功能 (2026-11-01, the user: 设置里加个测试功能页，这个功能加个开关): features still being tried out. The
  * opposite of OPTIONAL_FEATURES: off until the person turns one on, and the settings list the ones turned on.
  */
-export type ExperimentalFeature = "panorama" | "tracks" | "typing-hold" | "whiteboard" | "review-progress" | "desk";
+export type ExperimentalFeature = "panorama" | "tracks" | "typing-hold" | "whiteboard" | "review-progress" | "desk" | "fastshell";
 
 /**
  * `dev` (2026-11-09, the user: 给测试功能全景加一个开发中的标记): still being built, shown as 「开发中」 beside its name —
@@ -308,6 +308,12 @@ export const EXPERIMENTAL_FEATURES: readonly {
   /** What the feature has once it is on, with no switch of its own: said on its own page. */
   has?: readonly { label: string; hint: string }[];
 }[] = [
+  {
+    id: "fastshell",
+    label: "快速命令",
+    hint: "新开的本地会话可以复用 Git Bash，也能把互不依赖的命令放在一起执行。只读模式下隐藏工具，受限权限下只能用来做白名单内的简单读取。打开后新开会话生效，关闭后立即停止快速命令。",
+    stage: "dev",
+  },
   {
     id: "panorama",
     label: "全景",

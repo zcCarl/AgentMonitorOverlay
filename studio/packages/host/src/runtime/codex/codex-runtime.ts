@@ -122,8 +122,8 @@ export class CodexRuntime extends RuntimeBase {
   async startSession(input: Parameters<import("../runtime.js").SessionRuntimeApi["startSession"]>[0]): Promise<Session> {
     const profile = this.profile(input.profileId);
     const handle = await this.handleFor(profile.id);
-    const token = this.options.identities?.issue();
     const options = input.options ?? {};
+    const token = this.options.identities?.issue({ runtime: "codex", permission: options.permission });
     const developerInstructions = token ? this.options.roleInstructions?.({ taskId: input.taskId, topicId: input.topicId, ...(input.squadId ? { squadId: input.squadId } : {}), workspaceId: input.workspace.id }) : undefined;
     const started = await handle.client.request("thread/start", {
       cwd: input.workspace.path,
@@ -131,6 +131,9 @@ export class CodexRuntime extends RuntimeBase {
       ...this.threadParams(profile, token),
       ...(options.model ? { model: options.model } : {}),
       ...(developerInstructions ? { developerInstructions } : {}),
+    }).catch((error) => {
+      this.options.identities?.discard(token);
+      throw error;
     });
     const existing = this.findByThread(started.thread.id);
     const session = existing ?? this.createSession({
@@ -405,8 +408,11 @@ export class CodexRuntime extends RuntimeBase {
     if (!parent.runtimeRef) throw new Error(`session ${sessionId} has no thread yet`);
     const profile = this.profile(spec.profileId ?? parent.profileId);
     const handle = await this.handleFor(parent.profileId);
-    const token = this.options.identities?.issue();
-    const r = await handle.client.request("thread/fork", { threadId: parent.runtimeRef, ...(spec.through ? { lastTurnId: spec.through.turnId } : {}), ...this.threadParams(profile, token) });
+    const token = this.options.identities?.issue({ runtime: "codex", permission: (spec.options ?? parent.options).permission });
+    const r = await handle.client.request("thread/fork", { threadId: parent.runtimeRef, ...(spec.through ? { lastTurnId: spec.through.turnId } : {}), ...this.threadParams(profile, token) }).catch((error) => {
+      this.options.identities?.discard(token);
+      throw error;
+    });
     // thread/started for the fork may already have created the session (as a fork under the parent).
     let fork = this.findByThread(r.thread.id) ?? this.events.adoptThread(r.thread, parent, "fork", parent.profileId, spec.title);
     if (token) this.options.identities!.bind(token, fork.id);

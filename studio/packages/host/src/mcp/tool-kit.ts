@@ -38,7 +38,7 @@ export interface AmoTool {
    */
   approvalNote?(args: Record<string, unknown>): string | undefined;
   /** A write that waits for the runtime (session_start) answers with a promise. */
-  run(args: Record<string, unknown>): ToolResult | Promise<ToolResult>;
+  run(args: Record<string, unknown>, signal?: AbortSignal): ToolResult | Promise<ToolResult>;
 }
 
 /** An item's words; an image has none (callers and tests that read a result as text). */
