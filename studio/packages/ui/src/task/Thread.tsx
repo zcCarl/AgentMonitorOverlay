@@ -452,28 +452,28 @@ export function Thread({ link, presets, session, firstMessage, profile, profiles
   const turnStart = useTurnStartHint(scroller, sessionId, generating, arrival.current.id === sessionId && arrival.current.awaits, loaded);
   // Focus lists replies that ended while the person was elsewhere; looking at the session here clears them there.
   useMarkSessionSeen(focusedPane ? session : null);
-  // Codex steers the running turn at once; Claude reads it after the next tool call, or as the next turn; DSH only
-  // after the turn (stage 17: one prompt at a time).
-  const queues = session?.runtime === "claude" || session?.runtime === "dsh";
+  const waitsForTurn = session?.runtime === "dsh" || (forkRuntime ?? session?.runtime) === "antigravity";
+  const queues = session?.runtime === "claude" || waitsForTurn;
   const placeholder = remoteSub
     ? "子 agent 不能单独接收消息，请在父会话里继续。"
     : blocked
       ? `${blocked}${readOnly ? "" : "（可以先写好）"}`
-      : composerPlaceholder({ readOnly, claudeSub, isRevising, planReview: !!planReview, planWindow: !!openPlan, generating, queues, waitsForTurn: session?.runtime === "dsh" });
+      : composerPlaceholder({ readOnly, claudeSub, isRevising, planReview: !!planReview, planWindow: !!openPlan, generating, queues, waitsForTurn });
   const stats = useMemo(() => sessionStats(items), [items]);
   const sendLabel = generating ? (queues ? "排队" : "插话") : "发送";
   // 立即发送 (2026-11-02): Claude and Codex (a remote copy's computer says what it can); DSH waits for the turn's end.
   const sendsNow = generating && !readOnly && !planReview && !isRevising;
   // 问题 #16 (2026-11-03): 停止 and 立即发送 ask the model to stop, and it can take a few seconds to (a command or a reply
   // in flight); until the turn ends the composer and the waiting message say so, so it does not read as failed.
-  const [haltAsked, setHaltAsked] = useState<{ sessionId: string; kind: "stop" | "now" } | null>(null);
+  const turnId = items.findLast((item) => item.type === "turn" && item.sessionId === session?.id)?.id;
+  const [haltAsked, setHaltAsked] = useState<{ sessionId: string; turnId: string | undefined; kind: "stop" | "now" } | null>(null);
   /** The session a message of the person's has been on its way to for SEND_SLOW_MS (send). */
   const [sending, setSending] = useState<string | null>(null);
   useEffect(() => {
     if (!generating) setHaltAsked(null);
   }, [generating]);
-  const halting = generating && haltAsked && haltAsked.sessionId === session?.id ? haltAsked.kind : null;
-  const askHalt = (kind: "stop" | "now") => session && setHaltAsked((cur) => (cur?.sessionId === session.id && cur.kind === "stop" ? cur : { sessionId: session.id, kind }));
+  const halting = generating && haltAsked && haltAsked.sessionId === session?.id && haltAsked.turnId === turnId ? haltAsked.kind : null;
+  const askHalt = (kind: "stop" | "now") => session && setHaltAsked((cur) => (cur?.sessionId === session.id && cur.turnId === turnId && cur.kind === "stop" ? cur : { sessionId: session.id, turnId, kind }));
   // Kept the same between keystrokes, as the Transcript is drawn again only when its props change (2026-10-20).
   const halt = useRef(askHalt);
   halt.current = askHalt;
@@ -912,7 +912,7 @@ export function Thread({ link, presets, session, firstMessage, profile, profiles
                 className="composer-hint [.wb-tab-panel_.chat-bar_>_&]:[order:4] [.wb-tab-panel_.chat-bar_>_&]:flex-1 [.wb-tab-panel_.chat-bar_>_&]:min-w-0 [.wb-tab-panel_.chat-bar_>_&]:[padding:0_6px] @max-[380px]/pane:[.wb-tab-panel_.chat-bar_>_&]:hidden min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-[12px] [color:var(--chat-dim)]"
                 {...(blocked ? { "data-testid": "remote-blocked" } : {})}
                 {...(sending && sending === session?.id && !blocked && !attachHold ? { title: `Host 还没回应这条消息；${SEND_GIVE_UP_MS / 1000} 秒内还没有，文字会放回输入框` } : halting && !blocked && !attachHold ? { title: "模型手上的命令或回复收住可能要几秒，这一轮结束前会一直显示" } : {})}
-              >{blocked || attachHold || (sending && sending === session?.id ? "正在发送…" : "") || (halting === "stop" ? "正在停止…" : halting === "now" ? "正在打断，停下后马上发出…" : "") || (generating && !readOnly && !planReview ? (session?.runtime === "dsh" ? "本轮结束后发出 · Ctrl+Enter 立即发送" : `${sendsNow ? "" : "生成中："}${queues ? "工具调用后或本轮结束后读到" : "发送会插入到当前回合"}${sendsNow ? " · Ctrl+Enter 立即发送" : ""}`) : "")}</span>
+              >{blocked || attachHold || (sending && sending === session?.id ? "正在发送…" : "") || (halting === "stop" ? "正在停止…" : halting === "now" ? "正在打断，停下后马上发出…" : "") || (generating && !readOnly && !planReview ? (waitsForTurn ? "本轮结束后发出 · Ctrl+Enter 立即发送" : `${sendsNow ? "" : "生成中："}${queues ? "工具调用后或本轮结束后读到" : "发送会插入到当前回合"}${sendsNow ? " · Ctrl+Enter 立即发送" : ""}`) : "")}</span>
               <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
               {workbenchFocus !== null && <WorkbenchDictation key={sessionId} disabled={!focusedPane || readOnly}
                 onText={(text) => setDraft((current) => current && !/\s$/.test(current) ? current + " " + text : current + text)} />}

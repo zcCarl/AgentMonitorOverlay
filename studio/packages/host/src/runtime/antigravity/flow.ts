@@ -16,7 +16,7 @@ interface FlowOptions {
   mcpKey(): string;
   replay(): { text: string; attachments: Attachment[] } | null;
   clearReplay(): void;
-  defaultModel?: string | null;
+  applyConfig(wire: Opened, options: SessionOptions): Promise<void>;
   stopGraceMs?: number;
 }
 
@@ -29,7 +29,7 @@ export class SessionFlow {
   private readonly requests: PendingRequests;
   private serial: Promise<unknown> = Promise.resolve();
   private readonly queue: Message[] = [];
-  private readonly sent = new Set<Sent>();
+  private sent: Sent | undefined;
   private stopping = false;
   private disposed = false;
   private detached = false;
@@ -64,8 +64,12 @@ export class SessionFlow {
         if (this.disposed || this.stopping || this.wire !== wire) return Promise.resolve(CANCELLED);
         this.openTurn();
         this.acceptSent();
-        if (!this.sent.size) this.detached = true;
-        return this.requests.request(params, wire.agent.config.permission());
+        if (!this.sent) this.detached = true;
+        // Tool approvals are handled in Studio, so the saved policy applies to new requests mid-turn.
+        // A turn started in native read-only mode stays read-only until the CLI takes the next turn's config.
+        const saved = this.core.requireSession(this.id).options.permission;
+        const permission = wire.agent.config.permission() === "read-only" ? "read-only" : saved;
+        return this.requests.request(params, permission);
       },
       fileRead: (path) => this.transcript.fileRead(path),
       exit: () => {
@@ -99,47 +103,35 @@ export class SessionFlow {
       if (this.disposed) throw badRequest("这个 Antigravity 会话已经关闭");
       const wire = await this.native();
       const blocks = await buildPrompt(text, attachments, wire.capabilities.images);
-      const running = this.sent.size > 0 || this.requests.size > 0 || this.stopping;
-      if (running && options.now && wire.capabilities.steer) checkPrompt(text, wire.agent.config.permission());
+      const running = !!this.transcript.turnId;
       const next = { itemId: item("waiting", running ? this.transcript.turnId : undefined), text, attachments, blocks };
+      this.queue.push(next);
       if (running) {
-        this.queue.push(next);
-        if (options.now) return { mode: await this.steer(next.itemId) };
+        if (options.now) await this.prioritize(next.itemId);
         return { mode: "queue" };
       }
-      this.queue.push(next);
       await this.startNext();
       return { mode: "start" };
     });
   }
 
-  async sendNow(itemId: Id): Promise<void> { await this.exclusive(() => this.steer(itemId)); }
+  async sendNow(itemId: Id): Promise<void> { await this.exclusive(() => this.prioritize(itemId)); }
 
-  private async steer(itemId: Id): Promise<"steer" | "queue"> {
+  private async prioritize(itemId: Id): Promise<void> {
     const index = this.queue.findIndex((message) => message.itemId === itemId);
-    if (index < 0) return "queue";
+    if (index < 0) return;
     const [message] = this.queue.splice(index, 1);
-    const wire = this.wire;
-    if (wire && wire.capabilities.steer && this.sent.size && !this.stopping) {
-      try { checkPrompt(message!.text, wire.agent.config.permission()); } catch (error) {
-        this.queue.splice(index, 0, message!);
-        throw error;
-      }
-      await this.runPrompt(wire, message!, false);
-      return "steer";
-    }
     this.queue.unshift(message!);
-    if (this.sent.size || this.requests.size) this.stop();
+    if (this.transcript.turnId) this.stop();
     else await this.startNext();
-    return "queue";
   }
 
   async applyOptions(options: SessionOptions, save: () => void): Promise<void> {
     await this.exclusive(async () => {
       const wire = this.wire;
-      if (!this.sent.size && !this.requests.size && !this.detached && wire?.agent.conn.alive) {
+      if (!this.transcript.turnId && wire?.agent.conn.alive) {
         try {
-          await wire.agent.config.apply(options, this.options.defaultModel);
+          await this.options.applyConfig(wire, options);
         } catch (error) {
           await this.disconnect();
           throw explain(error);
@@ -150,16 +142,15 @@ export class SessionFlow {
   }
 
   private async startNext(): Promise<void> {
-    if (this.disposed || this.sent.size || this.stopping || this.requests.size || !this.queue.length) return;
+    if (this.disposed || this.transcript.turnId || !this.queue.length) return;
     const message = this.queue.shift()!;
     try {
       const wire = await this.native();
       const options = this.core.requireSession(this.id).options;
       checkPrompt(message.text, options.permission);
-      await wire.agent.config.apply(options, this.options.defaultModel);
+      await this.options.applyConfig(wire, options);
       if (this.disposed || !wire.agent.conn.alive) throw badRequest("Antigravity 会话进程已经退出");
-      if (this.stopping) { this.queue.unshift(message); return; }
-      await this.runPrompt(wire, message, true);
+      await this.runPrompt(wire, message);
     } catch (error) {
       this.delivery(message.itemId, "unsent");
       const detail = explain(error).message;
@@ -169,9 +160,9 @@ export class SessionFlow {
     }
   }
 
-  private async runPrompt(wire: Opened, message: Message, withReplay: boolean): Promise<void> {
+  private async runPrompt(wire: Opened, message: Message): Promise<void> {
     this.clearSettleTimer();
-    const replay = withReplay ? this.options.replay() : null;
+    const replay = this.options.replay();
     const attachments = replay ? [...message.attachments, ...replay.attachments.filter((file) => !message.attachments.some((current) => current.id === file.id))] : message.attachments;
     // Use one attachment budget for the inherited history and the new message.
     const blocks = replay ? await buildPrompt(`${replay.text}\n\n当前新消息：\n${message.text}`, attachments, wire.capabilities.images) : message.blocks;
@@ -183,7 +174,7 @@ export class SessionFlow {
     this.openTurn();
     const sent: Sent = { ...message, accepted: false };
     if (/^\/compact(?:\s|$)/.test(message.text)) sent.compact = this.core.appendItem(this.id, { type: "compaction", trigger: "manual", state: "running" }, this.transcript.raw("session/prompt")).id;
-    this.sent.add(sent);
+    this.sent = sent;
     this.watchPrompt();
     wire.agent.conn.request("session/prompt", { sessionId: wire.agent.sessionId, prompt: blocks }, 0)
       .then((result) => this.promptDone(sent, result), (error: unknown) => this.promptDone(sent, undefined, explain(error).message))
@@ -191,18 +182,14 @@ export class SessionFlow {
   }
 
   private promptDone(sent: Sent, value: unknown, error?: string): void {
-    if (!this.sent.delete(sent) || this.disposed) return;
+    if (this.sent !== sent || this.disposed) return;
+    this.sent = undefined;
     const response = record(value);
     const reason = this.stopping ? "cancelled" : str(response.stopReason) ?? "end_turn";
-    if (!error) {
-      this.markAccepted(sent);
-      this.transcript.promptUsage(response.usage);
-    } else if (!sent.accepted) this.delivery(sent.itemId, "unsent");
+    if (!error && reason !== "cancelled") this.markAccepted(sent);
+    else if (!sent.accepted) this.delivery(sent.itemId, "unsent");
+    if (!error) this.transcript.promptUsage(response.usage);
     this.completeCompact(sent.compact, !error && reason !== "cancelled", error);
-    if (this.sent.size) {
-      if (error && !this.stopping) this.core.appendItem(this.id, { type: "error", message: error }, this.transcript.raw("session/prompt"));
-      return;
-    }
     if (this.stopping || reason === "cancelled") this.finish("cancelled", this.stoppedBecause);
     else if (error) {
       this.failQueue();
@@ -215,6 +202,7 @@ export class SessionFlow {
   }
 
   private onUpdate(update: Record<string, unknown>): void {
+    if (this.stopping) return;
     const kind = str(update.sessionUpdate) ?? "";
     if ((kind === "config_option_update" || kind === "current_mode_update") && this.transcript.turnId && this.wire?.agent.config.leftReadOnly()) {
       this.stop("Antigravity 离开了只读计划模式，本轮已停止。");
@@ -226,13 +214,13 @@ export class SessionFlow {
       if (!this.transcript.turnId) {
         if (kind === "tool_call_update" && !this.transcript.hasTool(update.toolCallId)) return;
         this.openTurn();
-        if (!this.sent.size) this.detached = true;
+        if (!this.sent) this.detached = true;
       }
       this.acceptSent();
     }
     this.transcript.update(update);
     this.watchPrompt();
-    if (this.detached && !this.sent.size) {
+    if (this.detached && !this.sent) {
       if (kind === "usage_update" && !this.transcript.hasBackground() && !this.requests.size) {
         this.finish("end_turn");
         this.drain();
@@ -259,10 +247,7 @@ export class SessionFlow {
   }
 
   private acceptSent(): void {
-    // Updates have no prompt identifier. Only the original prompt can be acknowledged from a turn event;
-    // a concurrent steering message waits for its own prompt response.
-    const sent = this.sent.values().next().value;
-    if (this.sent.size === 1 && sent) this.markAccepted(sent);
+    if (this.sent) this.markAccepted(this.sent);
   }
 
   private delivery(id: Id, state: UserDelivery | undefined): void {
@@ -305,7 +290,7 @@ export class SessionFlow {
     this.clearSettleTimer();
     if (this.requests.size) return;
     this.settleTimer = setTimeout(() => {
-      if (this.detached && !this.sent.size && !this.requests.size) {
+      if (this.detached && !this.sent && !this.requests.size) {
         this.finish("end_turn");
         this.drain();
       }
@@ -315,7 +300,7 @@ export class SessionFlow {
   private watchPrompt(): void {
     if (this.inactivityTimer) clearTimeout(this.inactivityTimer);
     this.inactivityTimer = undefined;
-    if (!this.sent.size || this.stopping || this.requests.size || this.transcript.toolsRunning()) return;
+    if (!this.sent || this.stopping || this.requests.size || this.transcript.toolsRunning()) return;
     this.inactivityTimer = setTimeout(() => this.stop("Antigravity 已超过 15 分钟没有回复，这一轮已停止。"), PROMPT_INACTIVITY_MS).unref();
   }
 
@@ -327,9 +312,9 @@ export class SessionFlow {
     this.clearSettleTimer();
     wire.agent.conn.notify("session/cancel", { sessionId: wire.agent.sessionId });
     this.requests.cancel();
-    if (!this.sent.size) {
-      this.finish("cancelled", because);
-      this.drain();
+    if (!this.sent) {
+      // There is no prompt response to wait for once the CLI has left tools running in the background.
+      void wire.agent.conn.close(250).catch(() => undefined);
     } else {
       this.nativeStopTimer = setTimeout(() => {
         if (this.wire === wire && this.stopping) void wire.agent.conn.close(250).catch(() => undefined);
@@ -337,17 +322,13 @@ export class SessionFlow {
     }
   }
 
-  interrupt(): Promise<void> { return this.exclusive(() => { this.failQueue(); this.stop(); }); }
+  interrupt(): Promise<void> { return this.exclusive(() => this.stop()); }
 
   private onExit(): void {
     this.wire = undefined;
     if (!this.transcript.turnId) return;
     const stopping = this.stopping;
-    for (const sent of this.sent) {
-      if (!sent.accepted) this.delivery(sent.itemId, "unsent");
-      this.completeCompact(sent.compact, false);
-    }
-    this.sent.clear();
+    this.abandonPrompt();
     if (!stopping) this.failQueue();
     this.finish(stopping ? "cancelled" : "error", stopping ? this.stoppedBecause : "Antigravity 会话进程已退出，可继续发送消息恢复会话。");
     if (stopping) this.drain();
@@ -368,7 +349,9 @@ export class SessionFlow {
   mcpStatus(): Array<{ name: string; status: string; error?: string }> | null {
     if (!this.wire?.agent.conn.alive) return null;
     const { mcpNames, skippedMcp } = this.wire;
-    return [...mcpNames.map((name) => ({ name, status: "configured" })), ...skippedMcp.map((item) => ({ name: item.name, status: "failed", error: item.failed ?? `不支持 ${item.type.toUpperCase()} 连接` }))];
+    return [...mcpNames.map((name) => ({ name, status: "configured" })), ...skippedMcp.map((item) => ({
+      name: item.name, status: item.failed === undefined ? "unsupported" : "failed", error: item.failed ?? `不支持 ${item.type.toUpperCase()} 连接`,
+    }))];
   }
 
   refreshMcp(): Promise<McpApply> {
@@ -384,14 +367,18 @@ export class SessionFlow {
   async close(): Promise<void> {
     this.disposed = true;
     this.failQueue();
-    for (const sent of this.sent) {
-      if (!sent.accepted) this.delivery(sent.itemId, "unsent");
-      this.completeCompact(sent.compact, false);
-    }
-    this.sent.clear();
+    this.abandonPrompt();
     if (this.transcript.turnId) this.finish("cancelled");
     else this.requests.cancel();
     await this.disconnect();
     await this.serial;
+  }
+
+  private abandonPrompt(): void {
+    const sent = this.sent;
+    this.sent = undefined;
+    if (!sent) return;
+    if (!sent.accepted) this.delivery(sent.itemId, "unsent");
+    this.completeCompact(sent.compact, false);
   }
 }

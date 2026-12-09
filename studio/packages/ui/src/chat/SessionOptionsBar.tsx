@@ -78,7 +78,9 @@ export function SessionOptionsBar({
         { id: session.id },
         fast === undefined ? { model: next.model ?? null, effort: next.effort ?? null, permission: next.permission ?? null } : { fast },
       );
-      setNote({ text: `${what}，${when}` });
+      const immediateApproval = session.runtime === "antigravity" && session.options.permission !== "read-only" && session.options.permission !== next.permission && next.permission === "full-access"
+        && next.model === session.options.model && next.effort === session.options.effort;
+      setNote({ text: `${what}，${immediateApproval ? "新的审批立即按此权限处理" : when}` });
     } catch (err) {
       setNote({ text: err instanceof HostApiError ? err.message : String(err), error: true });
     } finally {

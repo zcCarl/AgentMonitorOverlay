@@ -82,6 +82,13 @@ export class AntigravityRuntime extends RuntimeBase implements SessionRuntimeApi
     return session;
   }
 
+  private applyConfig(wire: Opened, profile: ModelProfile, options: SessionOptions, restored = false): Promise<void> {
+    return wire.agent.config.apply(options, {
+      fixedModel: profile.model,
+      read: async () => (this.catalog.get(profile.id) ?? await this.refreshChoices(profile.id)).models,
+    }, restored);
+  }
+
   private flow(session: Session, opened?: Opened): SessionFlow {
     const known = this.flows.get(session.id);
     if (known) return known;
@@ -94,7 +101,7 @@ export class AntigravityRuntime extends RuntimeBase implements SessionRuntimeApi
         const opened = await this.native.open({ accountId: this.accountId(profile), cwd: workspace.path, target: session.id,
           resume: latest.runtimeRef!, sessionToken: this.options.identities?.tokenFor(session.id), attachments: this.store.listItems(session.id).filter(isUser).filter((i) => !i.delivery).flatMap((i) => i.images ?? []) });
         try {
-          await opened.agent.config.apply(latest.options, profile.model);
+          await this.applyConfig(opened, profile, latest.options, true);
           return opened;
         } catch (error) {
           await opened.agent.close();
@@ -104,7 +111,7 @@ export class AntigravityRuntime extends RuntimeBase implements SessionRuntimeApi
       mcpKey: () => this.native.mcpKey(session.id),
       replay: () => this.store.getKv(replayKey(session.id)) ? replayFrom(this.store.listItems(session.id), this.options.attachment) : null,
       clearReplay: () => { if (this.store.getKv(replayKey(session.id))) this.store.deleteKv(replayKey(session.id)); },
-      defaultModel: profile.model,
+      applyConfig: (wire, options) => this.applyConfig(wire, profile, options),
       stopGraceMs: this.options.stopGraceMs,
     }, opened);
     this.flows.set(session.id, result);
@@ -117,7 +124,7 @@ export class AntigravityRuntime extends RuntimeBase implements SessionRuntimeApi
     const opened = await this.native.open({ accountId: this.accountId(profile), cwd: input.workspace.path, target: { workspaceId: input.workspace.id, mcp: input.options?.mcp }, sessionToken: token });
     let adopted = false;
     try {
-      await opened.agent.config.apply(input.options ?? {}, profile.model);
+      await this.applyConfig(opened, profile, input.options ?? {});
       const session = this.createSession({ taskId: input.taskId, topicId: input.topicId, parentId: null, kind: "main", profileId: profile.id,
         workspaceId: input.workspace.id, title: input.title ?? "未命名会话", options: input.options, runtimeRef: opened.agent.sessionId });
       if (token) this.options.identities!.bind(token, session.id);
@@ -209,7 +216,7 @@ export class AntigravityRuntime extends RuntimeBase implements SessionRuntimeApi
     const opened = await this.native.open({ accountId: this.accountId(profile), cwd: workspace.path, target: { workspaceId: workspace.id, mcp: options.mcp }, sessionToken: token,
       fork: sameAccount && atTip && latest?.state !== "running" ? parent.runtimeRef! : undefined });
     try {
-      await opened.agent.config.apply(options, profile.model);
+      await this.applyConfig(opened, profile, options, opened.forked);
       const child = this.createSession({ taskId: parent.taskId, topicId: parent.topicId, parentId: spec.peer ? null : parent.id, kind: spec.peer ? "main" : "fork",
         profileId: profile.id, workspaceId: workspace.id, title: spec.title ?? `${parent.title} · 分支`, options, runtimeRef: opened.agent.sessionId });
       if (token) this.options.identities!.bind(token, child.id);

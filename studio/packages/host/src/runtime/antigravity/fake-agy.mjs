@@ -9,6 +9,7 @@ let effort = "low";
 let authenticated = false;
 let waiting;
 let pendingId;
+let pendingEdit;
 let mcp = [];
 
 const send = (message) => process.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", ...message })}\n`);
@@ -28,7 +29,12 @@ input.on("line", (line) => {
   const { method, id, params, result } = JSON.parse(line);
   if (!method && id === "choice") {
     chunk(result.outcome.optionId ?? result.outcome.outcome);
-    finish(pendingId);
+    if (pendingEdit) {
+      pendingEdit = false;
+      send({ id: "choice", method: "session/request_permission", params: { sessionId,
+        toolCall: { toolCallId: "edit_2", title: "Edit file?", kind: "edit" },
+        options: [{ optionId: "allow", name: "Allow", kind: "allow_once" }, { optionId: "deny", name: "Deny", kind: "reject_once" }] } });
+    } else finish(pendingId);
     return;
   }
   switch (method) {
@@ -41,6 +47,7 @@ input.on("line", (line) => {
       break;
     case "session/load":
       sessionId = params.sessionId;
+      if (process.argv.includes("resume-alternate-model")) { model = "claude"; effort = "max"; }
       chunk("old history should not appear");
       // Backward-compatible load replays the old conversation before the result.
       respond(id, { configOptions: configOptions() });
@@ -67,6 +74,7 @@ input.on("line", (line) => {
       respond(id, {});
       break;
     case "session/cancel":
+      if (process.argv.includes("ignore-cancel")) break;
       if (waiting !== undefined) {
         finish(waiting, "cancelled");
         waiting = undefined;
@@ -87,13 +95,17 @@ input.on("line", (line) => {
         waiting = id;
         update("current_mode_update", { currentModeId: "default" });
       }
-      else if (body === "approval" || body === "question") {
+      else if (body === "approval" || body === "approval then edit" || body === "question") {
         const question = body === "question";
+        pendingEdit = body === "approval then edit";
         pendingId = id;
         send({ id: "choice", method: "session/request_permission", params: { sessionId,
           toolCall: { toolCallId: question ? "interaction_1" : "cmd_1", title: question ? "Choose" : "Run command?", kind: question ? "other" : "execute" },
           options: question ? [{ optionId: "first", name: "Same", kind: "allow_once" }, { optionId: "second", name: "Same", kind: "allow_once" }]
             : [{ optionId: "grant-once", name: "Allow once", kind: "allow_once" }, { optionId: "grant-always", name: "Allow always", kind: "allow_always" }, { optionId: "reject", name: "Reject", kind: "reject_once" }] } });
+      } else if (body === "leave command running") {
+        update("tool_call", { toolCallId: "command-running", title: "Run command", kind: "execute", status: "in_progress" });
+        finish(id);
       } else if (body === "files") {
         update("agent_thought_chunk", { content: { type: "text", text: "思" } });
         update("agent_thought_chunk", { content: { type: "text", text: "考" } });

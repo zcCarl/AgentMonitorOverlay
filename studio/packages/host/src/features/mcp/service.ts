@@ -149,13 +149,16 @@ export class McpFeature extends Feature {
   async session(sessionId: Id): Promise<McpSessionState> {
     const s = this.requireSession(sessionId);
     const ws = this.store.getWorkspace(s.workspaceId);
-    const live = s.runtime === "claude" ? await this.runtime.mcpStatus?.(sessionId).catch(() => null) : null;
+    const live = s.runtime === "claude" || s.runtime === "antigravity" ? await this.runtime.mcpStatus?.(sessionId).catch(() => null) : null;
     const codex = s.runtime === "codex";
     const levels = codex ? [this.global().on ?? {}] : [this.global().on ?? {}, ws ? this.projectChoices(ws.id) : {}, s.options.mcp ?? {}];
     const candidates = codex ? this.candidates(null).filter((c) => c.source === "studio") : this.candidates(ws ?? null);
-    const entries = this.resolve(candidates, levels).map((e) => {
+    const entries = this.resolve(candidates, levels).map<McpEntry>((e) => {
       const now = live?.find((x) => x.name === e.name);
-      return now ? { ...e, status: { status: now.status, ...(now.error ? { error: now.error } : {}), ...(now.source ? { source: now.source } : {}), at: new Date().toISOString() } } : e;
+      if (now) return { ...e, status: { status: now.status, ...(now.error ? { error: now.error } : {}), ...(now.source ? { source: now.source } : {}), at: new Date().toISOString() } };
+      if (s.runtime !== "antigravity") return e;
+      const { status: _statusFromClaude, ...entry } = e;
+      return entry;
     });
     // Servers the running process has that no list here knows (a plugin's, a connector) are shown too.
     for (const x of live ?? []) {

@@ -75,6 +75,21 @@ describe("the person's Claude Code config", () => {
 });
 
 describe("MCP 设置", () => {
+  it("includes the Antigravity runtime's configured and skipped servers in the session panel", async () => {
+    const ws = store.addWorkspace({ name: "Alpha", path: project });
+    const task = store.createTask({ workspaceId: ws.id, title: "AGY MCP" });
+    const session = store.createSession({ taskId: task.id, topicId: null, parentId: null, kind: "main", runtime: "antigravity", profileId: "p-ds",
+      workspaceId: ws.id, title: "AGY MCP", status: "idle", runtimeRef: null, writer: "workbench" });
+    service.mcp.noteStatus("other-runtime", [{ name: "pixso-desktop", status: "connected", source: "local" }]);
+    service.runtime.mcpStatus = async () => [{ name: "figma", status: "configured" }, { name: "shared-ok", status: "unsupported", error: "不支持 SSE" }, { name: "amo", status: "configured" }];
+    const result = await service.mcp.session(session.id);
+    expect(result.live).toBe(true);
+    expect(result.entries.find((entry) => entry.name === "figma")?.status?.status).toBe("configured");
+    expect(result.entries.find((entry) => entry.name === "shared-ok")?.status).toMatchObject({ status: "unsupported", error: "不支持 SSE" });
+    expect(result.entries.find((entry) => entry.name === "pixso-desktop")).not.toHaveProperty("status");
+    expect(result.entries.some((entry) => entry.name === "amo")).toBe(false);
+  });
+
   it("lists the global level: Studio's, the person's user servers; amo-relay off by default, amo never", () => {
     const state = service.mcp.state();
     expect(state.loadLocal).toBe(true);

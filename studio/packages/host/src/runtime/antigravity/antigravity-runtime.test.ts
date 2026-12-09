@@ -56,6 +56,29 @@ it("discovers each model's thinking options and streams thought, tool diff, text
   ]));
 });
 
+it("restores the account model and model-specific effort when a live selection is cleared", async () => {
+  const session = await start();
+  await runtime.setOptions(session.id, { model: "gemini", effort: "high" });
+  await runtime.setOptions(session.id, { model: "gemini" });
+  await runtime.sendMessage(session.id, "files");
+  await done(session.id);
+  expect(store.listItems(session.id).filter((item) => item.type === "agent").at(-1)?.markdown).toBe("模型 gemini/low");
+  await runtime.setOptions(session.id, { model: "claude", effort: "max" });
+  await runtime.setOptions(session.id, {});
+  await runtime.sendMessage(session.id, "files");
+  await done(session.id);
+  expect(store.listItems(session.id).filter((item) => item.type === "agent").at(-1)?.markdown).toBe("模型 gemini/low");
+});
+
+it("uses the account defaults on resume when the loaded ACP session still carries an older selection", async () => {
+  const session = await start();
+  await runtime.closeAll();
+  runtime = makeRuntime(["load", "resume-alternate-model"]);
+  await runtime.sendMessage(session.id, "files");
+  await done(session.id);
+  expect(store.listItems(session.id).filter((item) => item.type === "agent").at(-1)?.markdown).toBe("模型 gemini/low");
+});
+
 it("preserves native option IDs for approvals and always asks fixed-choice questions", async () => {
   const session = await start("approval");
   const approval = await vi.waitFor(() => {
@@ -80,34 +103,76 @@ it("preserves native option IDs for approvals and always asks fixed-choice quest
   expect(store.listItems(session.id).filter((i) => i.type === "agent").map((i) => i.markdown)).toEqual(["grant-always", "second"]);
 });
 
-it("queues a follow-up, steers when requested, and resumes without replaying old rows", async () => {
+it("applies full access to tool requests that arrive after an in-turn permission change", async () => {
+  const session = await start("approval then edit");
+  const approval = await vi.waitFor(() => {
+    const item = store.listItems(session.id).find((entry) => entry.type === "approval");
+    expect(item?.state).toBe("pending");
+    return item!;
+  });
+  await runtime.setOptions(session.id, { permission: "full-access" });
+  await runtime.respondApproval(session.id, approval.approvalId, { optionId: "grant-once" });
+  await done(session.id);
+  expect(store.listItems(session.id).filter((entry) => entry.type === "approval")).toHaveLength(1);
+  expect(store.listItems(session.id).filter((entry) => entry.type === "agent").map((entry) => entry.markdown).join("")).toBe("grant-onceallow");
+});
+
+it("stops the old turn before sending an immediate message and preserves other queued messages", async () => {
   const session = await start("wait");
   expect(await runtime.sendMessage(session.id, "queued")).toEqual({ mode: "queue" });
-  expect(await runtime.sendMessage(session.id, "middle", [], { now: true })).toEqual({ mode: "steer" });
+  await runtime.sendMessage(session.id, "middle", [], { now: true });
   await done(session.id);
-  expect(store.listItems(session.id).filter((i) => i.type === "agent").map((i) => i.markdown)).toEqual(["steered middle", "queued"]);
+  expect(store.listItems(session.id).filter((i) => i.type === "turn").map((i) => i.state)).toEqual(["interrupted", "completed", "completed"]);
+  expect(store.listItems(session.id).filter((i) => i.type === "agent").map((i) => i.markdown)).toEqual(["middle", "queued"]);
   await runtime.closeAll();
   runtime = makeRuntime(["load"]);
   await runtime.sendMessage(session.id, "resumed");
   await done(session.id);
-  expect(store.listItems(session.id).filter((i) => i.type === "agent").map((i) => i.markdown)).toEqual(["steered middle", "queued", "resumed"]);
+  expect(store.listItems(session.id).filter((i) => i.type === "agent").map((i) => i.markdown)).toEqual(["middle", "queued", "resumed"]);
 });
 
-it("makes unsent queued messages reusable after stopping and declines mode changes in read-only sessions", async () => {
+it("resumes the same conversation and delivers the urgent message if the CLI ignores cancellation", async () => {
+  await runtime.closeAll();
+  runtime = makeRuntime(["ignore-cancel"], { stopGraceMs: 50 });
+  const session = await start("wait");
+  await runtime.sendMessage(session.id, "after cancellation", [], { now: true });
+  await done(session.id);
+  const items = store.listItems(session.id);
+  expect(items.filter((i) => i.type === "turn").map((i) => i.state)).toEqual(["interrupted", "completed"]);
+  expect(items.filter((i) => i.type === "agent").map((i) => i.markdown)).toEqual(["after cancellation"]);
+  expect(items.filter((i) => i.type === "user").at(-1)).not.toHaveProperty("delivery");
+  expect(store.getSession(session.id)?.runtimeRef).toBe(session.runtimeRef);
+});
+
+it("sends a queued message after a plain stop and declines mode changes in read-only sessions", async () => {
   const session = await start("wait");
   await runtime.sendMessage(session.id, "later");
   await runtime.interrupt(session.id);
-  await vi.waitFor(() => expect(store.getSession(session.id)?.status).toBe("interrupted"));
-  const queued = store.listItems(session.id).find((i) => i.type === "user" && i.text === "later");
-  expect(queued).toMatchObject({ delivery: "unsent" });
-  await runtime.resend(session.id, queued!.id, []);
   await done(session.id);
-  expect(store.getItem(queued!.id)).not.toHaveProperty("delivery");
+  const items = store.listItems(session.id);
+  expect(items.filter((i) => i.type === "turn").map((i) => i.state)).toEqual(["interrupted", "completed"]);
+  expect(items.find((i) => i.type === "user" && i.text === "wait")).toMatchObject({ delivery: "unsent" });
+  expect(items.find((i) => i.type === "user" && i.text === "later")).not.toHaveProperty("delivery");
+  expect(items.find((i) => i.type === "agent")).toMatchObject({ markdown: "later" });
   await runtime.setOptions(session.id, { permission: "read-only" });
   await expect(runtime.sendMessage(session.id, "/plan")).rejects.toThrow("只读会话");
   await runtime.sendMessage(session.id, "unsafe-mode-change");
   await vi.waitFor(() => expect(store.getSession(session.id)?.status).toBe("error"));
   expect(store.listItems(session.id).filter((i) => i.type === "error").at(-1)).toMatchObject({ message: "Antigravity 离开了只读计划模式，本轮已停止。" });
+});
+
+it("does not send a new prompt while the previous turn still has a foreground command", async () => {
+  const session = await start("leave command running");
+  await vi.waitFor(() => expect(store.listItems(session.id).find((item) => item.type === "tool")).toMatchObject({ status: "running" }));
+  expect(await runtime.sendMessage(session.id, "queued behind command")).toEqual({ mode: "queue" });
+  const queued = store.listItems(session.id).find((i) => i.type === "user" && i.text === "queued behind command");
+  expect(queued).toMatchObject({ delivery: "waiting" });
+  await runtime.sendNow(session.id, queued!.id);
+  await done(session.id);
+  const items = store.listItems(session.id);
+  expect(items.filter((i) => i.type === "turn").map((i) => i.state)).toEqual(["interrupted", "completed"]);
+  expect(items.find((i) => i.type === "agent")).toMatchObject({ markdown: "queued behind command" });
+  expect(store.getItem(queued!.id)).not.toHaveProperty("delivery");
 });
 
 it("passes AMO and extra MCP over stdio when needed and reloads changes on the same conversation", async () => {

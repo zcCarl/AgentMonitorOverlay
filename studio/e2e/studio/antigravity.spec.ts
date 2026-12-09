@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import type { AntigravityStatus, ModelProfile, ProfileChoices, StateSnapshot, Workspace } from "@amo-studio/protocol";
+import { expect, test, type WebSocketRoute } from "@playwright/test";
+import type { AntigravityStatus, ModelProfile, ProfileChoices, Session, SessionItem, StateSnapshot, Workspace } from "@amo-studio/protocol";
 import { backToBoard, launchStudio, screenshot, type Studio } from "../support/studio.js";
 
 let studio: Studio | undefined;
@@ -7,6 +7,62 @@ let studio: Studio | undefined;
 test.afterEach(async () => {
   await studio?.close();
   studio = undefined;
+});
+
+test("Antigravity's interrupt indicator follows the old turn when the next one starts immediately", async () => {
+  studio = await launchStudio();
+  const { page, app } = studio;
+  const workspace = await studio.api<Workspace>("POST", "/api/workspaces", { path: studio.workspace("打断测试") });
+  const { session } = await studio.api<{ session: Session }>("POST", "/api/tasks", {
+    title: "反重力打断测试", workspaceId: workspace.id, firstSession: { profileId: "codex-mock" },
+  });
+  const createdAt = new Date().toISOString();
+  const first: Extract<SessionItem, { type: "turn" }> = { type: "turn", id: "old-turn", turnId: "old-turn", sessionId: session.id, seq: 1, createdAt, state: "running", startedAt: createdAt };
+  const next = { ...first, id: "new-turn", turnId: "new-turn", seq: 2 };
+  const running: Session = { ...session, runtime: "antigravity", status: "running" };
+  let events: WebSocketRoute | undefined;
+  await page.routeWebSocket(/\/api\/events\?/, (socket) => { events = socket; });
+  await page.route("**/api/state", async (route) => {
+    const response = await route.fetch();
+    const state = await response.json() as StateSnapshot;
+    await route.fulfill({ response, json: { ...state, sessions: state.sessions.map((entry) => entry.id === running.id ? running : entry) } });
+  });
+  await page.route((url) => url.pathname === `/api/sessions/${session.id}/items`, (route) => route.fulfill({ json: [first] }));
+  let continueSend!: () => void;
+  const held = new Promise<void>((resolve) => { continueSend = resolve; });
+  await page.route(`**/api/sessions/${session.id}/messages`, async (route) => {
+    expect(route.request().postDataJSON()).toMatchObject({ now: true });
+    await held;
+    await route.fulfill({ json: { mode: "queue" } });
+  });
+  await page.reload();
+  await page.getByTestId("task-card").filter({ hasText: "反重力打断测试" }).click();
+  const hint = page.locator(".composer-hint:visible");
+  await expect(hint).toHaveText("本轮结束后发出 · Ctrl+Enter 立即发送");
+  const composer = page.getByLabel("输入消息");
+  await composer.fill("打断并发出这条");
+  await composer.press("Control+Enter");
+  await expect(hint).toHaveText("正在打断，停下后马上发出…");
+  await expect.poll(() => !!events).toBe(true);
+  events!.send(JSON.stringify({ seq: 1_000_000, at: createdAt, type: "item.updated", item: { ...first, state: "interrupted", endedAt: createdAt } }));
+  events!.send(JSON.stringify({ seq: 1_000_001, at: createdAt, type: "item.appended", item: next }));
+  continueSend();
+  await expect(hint).toHaveText("本轮结束后发出 · Ctrl+Enter 立即发送");
+  await expect(page.getByRole("button", { name: "打断", exact: true })).toBeEnabled();
+  await screenshot(app, "studio", "antigravity-interrupt", page);
+
+  await page.route(`**/api/sessions/${session.id}/mcp`, (route) => route.fulfill({ json: {
+    sessionId: session.id, runtime: "antigravity", perSession: true, live: true, loadLocal: true,
+    entries: [
+      { name: "docs", source: "studio", on: true, inherited: true, summary: "", status: { status: "configured", at: createdAt } },
+      { name: "legacy", source: "studio", on: true, inherited: true, summary: "", status: { status: "unsupported", at: createdAt, error: "不支持 SSE" } },
+    ],
+  } }));
+  await page.getByTestId("switch-mcp").click();
+  await expect(page.getByTestId("mcp-tray-docs")).toContainText("已传给会话");
+  await expect(page.getByTestId("mcp-tray-legacy")).toContainText("不支持此连接");
+  await expect(page.getByTestId("mcp-tray-legacy").getByTestId("mcp-status")).toHaveAttribute("title", "不支持 SSE");
+  await screenshot(app, "studio", "antigravity-mcp-status", page);
 });
 
 test("Antigravity can be set up without an existing account, and a pending Google sign-in can be completed after reopening settings", async () => {

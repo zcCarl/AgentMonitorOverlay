@@ -37,6 +37,11 @@ export function explain(error: unknown): Error {
 interface ConfigChoice { value: string; label: string; description?: string }
 interface SelectConfig { id: string; current?: string; options: ConfigChoice[] }
 
+interface ModelDefaults {
+  fixedModel?: string | null;
+  read(): Promise<readonly ModelOption[]>;
+}
+
 function select(value: unknown, id: string, category: string): SelectConfig | undefined {
   const cfg = objectList(value).find((item) => item.type === "select" && (item.id === id || item.category === category));
   if (!cfg || typeof cfg.id !== "string") return undefined;
@@ -62,7 +67,6 @@ export interface AcpCapabilities {
   deleteSession: boolean;
   setSessionInfo: boolean;
   appendInstructions: boolean;
-  steer: boolean;
 }
 
 export async function initialize(conn: AcpConnection, authMethod: string): Promise<AcpCapabilities> {
@@ -72,15 +76,12 @@ export async function initialize(conn: AcpConnection, authMethod: string): Promi
   const mcp = record(caps.mcpCapabilities);
   const prompt = record(caps.promptCapabilities);
   const sessions = record(caps.sessionCapabilities);
-  const agentVersion = str(record(init.agentInfo).version) ?? "";
-  const version = /^(\d+)\.(\d+)\./.exec(agentVersion);
-  const steer = !version || Number(version[1]) > 1 || (Number(version[1]) === 1 && Number(version[2]) >= 5);
   await conn.request("authenticate", { methodId: authMethod }, 25_000);
   return {
     images: { image: prompt.image === true, audio: prompt.audio === true, embeddedContext: prompt.embeddedContext === true },
     http: mcp.http === true, sse: mcp.sse === true, resume: sessions.resume != null, load: caps.loadSession === true,
     fork: sessions.fork != null, deleteSession: sessions.delete != null, setSessionInfo: sessions.update != null,
-    appendInstructions: record(record(record(caps._meta).antigravity).systemPrompt).append === true, steer,
+    appendInstructions: record(record(record(caps._meta).antigravity).systemPrompt).append === true,
   };
 }
 
@@ -163,7 +164,7 @@ export class LiveConfig {
     }
   }
 
-  async apply(options: SessionOptions, defaultModel?: string | null): Promise<void> {
+  async apply(options: SessionOptions, defaults: ModelDefaults, restored = false): Promise<void> {
     const permission = options.permission ?? "approval-required";
     if (!modeInfo[permission]) throw badRequest(`Antigravity 不支持权限「${permission}」`);
     let native = "default";
@@ -178,17 +179,35 @@ export class LiveConfig {
       else await this.conn.request("session/set_mode", { sessionId: this.sessionId(), modeId: native }, 20_000);
       this.currentMode = native;
     }
-    const model = options.model === "default" ? undefined : options.model ?? defaultModel;
-    if (model) await this.setModel(model);
-    if (options.effort && options.effort !== this.thought?.current) {
-      const thought = this.thought;
-      if (!thought?.options.some((o) => o.value === options.effort)) throw badRequest(`当前 Antigravity 模型不支持思考档「${options.effort}」`);
-      await this.setConfig(thought.id, options.effort);
-    }
+    await this.applyModelOptions(options, defaults, restored);
     this.applied = options;
   }
 
-  /** Automatic approvals follow the applied mode even if the next turn's options have been saved already. */
+  private async applyModelOptions(options: SessionOptions, defaults: ModelDefaults, restored: boolean): Promise<void> {
+    const previous = this.applied;
+    let model = options.model === "default" ? undefined : options.model ?? defaults.fixedModel;
+    let catalog: readonly ModelOption[] | undefined;
+    // A loaded ACP conversation can still carry the value set in a previous Studio turn.
+    const clearedModel = previous?.model && previous.model !== "default";
+    if (!model && (clearedModel || restored)) {
+      catalog = await defaults.read();
+      model = catalog.find((item) => item.isDefault)?.id;
+      if (!model) throw badRequest("无法读取 Antigravity 账号的默认模型，请在设置中刷新模型。");
+    }
+    if (model) await this.setModel(model);
+    const thought = this.thought;
+    let effort = options.effort;
+    if (!effort && thought?.options.length && (previous?.effort || restored)) {
+      catalog ??= await defaults.read();
+      effort = catalog.find((item) => item.id === (model ?? this.model?.current))?.defaultEffort;
+    }
+    if (effort && effort !== thought?.current) {
+      if (!thought?.options.some((o) => o.value === effort)) throw badRequest(`当前 Antigravity 模型不支持思考档「${effort}」`);
+      await this.setConfig(thought.id, effort);
+    }
+  }
+
+  /** The permission applied to the native CLI for the current turn. */
   permission(): string | undefined { return this.applied?.permission; }
   leftReadOnly(): boolean { return this.permission() === "read-only" && this.currentMode !== "plan"; }
 }

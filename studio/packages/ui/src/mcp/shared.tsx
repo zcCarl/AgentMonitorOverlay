@@ -18,6 +18,8 @@ export function useMcpChanges(reload: () => void): void {
 
 const STATUS: Record<string, { mark: string; text: string }> = {
   connected: { mark: "✓", text: "已连接" },
+  configured: { mark: "○", text: "已传给会话" },
+  unsupported: { mark: "!", text: "不支持此连接" },
   failed: { mark: "!", text: "连不上" },
   "needs-auth": { mark: "!", text: "需要授权" },
   pending: { mark: "◐", text: "正在连接" },
@@ -31,7 +33,7 @@ export function McpStatus({ status }: { status?: McpServerStatusSeen | undefined
   const hint =
     status.status === "needs-auth"
       ? "要先登录授权一次：在终端里运行 claude，输入 /mcp，选中它按提示在浏览器里授权；之后新开的会话就能用"
-      : status.status === "failed"
+      : status.status === "failed" || status.status === "unsupported"
         ? (status.error ?? "检查命令或地址")
         : `最近一次：${new Date(status.at).toLocaleString()}`;
   return (
