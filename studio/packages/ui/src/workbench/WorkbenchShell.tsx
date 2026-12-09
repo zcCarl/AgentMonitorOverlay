@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useReducer, useRef, useState, type ReactNode } from "react";
 import { Folder, GitBranch, Globe, LayoutDashboard, Monitor, Plus, SquareCheckBig, SquareTerminal } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "../orca/components/ui/dropdown-menu.js";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../orca/components/ui/tooltip.js";
@@ -15,7 +15,7 @@ import { showToast } from "../lib/toast.js";
 import type { SearchHit } from "../shell/search.js";
 import { withOrigin, type AnyViewDef, type View, type ViewContext, type ViewDef } from "../shell/views.js";
 import type { Scope } from "../board/Board.js";
-import { allPanes, boardTab, dockReducer, findConversationTab, findPane, pageTab, persistedDock, readDock, topPanes, type DockAction, type WorkbenchTab, type WorkbenchTarget } from "./dock.js";
+import { allPanes, boardTab, dockReducer, findConversationTab, findPane, MAX_DOCK_PANES, MIN_DOCK_PANE_WIDTH, pageTab, persistedDock, readDock, topPanes, type DockAction, type WorkbenchTab, type WorkbenchTarget } from "./dock.js";
 import { DockTree } from "./DockTree.js";
 import { WorkbenchIcon, type WorkbenchIconName } from "./WorkbenchIcon.js";
 import { WorkbenchNav } from "./WorkbenchNav.js";
@@ -63,6 +63,18 @@ export function WorkbenchShell({ visible: shown, context, route, views, live, ne
   const [projectsOpen, setProjectsOpen] = useState<false | "manage" | "add">(false);
   const [menu, setMenu] = useState<string | null>(null);
   const [sshPane, setSshPane] = useState<string | null>(null);
+  const [navOverlay, setNavOverlay] = useState(false);
+  const [roomToSplitRight, setRoomToSplitRight] = useState(false);
+  const shell = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const element = shown && shell.current?.querySelector<HTMLElement>(".wb-pane[data-active='true']");
+    if (!element) return;
+    const measure = () => setRoomToSplitRight(element.clientWidth >= 2 * MIN_DOCK_PANE_WIDTH);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [shown, layout.activePaneId]);
   const activePane = findPane(layout.root, layout.activePaneId);
   const active = activePane?.tabs.find((tab) => tab.id === activePane.activeId);
   const state = context.state;
@@ -127,6 +139,25 @@ export function WorkbenchShell({ visible: shown, context, route, views, live, ne
     dispatch({ type: "select", paneId, ...(tabId ? { tabId } : {}) });
     if (target) activate(target);
   };
+  const conversationTab = (tab: WorkbenchTab) => tab.target.kind === "page" && tab.target.view.kind === "task"
+    ? findConversationTab(layout.root, tab.target.view) : undefined;
+  const canOpenRight = (tab: WorkbenchTab) => {
+    const existing = conversationTab(tab);
+    return !!(existing && existing.paneId !== layout.activePaneId) || (roomToSplitRight && allPanes(layout.root).length < MAX_DOCK_PANES);
+  };
+  const openRight = (tab: WorkbenchTab) => {
+    const existing = conversationTab(tab);
+    if (existing && existing.paneId !== layout.activePaneId) {
+      select(existing.paneId, existing.tab.id);
+      return;
+    }
+    if (!canOpenRight(tab)) return;
+    const newPaneId = crypto.randomUUID();
+    dispatch({ type: "split", paneId: layout.activePaneId, splitId: crypto.randomUUID(), newPaneId, direction: "horizontal",
+      ...(existing ? { moveTabId: existing.tab.id } : {}) });
+    if (existing) activate(existing.tab);
+    else open(tab, newPaneId);
+  };
   const changeLayout = (action: DockAction) => {
     if (action.type === "move") {
       const tab = findPane(layout.root, action.fromPaneId)?.tabs.find((item) => item.id === action.tabId);
@@ -184,9 +215,8 @@ export function WorkbenchShell({ visible: shown, context, route, views, live, ne
   };
   const hotkeys = useRef<(event: KeyboardEvent) => void>(() => undefined);
   const focusSearch = useRef(false);
-  const shell = useRef<HTMLDivElement>(null);
   hotkeys.current = (event) => {
-    if (!shown || overlayOpen || projectsOpen || sshPane || event.isComposing || !(event.ctrlKey || event.metaKey) || event.altKey || event.defaultPrevented) return;
+    if (!shown || overlayOpen || navOverlay || projectsOpen || sshPane || event.isComposing || !(event.ctrlKey || event.metaKey) || event.altKey || event.defaultPrevented) return;
     if (event.target instanceof HTMLElement && event.target.closest(".xterm")) return;
     if (event.key.toLowerCase() === "b" && !event.shiftKey) {
       // Orca's sidebar toggle (sidebar.left.toggle).
@@ -286,7 +316,7 @@ export function WorkbenchShell({ visible: shown, context, route, views, live, ne
         return <WorkbenchGitPane link={context.link} workspaces={state.workspaces} {...(target.workspaceId ? { workspaceId: target.workspaceId } : {})}
           {...(sessionId ? { sessionId } : {})} onOpenWorkspace={(item) => open(boardTab({ kind: "workspace", id: item.id }), paneId)} />;
       }
-      case "browser": return <WorkbenchBrowser id={tab.id} visible={visible && shown && !overlayOpen && !projectsOpen && !menu}
+      case "browser": return <WorkbenchBrowser id={tab.id} visible={visible && shown && !overlayOpen && !navOverlay && !projectsOpen && !menu}
         {...(target.url ? { initialUrl: target.url } : {})} onQuote={quote} onUrlChange={(url) => {
           if (url !== target.url) dispatch({ type: "update", tabId: tab.id, target: { kind: "browser", url } });
         }} />;
@@ -345,7 +375,8 @@ export function WorkbenchShell({ visible: shown, context, route, views, live, ne
                 <div className="titlebar-left" style={{ width: "100%" }}>{titlebarLeft(false)}</div>
                 <div className="flex min-h-0 flex-1">
                   <WorkbenchNav context={context} {...(active ? { activeId: active.id, activeTarget: active.target } : {})} panorama={views.some((item) => item.kind === "panorama")}
-                    onOpen={open} onSearch={onSearch} onManageProjects={() => setProjectsOpen("manage")} onAddProject={() => setProjectsOpen("add")} onDuty={onDuty} needs={needs} footer={toolbar(false)} />
+                    onOpen={open} onOpenRight={openRight} canOpenRight={canOpenRight} onOverlayChange={setNavOverlay}
+                    onSearch={onSearch} onManageProjects={() => setProjectsOpen("manage")} onAddProject={() => setProjectsOpen("add")} onDuty={onDuty} needs={needs} footer={toolbar(false)} />
                 </div>
               </div>
               {navWidth.handle("调整工作台项目栏宽度")}

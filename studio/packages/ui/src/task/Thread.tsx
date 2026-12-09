@@ -1,5 +1,5 @@
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type ReactNode, type SetStateAction } from "react";
-import { appendSessionQuote, readSessionDraft, SESSION_DRAFT_QUOTE, SESSION_DRAFTS_KEY, writeSessionDraft } from "./sessionDraft.js";
+import { appendSessionQuote, prependDraftText, readSessionDraft, SESSION_DRAFT_PREPEND, SESSION_DRAFT_QUOTE, SESSION_DRAFTS_KEY, writeSessionDraft } from "./sessionDraft.js";
 import { WorkbenchPanelContext } from "../workbench/panelContext.js";
 import { WorkbenchDictation } from "../workbench/dictation/WorkbenchDictation.js";
 import { ArrowUp as OrcaSend, Plus as OrcaAttach, Square as OrcaStop } from "lucide-react";
@@ -416,8 +416,18 @@ export function Thread({ link, presets, session, firstMessage, profile, profiles
         glowTimer.current = window.setTimeout(() => setGlow(false), 2000);
       }
     };
+    const prepend = (event: Event) => {
+      const { detail } = event as CustomEvent<{ sessionId: string; text: string }>;
+      if (event.defaultPrevented || detail.sessionId !== sessionId) return;
+      event.preventDefault();
+      setDraft((current) => prependDraftText(current, detail.text));
+    };
     window.addEventListener(SESSION_DRAFT_QUOTE, receive);
-    return () => window.removeEventListener(SESSION_DRAFT_QUOTE, receive);
+    window.addEventListener(SESSION_DRAFT_PREPEND, prepend);
+    return () => {
+      window.removeEventListener(SESSION_DRAFT_QUOTE, receive);
+      window.removeEventListener(SESSION_DRAFT_PREPEND, prepend);
+    };
   }, [sessionId, readOnly, setDraft, workbenchFocus]);
   useEffect(() => () => window.clearTimeout(glowTimer.current), []);
   // An archived session has no composer (stage 14): the task page's banner says so and restores it.
@@ -565,9 +575,7 @@ export function Thread({ link, presets, session, firstMessage, profile, profiles
     const back = unansweredPrompt(items);
     askHalt("stop");
     onInterrupt();
-    if (back) setDraft((d) => (d.trim() ? `${back}
-
-${d}` : back));
+    if (back) setDraft((d) => prependDraftText(d, back));
   }
 
   // Ctrl+P anywhere on the session's page opens the file selector, Ctrl+Shift+P 快速提交 (10-26) — not while another

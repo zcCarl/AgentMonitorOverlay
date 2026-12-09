@@ -1,7 +1,7 @@
 import type { SessionStatus } from "@amo-studio/protocol";
 import { useLayoutEffect, useRef, useState, type DragEvent, type PointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { allPanes, MAX_DOCK_PANES, MIN_SPLIT_RATIO, type DockAction, type DockLayout, type DockNode, type DockPane, type DockSplit, type WorkbenchTab } from "./dock.js";
+import { allPanes, MAX_DOCK_PANES, MIN_DOCK_PANE_WIDTH, MIN_SPLIT_RATIO, type DockAction, type DockLayout, type DockNode, type DockPane, type DockSplit, type WorkbenchTab } from "./dock.js";
 import { Columns2, LayoutGrid, Rows2, X } from "lucide-react";
 import { cn } from "../orca/lib/class-names.js";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../orca/components/ui/tooltip.js";
@@ -9,7 +9,6 @@ import { WorkbenchStatus } from "./WorkbenchStatus.js";
 import { WorkbenchIcon, type WorkbenchIconName } from "./WorkbenchIcon.js";
 
 const dragType = "application/x-amo-workbench-tab";
-const MIN_PANE_WIDTH = 280;
 const MIN_PANE_HEIGHT = 220;
 interface TabDetails { name: string; icon: WorkbenchIconName; status?: SessionStatus | null }
 interface DockTreeProps {
@@ -80,7 +79,7 @@ function SplitHandle({ node, dispatch }: { node: DockSplit; dispatch: DockTreePr
   const length = (element: HTMLElement) => axis === "x" ? element.getBoundingClientRect().width : element.getBoundingClientRect().height;
   const trackSize = (handle: HTMLElement) => handle.parentElement ? length(handle.parentElement) - length(handle) : 0;
   const along = (child: DockNode): number => (child.kind === "split" && child.direction === node.direction ? along(child.first) + along(child.second) : 1);
-  const least = axis === "x" ? MIN_PANE_WIDTH : MIN_PANE_HEIGHT;
+  const least = axis === "x" ? MIN_DOCK_PANE_WIDTH : MIN_PANE_HEIGHT;
   const change = (handle: HTMLElement, ratio: number) => {
     const size = trackSize(handle);
     if (size <= 0) return;
@@ -140,7 +139,7 @@ function DockLeaf({ pane, layout, dispatch, select, close, details, add, mount, 
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-  const roomX = size.width >= 2 * MIN_PANE_WIDTH;
+  const roomX = size.width >= 2 * MIN_DOCK_PANE_WIDTH;
   const roomY = size.height >= 2 * MIN_PANE_HEIGHT;
   const split = (direction: DockSplit["direction"]) => dispatch({ type: "split", paneId: pane.id, splitId: crypto.randomUUID(), newPaneId: crypto.randomUUID(), direction });
   const drop = (event: DragEvent, beforeId?: string) => {

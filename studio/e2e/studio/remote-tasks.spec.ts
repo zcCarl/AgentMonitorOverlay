@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import type { RemoteState, Session, Task, Workspace } from "@amo-studio/protocol";
 import { removeTempDir } from "@amo-studio/testkit";
-import { launchStudio, screenshot, studioRoot, type Studio, backToBoard, taskAction } from "../support/studio.js";
+import { launchStudio, screenshot, studioRoot, type Studio, backToBoard } from "../support/studio.js";
 
 // 远程, step 2 (plans/done/remote-session.md, 2026-10-29): two Studios on this machine (each its own AMO_HOME and data, the
 // mock model), paired through a relay service started here on a free port — never the team server. A grants a task to
@@ -252,6 +252,13 @@ test("A grants a task; B works in it, sees approvals A's Focus leaves to it, rid
   await form.getByTestId("remote-start").click();
   await until(() => a.api<{ sessions: Session[] }>("GET", "/api/state").then((s) => s.sessions.filter((x) => x.taskId === task.id)), (l) => l.length === 2, "A has B's new session");
   await expect(b.page.getByTestId("session-row")).toHaveCount(2, { timeout: 30_000 });
+  const second = (await a.api<{ sessions: Session[] }>("GET", "/api/state")).sessions.find((item) => item.taskId === task.id && item.id !== session.id)!;
+  const remoteSessionRow = (id: string) => b.page.locator(`[data-workbench-session="${id}"]`);
+  const sessionMenu = b.page.getByRole("menu", { name: "会话操作" });
+  await remoteSessionRow(second.id).click({ button: "right" });
+  await sessionMenu.getByRole("menuitem", { name: "归档会话" }).click();
+  await expect(remoteSessionRow(second.id)).toHaveCount(0);
+  await until(() => a.api<{ sessions: Session[] }>("GET", "/api/state"), (state) => !!state.sessions.find((item) => item.id === second.id)?.archivedAt, "A archived the session from B's sidebar");
 
   // The relay goes away: B greys out, a draft stays, nothing can be sent.
   await b.page.getByTestId("session-row").first().click();
@@ -260,6 +267,9 @@ test("A grants a task; B works in it, sees approvals A's Focus leaves to it, rid
   await composer(b.page).fill("断线时写好的话");
   await expect(b.page.getByRole("button", { name: "发送" })).toBeDisabled();
   await expect(b.page.getByTestId("remote-blocked")).toContainText("回来后再发");
+  await remoteSessionRow(session.id).click({ button: "right" });
+  await expect(sessionMenu.getByRole("menuitem", { name: "归档会话" })).toHaveAttribute("aria-disabled", "true");
+  await b.page.keyboard.press("Escape");
   await screenshot(b.app, "studio", "remote-b-offline", b.page);
   // Meanwhile A goes on by itself.
   await a.api("POST", `/api/sessions/${session.id}/messages`, { text: "B 断线时 A 说的" });
@@ -284,8 +294,8 @@ test("A grants a task; B works in it, sees approvals A's Focus leaves to it, rid
   await expect(b.page.getByTestId("task-card").filter({ hasText: "远程一起做的任务" })).toHaveAttribute("data-remote", "revoked");
   await screenshot(b.app, "studio", "remote-b-board-revoked", b.page);
   // Archived on B: the copy goes from B (back on the board), the task stays on A.
-  await b.page.getByTestId("task-card").filter({ hasText: "远程一起做的任务" }).click();
-  await taskAction(b.page, "task-archive");
+  await b.page.locator(`[data-workbench-task-row="${task.id}"]`).click({ button: "right" });
+  await b.page.getByRole("menu", { name: "任务操作" }).getByRole("menuitem", { name: "移除本机副本" }).click();
   await expect(b.page.getByTestId("task-card").filter({ hasText: "远程一起做的任务" })).toHaveCount(0);
   await expect(b.page.getByTestId("column-doing")).toBeVisible();
   expect((await a.api<{ tasks: Task[] }>("GET", "/api/state")).tasks.find((t) => t.id === task.id)?.archivedAt).toBeNull();

@@ -27,11 +27,12 @@ export type DockAction =
   | { type: "update"; tabId: string; target: WorkbenchTarget }
   | { type: "close"; paneId: string; tabId: string }
   | { type: "move"; fromPaneId: string; toPaneId: string; tabId: string; beforeId?: string }
-  | { type: "split"; paneId: string; splitId: string; newPaneId: string; direction: SplitDirection }
+  | { type: "split"; paneId: string; splitId: string; newPaneId: string; direction: SplitDirection; moveTabId?: string }
   | { type: "resize"; splitId: string; ratio: number }
   | { type: "remove-pane"; paneId: string };
 
 export const MAX_DOCK_PANES = 6;
+export const MIN_DOCK_PANE_WIDTH = 280;
 export const MIN_SPLIT_RATIO = 1 / MAX_DOCK_PANES;
 const MAX_PERSISTED_TABS = 80;
 const clampRatio = (n: number) => Number.isFinite(n) ? Math.max(MIN_SPLIT_RATIO, Math.min(1 - MIN_SPLIT_RATIO, n)) : 0.5;
@@ -210,15 +211,20 @@ export function dockReducer(layout: DockLayout, action: DockAction): DockLayout 
       const changed = remaining.tabs.length ? editPane(moved, from.id, () => remaining) : deletePane(moved, from.id) ?? moved;
       return keepActive(changed, to.id);
     }
-    case "split":
-      if (allPanes(root).length >= MAX_DOCK_PANES || !findPane(root, action.paneId)) return layout;
+    case "split": {
+      const pane = findPane(root, action.paneId);
+      if (allPanes(root).length >= MAX_DOCK_PANES || !pane) return layout;
+      const tab = pane.tabs.find((item) => item.id === action.moveTabId);
+      const second: DockPane = { kind: "pane", id: action.newPaneId, tabs: [] };
       return {
         root: balance(editPane(root, action.paneId, (first) => ({
-          kind: "split", id: action.splitId, direction: action.direction, ratio: 0.5, first,
-          second: { kind: "pane", id: action.newPaneId, tabs: [] },
+          kind: "split", id: action.splitId, direction: action.direction, ratio: 0.5,
+          first: tab ? withoutTab(first, tab.id) : first,
+          second: tab ? withTab(second, tab) : second,
         }))),
         activePaneId: action.newPaneId,
       };
+    }
     case "resize":
       return { ...layout, root: resize(root, action.splitId, action.ratio) };
     case "remove-pane": {

@@ -7,6 +7,7 @@ const KEY = "amo.sessionDrafts";
 /** The storage key: another window of the same session (the 会话弹窗, 2026-11-16) hears its draft change by it. */
 export const SESSION_DRAFTS_KEY = KEY;
 export const SESSION_DRAFT_QUOTE = "amo:session-draft-quote";
+export const SESSION_DRAFT_PREPEND = "amo:session-draft-prepend";
 const MAX = 50;
 
 type Drafts = Record<string, { text: string; at: number }>;
@@ -18,6 +19,16 @@ export function addSessionDraftQuote(sessionId: string, quote: string): void {
 
 export function appendSessionQuote(draft: string, quote: string): string {
   return draft.trimEnd() ? `${draft.trimEnd()}\n\n${quote}` : quote;
+}
+
+export function prependDraftText(draft: string, text: string): string {
+  if (draft === text || draft.startsWith(`${text}\n\n`)) return draft;
+  return draft.trim() ? `${text}\n\n${draft}` : text;
+}
+
+export function prependSessionDraft(sessionId: string, text: string): void {
+  const event = new CustomEvent(SESSION_DRAFT_PREPEND, { cancelable: true, detail: { sessionId, text } });
+  if (window.dispatchEvent(event)) writeSessionDraft(sessionId, prependDraftText(readSessionDraft(sessionId), text));
 }
 
 function readAll(): Drafts {

@@ -712,18 +712,20 @@
     {
       "id": "ui.workbench",
       "label": "工作台布局、标签、分屏和项目工具",
-      "aliases": ["Orca", "工作台布局", "分屏", "工作树", "内嵌终端", "内嵌浏览器"],
+      "aliases": ["Orca", "工作台布局", "分屏", "工作树", "内嵌终端", "内嵌浏览器", "任务右键", "会话右键", "批量归档"],
       "category": "ui",
-      "purpose": "工作台布局与经典布局共用 AMO 的会话、任务和项目。标签和分屏保存在本机，终端、浏览器和 Git 工作树由桌面主进程提供。Git 写入由人确认。",
+      "purpose": "工作台左栏按项目列出任务和会话，右键可操作单项或进入多选归档。标签和分屏保存在本机，终端、浏览器和 Git 工作树由桌面主进程提供。Git 写入由人确认。",
       "anchors": [
         { "label": "工作台界面", "path": "studio/packages/ui/src/workbench/WorkbenchShell.tsx", "anchor": "export function WorkbenchShell" },
+        { "label": "左栏任务右键菜单", "path": "studio/packages/ui/src/workbench/WorkbenchNavMenus.tsx", "anchor": "export function WorkbenchTaskMenu" },
+        { "label": "左栏会话右键菜单", "path": "studio/packages/ui/src/workbench/WorkbenchNavMenus.tsx", "anchor": "export function WorkbenchSessionMenu" },
         { "label": "标签和分屏", "path": "studio/packages/ui/src/workbench/dock.ts", "anchor": "export function dockReducer" },
         { "label": "终端接线", "path": "studio/packages/app/src/workbench-terminal/index.ts", "anchor": "export function installWorkbenchTerminal" },
         { "label": "浏览器接线", "path": "studio/packages/app/src/workbench-browser/index.ts", "anchor": "export function installWorkbenchBrowser" },
         { "label": "Git 写入确认", "path": "studio/packages/app/src/workbench-git/ipc.ts", "anchor": "export function installWorkbenchGit" }
       ],
       "related": ["ui.shell", "ui.chat", "studio.gitReview", "studio.cli"],
-      "next": ["studio/plans/orca-workbench.md"]
+      "next": ["studio/plans/orca-workbench.md", "studio/plans/done/workbench-row-context-menus.md"]
     },
     {
       "id": "ui.chat",

@@ -53,7 +53,7 @@ import { RemoteBanner } from "./RemoteBanner.js";
 import { useStoredIds } from "../lib/storedIds.js";
 import { ALSO_MINE_KEY, PINNED_KEY } from "../focus/pins.js";
 import { readStored, writeStored } from "../lib/stored.js";
-import { writeSessionDraft } from "./sessionDraft.js";
+import { startTaskSession } from "./startTaskSession.js";
 import type { ViewContext } from "../shell/views.js";
 import { copySessionRef, copyTaskRef } from "../lib/copyRef.js";
 
@@ -262,15 +262,10 @@ export function TaskPage({ link, task, sessions, tasks = [task], workspaces, top
   // A task filed with a first sentence (放进待办, 2026-11-05): the new session's composer starts with it, to be read
   // and sent (not sent by itself: the person may have picked a model or want to add to it), and the task lets it go.
   const newSession = (input: NewSessionInput) =>
-    run(starts(input.profileId, () => call(link, "POST /api/tasks/:id/sessions", { id: task.id }, input)), (s) => {
+    run(starts(input.profileId, () => startTaskSession(link, task, input)), (s) => {
       setCreating(false);
       // Something to choose between now: the list shows for this task (as after 分支).
       setSessionsHiddenState(false);
-      const first = task.firstMessage;
-      if (first && !copy) {
-        writeSessionDraft(s.id, first);
-        void call(link, "PATCH /api/tasks/:id", { id: task.id }, { firstMessage: "" }).catch(() => undefined);
-      }
       setSelected(s.id);
     });
   const restore = (id: string) => run(() => call(link, "POST /api/sessions/:id/unarchive", { id }), () => setSelected(id));

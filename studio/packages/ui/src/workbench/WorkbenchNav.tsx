@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { projectWorkspaces, type Session, type Task, type Topic, type Workspace } from "@amo-studio/protocol";
 import { Bot, CalendarClock, ChevronRight, Folder, FolderPlus, Hash, Inbox, LayoutGrid, ListTodo, Map as MapIcon, Monitor, PenTool, Plus, Server, SlidersHorizontal } from "lucide-react";
 import type { Scope } from "../board/Board.js";
@@ -12,6 +12,8 @@ import { cn } from "../orca/lib/class-names.js";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../orca/components/ui/tooltip.js";
 import { boardTab, pageTab, type WorkbenchTab } from "./dock.js";
 import { WorkbenchStatus } from "./WorkbenchStatus.js";
+import { useWorkbenchRowActions } from "./useWorkbenchRowActions.js";
+import { RowSelectionBox, WorkbenchArchiveSelection, WorkbenchSessionMenu, WorkbenchTaskMenu } from "./WorkbenchNavMenus.js";
 
 interface NodeGroup {
   id: string;
@@ -33,6 +35,9 @@ interface NavProps {
   /** What the active tab shows: a task tab keeps its id while its session changes (dock.ts, "open"). */
   activeTarget?: WorkbenchTab["target"];
   onOpen(tab: WorkbenchTab): void;
+  onOpenRight(tab: WorkbenchTab): void;
+  canOpenRight(tab: WorkbenchTab): boolean;
+  onOverlayChange(open: boolean): void;
   onSearch(hit: SearchHit): void;
   onManageProjects(): void;
   /** The project dialog opened on its add-a-project form. */
@@ -71,8 +76,13 @@ function SectionHeader({ title, actions }: { title: string; actions?: ReactNode 
   );
 }
 
-export function WorkbenchNav({ context, activeId, activeTarget, onOpen, onSearch, onManageProjects, onAddProject, onDuty, needs, panorama = false, footer }: NavProps) {
+export function WorkbenchNav({ context, activeId, activeTarget, onOpen, onOpenRight, canOpenRight, onOverlayChange, onSearch, onManageProjects, onAddProject, onDuty, needs, panorama = false, footer }: NavProps) {
   const { state, scope } = context;
+  const actions = useWorkbenchRowActions(context, onOpen);
+  useEffect(() => {
+    onOverlayChange(actions.overlayOpen);
+    return () => onOverlayChange(false);
+  }, [actions.overlayOpen, onOverlayChange]);
   // 新建任务 with a canvas in front starts in that canvas's topic, as the classic page did (its topic is the one in
   // scope, else the first live one: canvas/view.tsx).
   const newTaskTab = () => {
@@ -176,13 +186,19 @@ export function WorkbenchNav({ context, activeId, activeTarget, onOpen, onSearch
                 const active = activeTask === task.id;
                 return (
                   <div key={task.id} className={cn("relative ml-1 cursor-pointer overflow-hidden rounded-lg border border-transparent pr-2 outline-none select-none transition-opacity duration-200 flex flex-col py-1.5", !active && "worktree-sidebar-card-hover")}
-                    data-worktree-card-surface="true" data-worktree-card-v2="" data-worktree-card-active={active ? "primary" : undefined} data-active={active || undefined}
+                    data-workbench-task={task.id} data-worktree-card-surface="true" data-worktree-card-v2="" data-worktree-card-active={active ? "primary" : undefined} data-active={active || undefined}
                     onClick={(event) => { if (event.target === event.currentTarget) onOpen(taskTab); }}>
-                    <button type="button" className="wb-tree-title flex min-w-0 items-center gap-1.5 pl-2 text-left" onClick={() => onOpen(taskTab)} title={task.title}>
-                      <WorkbenchStatus status={taskStatus(sessions)} />
-                      <span className="min-w-0 flex-1 truncate text-[13px] leading-5 font-medium text-worktree-sidebar-foreground">{task.title || "未命名任务"}</span>
-                      {task.lead && <span className="shrink-0 rounded-sm border border-worktree-sidebar-border px-1 text-3xs leading-4 text-muted-foreground">主控</span>}
-                    </button>
+                    <div className="flex min-w-0 items-center">
+                      {actions.selection === "task" && !task.remote && <RowSelectionBox label={`选择任务 ${task.title || "未命名任务"}`}
+                        checked={actions.selectionIds.has(task.id)} disabled={actions.batchBusy || actions.busy(task.id)} onChange={() => actions.pick("task", task.id)} />}
+                      <WorkbenchTaskMenu task={task} scope={groupScope} actions={actions}>
+                        <button type="button" data-workbench-task-row={task.id} className="wb-tree-title flex min-w-0 flex-1 items-center gap-1.5 pl-2 text-left" onClick={() => onOpen(taskTab)} title={task.title}>
+                          <WorkbenchStatus status={taskStatus(sessions)} />
+                          <span className="min-w-0 flex-1 truncate text-[13px] leading-5 font-medium text-worktree-sidebar-foreground">{task.title || "未命名任务"}</span>
+                          {task.lead && <span className="shrink-0 rounded-sm border border-worktree-sidebar-border px-1 text-3xs leading-4 text-muted-foreground">主控</span>}
+                        </button>
+                      </WorkbenchTaskMenu>
+                    </div>
                     {topic && <div className="truncate pl-[26px] text-[11px] leading-4 text-muted-foreground">{topic}</div>}
                     {sessions.length > 0 && <div className="mt-0.5 flex flex-col pl-[18px]">
                       {sessions.map((session) => {
@@ -193,16 +209,25 @@ export function WorkbenchNav({ context, activeId, activeTarget, onOpen, onSearch
                         const title = session.title && session.title !== task.title ? session.title : (owner?.label ?? "会话");
                         const focused = isCurrent(tab);
                         return (
-                          <button key={session.id} type="button" aria-current={focused ? "true" : undefined} data-focused-agent-pane={focused ? "true" : undefined}
-                            className={cn("wb-tree-session compact-agent-row group/compact-agent-row flex h-6 min-w-0 cursor-pointer items-center gap-1 rounded-sm px-1 text-left text-[11px] leading-none worktree-agent-row-hover",
-                              focused ? "text-foreground/90" : "text-muted-foreground")}
-                            onClick={() => onOpen(tab)} title={`${session.title || "未命名会话"} · ${model}`}>
-                            <WorkbenchStatus status={session.status} size="sm" />
-                            <Mark profile={owner} small />
-                            <span className="min-w-0 flex-1 truncate">{title}</span>
-                            {model !== title && <span className="min-w-0 max-w-24 truncate font-mono text-3xs opacity-80">{model}</span>}
-                            <time className="min-w-6 shrink-0 text-right text-3xs tabular-nums" dateTime={session.updatedAt}>{shortAgo(session.updatedAt)}</time>
-                          </button>
+                          <div key={session.id} className="flex min-w-0 items-center">
+                            {actions.selection === "session" && <RowSelectionBox label={`选择会话 ${session.title || "未命名会话"}`}
+                              checked={actions.selectionIds.has(session.id)} disabled={actions.batchBusy || actions.busy(task.id) || (!!actions.copyOf(task)?.blocked && !actions.selectionIds.has(session.id))}
+                              onChange={() => actions.pick("session", session.id)} />}
+                            <WorkbenchSessionMenu task={task} session={session} scope={groupScope} actions={actions}
+                              split={() => onOpenRight(tab)} splitDisabled={!canOpenRight(tab)}>
+                              <button type="button" aria-current={focused ? "true" : undefined} data-focused-agent-pane={focused ? "true" : undefined}
+                                data-workbench-session={session.id}
+                                className={cn("wb-tree-session compact-agent-row group/compact-agent-row flex h-6 min-w-0 flex-1 cursor-pointer items-center gap-1 rounded-sm px-1 text-left text-[11px] leading-none worktree-agent-row-hover",
+                                  focused ? "text-foreground/90" : "text-muted-foreground")}
+                                onClick={() => onOpen(tab)} title={`${session.title || "未命名会话"} · ${model}`}>
+                                <WorkbenchStatus status={session.status} size="sm" />
+                                <Mark profile={owner} small />
+                                <span className="min-w-0 flex-1 truncate">{title}</span>
+                                {model !== title && <span className="min-w-0 max-w-24 truncate font-mono text-3xs opacity-80">{model}</span>}
+                                <time className="min-w-6 shrink-0 text-right text-3xs tabular-nums" dateTime={session.updatedAt}>{shortAgo(session.updatedAt)}</time>
+                              </button>
+                            </WorkbenchSessionMenu>
+                          </div>
                         );
                       })}
                     </div>}
@@ -250,6 +275,7 @@ export function WorkbenchNav({ context, activeId, activeTarget, onOpen, onSearch
         <Hint label="添加项目"><button type="button" className={HEADER_ACTION} aria-label="添加项目" onClick={onAddProject}><FolderPlus className="size-3.5" /></button></Hint>
         <Hint label="新建任务"><button type="button" className={HEADER_ACTION} aria-label="新建任务" onClick={() => onOpen(newTaskTab())} data-testid="new-task"><Plus className="size-3.5" /></button></Hint>
       </>} />
+      <WorkbenchArchiveSelection actions={actions} />
       <div className="wb-tree min-h-0 flex-1 overflow-y-auto scrollbar-sleek px-1.5 pb-2">
         {projects.length > 0 && remote.length > 0 && hostRow(Server, "本机", projects.length)}
         {projects.map(renderGroup)}
@@ -261,6 +287,7 @@ export function WorkbenchNav({ context, activeId, activeTarget, onOpen, onSearch
         {topics.length > 0 && <TopicList topics={topics} current={(id) => boardCurrent({ kind: "topic", id })} onOpen={(id) => onOpen(boardTab({ kind: "topic", id }))} />}
       </div>
       {footer}
+      {actions.overlays}
     </aside>
   );
 }

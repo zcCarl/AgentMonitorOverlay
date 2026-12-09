@@ -87,6 +87,16 @@ describe("workbench dock", () => {
     expect(dock.activePaneId).toBe("right");
   });
 
+  it("moves a conversation into a new split without changing its tab id or duplicating it", () => {
+    const conversation = task("a", "s");
+    const dock = dockReducer(createDock(boardTab()), { type: "open", tab: conversation });
+    const split = dockReducer(dock, { type: "split", paneId: "main", splitId: "s", newPaneId: "right",
+      direction: "horizontal", moveTabId: conversation.id });
+    expect(findPane(split.root, "main")?.tabs).toEqual([boardTab()]);
+    expect(findPane(split.root, "right")).toMatchObject({ tabs: [conversation], activeId: conversation.id });
+    expect(split.activePaneId).toBe("right");
+  });
+
   it("restores valid sessions and recovers from malformed persisted data", () => {
     const initial = createDock(boardTab());
     const next = dockReducer(initial, { type: "open", tab: task("old", "session-1") });
