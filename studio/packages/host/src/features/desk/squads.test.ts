@@ -336,7 +336,7 @@ describe("小队", () => {
     service.collab.sendMail(b.id, { kind: "session", sessionId: a.id }, "先别改\n列表");
     expect(of(a.id).waits).toEqual([{ kind: "relay", text: "想用中转找 程序老李：背包上限存哪" }, { kind: "mail", text: "留言：先别改 列表" }]);
     store.setKv("teamrelay.sends", "[]");
-    for (const m of store.listMail({ states: ["unread"] })) service.collab.updateMail(m.id, { state: "dismissed" });
+    for (const m of store.listMail({ states: ["unread"] })) service.collab.updateMail(m.id, "dismissed");
     expect(of(a.id).waits).toBeUndefined();
 
     // 归档: not while one is in a turn; then its own go with it, and come back with it.
