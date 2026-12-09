@@ -118,7 +118,6 @@ export class AntigravityFeature extends Feature {
     if (!setup.listAccounts().some((account) => account.id === accountId)) throw new HostError("not_found", "找不到这个 Antigravity 账号");
     await this.wrap(async () => {
       await runtime.refreshChoices(antigravityProfileId(accountId));
-      usage.clear(accountId);
       await usage.get(accountId, true);
     }, "bad_request");
     this.publishProfiles(true);

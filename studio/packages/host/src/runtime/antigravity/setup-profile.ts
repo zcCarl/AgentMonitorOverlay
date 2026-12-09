@@ -22,8 +22,12 @@ interface CliToken { token?: { access_token?: string; refresh_token?: string; ex
 type Token = NonNullable<CliToken["token"]>;
 
 export function cliToken(profile: string): CliToken["token"] {
-  const token = readSetupJson<CliToken>(join(profile, "antigravity-acp", "antigravity-oauth-token"))?.token;
+  const token = readSetupJson<CliToken>(cliTokenPath(profile))?.token;
   return typeof token?.access_token === "string" && token.access_token ? token : undefined;
+}
+
+export function cliTokenPath(profile: string): string {
+  return join(profile, "antigravity-acp", "antigravity-oauth-token");
 }
 
 /** agy 1.5 writes Enterprise credentials to this one exact go-keyring target on Windows. */
@@ -64,7 +68,7 @@ export function legacyTokenPath(profile: string): string {
 }
 
 export function oauthCredentialFiles(profile: string): string[] {
-  return [join(profile, "antigravity-acp", "antigravity-oauth-token"), legacyTokenPath(profile)];
+  return [cliTokenPath(profile), legacyTokenPath(profile)];
 }
 
 function userGemini(env: NodeJS.ProcessEnv): string {

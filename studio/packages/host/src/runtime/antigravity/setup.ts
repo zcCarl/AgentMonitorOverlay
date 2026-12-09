@@ -6,14 +6,15 @@ import type { AntigravityAccount, AntigravityAccountInput, AntigravityAuthMethod
 import type { AcpSpawn } from "../dsh/acp.js";
 import { AntigravityInstallation, readSetupJson, writeSetupJson } from "./setup-install.js";
 import { AntigravityLoginFlow, SetupLoginError, verifyManagedBinary } from "./setup-login.js";
-import { cliToken, enterpriseCredentialId, legacyTokenPath, oauthCredentialFiles, setupSpawn, windowsEnterpriseToken, workDir } from "./setup-profile.js";
+import { cliToken, cliTokenPath, enterpriseCredentialId, legacyTokenPath, oauthCredentialFiles, setupSpawn, windowsEnterpriseToken, workDir } from "./setup-profile.js";
+import { probeAntigravityUsage, type AntigravityQuota } from "./usage-cli.js";
 
 interface SavedAccount extends Omit<AntigravityAccount, "keySaved" | "runtime" | "login" | "error"> {
   protectedKey?: string;
   enterpriseKeyId?: string;
 }
 interface AccountFile { accounts: SavedAccount[] }
-interface LegacyCredential { client_id?: string; client_secret?: string; refresh_token?: string }
+interface LegacyCredential { refresh_token?: string }
 
 export interface AntigravitySetupOptions {
   protector?: Protector;
@@ -314,23 +315,21 @@ export class AntigravitySetup {
     }
   }
 
-  async oauthToken(accountId: string): Promise<string | null> {
+  async readUsage(accountId: string, signal: AbortSignal): Promise<AntigravityQuota> {
+    this.ensureOpen();
     const account = this.get(accountId);
-    if (!account.signedIn || !isOAuth(account.method)) return null;
-    const profile = this.profilePath(accountId);
-    const token = cliToken(profile) ?? (account.method === "oauth-business" ? await this.boundEnterpriseToken(account) : undefined);
-    if (token?.access_token && Date.parse(token.expiry ?? "") > Date.now() + 60_000) return token.access_token;
-    const legacy = readSetupJson<LegacyCredential>(legacyTokenPath(profile));
-    if (!legacy?.client_id || !legacy.client_secret || !legacy.refresh_token) return null;
+    if (!account.enabled || !isOAuth(account.method) || !account.signedIn || this.changes.has(accountId) || this.logins.get(accountId)?.busy) {
+      return { windows: [], note: "Google 账号尚未连接，或正在更新登录" };
+    }
+    const binary = await this.installation.resolve(account.binaryPath);
+    const release = this.installation.hold(binary.path);
     try {
-      const response = await fetch("https://oauth2.googleapis.com/token", {
-        method: "POST", redirect: "error", signal: AbortSignal.timeout(10_000),
-        body: new URLSearchParams({ client_id: legacy.client_id, client_secret: legacy.client_secret, refresh_token: legacy.refresh_token, grant_type: "refresh_token" }),
-      });
-      if (!response.ok) return null;
-      const value = await response.json() as { access_token?: unknown };
-      return typeof value.access_token === "string" && this.get(accountId).signedIn ? value.access_token : null;
-    } catch { return null; }
+      signal.throwIfAborted();
+      const savedCredential = readSetupJson<unknown>(cliTokenPath(this.profilePath(accountId)));
+      const enterpriseToken = !savedCredential && account.method === "oauth-business" ? await this.boundEnterpriseToken(account) : undefined;
+      const credential = savedCredential ?? (enterpriseToken ? { token: enterpriseToken } : undefined);
+      return await probeAntigravityUsage({ binary, account: this.view(account), credential, scratch: this.scratch, baseEnv: this.env, signal });
+    } finally { release(); }
   }
 
   private async boundEnterpriseToken(account: SavedAccount): ReturnType<typeof windowsEnterpriseToken> {
