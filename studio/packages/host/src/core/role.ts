@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { taskLeadIn, type Id, type Session, type Task, type Topic } from "@amo-studio/protocol";
-import { leadCard, squadStamp, squadCard, squadTopicOf, startingLead, squadPlace } from "./squads.js";
+import { MEMBER_TASK_LEAD, leadCard, squadStamp, squadCard, squadTopicOf, startingLead, squadPlace } from "./squads.js";
 import type { Store } from "../store/store.js";
 import { readWorkbenchBotRole, workbenchBotRoleText, type WorkbenchBotRole } from "./workbench-bot-role.js";
 
@@ -91,6 +91,7 @@ interface RoleStamp {
   bot?: string | null;
   squad?: string;
   squadTopic?: Id | null;
+  squadTopicTitle?: string;
   taskLead?: boolean;
 }
 
@@ -104,6 +105,7 @@ function stampOf(host: RoleHost, f: RoleFacts): RoleStamp {
     description: f.task?.description ?? "",
     squad: f.sessionId ? squadStamp(host.store, f.sessionId) : "",
     squadTopic: f.squadTopic?.id ?? null,
+    squadTopicTitle: f.squadTopic?.title,
     taskLead: f.taskLead,
     bot: f.bot ? createHash("sha256").update(JSON.stringify(f.bot)).digest("hex") : null,
   };
@@ -149,7 +151,7 @@ export function roleUpdate(host: RoleHost, sessionId: Id): { lines: string[]; to
     else if (before?.bot) lines.push("当前任务已不再绑定原智能体档案，后续按当前任务和会话的指令工作。");
   }
   if (facts.task && before && !!before.taskLead !== !!now.taskLead) {
-    if (now.taskLead) lines.push("你现在是这个任务的主控。");
+    if (now.taskLead) lines.push(facts.squad && squadPlace(host.store, sessionId)?.role === "member" ? MEMBER_TASK_LEAD : "你现在是这个任务的主控。");
     else {
       const lead = taskLeadOf(host.store, facts.task.id);
       const session = lead ? host.store.getSession(lead) : undefined;
@@ -158,7 +160,7 @@ export function roleUpdate(host: RoleHost, sessionId: Id): { lines: string[]; to
   }
   if ((before?.squad ?? "") !== (now.squad ?? "")) lines.push(facts.squad ?? "你不在小队里了，照人和派活的会话说的做。");
   if (before?.squadTopic !== now.squadTopic && facts.squadTopic) lines.push(`你所在的小队加进了专题「${facts.squadTopic.title}」（${facts.squadTopic.id}），用 topic_docs 或 canvas_read 读取。`);
-  else if (before?.squadTopic && !now.squadTopic) lines.push("你所在的小队已移出专题。");
+  else if (before?.squadTopic && !now.squadTopic) lines.push(before.squadTopicTitle ? `你所在的小队不在专题「${before.squadTopicTitle}」里了。` : "你所在的小队已移出专题。");
   const told = () => {
     if (!before || lines.length) host.store.setKv(stampKey(sessionId), JSON.stringify(now));
   };

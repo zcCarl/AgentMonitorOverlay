@@ -62,4 +62,3 @@ export function peerPermission(caller: { runtime: PeerRuntime; permission: strin
   if (!fallback || !widerPermission(runtime, fallback, caller.runtime, caller.permission)) return undefined;
   return forLevel(PERMISSION_LEVELS[permissionLevel(caller.runtime, caller.permission)]!);
 }
-

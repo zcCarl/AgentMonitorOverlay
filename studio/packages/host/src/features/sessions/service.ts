@@ -719,7 +719,7 @@ export class SessionsFeature extends SessionTerminals {
   reportHandoff(sessionId: Id, summary: string, stuck: boolean): boolean {
     const s = this.store.getSession(sessionId);
     if (!s?.reportTo || s.archivedAt || isRemoteCopy(s) || (!stuck && this.reportWhen(s.id) !== "handoff")) return false;
-    const text = `【你开的会话「${s.title || "未命名会话"}」（${s.id}）${stuck ? "卡住了" : "交接"}】\n${summary}${memberOfLead(this.store, s.id, s.reportTo) ? this.personSince(s) : ""}`;
+    const text = `【你开的会话「${s.title || "未命名会话"}」（${s.id}）${stuck ? "卡住了" : "交接了"}】\n${summary}${memberOfLead(this.store, s.id, s.reportTo) ? this.personSince(s) : ""}`;
     this.inbox.put(s.reportTo, text, { kind: "report", from: s.title || "未命名会话", sessionId: s.id, state: stuck ? "failed" : "done" }).catch(() => undefined);
     return true;
   }

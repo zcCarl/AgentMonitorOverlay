@@ -1,3 +1,4 @@
+import { asksLeadFirst } from "../../core/squads.js";
 import { asyncPrompts, type Id, type Session, type TurnRetry, type TurnState } from "@amo-studio/protocol";
 import { messageImage, withDelivery } from "../items.js";
 import type { ServerNotification } from "./rpc-client.js";
@@ -396,7 +397,9 @@ export class CodexEvents {
         const asked = item.delivery === "async" ? asyncPrompts(item.questions) : [];
         if (asked.length) {
           if (!st.items.has(item.id)) {
-            st.items.set(item.id, this.core.appendItem(s.id, { type: "question", source: "codex-async", state: "pending", questions: asked }, raw).id);
+            const reason = asksLeadFirst(this.core.store, s.id);
+            st.items.set(item.id, this.core.appendItem(s.id, { type: "question", source: "codex-async", state: reason ? "dismissed" : "pending", questions: asked, ...(reason ? { reason } : {}) }, raw).id);
+            if (reason) return;
             // The person is wanted now, not when the turn ends (stage 13: Focus and the board showed it seconds late).
             // A pending approval stays first: it blocks the turn.
             if (s.kind !== "sub" && s.status === "running") this.core.setStatus(s.id, "awaiting-answer");
