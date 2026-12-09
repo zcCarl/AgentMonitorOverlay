@@ -31,7 +31,7 @@ export function SettingsDialog(props: { session: Session; part?: SettingsPart; o
       foot={
         part === "flow" ? (
           <>
-            <span className="foot-note">这一页是团队设置，保存后全队都用新的</span>
+            <span className="foot-note mr-auto [font-size:var(--fs-cap)] [color:var(--text-faint)] min-w-0">这一页是团队设置，保存后全队都用新的</span>
             <button type="button" onClick={props.onClose}>
               取消
             </button>
@@ -42,15 +42,15 @@ export function SettingsDialog(props: { session: Session; part?: SettingsPart; o
         ) : undefined
       }
     >
-      <div className="settings-body">
-        <nav className="settings-nav" aria-label="设置分类">
+      <div className="settings-body flex-1 flex min-h-0">
+        <nav className="settings-nav [flex:0_0_180px] flex flex-col gap-0.5 [padding:14px_10px] [background:var(--bg-nav)] [border-right:1px_solid_var(--border)] [&_button]:h-9.5 [&_button]:[padding:0_12px] [&_button]:border-0 [&_button]:[border-radius:var(--r-m)] [&_button]:bg-transparent [&_button]:text-left [&_button]:[font-size:var(--fs-body)] [&_button]:[color:var(--text-dim)] [&_button:hover:not(:disabled)]:border-0 [&_button:hover:not(:disabled)]:[background:var(--chip)] [&_button:hover:not(:disabled)]:[color:var(--text)] [&_button[aria-current='page']]:[background:var(--panel)] [&_button[aria-current='page']]:[box-shadow:0_0_0_1px_var(--border)] [&_button[aria-current='page']]:[color:var(--text)] [&_button[aria-current='page']]:font-semibold [&_button[aria-current='page']:hover]:[background:var(--panel)] [&_button[aria-current='page']:hover]:[box-shadow:0_0_0_1px_var(--border)] [&_button[aria-current='page']:hover]:[color:var(--text)] [&_button[aria-current='page']:hover]:font-semibold" aria-label="设置分类">
           {PARTS.map(([p, label]) => (
             <button key={p} type="button" aria-current={part === p ? "page" : undefined} onClick={() => setPart(p)}>
               {label}
             </button>
           ))}
         </nav>
-        <div className="settings-pane">
+        <div className="settings-pane flex-1 min-w-0 overflow-y-auto [padding:20px_28px_24px] flex flex-col gap-6">
           {part === "general" && <GeneralPart />}
           {part === "flow" && <FlowPart session={props.session} form={flow} toast={props.toast} onOpenFile={props.onOpenFile} />}
           {part === "ai" && <AiPart onCopyUsage={props.onCopyUsage} toast={props.toast} />}
@@ -63,10 +63,10 @@ export function SettingsDialog(props: { session: Session; part?: SettingsPart; o
 
 function Part({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
-    <section className="set-part">
-      <div className="set-head">
+    <section className="set-part flex flex-col gap-2.5">
+      <div className="set-head flex items-baseline gap-2.5 flex-wrap [&_b]:[font-size:var(--fs-title)] [&_b]:font-bold">
         <b>{title}</b>
-        {hint && <span className="field-hint">{hint}</span>}
+        {hint && <span className="field-hint font-normal [font-size:var(--fs-cap)] [color:var(--text-faint)]">{hint}</span>}
       </div>
       {children}
     </section>
@@ -79,18 +79,18 @@ function GeneralPart() {
   return (
     <>
       <Part title="字体大小" hint="只影响这台电脑；界面里的文字一起变">
-        <div className="font-pick" role="radiogroup" aria-label="字体大小">
+        <div className="font-pick grid [grid-template-columns:repeat(4,minmax(0,1fr))] gap-2 [&_button]:h-16 [&_button]:flex [&_button]:flex-col [&_button]:items-center [&_button]:justify-center [&_button]:gap-0.5 [&_button]:[border-radius:10px] [&_button_>_span:first-child]:font-semibold [&_button.on]:[border-color:var(--primary)] [&_button.on]:[background:var(--tint)] [&_button.on]:[box-shadow:inset_0_0_0_1px_var(--primary)] [&_button.on:hover]:[border-color:var(--primary)] [&_button.on:hover]:[background:var(--tint)] [&_button.on:hover]:[box-shadow:inset_0_0_0_1px_var(--primary)]" role="radiogroup" aria-label="字体大小">
           {FONT_SIZES.map((s) => (
             <button key={s} type="button" role="radio" aria-checked={s === px} className={s === px ? "on" : ""} onClick={() => (setFontSize(s), setPx(s))}>
               <span style={{ fontSize: s }}>{FONT_LABEL[s]}</span>
-              <span className="muted tiny">{s} px</span>
+              <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">{s} px</span>
             </button>
           ))}
         </div>
-        <div className="font-preview">
+        <div className="font-preview flex flex-col gap-1 [padding:12px_14px] [border:1px_solid_var(--border)] [border-radius:10px] [background:var(--panel-raised)]">
           <b>技能冷却怎么算</b>
           <span className="dim">策划小王的 AI 发来 · 等你回复 3 个问题</span>
-          <span className="muted tiny">预览</span>
+          <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">预览</span>
         </div>
       </Part>
       <Part title="主题">
@@ -165,20 +165,20 @@ function FlowPart({ session, form, toast, onOpenFile }: { session: Session; form
   return (
     <>
       <Part title="流程文档" hint="放在服务器上，全队打开的是同一份；左下「团队流程」打开的就是它">
-        <div className="flow-card">
-          <span className="file-ico">{doc ? doc.name.split(".").pop()?.slice(0, 4) : "html"}</span>
-          <span className="grow flow-card-text">
+        <div className="flow-card flex items-center gap-3 [padding:12px_14px] [border:1px_solid_var(--border)] [border-radius:10px] [background:var(--panel-raised)] [&_button]:h-8">
+          <span className="file-ico w-6 h-7.5 flex-none [border:1px_solid_var(--border-strong)] [border-radius:2px] grid [place-items:end_center] pb-0.75 [font-family:var(--font-code)] text-[8px] [color:var(--text-dim)] [background:var(--panel-raised)] [.att_&]:w-5 [.att_&]:h-6">{doc ? doc.name.split(".").pop()?.slice(0, 4) : "html"}</span>
+          <span className="grow flex-1 [.group-box_&]:min-w-0 [.group-box_&]:flex [.group-box_&]:flex-col [.group-box_&]:gap-0.25 [.float-head_&]:flex-1 flow-card-text flex flex-col gap-0.5 min-w-0">
             {doc ? (
               <>
-                <b className="ellipsis">{doc.name}</b>
-                <span className="muted tiny">
+                <b className="ellipsis overflow-hidden text-ellipsis whitespace-nowrap min-w-0">{doc.name}</b>
+                <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">
                   第 {doc.version} 版 · {doc.by} {timeText(doc.at)} 更新
                 </span>
               </>
             ) : (
               <>
                 <b>还没有上传</b>
-                <span className="muted tiny">上传一份 HTML 或 Markdown，之后谁改了谁传新版本</span>
+                <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">上传一份 HTML 或 Markdown，之后谁改了谁传新版本</span>
               </>
             )}
           </span>
@@ -193,14 +193,14 @@ function FlowPart({ session, form, toast, onOpenFile }: { session: Session; form
           <input ref={input} type="file" accept=".html,.htm,.md,.markdown" hidden onChange={(e) => e.target.files?.[0] && void upload(e.target.files[0])} />
         </div>
         {versions.length > 1 && (
-          <div className="flow-log">
-            <span className="flow-log-head">更新记录</span>
+          <div className="flow-log flex flex-col gap-0.75 [font-size:var(--fs-sm)] [color:var(--text-dim)]">
+            <span className="flow-log-head font-semibold [color:var(--text)]">更新记录</span>
             {versions.slice(0, 4).map((v) => (
               <span key={v.id}>
                 第 {v.version} 版 · {v.by} · {timeText(v.at)}
               </span>
             ))}
-            {versions.length > 4 && <span className="muted">更早的在文档的版本里能切换</span>}
+            {versions.length > 4 && <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal">更早的在文档的版本里能切换</span>}
           </div>
         )}
         <Check checked={form.scripts} onChange={form.setScripts}>
@@ -208,29 +208,29 @@ function FlowPart({ session, form, toast, onOpenFile }: { session: Session; form
         </Check>
       </Part>
       <Part title="流程速查" hint="点一下就复制的说法">
-        <div className="kw-chips">
+        <div className="kw-chips flex flex-wrap gap-2 items-center">
           {form.keywords.map((k) => (
-            <span key={k} className="kw-chip">
+            <span key={k} className="kw-chip inline-flex items-center gap-0.5 [padding:3px_3px_3px_10px] [border:1px_solid_var(--border)] [border-radius:8px] [background:var(--panel)] [font-size:var(--fs-sm)]">
               {k}
-              <button type="button" className="x small-x" title="去掉" onClick={() => form.setKeywords(form.keywords.filter((x) => x !== k))}>
+              <button type="button" className="x [button&]:h-7 [button&]:w-7 [button&]:p-0 [button&]:border-0 [button&]:bg-transparent [button&]:[color:var(--text-dim)] [button&]:text-[18px] [button&]:[line-height:1] [button&:hover:not(:disabled)]:[background:var(--chip)] [button&:hover:not(:disabled)]:[color:var(--text)] small-x w-5.5 h-5.5 text-[15px]" title="去掉" onClick={() => form.setKeywords(form.keywords.filter((x) => x !== k))}>
                 ×
               </button>
             </span>
           ))}
-          <input className="kw-add" value={word} onChange={(e) => setWord(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addWord())} onBlur={addWord} placeholder="＋ 加一条，回车" />
+          <input className="kw-add w-55 min-h-8" value={word} onChange={(e) => setWord(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addWord())} onBlur={addWord} placeholder="＋ 加一条，回车" />
         </div>
       </Part>
       <Part title="写给 AI 的流程" hint="文字版，放进复制用法和任务提示词">
         <textarea value={form.flow} onChange={(e) => form.setFlow(e.target.value)} rows={5} />
       </Part>
       <Part title="AI 提醒">
-        <div className="ai-limits">
+        <div className="ai-limits flex flex-col gap-2.5 [&_label]:flex [&_label]:items-center [&_label]:gap-2 [&_label]:[font-size:var(--fs-body)] [&_label]:flex-wrap [&_input]:w-17.5 [&_input]:min-h-8 [&_input]:text-center">
           <label>
             取回后超过 <input type="number" min={1} max={1440} value={form.stuck} onChange={(e) => form.setStuck(e.target.value)} aria-label="卡住的分钟数" /> 分钟没动作，标「卡住」
           </label>
         </div>
       </Part>
-      {form.error && <div className="notice error">{form.error}</div>}
+      {form.error && <div className="notice [border-radius:var(--r-l)] [padding:8px_12px] [margin:8px_0] [font-size:var(--fs-sm)] flex gap-2 items-center flex-wrap [border:1px_solid_transparent] [&.update]:[background:var(--tint)] [&:not(amo-x)]:[&.update]:[border-color:var(--tint-strong)] [&.update]:justify-between [&.update.compact]:m-0 [&.update.compact]:[padding:3px_4px_3px_10px] [&.server-down]:flex-col [&.server-down]:items-start [&.server-down]:gap-0.5 [.topbar.own_&]:[-webkit-app-region:no-drag] error [.notice&]:[border-color:var(--error-border)] [.strip&:hover:not(:disabled)]:[background:var(--error-bg)]">{form.error}</div>}
     </>
   );
 }
@@ -242,7 +242,7 @@ function AiPart({ onCopyUsage, toast }: { onCopyUsage: () => void; toast: (t: st
   useEffect(() => void shell?.mcp().then(setHookup), []);
   const usage = (
     <Part title="复制用法（推荐）" hint="平时不占 AI 的上下文">
-      <p className="lead-p dim small">把本机用法文档的位置贴给 agent，它会自己去读，用命令行收发会话。左下也有「复制用法」。</p>
+      <p className="lead-p m-0 dim small">把本机用法文档的位置贴给 agent，它会自己去读，用命令行收发会话。左下也有「复制用法」。</p>
       <div>
         <button type="button" onClick={onCopyUsage}>
           复制用法
@@ -255,7 +255,7 @@ function AiPart({ onCopyUsage, toast }: { onCopyUsage: () => void; toast: (t: st
       <>
         {usage}
         <Part title="MCP">
-          <p className="lead-p dim small">浏览器里没法让本机的 AI 直接接入。要用 MCP，请下载桌面客户端（服务器首页有下载）。</p>
+          <p className="lead-p m-0 dim small">浏览器里没法让本机的 AI 直接接入。要用 MCP，请下载桌面客户端（服务器首页有下载）。</p>
         </Part>
       </>
     );
@@ -274,11 +274,11 @@ function AiPart({ onCopyUsage, toast }: { onCopyUsage: () => void; toast: (t: st
   ].join("\n");
   const json = JSON.stringify({ mcpServers: { "amo-relay": { command: hookup.command, args: hookup.args, env: hookup.env } } }, null, 2);
   const block = (label: string, text: string, hint: string) => (
-    <div className="hookup">
-      <div className="hookup-head">
+    <div className="hookup [border:1px_solid_var(--border)] [border-radius:var(--r-l)] overflow-hidden [&_pre]:m-0 [&_pre]:[padding:8px_12px] [&_pre]:text-[12px] [&_pre]:whitespace-pre-wrap [&_pre]:break-all [&_pre]:[font-family:var(--font-code)] [&_pre]:[background:var(--code-bg)] [&_pre]:[color:var(--code-text)] [&_pre]:max-h-35 [&_pre]:overflow-auto">
+      <div className="hookup-head flex items-center gap-2 [padding:6px_10px] [background:var(--panel-raised)]">
         <b>{label}</b>
-        <span className="muted tiny">{hint}</span>
-        <div className="grow" />
+        <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">{hint}</span>
+        <div className="grow flex-1 [.group-box_&]:min-w-0 [.group-box_&]:flex [.group-box_&]:flex-col [.group-box_&]:gap-0.25 [.float-head_&]:flex-1" />
         <button type="button" className="small" onClick={() => void copyText(text).then(() => toast(`已复制 ${label} 的配置`))}>
           复制
         </button>
@@ -293,7 +293,7 @@ function AiPart({ onCopyUsage, toast }: { onCopyUsage: () => void; toast: (t: st
         {block("Claude Code", claude, "在终端里运行一次")}
         {block("Codex", toml, "加到 ~/.codex/config.toml")}
         {block("其他客户端", json, "支持 mcpServers JSON 的都可以")}
-        <p className="lead-p muted tiny">
+        <p className="lead-p m-0 muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">
           不支持 MCP 的 agent 用复制用法，里面带着命令行 <code>{hookup.cli}</code>
         </p>
       </Part>
@@ -309,16 +309,16 @@ function ProfilePart({ session, onLogout }: { session: Session; onLogout?: (() =
   return (
     <>
       <Part title="我的资料" hint="昵称、头像、负责什么，团队里的人都看得到">
-        <div className="me-card">
+        <div className="me-card flex items-center gap-3.5 [padding:12px_14px] [border:1px_solid_var(--border)] [border-radius:10px] [background:var(--panel-raised)]">
           <Avatar name={me} big />
-          <span className="grow me-card-text">
+          <span className="grow flex-1 [.group-box_&]:min-w-0 [.group-box_&]:flex [.group-box_&]:flex-col [.group-box_&]:gap-0.25 [.float-head_&]:flex-1 me-card-text flex flex-col gap-0.5 min-w-0 [&_b]:[font-family:var(--font-display)] [&_b]:[font-size:var(--fs-title)]">
             <b>
               <Who name={me} />
             </b>
             <span className="dim small">{role || "（没写负责什么）"}</span>
           </span>
         </div>
-        <div className="me-card-note" data-testid="profile-in-platform">
+        <div className="me-card-note mt-2 [font-size:var(--fs-sm)] [color:var(--text-dim)]" data-testid="profile-in-platform">
           在 AMO 平台的「账号」里改昵称、头像和负责什么，改完这里会跟着变。
         </div>
       </Part>

@@ -385,17 +385,17 @@ export function Home({ session, onLogout, resumeOpen = null, updatedTo = null }:
         {groups.mine.map((t) => (
           <SessionRow key={t.id} thread={t} me={me} current={t.id === openId} onOpen={setOpenId} limits={settings} toast={toast} />
         ))}
-        {!queueCount && <div className="list-empty">手上没有要处理的。</div>}
+        {!queueCount && <div className="list-empty [padding:4px_8px_8px] [font-size:var(--fs-cap)] [color:var(--text-faint)] [line-height:1.6]">手上没有要处理的。</div>}
         <CoworkWaitingRows session={session} onOpen={showCowork} />
         {pendingFiles.length > 0 && <FilterRow label="等你接收的文件" count={pendingFiles.length} hot current={false} onClick={() => switchView("transfers")} />}
         <ListSection title="等对方 / AI 处理中" count={groups.waiting.length} />
         {groups.waiting.map((t) => (
           <SessionRow key={t.id} thread={t} me={me} current={t.id === openId} onOpen={setOpenId} limits={settings} toast={toast} />
         ))}
-        {!groups.waiting.length && <div className="list-empty">没有。</div>}
+        {!groups.waiting.length && <div className="list-empty [padding:4px_8px_8px] [font-size:var(--fs-cap)] [color:var(--text-faint)] [line-height:1.6]">没有。</div>}
         {groups.done.length > 0 && (
           <>
-            <button type="button" className="nav-fold" onClick={() => setDoneOpen(!doneOpen)}>
+            <button type="button" className="nav-fold h-auto border-0 bg-none text-left [padding:14px_8px_6px] text-[11px] [color:var(--text-faint)] [letter-spacing:0.18em] enabled:hover:bg-none enabled:hover:[color:var(--text)] [.list-body_&]:flex-none [.list-body_&]:[padding:12px_8px_4px]" onClick={() => setDoneOpen(!doneOpen)}>
               {doneOpen ? "▾" : "▸"} 已完成 {groups.done.length}
             </button>
             {doneOpen && groups.done.map((t) => <SessionRow key={t.id} thread={t} me={me} current={t.id === openId} onOpen={setOpenId} limits={settings} toast={toast} />)}
@@ -518,13 +518,13 @@ export function Home({ session, onLogout, resumeOpen = null, updatedTo = null }:
         )}
         {set.length > 0 && (
           <>
-            <button type="button" className="nav-fold" data-testid="people-hidden" aria-expanded={hiddenOpen} onClick={() => setHiddenOpen(!hiddenOpen)} title="这些账号不出现在聊天列表和选人的地方；聊过的记录照常显示。在服务器的管理页里改">
+            <button type="button" className="nav-fold h-auto border-0 bg-none text-left [padding:14px_8px_6px] text-[11px] [color:var(--text-faint)] [letter-spacing:0.18em] enabled:hover:bg-none enabled:hover:[color:var(--text)] [.list-body_&]:flex-none [.list-body_&]:[padding:12px_8px_4px]" data-testid="people-hidden" aria-expanded={hiddenOpen} onClick={() => setHiddenOpen(!hiddenOpen)} title="这些账号不出现在聊天列表和选人的地方；聊过的记录照常显示。在服务器的管理页里改">
               {hiddenOpen ? "▾" : "▸"} 已停用 / 测试账号 {set.length}
             </button>
             {hiddenOpen && set.map(personRow)}
           </>
         )}
-        {!others.length && <div className="list-empty">还没有其他人。把服务器的地址发给同事，让他们注册。</div>}
+        {!others.length && <div className="list-empty [padding:4px_8px_8px] [font-size:var(--fs-cap)] [color:var(--text-faint)] [line-height:1.6]">还没有其他人。把服务器的地址发给同事，让他们注册。</div>}
       </ListPane>
     );
   }
@@ -567,7 +567,7 @@ export function Home({ session, onLogout, resumeOpen = null, updatedTo = null }:
   else if (view === "cowork" && openCowork) main = <CoworkView key={openCowork.id} session={session} cowork={openCowork} toast={toast} focus={coworkFocus} />;
   else
     main = (
-      <div className="placeholder">
+      <div className="placeholder m-auto text-center [color:var(--text-dim)] max-w-110 p-6 [&_h2]:[font-family:var(--font-display)] [&_h2]:[color:var(--text)] [&_h2]:[font-size:var(--fs-h2)] [.avatar&]:[background:var(--muted-dot)] [&_p]:[line-height:1.7]">
         {view === "queue" ? (
           <>
             <h2>手上的事都在左边</h2>
@@ -609,25 +609,25 @@ export function Home({ session, onLogout, resumeOpen = null, updatedTo = null }:
     <PeopleContext.Provider value={people}>
     <RefsContext.Provider value={refs}>
     <div className="app layout-a">
-      <header className={`topbar ${ownTitleBar ? "own" : ""} ${macLights ? "mac" : ""}`}>
-        <div className="brand">
-          <img className="brand-mark" src={iconUrl} alt="" />
-          <span className="brand-name">AMO 中转</span>
-          <span className="brand-sep">{session.me.service}</span>
+      <header className={`topbar flex-none flex items-center min-w-0 overflow-visible [&.own]:[-webkit-app-region:drag] [&.own]:pr-0 [&.own]:select-none [&.own.mac]:pl-21 [&.own_button]:[-webkit-app-region:no-drag] [&.own_input]:[-webkit-app-region:no-drag] [&.own_a]:[-webkit-app-region:no-drag] [&.own_>_:last-child:not(.win-controls)]:mr-4 h-10 gap-2.5 [padding:0_0_0_14px] [border-bottom:1px_solid_var(--border)] [background:var(--bg-header)] [&_.conn-host]:[color:var(--text-faint)] [&:not(.own)]:pr-3.5 [@media(max-width:_1000px)]:[&_.conn-host]:hidden ${ownTitleBar ? "own" : ""} ${macLights ? "mac" : ""}`}>
+        <div className="brand flex gap-3 items-center mb-3.5 [&_h1]:[font-family:var(--font-display)] [&_h1]:[font-size:var(--fs-h2)] [&_h1]:m-0 [&_p]:m-0 [&_p]:[font-size:var(--fs-sm)] [@media(max-width:_860px)]:[.topbar_&]:min-w-0 [.topbar_&]:m-0 [.topbar_&]:gap-2.25 [.topbar_&]:flex-none [.topbar_&]:min-w-0">
+          <img className="brand-mark w-8.5 h-8.5 flex-none grid [place-items:center] [border:2px_solid_var(--text)] [border-radius:var(--r-m)] [font-family:var(--font-display)] font-bold text-[16px] [img&]:border-0 [img&]:[border-radius:0] [img&]:[object-fit:contain] [.topbar_img&]:w-5.5 [.topbar_img&]:h-5.5" src={iconUrl} alt="" />
+          <span className="brand-name [font-family:var(--font-display)] font-bold [font-size:var(--fs-title)] [@media(max-width:_1000px)]:hidden [.topbar_&]:text-[15px] [.topbar_&]:font-semibold [@media(max-width:_1000px)]:[.topbar_&]:inline">AMO 中转</span>
+          <span className="brand-sep [color:var(--text-faint)] [font-size:var(--fs-sm)] max-w-30 overflow-hidden text-ellipsis whitespace-nowrap [@media(max-width:_860px)]:hidden [@media(max-width:_1280px)]:hidden [.topbar_&]:[font-size:var(--fs-cap)]">{session.me.service}</span>
         </div>
-        <span className="grow" />
+        <span className="grow flex-1 [.group-box_&]:min-w-0 [.group-box_&]:flex [.group-box_&]:flex-col [.group-box_&]:gap-0.25 [.float-head_&]:flex-1" />
         <ConnChip session={session} />
         <WindowControls />
       </header>
-      <div className="body">
+      <div className="body flex-1 flex min-h-0">
         <Rail
           foot={
             <>
               <RailItem label="说明" icon={ICONS.help} title="中转怎么用：会话的状态和按钮是什么意思" onClick={() => setDialog({ kind: "help" })} />
               <RailItem label="设置" icon={ICONS.settings} title="设置：字体大小、主题、接入 AI、我的资料" onClick={() => setDialog({ kind: "settings" })} />
-              <button type="button" className="me-chip" title={`我的资料：${meShown} · ${{ online: "服务器在线", connecting: "正在连接服务器", offline: "服务器离线" }[connection]}（昵称、头像、负责什么在 AMO 平台的「账号」里改）`} aria-label="我的资料" onClick={() => setDialog({ kind: "settings", part: "profile" })}>
+              <button type="button" className="me-chip [font-size:var(--fs-sm)] whitespace-nowrap [border-color:transparent] bg-transparent [padding:0_8px] inline-flex items-center gap-2 enabled:hover:[background:var(--chip)] enabled:hover:[border-color:transparent] h-10 [.rail_&]:relative [.rail_&]:flex-none [.rail_&]:w-10 [.rail_&]:h-10 [.rail_&]:mt-1.5 [.rail_&]:p-0 [.rail_&]:border-0 [.rail_&]:[border-radius:50%] [.rail_&]:bg-none [.rail_&]:grid [.rail_&]:[place-items:center] [.rail_&:hover:not(:disabled)]:[background:var(--chip)] [.rail_&:hover:not(:disabled)]:border-0" title={`我的资料：${meShown} · ${{ online: "服务器在线", connecting: "正在连接服务器", offline: "服务器离线" }[connection]}（昵称、头像、负责什么在 AMO 平台的「账号」里改）`} aria-label="我的资料" onClick={() => setDialog({ kind: "settings", part: "profile" })}>
                 <Avatar name={me} />
-                <span className={`me-dot ${connection}`} />
+                <span className={`me-dot absolute right-0.75 bottom-0.75 w-2.75 h-2.75 [border-radius:50%] [border:2px_solid_var(--bg-nav)] [background:var(--muted-dot)] [&.online]:[background:var(--running)] [&:not(amo-x)]:[&.offline]:[background:var(--error)] [&.connecting]:[animation:pulse_1.2s_ease-in-out_infinite] ${connection}`} />
               </button>
             </>
           }
@@ -640,12 +640,12 @@ export function Home({ session, onLogout, resumeOpen = null, updatedTo = null }:
           // 协作's 子会话 and 白板 float over its whole page (list, 群聊, 信息栏), one set per 协作.
           <FloatArea key={coworkId ?? ""} className="cowork-page">
             {list}
-            <main className="main-col">{main}</main>
+            <main className="main-col flex-1 min-w-0 flex flex-col min-h-0 [background:var(--panel)] relative">{main}</main>
           </FloatArea>
         ) : (
           <>
             {listShown && list}
-            <main className="main-col">{main}</main>
+            <main className="main-col flex-1 min-w-0 flex flex-col min-h-0 [background:var(--panel)] relative">{main}</main>
           </>
         )}
       </div>
@@ -698,7 +698,7 @@ export function Home({ session, onLogout, resumeOpen = null, updatedTo = null }:
       {dialog?.kind === "cowork" && <NewCoworkDialog session={session} onClose={() => setDialog(null)} onMade={(id) => (setDialog(null), showCowork(id), toast("协作发起了：在信息栏里补目标，大家再把各自的 AI 拉进来"))} />}
       {dialog?.kind === "help" && <HelpDialog section={dialog.section} onClose={() => setDialog(null)} />}
       {dialog?.kind === "file" && <FileViewer session={session} fileId={dialog.id} scripts={dialog.scripts} onClose={() => setDialog(null)} toast={toast} />}
-      {toastText && <div className="toast">{toastText}</div>}
+      {toastText && <div className="toast fixed [left:50%] bottom-6.5 [transform:translateX(-50%)] z-70 [padding:8px_16px] [border-radius:var(--r-l)] [background:var(--text)] [color:var(--panel)] [font-size:var(--fs-sm)] [box-shadow:0_8px_24px_var(--shadow)]">{toastText}</div>}
       <MenuHost />
     </div>
     </RefsContext.Provider>
@@ -713,19 +713,19 @@ function SessionRow({ thread, me, current, onOpen, limits, toast }: { thread: Th
   return (
     <button
       type="button"
-      className={`srow ${thread.unread ? "unread" : ""}`}
+      className={`srow relative flex flex-col gap-0.5 w-full h-auto border-0 bg-transparent text-left whitespace-normal enabled:hover:[background:var(--chip)] flex-none [padding:8px_10px] [border-radius:var(--r-l)] enabled:hover:border-0 [&[aria-current='true']]:[background:var(--selected)] [&[aria-current='true']]:[box-shadow:none] [&[aria-current='true']:hover]:[background:var(--selected)] [&[aria-current='true']:hover]:[box-shadow:none] [.person-view_&]:[border:1px_solid_var(--border)] [.person-view_&]:mb-1.5 ${thread.unread ? "unread" : ""}`}
       aria-current={current ? "true" : undefined}
       onClick={() => onOpen(thread.id)}
       onContextMenu={toast && ((e) => openMenu(e, [{ label: "复制引用", hint: "贴进聊天或 AI 会话：人看到标题，AI 认得 thread:<id>", onClick: () => copyRef(requestRef(thread), `中转会话「${thread.title}」`, toast) }]))}
     >
-      <div className="srow-top">
-        <span className={`dot ${s.dot}`} />
-        <span className="srow-title">{thread.title}</span>
-        {r.byAi && <span className="tag ai">AI</span>}
-        {thread.unread > 0 && <span className="badge">{thread.unread}</span>}
-        <span className="srow-time">{waitedText(Date.now() - at)}</span>
+      <div className="srow-top flex items-center gap-2 min-w-0">
+        <span className={`dot w-1.75 h-1.75 [border-radius:50%] flex-none [background:var(--muted-dot)] [&.on]:[background:var(--running)] [&.run]:[background:var(--running)] [&:not(amo-x)]:[&.attn]:[background:var(--attention)] [&:not(amo-x)]:[&.done]:bg-transparent [&.done]:[box-shadow:inset_0_0_0_1.5px_var(--muted-dot)] [&:not(amo-x)]:[&.st-待处理]:[background:var(--attention)] [&:not(amo-x):not(amo-x)]:[&.st-开发中]:[background:var(--primary)] [&:not(amo-x):not(amo-x):not(amo-x)]:[&.st-已完成]:[background:var(--running)] [&:not(amo-x):not(amo-x):not(amo-x)]:[&.st-已搁置]:[background:var(--muted-dot)] [.av-dot_&]:absolute [.av-dot_&]:-right-0.25 [.av-dot_&]:-bottom-0.25 [.av-dot_&]:w-2.75 [.av-dot_&]:h-2.75 [.av-dot_&]:[border:2px_solid_var(--bg-nav)] [.list-row_&]:flex-none ${s.dot}`} />
+        <span className="srow-title flex-1 min-w-0 whitespace-nowrap overflow-hidden text-ellipsis [.srow.unread_&]:font-bold [.srow[aria-current='true']_&]:font-bold [font-size:var(--fs-sm)] font-semibold">{thread.title}</span>
+        {r.byAi && <span className="tag text-[11px] [padding:0_6px] [border-radius:var(--r-s)] [background:var(--chip)] [color:var(--text-dim)] leading-[18px] whitespace-nowrap [.chat-row.kid_&]:text-[10px] [.chat-row.kid_&]:leading-[17px] [.chat-row.kid_&]:[vertical-align:1px] [&.ai]:[background:var(--ai-bg)] [&.ai]:[color:var(--ai)] [&.ai]:[border:1px_solid_var(--ai-border)] [&.ai]:leading-[16px] [&.agent-label]:[background:var(--ai-bg)] [&.agent-label]:[color:var(--ai)] [&.agent-label]:[border:1px_solid_var(--ai-border)] [.cw-draft-head_&]:[background:var(--ai-bg)] [.cw-draft-head_&]:[color:var(--ai)] ai">AI</span>}
+        {thread.unread > 0 && <span className="badge min-w-4.5 [padding:0_5px] [border-radius:999px] [background:var(--attention)] [color:var(--on-attention)] text-[11px] font-bold leading-[17px] text-center flex-none [.rail-item_&]:absolute [.rail-item_&]:top-0.5 [.rail-item_&]:right-2 [.rail-item_&]:min-w-4 [.rail-item_&]:h-4 [.rail-item_&]:[padding:0_4px] [.rail-item_&]:text-[10px] [.rail-item_&]:leading-[16px] [&.quiet]:[background:var(--chip)] [&.quiet]:[color:var(--text-dim)]">{thread.unread}</span>}
+        <span className="srow-time flex-none text-[11px] [color:var(--text-faint)] [font-family:var(--font-code)]">{waitedText(Date.now() - at)}</span>
       </div>
-      <div className="srow-meta">
+      <div className="srow-meta flex items-center gap-1.5 min-w-0 pl-3.75 [font-size:var(--fs-cap)] [color:var(--text-faint)] [&_.t]:min-w-0 [&_.t]:whitespace-nowrap [&_.t]:overflow-hidden [&_.t]:text-ellipsis [&_.warn]:[color:var(--attention)] [&_.warn]:font-semibold">
         <span className={`t ${s.warn ? "warn" : ""}`}>{r.from === me && r.state === "open" ? `等 ${r.to} 处理` : s.text}</span>
       </div>
     </button>
@@ -757,20 +757,20 @@ function PersonView(props: { name: string; session: Session; threads: Thread[]; 
   }, [props.session, props.name, props.availability]);
   const state = connection === "offline" ? "在线状态未知" : m?.online ? "在线" : "不在线";
   return (
-    <section className="view person-view">
-      <header className="page-head person-head">
+    <section className="view flex-1 min-w-0 min-h-0 flex flex-col [&.session-view]:flex-row relative person-view [&_.pane]:pt-1.5 [&_.pane_h3]:mt-4.5 [&_.pane_h3]:[font-family:var(--font-display)] [&_.pane_h3]:[font-size:var(--fs-title)] [&_.pane_h3]:[letter-spacing:0] [&_.pane_h3]:[color:var(--text)] [&_.pane_h3]:font-semibold [&_.pane_h3]:flex [&_.pane_h3]:items-baseline [&_.pane_h3]:gap-2.5">
+      <header className="page-head flex items-center gap-3 [border-bottom:1px_solid_var(--border)] [&.with-tabs]:[border-bottom:none] [&.with-tabs]:pb-1 min-h-15 [&:not(amo-x)]:[padding:10px_16px_10px_20px] [background:var(--panel)] person-head flex items-center gap-3.5 [padding:22px_26px_6px] [&_h2]:m-0 [&_h2]:[font-family:var(--font-display)] [.page-head&]:gap-3">
         <Avatar name={props.name} big />
-        <div className="head-main">
-          <h1 className="head-title">
+        <div className="head-main flex-1 min-w-0 flex flex-col gap-0.5">
+          <h1 className="head-title m-0 [font-family:var(--font-display)] [line-height:1.3] overflow-hidden text-ellipsis whitespace-nowrap text-[18px] font-semibold [.head-title-row_&]:min-w-0">
             <Who name={props.name} />
             {props.name === me ? "（我）" : ""}
           </h1>
-          <div className="head-meta">
+          <div className="head-meta flex items-center flex-wrap [color:var(--text-dim)] [gap:4px_8px] [font-size:var(--fs-cap)] [&_code.branch]:ml-1">
             {m?.role || "（没写负责什么）"} · {state}
           </div>
         </div>
         {props.name !== me && (
-          <div className="head-actions">
+          <div className="head-actions flex items-center gap-1.5 flex-none flex-wrap justify-end">
             <button type="button" onClick={() => props.onChat(props.name)}>
               私聊
             </button>
@@ -791,17 +791,17 @@ function PersonView(props: { name: string; session: Session; threads: Thread[]; 
         {props.availability === "ok" && (
           <>
             <h3>
-              设备 <span className="muted tiny">登录过中转客户端的，发文件时能选</span>
+              设备 <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">登录过中转客户端的，发文件时能选</span>
             </h3>
-            <div className="devs">
-              {devices === null && <span className="muted tiny">正在读设备…</span>}
+            <div className="devs flex gap-1.5 flex-wrap">
+              {devices === null && <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">正在读设备…</span>}
               {devices?.map((d) => (
-                <span key={d.id} className="dev">
-                  <span className={`dot ${d.online ? "on" : ""}`} />
+                <span key={d.id} className="dev inline-flex items-center gap-1.5 [padding:1px_9px] [border:1px_solid_var(--border)] [border-radius:10px] [background:var(--panel-raised)] text-[11px]">
+                  <span className={`dot w-1.75 h-1.75 [border-radius:50%] flex-none [background:var(--muted-dot)] [&.on]:[background:var(--running)] [&.run]:[background:var(--running)] [&:not(amo-x)]:[&.attn]:[background:var(--attention)] [&:not(amo-x)]:[&.done]:bg-transparent [&.done]:[box-shadow:inset_0_0_0_1.5px_var(--muted-dot)] [&:not(amo-x)]:[&.st-待处理]:[background:var(--attention)] [&:not(amo-x):not(amo-x)]:[&.st-开发中]:[background:var(--primary)] [&:not(amo-x):not(amo-x):not(amo-x)]:[&.st-已完成]:[background:var(--running)] [&:not(amo-x):not(amo-x):not(amo-x)]:[&.st-已搁置]:[background:var(--muted-dot)] [.av-dot_&]:absolute [.av-dot_&]:-right-0.25 [.av-dot_&]:-bottom-0.25 [.av-dot_&]:w-2.75 [.av-dot_&]:h-2.75 [.av-dot_&]:[border:2px_solid_var(--bg-nav)] [.list-row_&]:flex-none ${d.online ? "on" : ""}`} />
                   {d.name} · {d.online ? "在线" : d.lastSeen ? seenText(Date.now() - d.lastSeen) : "不在线"}
                 </span>
               ))}
-              {devices?.length === 0 && <span className="muted tiny">还没有。对方登录一次桌面客户端就有了。</span>}
+              {devices?.length === 0 && <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">还没有。对方登录一次桌面客户端就有了。</span>}
             </div>
           </>
         )}
@@ -811,7 +811,7 @@ function PersonView(props: { name: string; session: Session; threads: Thread[]; 
             {live.map((t) => (
               <SessionRow key={t.id} thread={t} me={me} current={false} onOpen={props.onOpen} />
             ))}
-            {!live.length && <div className="muted tiny">没有。</div>}
+            {!live.length && <div className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">没有。</div>}
             <SharedGroups session={props.session} name={props.name} onOpen={props.onOpenChat} />
           </>
         )}
@@ -868,7 +868,7 @@ function NewSessionDialog(props: { session: Session; people: string[]; tasks: Ta
           <Check checked={needsReply} onChange={setNeedsReply}>
             需要对方回复（对方不能直接标记完成）
           </Check>
-          <span className="grow" />
+          <span className="grow flex-1 [.group-box_&]:min-w-0 [.group-box_&]:flex [.group-box_&]:flex-col [.group-box_&]:gap-0.25 [.float-head_&]:flex-1" />
           <button type="button" onClick={props.onClose}>
             取消
           </button>
@@ -879,7 +879,7 @@ function NewSessionDialog(props: { session: Session; people: string[]; tasks: Ta
       }
     >
       <Field label="发给">
-        {props.people.length ? <PersonPick people={props.people} value={to} onChange={setTo} label="发给" /> : <div className="muted tiny">还没有其他人</div>}
+        {props.people.length ? <PersonPick people={props.people} value={to} onChange={setTo} label="发给" /> : <div className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">还没有其他人</div>}
       </Field>
       <Field label="所属任务" hint="挂在任务下，回复会记进任务的决策">
         <Pick
@@ -896,40 +896,40 @@ function NewSessionDialog(props: { session: Session; people: string[]; tasks: Ta
         <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={6} />
       </Field>
       <Field label="要对方逐条回答的问题" hint="可不填；选项用逗号隔开">
-        <div className="qs">
+        <div className="qs flex flex-col gap-1.5">
           {questions.map((q, i) => (
-            <div key={i} className="q-row">
-              <span className="rq-n">{i + 1}</span>
+            <div key={i} className="q-row flex gap-1.5 items-center [&_.opts]:[max-width:42%] [&_input]:min-h-8">
+              <span className="rq-n w-4.5 h-4.5 [border-radius:50%] inline-grid [place-items:center] [background:var(--text)] [color:var(--panel)] text-[11px] font-bold flex-none">{i + 1}</span>
               <input value={q.text} onChange={(e) => setQuestions((list) => list.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))} placeholder="问题" />
               <input className="opts" value={q.options} onChange={(e) => setQuestions((list) => list.map((x, j) => (j === i ? { ...x, options: e.target.value } : x)))} placeholder="选项，用逗号隔开（可不填）" />
-              <button type="button" className="x" title="去掉这个问题" onClick={() => setQuestions((list) => (list.length > 1 ? list.filter((_, j) => j !== i) : [{ text: "", options: "" }]))}>
+              <button type="button" className="x [button&]:h-7 [button&]:w-7 [button&]:p-0 [button&]:border-0 [button&]:bg-transparent [button&]:[color:var(--text-dim)] [button&]:text-[18px] [button&]:[line-height:1] [button&:hover:not(:disabled)]:[background:var(--chip)] [button&:hover:not(:disabled)]:[color:var(--text)]" title="去掉这个问题" onClick={() => setQuestions((list) => (list.length > 1 ? list.filter((_, j) => j !== i) : [{ text: "", options: "" }]))}>
                 ×
               </button>
             </div>
           ))}
-          <button type="button" className="link add-q" onClick={() => setQuestions((list) => [...list, { text: "", options: "" }])}>
+          <button type="button" className="link add-q self-start" onClick={() => setQuestions((list) => [...list, { text: "", options: "" }])}>
             ＋ 再加一个问题
           </button>
         </div>
       </Field>
       <Field label="附件">
-        <div className="att-pick">
+        <div className="att-pick flex flex-wrap gap-1.5 items-center [&_>_button.small]:h-8.5">
           {taskFiles.map((f) => (
-            <button key={f.id} type="button" className={`att ${attach.includes(f.id) ? "on" : ""}`} aria-pressed={attach.includes(f.id)} onClick={() => toggle(f.id, !attach.includes(f.id))} title="任务里的文件，点一下带上或不带">
-              <span className="file-ico">{f.name.split(".").pop()?.slice(0, 4)}</span>
+            <button key={f.id} type="button" className={`att inline-flex items-center gap-2 h-8.5 [padding:0_10px_0_4px] [border:1px_solid_var(--border-strong)] [border-radius:var(--r-l)] [background:var(--panel)] [font-size:var(--fs-cap)] enabled:hover:[border-color:var(--primary)] enabled:hover:[background:var(--panel)] [&_.n]:[color:var(--attention)] [&_.n]:font-semibold [&.on]:[border-color:var(--primary)] [&.on]:[background:var(--tint)] [&.on:hover:not(:disabled)]:[border-color:var(--primary)] [&.on:hover:not(:disabled)]:[background:var(--tint)] [.xfer-devices_&]:h-7 [.xfer-devices_&]:[padding:0_10px] ${attach.includes(f.id) ? "on" : ""}`} aria-pressed={attach.includes(f.id)} onClick={() => toggle(f.id, !attach.includes(f.id))} title="任务里的文件，点一下带上或不带">
+              <span className="file-ico w-6 h-7.5 flex-none [border:1px_solid_var(--border-strong)] [border-radius:2px] grid [place-items:end_center] pb-0.75 [font-family:var(--font-code)] text-[8px] [color:var(--text-dim)] [background:var(--panel-raised)] [.att_&]:w-5 [.att_&]:h-6">{f.name.split(".").pop()?.slice(0, 4)}</span>
               {f.name} v{f.version}
             </button>
           ))}
           {local.map((f, i) => (
-            <button key={`${f.name}-${i}`} type="button" className="att on" title="本机文件，发出时上传；点一下去掉" onClick={() => setLocal((l) => l.filter((_, j) => j !== i))}>
-              <span className="file-ico">{f.name.split(".").pop()?.slice(0, 4)}</span>
-              {f.name} <span className="muted">· 本机</span>
+            <button key={`${f.name}-${i}`} type="button" className="att inline-flex items-center gap-2 h-8.5 [padding:0_10px_0_4px] [border:1px_solid_var(--border-strong)] [border-radius:var(--r-l)] [background:var(--panel)] [font-size:var(--fs-cap)] enabled:hover:[border-color:var(--primary)] enabled:hover:[background:var(--panel)] [&_.n]:[color:var(--attention)] [&_.n]:font-semibold [&.on]:[border-color:var(--primary)] [&.on]:[background:var(--tint)] [&.on:hover:not(:disabled)]:[border-color:var(--primary)] [&.on:hover:not(:disabled)]:[background:var(--tint)] [.xfer-devices_&]:h-7 [.xfer-devices_&]:[padding:0_10px] on" title="本机文件，发出时上传；点一下去掉" onClick={() => setLocal((l) => l.filter((_, j) => j !== i))}>
+              <span className="file-ico w-6 h-7.5 flex-none [border:1px_solid_var(--border-strong)] [border-radius:2px] grid [place-items:end_center] pb-0.75 [font-family:var(--font-code)] text-[8px] [color:var(--text-dim)] [background:var(--panel-raised)] [.att_&]:w-5 [.att_&]:h-6">{f.name.split(".").pop()?.slice(0, 4)}</span>
+              {f.name} <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal">· 本机</span>
             </button>
           ))}
           <PickFiles small label="＋ 从本机选" onFiles={(fl) => setLocal((l) => [...l, ...fl])} />
         </div>
       </Field>
-      {error && <div className="notice error">{error}</div>}
+      {error && <div className="notice [border-radius:var(--r-l)] [padding:8px_12px] [margin:8px_0] [font-size:var(--fs-sm)] flex gap-2 items-center flex-wrap [border:1px_solid_transparent] [&.update]:[background:var(--tint)] [&:not(amo-x)]:[&.update]:[border-color:var(--tint-strong)] [&.update]:justify-between [&.update.compact]:m-0 [&.update.compact]:[padding:3px_4px_3px_10px] [&.server-down]:flex-col [&.server-down]:items-start [&.server-down]:gap-0.5 [.topbar.own_&]:[-webkit-app-region:no-drag] error [.notice&]:[border-color:var(--error-border)] [.strip&:hover:not(:disabled)]:[background:var(--error-bg)]">{error}</div>}
     </Dialog>
   );
 }

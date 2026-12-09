@@ -75,9 +75,9 @@ export function FloatArea({ children, className }: { children: ReactNode; classN
   );
   return (
     <Ctx.Provider value={api}>
-      <div className={`float-area ${className ?? ""}`} ref={box}>
+      <div className={`float-area relative flex-1 min-w-0 min-h-0 flex flex-col [&.cowork-page]:flex-row [&.cowork-page]:min-w-0 ${className ?? ""}`} ref={box}>
         {children}
-        <div className="float-layer" ref={setLayer} />
+        <div className="float-layer absolute inset-0 pointer-events-none z-30 overflow-hidden" ref={setLayer} />
       </div>
     </Ctx.Provider>
   );
@@ -138,7 +138,7 @@ export function FloatWindow(props: { id: string; children: ReactNode; actions?: 
   const style = win.maximized ? { zIndex: win.z } : { zIndex: win.z, left: r.x, top: r.y, width: r.w, height: r.h };
   return createPortal(
     <section
-      className={`float-win ${win.maximized ? "max" : ""} ${props.className ?? ""}`}
+      className={`float-win absolute pointer-events-auto flex flex-col min-w-0 [border:1px_solid_var(--border-strong)] [border-radius:calc(var(--r-l)_+_4px)] [background:var(--panel)] [box-shadow:0_12px_32px_var(--shadow)] overflow-hidden [&[hidden]]:hidden [&.max]:inset-0 [&.max]:[border-radius:0] [&.max]:[box-shadow:none] ${win.maximized ? "max" : ""} ${props.className ?? ""}`}
       style={style}
       hidden={win.minimized}
       role="dialog"
@@ -146,29 +146,29 @@ export function FloatWindow(props: { id: string; children: ReactNode; actions?: 
       data-float={win.id}
       onPointerDownCapture={() => f.focus(win.id)}
     >
-      <header className="float-head" onPointerDown={begin("move")} onPointerMove={during} onPointerUp={end} onPointerCancel={end} onDoubleClick={(e) => !(e.target as HTMLElement).closest("button") && f.toggleMax(win.id)}>
-        <span className="float-title">{win.title}</span>
-        {win.status && <span className="float-status">{win.status}</span>}
-        <span className="grow" />
+      <header className="float-head flex-none flex items-center gap-2 min-h-9 [padding:0_6px_0_12px] [border-bottom:1px_solid_var(--border)] [background:var(--bg-header)] cursor-grab select-none [touch-action:none] [.float-win.max_&]:cursor-default active:[cursor:grabbing]" onPointerDown={begin("move")} onPointerMove={during} onPointerUp={end} onPointerCancel={end} onDoubleClick={(e) => !(e.target as HTMLElement).closest("button") && f.toggleMax(win.id)}>
+        <span className="float-title font-bold [font-size:var(--fs-body,13px)] min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">{win.title}</span>
+        {win.status && <span className="float-status flex-none text-[11px] [color:var(--text-dim)] [padding:0_7px] [border:1px_solid_var(--border)] [border-radius:10px] leading-[17px]">{win.status}</span>}
+        <span className="grow flex-1 [.group-box_&]:min-w-0 [.group-box_&]:flex [.group-box_&]:flex-col [.group-box_&]:gap-0.25 [.float-head_&]:flex-1" />
         {props.actions}
-        <button type="button" className="float-btn" title="收起成标签" aria-label="收起" onClick={() => f.minimize(win.id)}>
+        <button type="button" className="float-btn flex-none w-6.5 h-6.5 p-0 inline-flex items-center justify-center border-0 bg-transparent [color:var(--text-dim)] [border-radius:var(--r-m)] cursor-pointer hover:[background:var(--selected)] hover:[color:var(--text)] [&.close:hover]:[background:var(--danger,#c0392b)] [&.close:hover]:[color:#fff] [&_svg]:w-3 [&_svg]:h-3 [&_svg]:[fill:none] [&_svg]:[stroke:currentColor] [&_svg]:[stroke-width:1.3]" title="收起成标签" aria-label="收起" onClick={() => f.minimize(win.id)}>
           <svg viewBox="0 0 12 12" aria-hidden="true">
             <path d="M2 9h8" />
           </svg>
         </button>
-        <button type="button" className="float-btn" title={win.maximized ? "还原" : "最大化"} aria-label={win.maximized ? "还原" : "最大化"} onClick={() => f.toggleMax(win.id)}>
+        <button type="button" className="float-btn flex-none w-6.5 h-6.5 p-0 inline-flex items-center justify-center border-0 bg-transparent [color:var(--text-dim)] [border-radius:var(--r-m)] cursor-pointer hover:[background:var(--selected)] hover:[color:var(--text)] [&.close:hover]:[background:var(--danger,#c0392b)] [&.close:hover]:[color:#fff] [&_svg]:w-3 [&_svg]:h-3 [&_svg]:[fill:none] [&_svg]:[stroke:currentColor] [&_svg]:[stroke-width:1.3]" title={win.maximized ? "还原" : "最大化"} aria-label={win.maximized ? "还原" : "最大化"} onClick={() => f.toggleMax(win.id)}>
           <svg viewBox="0 0 12 12" aria-hidden="true">
             {win.maximized ? <path d="M3.5 4.5h5v5h-5zM4.5 4.5v-2h5v5h-1" /> : <path d="M2.5 2.5h7v7h-7z" />}
           </svg>
         </button>
-        <button type="button" className="float-btn close" title="关闭" aria-label="关闭" onClick={close}>
+        <button type="button" className="float-btn flex-none w-6.5 h-6.5 p-0 inline-flex items-center justify-center border-0 bg-transparent [color:var(--text-dim)] [border-radius:var(--r-m)] cursor-pointer hover:[background:var(--selected)] hover:[color:var(--text)] [&.close:hover]:[background:var(--danger,#c0392b)] [&.close:hover]:[color:#fff] [&_svg]:w-3 [&_svg]:h-3 [&_svg]:[fill:none] [&_svg]:[stroke:currentColor] [&_svg]:[stroke-width:1.3] close" title="关闭" aria-label="关闭" onClick={close}>
           <svg viewBox="0 0 12 12" aria-hidden="true">
             <path d="M3 3l6 6M9 3l-6 6" />
           </svg>
         </button>
       </header>
-      <div className="float-body">{props.children}</div>
-      {!win.maximized && <span className="float-grip" title="拖动改大小" onPointerDown={begin("size")} onPointerMove={during} onPointerUp={end} onPointerCancel={end} />}
+      <div className="float-body flex-1 min-h-0 overflow-auto flex flex-col [.cw-subwin_&]:overflow-hidden [.cw-boardwin_&]:overflow-hidden">{props.children}</div>
+      {!win.maximized && <span className="float-grip absolute right-0 bottom-0 w-3.5 h-3.5 [cursor:nwse-resize] [touch-action:none] [background:linear-gradient(135deg,transparent_50%,var(--border-strong)_50%,var(--border-strong)_58%,transparent_58%,transparent_70%,var(--border-strong)_70%,var(--border-strong)_78%,transparent_78%)]" title="拖动改大小" onPointerDown={begin("size")} onPointerMove={during} onPointerUp={end} onPointerCancel={end} />}
     </section>,
     f.layer,
   );
@@ -180,11 +180,11 @@ export function FloatTabs({ className }: { className?: string }) {
   const folded = (f?.wins ?? []).filter((w) => w.minimized);
   if (!f || !folded.length) return null;
   return (
-    <div className={`float-tabs ${className ?? ""}`} role="toolbar" aria-label="收起的弹窗">
+    <div className={`float-tabs flex-none flex flex-wrap gap-1.5 [padding:6px_0] [.cw-dock_&]:[padding:0_0_6px] ${className ?? ""}`} role="toolbar" aria-label="收起的弹窗">
       {folded.map((w) => (
-        <button key={w.id} type="button" className="float-tab" data-float={w.id} title={`展开「${w.title}」`} onClick={() => f.restore(w.id)}>
-          <span className="float-tab-title">{w.title}</span>
-          {w.status && <span className="float-tab-status">{w.status}</span>}
+        <button key={w.id} type="button" className="float-tab inline-flex items-center gap-1.5 max-w-60 [padding:3px_10px] [border:1px_solid_var(--border)] [border-radius:12px] [background:var(--panel-raised)] text-[12px] cursor-pointer hover:[border-color:var(--border-strong)] hover:[background:var(--selected)]" data-float={w.id} title={`展开「${w.title}」`} onClick={() => f.restore(w.id)}>
+          <span className="float-tab-title min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">{w.title}</span>
+          {w.status && <span className="float-tab-status flex-none [color:var(--text-dim)] text-[11px]">{w.status}</span>}
         </button>
       ))}
     </div>

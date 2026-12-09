@@ -1,0 +1,10 @@
+/* The relay client's Tailwind (2026-12-09, plans/orca-ui.md): the theme and the utilities, no preflight — the element
+   defaults are AMO's (ui base.css, styles.css), in the `legacy` layer below the utilities. Same layer order as
+   packages/ui's orca.css, so Studio's stylesheets imported here sort the same way. */
+@layer theme, base, legacy, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@source "./";
+@source "../../ui/src/review/FloatBox.tsx";
+@source not "./**/*.test.ts";
+@custom-variant dark (&:is(.dark *));

@@ -54,7 +54,7 @@ export function StatusStrips(props: { session: Session; updates: Updates; shellU
     strips.push(
       <Strip key="s" tone="info" mark="↑" title="桌面程序可更新" sub={shellUpdate.kind === "auto" ? `新版 ${shellUpdate.target?.build ?? ""}，点一下更新并重启` : "换新的桌面程序才有新标题栏等功能"} action="更新" onClick={props.onShellUpdate} />,
     );
-  return strips.length ? <div className="strips">{strips}</div> : null;
+  return strips.length ? <div className="strips flex flex-col gap-1.5 pb-0">{strips}</div> : null;
 }
 
 /** 待处理's own strip: how many wait on me, or that nothing does (and what waits on others). */
@@ -69,24 +69,24 @@ export function QueueStrip(props: { mine: number; handed: number; waiting: numbe
 export function Shortcuts(props: { session: Session; flowNew: boolean; flowShortcuts: boolean; onFlow: () => void; onQuick: () => void; onCopyUsage: () => void }) {
   const doc = useSession(props.session).settings.flowDoc ?? null;
   return (
-    <div className="shortcuts">
+    <div className="shortcuts flex flex-col">
       {props.flowShortcuts && (
         <>
-          <button type="button" className="shortcut" onClick={props.onFlow} title={doc ? `打开团队流程（第 ${doc.version} 版 · ${doc.by} 更新）` : "还没有上传团队流程，点一下去设置里上传"}>
+          <button type="button" className="shortcut w-full flex items-center gap-2.5 [padding:0_10px] border-0 [border-radius:var(--r-m)] bg-transparent text-left enabled:hover:border-0 enabled:hover:[background:var(--chip)] h-8 [font-size:var(--fs-sm)]" onClick={props.onFlow} title={doc ? `打开团队流程（第 ${doc.version} 版 · ${doc.by} 更新）` : "还没有上传团队流程，点一下去设置里上传"}>
             <Ico d="M4 2.5 H11 L14 5.5 V15.5 H4 Z M11 2.5 V5.5 H14 M6.5 9 H11.5 M6.5 12 H10" />
-            <span className="grow">团队流程</span>
+            <span className="grow flex-1 [.group-box_&]:min-w-0 [.group-box_&]:flex [.group-box_&]:flex-col [.group-box_&]:gap-0.25 [.float-head_&]:flex-1">团队流程</span>
             {props.flowNew && <span className="chip attn">有更新</span>}
-            {!doc && <span className="muted tiny">未上传</span>}
+            {!doc && <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">未上传</span>}
           </button>
-          <button type="button" className="shortcut" onClick={props.onQuick} title="推进方式、常用指令，点开可以复制">
+          <button type="button" className="shortcut w-full flex items-center gap-2.5 [padding:0_10px] border-0 [border-radius:var(--r-m)] bg-transparent text-left enabled:hover:border-0 enabled:hover:[background:var(--chip)] h-8 [font-size:var(--fs-sm)]" onClick={props.onQuick} title="推进方式、常用指令，点开可以复制">
             <Ico d="M3 4.5 H15 M3 9 H15 M3 13.5 H10" />
-            <span className="grow">流程速查</span>
+            <span className="grow flex-1 [.group-box_&]:min-w-0 [.group-box_&]:flex [.group-box_&]:flex-col [.group-box_&]:gap-0.25 [.float-head_&]:flex-1">流程速查</span>
           </button>
         </>
       )}
-      <button type="button" className="shortcut" onClick={props.onCopyUsage} title="复制本机用法文档的位置，贴给 agent，它会自己去读，用命令行收发会话；不占它平时的上下文">
+      <button type="button" className="shortcut w-full flex items-center gap-2.5 [padding:0_10px] border-0 [border-radius:var(--r-m)] bg-transparent text-left enabled:hover:border-0 enabled:hover:[background:var(--chip)] h-8 [font-size:var(--fs-sm)]" onClick={props.onCopyUsage} title="复制本机用法文档的位置，贴给 agent，它会自己去读，用命令行收发会话；不占它平时的上下文">
         <Ico d="M6 6 H14.5 V14.5 H6 Z M3.5 11.5 V3.5 H11.5" />
-        <span className="grow">复制用法</span>
+        <span className="grow flex-1 [.group-box_&]:min-w-0 [.group-box_&]:flex [.group-box_&]:flex-col [.group-box_&]:gap-0.25 [.float-head_&]:flex-1">复制用法</span>
       </button>
     </div>
   );
@@ -102,8 +102,8 @@ export function ConnChip({ session }: { session: Session }) {
     // not a URL: shown as it is
   }
   return (
-    <span className={`conn-chip ${connection}`} title={`服务器 ${session.me.server}`}>
-      <span className="conn-dot" />
+    <span className={`conn-chip inline-flex items-center gap-1.25 [font-size:var(--fs-cap)] [color:var(--text-faint)] whitespace-nowrap [&.offline]:[color:var(--error-text)] [&.offline]:font-semibold [.topbar.own_&]:[-webkit-app-region:no-drag] [.me-lines_&]:text-[11px] [.topbar_&]:[font-size:var(--fs-cap)] [.topbar_&]:[color:var(--text-dim)] [.topbar_&]:mr-2 [.topbar_&.offline]:[color:var(--error-text)] ${connection}`} title={`服务器 ${session.me.server}`}>
+      <span className="conn-dot w-1.75 h-1.75 [border-radius:50%] [background:var(--muted-dot)] flex-none [.online_>_&]:[background:var(--running)] [&:not(amo-x)]:[.offline_>_&]:[background:var(--error)] [.connecting_>_&]:[animation:pulse_1.2s_ease-in-out_infinite] [.checking_>_&]:[animation:pulse_1.2s_ease-in-out_infinite]" />
       <span className="conn-text">{{ online: "服务器在线", connecting: "正在连接服务器", offline: "服务器离线" }[connection]}</span>
       <span className="conn-host">· {host}</span>
     </span>
@@ -112,20 +112,20 @@ export function ConnChip({ session }: { session: Session }) {
 
 function Strip({ tone, mark, title, sub, action, onClick }: { tone: "attn" | "calm" | "info" | "error"; mark: string; title: string; sub?: string; action?: string; onClick?: () => void }) {
   return (
-    <button type="button" className={`strip ${tone}`} onClick={onClick} disabled={!onClick}>
-      <span className="strip-mark">{mark}</span>
-      <span className="strip-text">
+    <button type="button" className={`strip [--c:var(--attention)] w-full h-auto flex items-center gap-2.5 border-0 [border-radius:10px] text-left whitespace-normal [background:var(--attention-bg)] [color:var(--attention)] [&.calm]:[--c:var(--running)] [&.calm]:[background:var(--chip)] [&.calm]:[color:var(--text-dim)] [&.info]:[--c:var(--primary)] [&.info]:[background:var(--tint)] [&.info]:[color:var(--primary)] enabled:hover:border-0 enabled:hover:[background:var(--attention-bg)] enabled:hover:[box-shadow:inset_0_0_0_1px_var(--c)] [&.calm:hover:not(:disabled)]:[background:var(--chip)] [&.info:hover:not(:disabled)]:[background:var(--tint)] disabled:opacity-100 disabled:cursor-default [padding:7px_10px] ${tone}`} onClick={onClick} disabled={!onClick}>
+      <span className="strip-mark w-5.5 h-5.5 flex-none [border-radius:50%] grid [place-items:center] [background:var(--c)] [color:var(--panel)] font-bold text-[13px]">{mark}</span>
+      <span className="strip-text flex-1 min-w-0 flex flex-col gap-0.25 [&_b]:font-semibold [&_b]:[font-size:var(--fs-sm)] [&_span]:[font-size:var(--fs-cap)] [&_span]:[opacity:0.9] [&_span]:wrap-anywhere">
         <b>{title}</b>
         {sub && <span>{sub}</span>}
       </span>
-      {action && <span className="strip-act">{action}</span>}
+      {action && <span className="strip-act flex-none [font-size:var(--fs-cap)] font-semibold">{action}</span>}
     </button>
   );
 }
 
 function Ico({ d }: { d: string }) {
   return (
-    <svg className="ico" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+    <svg className="ico flex-none [fill:none] [stroke:var(--text-dim)] [stroke-width:1.5] [stroke-linecap:round] [stroke-linejoin:round]" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
       <path d={d} />
     </svg>
   );

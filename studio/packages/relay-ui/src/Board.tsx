@@ -345,17 +345,17 @@ export function BoardBody({ focus }: { focus: { session: string; n: number } | n
   const deleted = deletedItems(model);
 
   return (
-    <div className="bd" tabIndex={0} onKeyDown={onKey} aria-label="白板">
-      <div className="bd-bar">
-        <span className="bd-viewers" title={viewers.map(show).join("、")}>
+    <div className="bd flex-1 min-h-0 flex flex-col relative outline-none [--mark-red:#d64545] [--mark-yellow:#d9a300] [--mark-green:#2f9e44] [--mark-blue:#3b6fd8]" tabIndex={0} onKeyDown={onKey} aria-label="白板">
+      <div className="bd-bar flex-none flex items-center gap-1.5 [padding:6px_10px] flex-wrap [border-bottom:1px_solid_var(--border)]">
+        <span className="bd-viewers inline-flex items-center gap-0.5 text-[12px] [&_span:last-child]:ml-2.5" title={viewers.map(show).join("、")}>
           {viewers.slice(0, 5).map((n) => (
             <Avatar key={n} name={n} small />
           ))}
           <span>{viewers.length} 人在看</span>
         </span>
-        {recentAi && <span className="muted tiny">· {agentOf(cowork, recentAi.updatedAgent)?.name ?? "AI"} 刚改过一张</span>}
-        {model.pending.length > 0 && <span className="cw-chip st-owner">! {model.pending.length} 条改动等连上后补发</span>}
-        <span className="grow" />
+        {recentAi && <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">· {agentOf(cowork, recentAi.updatedAgent)?.name ?? "AI"} 刚改过一张</span>}
+        {model.pending.length > 0 && <span className="cw-chip flex-none text-[11px] leading-[18px] [padding:0_7px] [border-radius:var(--r-s)] [border:1px_solid_var(--border)] whitespace-nowrap [color:var(--text-dim)] [background:var(--panel)] [&.st-idle]:[color:var(--running-text,var(--running))] [&.st-idle]:[border-color:var(--running)] [&:not(amo-x)]:[&.st-busy]:[color:var(--text)] [&:not(amo-x)]:[&.st-busy]:[border-color:var(--primary)] [&.st-busy]:[background:var(--tint)] [&.st-owner]:[color:var(--text)] [&:not(amo-x)]:[&.st-owner]:[border-color:var(--attention-border)] [&.st-owner]:[background:var(--attention-bg)] [&.st-offline]:[border-style:dashed] [&:not(amo-x)]:[&.st-offline]:[color:var(--text-faint)] st-owner">! {model.pending.length} 条改动等连上后补发</span>}
+        <span className="grow flex-1 [.group-box_&]:min-w-0 [.group-box_&]:flex [.group-box_&]:flex-col [.group-box_&]:gap-0.25 [.float-head_&]:flex-1" />
         {!ended && (
           <>
             <button type="button" className="small" onClick={() => void add({ kind: "note", text: "" }, true)}>
@@ -377,8 +377,8 @@ export function BoardBody({ focus }: { focus: { session: string; n: number } | n
         </button>
       </div>
       {sel0 && (
-        <div className="bd-selbar" aria-label="选中的卡">
-          <span className="muted tiny">
+        <div className="bd-selbar flex-none flex items-center gap-1.5 [padding:6px_10px] flex-wrap [border-bottom:1px_solid_var(--border)] [background:var(--panel-raised)]" aria-label="选中的卡">
+          <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">
             {KIND_WORD[sel0.kind]} · {show(sel0.createdBy)} 加的
           </span>
           {!ended && (sel0.kind === "note" || sel0.kind === "group") && (
@@ -389,7 +389,7 @@ export function BoardBody({ focus }: { focus: { session: string; n: number } | n
           {!ended &&
             sel0.kind !== "link" &&
             COLORS.map((c) => (
-              <button key={c.label} type="button" className={`bd-swatch c-${c.id ?? "none"} ${sel0.color === c.id ? "on" : ""}`} title={`颜色：${c.label}`} aria-label={`颜色：${c.label}`} onClick={() => (local(sel0.id, { color: c.id }), void send([{ op: "set", opId: newId("o"), id: sel0.id, base: sel0.version, fields: { color: c.id } }]))} />
+              <button key={c.label} type="button" className={`bd-swatch w-4.5 h-4.5 p-0 [border-radius:50%] [border:1px_solid_var(--border-strong)] cursor-pointer [&.on]:[box-shadow:0_0_0_2px_var(--primary)] [&.c-none]:[background:var(--panel)] [&.c-yellow]:[background:var(--mark-yellow)] [&:not(amo-x)]:[&.c-green]:[background:var(--mark-green)] [&:not(amo-x):not(amo-x)]:[&.c-blue]:[background:var(--mark-blue)] [&:not(amo-x):not(amo-x)]:[&.c-red]:[background:var(--mark-red)] c-${c.id ?? "none"} ${sel0.color === c.id ? "on" : ""}`} title={`颜色：${c.label}`} aria-label={`颜色：${c.label}`} onClick={() => (local(sel0.id, { color: c.id }), void send([{ op: "set", opId: newId("o"), id: sel0.id, base: sel0.version, fields: { color: c.id } }]))} />
             ))}
           {!ended && sel0.kind === "ref" && (
             <button type="button" className="small" onClick={() => void send([{ op: "set", opId: newId("o"), id: sel0.id, base: sel0.version, fields: { stale: !sel0.stale } }])}>
@@ -400,18 +400,18 @@ export function BoardBody({ focus }: { focus: { session: string; n: number } | n
             改动记录
           </button>
           {!ended && (
-            <button type="button" className="small ghost" onClick={() => remove(sel0.id)}>
+            <button type="button" className="small ghost [button&]:[border-color:transparent] [button&]:bg-transparent [button&]:[color:var(--text-dim)] [button&:hover:not(:disabled)]:[border-color:transparent] [button&:hover:not(:disabled)]:[background:var(--chip)] [button&:hover:not(:disabled)]:[color:var(--text)]" onClick={() => remove(sel0.id)}>
               删除
             </button>
           )}
         </div>
       )}
-      <div className="bd-plane" ref={plane} style={gridStyle(view)} onPointerDown={onPlaneDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
-        <div className="bd-world" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})` }}>
+      <div className="bd-plane relative flex-1 min-h-0 overflow-hidden [background-color:var(--canvas-bg)] [background-image:radial-gradient(circle,var(--canvas-dot)_1px,transparent_1.2px)] cursor-grab [touch-action:none] active:[cursor:grabbing]" ref={plane} style={gridStyle(view)} onPointerDown={onPlaneDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
+        <div className="bd-world absolute left-0 top-0 [transform-origin:0_0]" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})` }}>
           {groups.map((g) => (
             renderCard(g, rectOf(g))
           ))}
-          <svg className="bd-links" aria-hidden="true">
+          <svg className="bd-links absolute left-0 top-0 w-0.25 h-0.25 overflow-visible pointer-events-none [&_marker_path]:[fill:var(--text-dim)]" aria-hidden="true">
             <defs>
               <marker id={`bd-arrow-${id}`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
                 <path d="M0 0L10 5L0 10z" />
@@ -426,8 +426,8 @@ export function BoardBody({ focus }: { focus: { session: string; n: number } | n
                 const bSide = nearestSide(b, { x: a.x + a.w / 2, y: a.y + a.h / 2 });
                 const c = linkCurve(sidePoint(a, aSide), aSide, sidePoint(b, bSide), bSide);
                 return (
-                  <g key={l.id} className={`bd-link ${selected === l.id ? "on" : ""}`}>
-                    <path d={c.d} className="hit" onPointerDown={(e) => (e.stopPropagation(), setSelected(l.id))} />
+                  <g key={l.id} className={`bd-link [&_path]:[fill:none] [&_path]:[stroke:var(--text-dim)] [&_path]:[stroke-width:1.5] ${selected === l.id ? "on" : ""}`}>
+                    <path d={c.d} className="hit [.bd-link_path&]:[stroke:transparent] [.bd-link_path&]:[stroke-width:12] [.bd-link_path&]:[pointer-events:stroke] [.bd-link_path&]:cursor-pointer" onPointerDown={(e) => (e.stopPropagation(), setSelected(l.id))} />
                     <path d={c.d} markerEnd={`url(#bd-arrow-${id})`} />
                   </g>
                 );
@@ -435,7 +435,7 @@ export function BoardBody({ focus }: { focus: { session: string; n: number } | n
             {linkTo && drag.current?.kind === "link" && model.items[drag.current.id] && (() => {
               const a = model.items[drag.current.id]!;
               const aSide = nearestSide(a, linkTo);
-              return <path className="bd-link-draft" d={linkCurve(sidePoint(a, aSide), aSide, linkTo, null).d} />;
+              return <path className="bd-link-draft [fill:none] [stroke:var(--primary)] [stroke-width:1.5] [stroke-dasharray:5_4]" d={linkCurve(sidePoint(a, aSide), aSide, linkTo, null).d} />;
             })()}
           </svg>
           {cards
@@ -448,36 +448,36 @@ export function BoardBody({ focus }: { focus: { session: string; n: number } | n
             .map((p) => {
               const it = model.items[p.dragging!.id]!;
               return (
-                <div key={`g-${p.name}`} className="bd-ghost" style={{ left: p.dragging!.x, top: p.dragging!.y, width: it.w, height: it.h, borderColor: avatarColor(p.name) }}>
+                <div key={`g-${p.name}`} className="bd-ghost absolute [border:2px_dashed] [border-radius:var(--r-l)] pointer-events-none [opacity:0.8] [&_span]:absolute [&_span]:-top-4.5 [&_span]:left-0 [&_span]:[color:#fff] [&_span]:text-[10px] [&_span]:[padding:0_6px] [&_span]:[border-radius:var(--r-s)] [&_span]:whitespace-nowrap" style={{ left: p.dragging!.x, top: p.dragging!.y, width: it.w, height: it.h, borderColor: avatarColor(p.name) }}>
                   <span style={{ background: avatarColor(p.name) }}>{show(p.name)} 在拖</span>
                 </div>
               );
             })}
         </div>
-        {loaded && !cards.length && <div className="bd-empty muted">白板还是空的：放一张便签，或者把子会话、文件、提交引上来。AI 也会往上放东西。</div>}
+        {loaded && !cards.length && <div className="bd-empty absolute [left:50%] [top:45%] [transform:translate(-50%,-50%)] max-w-90 text-center text-[13px] pointer-events-none muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal">白板还是空的：放一张便签，或者把子会话、文件、提交引上来。AI 也会往上放东西。</div>}
       </div>
-      <div className="bd-foot">
+      <div className="bd-foot flex-none flex items-center gap-1.5 [padding:6px_10px] flex-wrap [border-top:1px_solid_var(--border)]">
         <button type="button" className="small" onClick={() => zoomBy(1 / 1.2)} aria-label="缩小">
           −
         </button>
-        <span className="bd-zoom">{Math.round(view.k * 100)}%</span>
+        <span className="bd-zoom min-w-11 text-center text-[12px] [font-family:var(--font-code)]">{Math.round(view.k * 100)}%</span>
         <button type="button" className="small" onClick={() => zoomBy(1.2)} aria-label="放大">
           ＋
         </button>
         <button type="button" className="small" onClick={() => setView(fitView(model, box()))}>
           回到中间
         </button>
-        <span className="grow" />
-        <span className="muted tiny">空白处拖动平移 · 滚轮缩放 · 卡片右边的点拖出连线 · Ctrl+Z 只撤销你自己的</span>
+        <span className="grow flex-1 [.group-box_&]:min-w-0 [.group-box_&]:flex [.group-box_&]:flex-col [.group-box_&]:gap-0.25 [.float-head_&]:flex-1" />
+        <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">空白处拖动平移 · 滚轮缩放 · 卡片右边的点拖出连线 · Ctrl+Z 只撤销你自己的</span>
       </div>
       {pop?.kind === "deleted" && (
         <BoardPop title={`最近删除 · ${deleted.length}`} onClose={() => setPop(null)} foot="删掉的留到协作结束。别人正在写的卡不能删。">
-          {!deleted.length && <div className="muted tiny">没有删掉的。</div>}
+          {!deleted.length && <div className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">没有删掉的。</div>}
           {deleted.map((d) => (
-            <div key={d.id} className="bd-pop-row">
-              <span className="grow">
+            <div key={d.id} className="bd-pop-row flex items-center gap-2 [padding:7px_0] [border-bottom:1px_solid_var(--border)] text-[13px] last:[border-bottom:none]">
+              <span className="grow flex-1 [.group-box_&]:min-w-0 [.group-box_&]:flex [.group-box_&]:flex-col [.group-box_&]:gap-0.25 [.float-head_&]:flex-1">
                 {KIND_WORD[d.kind]}「{cardTitle(d, cowork.sessions)}」
-                <span className="muted tiny">
+                <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">
                   {" "}
                   {d.deletedBy ? show(d.deletedBy) : ""} 删的 · {d.deletedAt ? timeText(d.deletedAt) : ""}
                 </span>
@@ -511,11 +511,11 @@ export function BoardBody({ focus }: { focus: { session: string; n: number } | n
       {pop?.kind === "ref" && <RefDialog onClose={() => setPop(null)} onAdd={(ref) => (setPop(null), void add({ kind: "ref", ref }))} />}
       {pop?.kind === "session" && (
         <BoardPop title="放一张子会话卡" onClose={() => setPop(null)}>
-          {!cowork.sessions.length && <div className="muted tiny">这个协作还没有子会话。</div>}
+          {!cowork.sessions.length && <div className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">这个协作还没有子会话。</div>}
           {cowork.sessions.map((s) => (
-            <div key={s.id} className="bd-pop-row">
-              <span className="grow">
-                {s.title} <span className="muted tiny">{subState(s, show, me).word}</span>
+            <div key={s.id} className="bd-pop-row flex items-center gap-2 [padding:7px_0] [border-bottom:1px_solid_var(--border)] text-[13px] last:[border-bottom:none]">
+              <span className="grow flex-1 [.group-box_&]:min-w-0 [.group-box_&]:flex [.group-box_&]:flex-col [.group-box_&]:gap-0.25 [.float-head_&]:flex-1">
+                {s.title} <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">{subState(s, show, me).word}</span>
               </span>
               <button type="button" className="small" disabled={sessionsOn.has(s.id)} onClick={() => (setPop(null), void add({ kind: "session", session: s.id }))}>
                 {sessionsOn.has(s.id) ? "已在白板上" : "放上去"}
@@ -550,10 +550,10 @@ export function BoardBody({ focus }: { focus: { session: string; n: number } | n
       );
       body = (
         <>
-          <b className="bd-title">{sub?.title ?? "（子会话不见了）"}</b>
-          <span className="bd-meta">{sub?.conclusion ? `结论：${sub.conclusion}` : sub ? `${show(sub.from)} → ${show(sub.to)}` : ""}</span>
+          <b className="bd-title [font-family:var(--font-display)] font-bold text-[13px] [line-height:1.4] overflow-hidden [display:-webkit-box] [-webkit-line-clamp:2] [-webkit-box-orient:vertical]">{sub?.title ?? "（子会话不见了）"}</b>
+          <span className="bd-meta text-[11px] [color:var(--text-dim)] overflow-hidden text-ellipsis whitespace-nowrap">{sub?.conclusion ? `结论：${sub.conclusion}` : sub ? `${show(sub.from)} → ${show(sub.to)}` : ""}</span>
           {sub && (
-            <button type="button" className="link tiny" onClick={() => openSub(sub.id)}>
+            <button type="button" className="link tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5" onClick={() => openSub(sub.id)}>
               打开子会话
             </button>
           )}
@@ -564,20 +564,20 @@ export function BoardBody({ focus }: { focus: { session: string; n: number } | n
       head = (
         <>
           引用 · {ref ? REF_WORD[ref.kind] : ""}
-          {it.stale && <span className="bd-stale">! 已过时</span>}
+          {it.stale && <span className="bd-stale [color:var(--danger-text,var(--danger))] [border:1px_solid_var(--danger-soft-border,var(--danger))] [border-radius:var(--r-s)] [padding:0_4px] font-bold">! 已过时</span>}
         </>
       );
       body = (
         <>
-          <b className="bd-title">{ref?.title || ref?.path || ref?.url || it.text || "（引用）"}</b>
-          <span className="bd-meta">{[ref?.commit ? `依据 ${ref.commit.slice(0, 7)}` : "", ref?.version ? `版本 ${ref.version}` : "", ref?.path && ref.title ? ref.path : ""].filter(Boolean).join(" · ")}</span>
+          <b className="bd-title [font-family:var(--font-display)] font-bold text-[13px] [line-height:1.4] overflow-hidden [display:-webkit-box] [-webkit-line-clamp:2] [-webkit-box-orient:vertical]">{ref?.title || ref?.path || ref?.url || it.text || "（引用）"}</b>
+          <span className="bd-meta text-[11px] [color:var(--text-dim)] overflow-hidden text-ellipsis whitespace-nowrap">{[ref?.commit ? `依据 ${ref.commit.slice(0, 7)}` : "", ref?.version ? `版本 ${ref.version}` : "", ref?.path && ref.title ? ref.path : ""].filter(Boolean).join(" · ")}</span>
         </>
       );
     } else {
       head = <>便签 · {creator}</>;
       body = isEditing ? (
         <textarea
-          className="bd-edit"
+          className="bd-edit flex-1 w-full min-h-0 resize-none text-[13px] [line-height:1.5] [border:1px_solid_var(--primary)] [border-radius:var(--r-m)] [padding:4px_6px] [background:var(--panel)] [color:var(--text)]"
           autoFocus
           value={editing!.text}
           onChange={(e) => setEditing({ id: it.id, text: e.target.value })}
@@ -589,13 +589,13 @@ export function BoardBody({ focus }: { focus: { session: string; n: number } | n
           aria-label="便签的字"
         />
       ) : (
-        <span className="bd-text">{it.text || <span className="muted">（双击写字）</span>}</span>
+        <span className="bd-text text-[13px] [line-height:1.5] whitespace-pre-wrap overflow-hidden [color:var(--note-text,var(--text))] font-semibold [.bd-card_>_&]:flex-1 [.bd-card_>_&]:min-h-0">{it.text || <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal">（双击写字）</span>}</span>
       );
     }
     return (
       <div
         key={it.id}
-        className={`bd-card k-${it.kind} c-${it.color ?? "none"} ${selected === it.id ? "on" : ""} ${aiNew ? "ai-new" : ""} ${it.stale ? "stale" : ""} ${by ? "locked" : ""}`}
+        className={`bd-card absolute box-border flex flex-col gap-1 [padding:8px_10px] [border:1px_solid_var(--border)] [border-radius:var(--r-l)] [background:var(--panel)] [color:var(--text)] [box-shadow:0_1px_0_var(--shadow-soft)] select-none cursor-default [outline:2px_solid_transparent] [outline-offset:2px] overflow-hidden hover:[border-color:var(--border-strong)] [&.on]:[border-color:var(--primary)] [&.on]:[box-shadow:0_0_0_1px_var(--primary),0_4px_14px_var(--shadow-soft)] [&[style*='outline-color']]:[outline-style:solid] [&.k-note]:[background:var(--attention-bg)] [&:not(amo-x)]:[&.k-note]:[border-color:var(--attention-border)] [&.k-session]:[border-left:3px_solid_var(--primary)] [&.k-ref.stale]:[opacity:0.85] [&.k-ref.stale]:[border-style:dashed] [&:not(amo-x)]:[&.k-group]:[background:var(--group-bg)] [&:not(amo-x):not(amo-x)]:[&.k-group]:[border-color:var(--group-border)] [&.k-group]:p-0 [&.k-group]:overflow-visible [&.c-yellow]:[--mark:var(--mark-yellow)] [&:not(amo-x)]:[&.c-green]:[--mark:var(--mark-green)] [&:not(amo-x):not(amo-x)]:[&.c-blue]:[--mark:var(--mark-blue)] [&:not(amo-x):not(amo-x)]:[&.c-red]:[--mark:var(--mark-red)] [&:not(amo-x):not(amo-x)]:[&:not(.c-none)]:[border-color:var(--mark)] [&:not(.c-none)]:[box-shadow:0_0_0_1px_var(--mark),0_4px_14px_var(--shadow-soft)] [&.locked]:[border-style:dashed] [&:not(amo-x):not(amo-x):not(amo-x)]:[&.ai-new]:[border-color:var(--ai)] [&:not(amo-x)]:[&.ai-new]:[box-shadow:0_0_0_2px_var(--ai-border)] [&.ai-new]:[animation:bd-flash_1.2s_ease-out_2] [&:not(.k-group)]:overflow-visible k-${it.kind} c-${it.color ?? "none"} ${selected === it.id ? "on" : ""} ${aiNew ? "ai-new" : ""} ${it.stale ? "stale" : ""} ${by ? "locked" : ""}`}
         data-card={it.id}
         style={{ left: r.x, top: r.y, width: r.w, height: r.h, ...(outline ? { outlineColor: outline } : {}) }}
         onPointerDown={(e) => onCardDown(e, it)}
@@ -605,30 +605,30 @@ export function BoardBody({ focus }: { focus: { session: string; n: number } | n
         onDoubleClick={() => (it.kind === "note" || it.kind === "group") && void startEdit(it.id)}
       >
         {it.kind === "group" ? (
-          <div className="bd-group-head">{isEditing ? <input className="bd-edit-line" autoFocus value={editing!.text} onChange={(e) => setEditing({ id: it.id, text: e.target.value })} onBlur={() => void endEdit(true)} onKeyDown={(e) => (e.key === "Enter" ? void endEdit(true) : e.key === "Escape" ? void endEdit(false) : undefined)} aria-label="分组名" /> : it.text || "分组"}</div>
+          <div className="bd-group-head [padding:5px_10px] text-[12px] font-bold [border-bottom:1px_solid_var(--group-border)] [background:var(--group-bar)] [border-radius:var(--r-l)_var(--r-l)_0_0] cursor-grab">{isEditing ? <input className="bd-edit-line w-full text-[12px] font-bold" autoFocus value={editing!.text} onChange={(e) => setEditing({ id: it.id, text: e.target.value })} onBlur={() => void endEdit(true)} onKeyDown={(e) => (e.key === "Enter" ? void endEdit(true) : e.key === "Escape" ? void endEdit(false) : undefined)} aria-label="分组名" /> : it.text || "分组"}</div>
         ) : (
           <>
-            <span className="bd-head">{head}</span>
+            <span className="bd-head text-[11px] [color:var(--text-dim)] flex items-center gap-1.5 whitespace-nowrap overflow-hidden">{head}</span>
             {body}
           </>
         )}
-        <span className="bd-tags">
+        <span className="bd-tags absolute -top-2.25 right-1.5 flex gap-1 pointer-events-none [.bd-card.k-group_&]:-top-2.25">
           {theirs.map((p) => (
-            <span key={p.name} className="bd-tag who" style={{ background: avatarColor(p.name) }}>
+            <span key={p.name} className="bd-tag text-[10px] leading-[16px] [padding:0_6px] [border-radius:var(--r-s)] [color:#fff] font-bold whitespace-nowrap [&.lock]:[background:var(--running)] [&:not(amo-x)]:[&.ai]:[background:var(--ai)] [&.ai]:[color:var(--panel)] who" style={{ background: avatarColor(p.name) }}>
               {show(p.name)} 选中
             </span>
           ))}
-          {by && <span className="bd-tag lock">{show(by)} 在写…</span>}
-          {aiNew && <span className="bd-tag ai">AI 刚改</span>}
+          {by && <span className="bd-tag text-[10px] leading-[16px] [padding:0_6px] [border-radius:var(--r-s)] [color:#fff] font-bold whitespace-nowrap [&.lock]:[background:var(--running)] [&:not(amo-x)]:[&.ai]:[background:var(--ai)] [&.ai]:[color:var(--panel)] lock">{show(by)} 在写…</span>}
+          {aiNew && <span className="bd-tag text-[10px] leading-[16px] [padding:0_6px] [border-radius:var(--r-s)] [color:#fff] font-bold whitespace-nowrap [&.lock]:[background:var(--running)] [&:not(amo-x)]:[&.ai]:[background:var(--ai)] [&.ai]:[color:var(--panel)] ai">AI 刚改</span>}
         </span>
         {it.alt && (
-          <button type="button" className="bd-conflict" onClick={() => setPop({ kind: "conflict", id: it.id })}>
+          <button type="button" className="bd-conflict self-start text-[11px] [padding:1px_8px] [border:1px_solid_var(--attention-border)] [border-radius:var(--r-s)] [background:var(--attention-bg)] [color:var(--text)] font-bold cursor-pointer h-auto whitespace-normal" onClick={() => setPop({ kind: "conflict", id: it.id })}>
             ! 有冲突，看另一版
           </button>
         )}
-        {by && it.kind === "note" && <span className="bd-readonly muted tiny">文字只读：{show(by)} 在写 · 还能拖动和连线</span>}
-        {!ended && it.kind !== "group" && <span className="bd-handle" title="拖到另一张卡上连线" onPointerDown={(e) => onCardDown(e, it, "link")} />}
-        {!ended && <span className="bd-size" title="拖动改大小" onPointerDown={(e) => onCardDown(e, it, "size")} />}
+        {by && it.kind === "note" && <span className="bd-readonly text-[10px] muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">文字只读：{show(by)} 在写 · 还能拖动和连线</span>}
+        {!ended && it.kind !== "group" && <span className="bd-handle absolute -right-1.25 [top:50%] w-2.5 h-2.5 -mt-1.25 [border-radius:50%] [background:var(--primary)] [border:2px_solid_var(--panel)] [cursor:crosshair] opacity-0 [.bd-card:hover_&]:opacity-100 [.bd-card.on_&]:opacity-100" title="拖到另一张卡上连线" onPointerDown={(e) => onCardDown(e, it, "link")} />}
+        {!ended && <span className="bd-size absolute right-0 bottom-0 w-3 h-3 [cursor:nwse-resize] [background:linear-gradient(135deg,transparent_55%,var(--border-strong)_55%,var(--border-strong)_65%,transparent_65%)] opacity-0 [.bd-card:hover_&]:opacity-100 [.bd-card.on_&]:opacity-100" title="拖动改大小" onPointerDown={(e) => onCardDown(e, it, "size")} />}
       </div>
     );
   }
@@ -642,15 +642,15 @@ function cardTitle(it: BoardItem, sessions: Array<{ id: string; title: string }>
 
 function BoardPop({ title, onClose, children, foot }: { title: string; onClose: () => void; children: ReactNode; foot?: string }) {
   return (
-    <div className="bd-pop" role="dialog" aria-label={title}>
-      <div className="bd-pop-head">
+    <div className="bd-pop absolute top-11 right-3 z-10 [width:min(380px,calc(100%_-_24px))] [max-height:calc(100%_-_100px)] flex flex-col [border:1px_solid_var(--border-strong)] [border-radius:var(--r-l)] [background:var(--panel)] [box-shadow:0_12px_30px_var(--shadow)]" role="dialog" aria-label={title}>
+      <div className="bd-pop-head flex items-center justify-between [padding:8px_12px] [border-bottom:1px_solid_var(--border)]">
         <b>{title}</b>
-        <button type="button" className="small ghost" onClick={onClose}>
+        <button type="button" className="small ghost [button&]:[border-color:transparent] [button&]:bg-transparent [button&]:[color:var(--text-dim)] [button&:hover:not(:disabled)]:[border-color:transparent] [button&:hover:not(:disabled)]:[background:var(--chip)] [button&:hover:not(:disabled)]:[color:var(--text)]" onClick={onClose}>
           关闭
         </button>
       </div>
-      <div className="bd-pop-body">{children}</div>
-      {foot && <div className="bd-pop-foot muted tiny">{foot}</div>}
+      <div className="bd-pop-body overflow-auto [padding:4px_12px]">{children}</div>
+      {foot && <div className="bd-pop-foot [padding:6px_12px_8px] [border-top:1px_solid_var(--border)] muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">{foot}</div>}
     </div>
   );
 }
@@ -677,11 +677,11 @@ function HistoryPop({ cardId, title, onClose }: { cardId: string; title: string;
   };
   return (
     <BoardPop title={`改动记录 · 「${title}」`} onClose={onClose} foot="Ctrl+Z 只撤销你自己的改动，撤销也记一条。">
-      {!ops && <div className="muted tiny">加载中…</div>}
+      {!ops && <div className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">加载中…</div>}
       {ops?.map((r) => (
-        <div key={r.seq} className="bd-pop-row">
-          <span className="muted tiny bd-pop-time">{timeText(r.at)}</span>
-          <span className="grow">
+        <div key={r.seq} className="bd-pop-row flex items-center gap-2 [padding:7px_0] [border-bottom:1px_solid_var(--border)] text-[13px] last:[border-bottom:none]">
+          <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5 bd-pop-time flex-none min-w-13">{timeText(r.at)}</span>
+          <span className="grow flex-1 [.group-box_&]:min-w-0 [.group-box_&]:flex [.group-box_&]:flex-col [.group-box_&]:gap-0.25 [.float-head_&]:flex-1">
             {r.agent ? (agentOf(cowork, r.agent)?.name ?? `${show(r.actor)} 的 AI`) : show(r.actor)} {what(r)}
           </span>
         </div>
@@ -703,31 +703,31 @@ function ConflictDialog({ it, onClose, onKeep }: { it: BoardItem; onClose: () =>
           <button type="button" onClick={() => onKeep("current", true)}>
             两版都留：另一版另放一张卡，连线指过去
           </button>
-          <span className="grow" />
-          <button type="button" className="ghost" onClick={onClose}>
+          <span className="grow flex-1 [.group-box_&]:min-w-0 [.group-box_&]:flex [.group-box_&]:flex-col [.group-box_&]:gap-0.25 [.float-head_&]:flex-1" />
+          <button type="button" className="ghost [button&]:[border-color:transparent] [button&]:bg-transparent [button&]:[color:var(--text-dim)] [button&:hover:not(:disabled)]:[border-color:transparent] [button&:hover:not(:disabled)]:[background:var(--chip)] [button&:hover:not(:disabled)]:[color:var(--text)]" onClick={onClose}>
             以后再说
           </button>
         </>
       }
     >
-      <p className="muted tiny">有人断线时改了文字，连上后这张卡已经被改过。文字不互相覆盖：后来的那版存成了「另一版」，挑一版留下。</p>
-      <div className="bd-versions">
-        <div className="bd-version">
-          <div className="muted tiny">
+      <p className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">有人断线时改了文字，连上后这张卡已经被改过。文字不互相覆盖：后来的那版存成了「另一版」，挑一版留下。</p>
+      <div className="bd-versions grid [grid-template-columns:1fr_1fr] gap-2.5">
+        <div className="bd-version flex flex-col gap-2 p-2.5 [border:1px_solid_var(--border)] [border-radius:var(--r-l)] [background:var(--panel-raised)]">
+          <div className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">
             {/* (the card's last change was the conflicting one: its author is 另一版's, not this text's) */}
             现在的版本 · 在白板上的
           </div>
-          <div className="bd-version-text">{it.text}</div>
+          <div className="bd-version-text flex-1 whitespace-pre-wrap text-[13px] [line-height:1.6]">{it.text}</div>
           <button type="button" onClick={() => onKeep("current")}>
             用这一版
           </button>
         </div>
-        <div className="bd-version">
-          <div className="muted tiny">
+        <div className="bd-version flex flex-col gap-2 p-2.5 [border:1px_solid_var(--border)] [border-radius:var(--r-l)] [background:var(--panel-raised)]">
+          <div className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">
             另一版 · {show(alt.by)}
             {alt.agent ? " 的 AI" : ""} · {timeText(alt.at)}
           </div>
-          <div className="bd-version-text">{alt.text}</div>
+          <div className="bd-version-text flex-1 whitespace-pre-wrap text-[13px] [line-height:1.6]">{alt.text}</div>
           <button type="button" className="primary" onClick={() => onKeep("alt")}>
             用这一版
           </button>
@@ -760,7 +760,7 @@ function RefDialog({ onClose, onAdd }: { onClose: () => void; onAdd: (ref: Board
         </>
       }
     >
-      <div className="bd-refkinds" role="radiogroup" aria-label="引用什么">
+      <div className="bd-refkinds flex gap-1.5 mb-2" role="radiogroup" aria-label="引用什么">
         {(["file", "commit", "doc", "url"] as const).map((k) => (
           <button key={k} type="button" role="radio" aria-checked={kind === k} className={`small ${kind === k ? "primary" : ""}`} onClick={() => setKind(k)}>
             {REF_WORD[k]}

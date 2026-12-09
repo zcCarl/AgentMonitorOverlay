@@ -103,14 +103,14 @@ export function PickFiles({ onFiles, label = "上传文件", disabled = false, s
 export function FileRow({ file, onOpen }: { file: RelayFile; onOpen: (id: string) => void }) {
   const ext = file.name.split(".").pop()?.slice(0, 4) ?? "";
   return (
-    <button type="button" className="box-row file-row" onClick={() => onOpen(file.id)} title={`打开 ${file.name}`}>
-      <span className="file-ico">{ext}</span>
-      <b className="ellipsis">{file.name}</b>
+    <button type="button" className="box-row flex items-center gap-2.5 w-full h-auto [padding:9px_12px] [border:1px_solid_var(--border)] [border-radius:var(--r-l)] [background:var(--panel)] mb-1.5 [font-size:var(--fs-sm)] text-left whitespace-normal [button&:hover:not(:disabled)]:[border-color:var(--border-strong)] [button&:hover:not(:disabled)]:[background:var(--panel)] [&_b]:font-semibold [&.dec]:[border-left:3px_solid_var(--running)] file-row [&_b]:[max-width:40%]" onClick={() => onOpen(file.id)} title={`打开 ${file.name}`}>
+      <span className="file-ico w-6 h-7.5 flex-none [border:1px_solid_var(--border-strong)] [border-radius:2px] grid [place-items:end_center] pb-0.75 [font-family:var(--font-code)] text-[8px] [color:var(--text-dim)] [background:var(--panel-raised)] [.att_&]:w-5 [.att_&]:h-6">{ext}</span>
+      <b className="ellipsis overflow-hidden text-ellipsis whitespace-nowrap min-w-0">{file.name}</b>
       <span className="chip">v{file.version}</span>
-      <span className="muted tiny">
+      <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">
         {file.by} · {timeText(file.at)} · {size(file.size)}
       </span>
-      <span className="grow" />
+      <span className="grow flex-1 [.group-box_&]:min-w-0 [.group-box_&]:flex [.group-box_&]:flex-col [.group-box_&]:gap-0.25 [.float-head_&]:flex-1" />
       {file.notes > 0 && <span className="chip attn">{file.notes} 条批注</span>}
     </button>
   );
@@ -126,45 +126,45 @@ export function FilesList({ session, files, onOpen, onFiles, uploading }: { sess
   const sorted = useMemo(() => [...files].sort((a, b) => b.at - a.at), [files]);
   const body = (
     <>
-      <div className="fs-list">
-        {!sorted.length && <p className="muted tiny fs-empty">还没有文件{onFiles ? "。点下面的按钮，或把文件拖到这里" : ""}</p>}
+      <div className="fs-list flex-1 min-h-0 overflow-y-auto [padding:6px_8px] flex flex-col gap-1 [.files-block_&]:p-0 [.files-block_&]:overflow-visible">
+        {!sorted.length && <p className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5 fs-empty [padding:8px_6px]">还没有文件{onFiles ? "。点下面的按钮，或把文件拖到这里" : ""}</p>}
         {sorted.map((f) => (
-          <div key={f.id} className="fs-item">
-            <button type="button" className="fs-open" onClick={() => onOpen(f.id)} title={`打开 ${f.name}`}>
-              <span className="file-ico">{f.name.split(".").pop()?.slice(0, 4)}</span>
-              <span className="fs-text">
-                <b className="ellipsis">{f.name}</b>
-                <span className="muted tiny">
+          <div key={f.id} className="fs-item flex items-start gap-1 [border-radius:var(--r-l)] hover:[background:var(--panel-raised)]">
+            <button type="button" className="fs-open flex-1 min-w-0 h-auto flex items-start gap-2 p-1.5 border-0 bg-none text-left justify-start enabled:hover:bg-none" onClick={() => onOpen(f.id)} title={`打开 ${f.name}`}>
+              <span className="file-ico w-6 h-7.5 flex-none [border:1px_solid_var(--border-strong)] [border-radius:2px] grid [place-items:end_center] pb-0.75 [font-family:var(--font-code)] text-[8px] [color:var(--text-dim)] [background:var(--panel-raised)] [.att_&]:w-5 [.att_&]:h-6">{f.name.split(".").pop()?.slice(0, 4)}</span>
+              <span className="fs-text flex-1 min-w-0 flex flex-col gap-0.5 [&_b]:[font-size:var(--fs-sm)]">
+                <b className="ellipsis overflow-hidden text-ellipsis whitespace-nowrap min-w-0">{f.name}</b>
+                <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">
                   {f.by === me ? "我" : f.by} · {timeText(f.at)} · {size(f.size)}
                 </span>
                 {(f.versions > 1 || f.notes > 0) && (
-                  <span className="fs-chips">
+                  <span className="fs-chips flex gap-1 flex-wrap mt-0.5">
                     {f.versions > 1 && <span className="chip">{`v${f.version} / 共 ${f.versions} 版`}</span>}
                     {f.notes > 0 && <span className="chip attn">{f.notes} 条批注</span>}
                   </span>
                 )}
               </span>
             </button>
-            <a className="fs-dl" href={session.client.fileUrl(f.id, { download: true, withKey: true })} download={f.name} title={`下载 ${f.name}`} aria-label={`下载 ${f.name}`}>
+            <a className="fs-dl flex-none [padding:8px_6px] [font-size:var(--fs-cap)] [color:var(--primary)] invisible [.fs-item:hover_&]:visible focus:visible" href={session.client.fileUrl(f.id, { download: true, withKey: true })} download={f.name} title={`下载 ${f.name}`} aria-label={`下载 ${f.name}`}>
               下载
             </a>
           </div>
         ))}
       </div>
       {onFiles && (
-        <div className="fs-foot">
+        <div className="fs-foot flex items-center gap-2 flex-wrap [padding:10px_12px] [border-top:1px_solid_var(--divider)] [.files-block_&]:[padding:8px_8px_0] [.files-block_&]:[border-top:none]">
           <PickFiles small label={uploading ? "上传中…" : "＋ 附加文件"} disabled={uploading} onFiles={onFiles} />
-          <span className="muted tiny">也可以把文件拖到这里</span>
+          <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">也可以把文件拖到这里</span>
         </div>
       )}
     </>
   );
   return onFiles ? (
-    <DropZone onFiles={onFiles} className="files-block">
+    <DropZone onFiles={onFiles} className="files-block flex flex-col [margin:0_-8px]">
       {body}
     </DropZone>
   ) : (
-    <div className="files-block">{body}</div>
+    <div className="files-block flex flex-col [margin:0_-8px]">{body}</div>
   );
 }
 
@@ -364,8 +364,8 @@ export function FileViewer({ session, fileId, onClose, toast, scripts = false }:
   }, [live, toast]);
 
   let body: ReactNode;
-  if (error) body = <div className="notice error">{error}</div>;
-  else if (!file || !content || content.id !== file.id) body = <div className="muted center">加载中…</div>;
+  if (error) body = <div className="notice [border-radius:var(--r-l)] [padding:8px_12px] [margin:8px_0] [font-size:var(--fs-sm)] flex gap-2 items-center flex-wrap [border:1px_solid_transparent] [&.update]:[background:var(--tint)] [&:not(amo-x)]:[&.update]:[border-color:var(--tint-strong)] [&.update]:justify-between [&.update.compact]:m-0 [&.update.compact]:[padding:3px_4px_3px_10px] [&.server-down]:flex-col [&.server-down]:items-start [&.server-down]:gap-0.5 [.topbar.own_&]:[-webkit-app-region:no-drag] error [.notice&]:[border-color:var(--error-border)] [.strip&:hover:not(:disabled)]:[background:var(--error-bg)]">{error}</div>;
+  else if (!file || !content || content.id !== file.id) body = <div className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal center">加载中…</div>;
   else if (kind === "md")
     body = (
       <div className="doc md-doc" ref={docRef} onMouseUp={onSelect}>
@@ -377,7 +377,7 @@ export function FileViewer({ session, fileId, onClose, toast, scripts = false }:
       <iframe
         key={`${file.id}-${live}`}
         ref={frame}
-        className="doc-frame"
+        className="doc-frame flex-1 w-full [min-height:100%] [border:1px_solid_var(--border)] [border-radius:var(--r-l)] [background:#fff]"
         title={file.name}
         sandbox={live ? "allow-scripts" : "allow-same-origin"}
         srcDoc={srcdoc}
@@ -390,13 +390,13 @@ export function FileViewer({ session, fileId, onClose, toast, scripts = false }:
   else if (kind === "text")
     body = (
       <div className="doc" ref={docRef} onMouseUp={onSelect}>
-        <pre className="doc-pre">{content.text}</pre>
+        <pre className="doc-pre m-0 whitespace-pre-wrap [font-family:var(--font-code)] text-[13px] [line-height:1.6]">{content.text}</pre>
       </div>
     );
-  else if (kind === "image") body = <img className="doc-img" src={content.url} alt={file.name} />;
+  else if (kind === "image") body = <img className="doc-img max-w-full [margin:0_auto] block [border:1px_solid_var(--border)] [background:var(--panel)]" src={content.url} alt={file.name} />;
   else
     body = (
-      <div className="placeholder">
+      <div className="placeholder m-auto text-center [color:var(--text-dim)] max-w-110 p-6 [&_h2]:[font-family:var(--font-display)] [&_h2]:[color:var(--text)] [&_h2]:[font-size:var(--fs-h2)] [.avatar&]:[background:var(--muted-dot)] [&_p]:[line-height:1.7]">
         <h2>{file.name}</h2>
         <p>这种文件没法在这里预览。</p>
         <a href={session.client.fileUrl(file.id, { download: true, withKey: true })} download={file.name}>
@@ -414,7 +414,7 @@ export function FileViewer({ session, fileId, onClose, toast, scripts = false }:
       title="写批注"
       label="写批注"
       testId="relay-note-draft"
-      className="relay-note-draft"
+      className="relay-note-draft z-60 [&_textarea]:w-full [&_textarea]:min-h-18 [&_textarea]:[padding:6px_8px] [&_textarea]:[border:1px_solid_var(--border-strong)] [&_textarea]:[border-radius:var(--r-m)] [&_textarea]:[background:var(--bg)] [&_textarea]:[color:var(--text)] [&_textarea]:[font:inherit] [&_.anno-bubble-quote]:m-0 [&_.anno-bubble-quote]:[padding:2px_0_2px_8px] [&_.anno-bubble-quote]:[border-left:3px_solid_var(--attention)] [&_.anno-bubble-quote]:[color:var(--text-dim)] [&_.anno-bubble-quote]:[font-size:var(--fs-cap)] [&_.anno-bubble-quote]:[line-height:1.5] [&_.anno-bubble-quote]:[display:-webkit-box] [&_.anno-bubble-quote]:[-webkit-line-clamp:2] [&_.anno-bubble-quote]:[-webkit-box-orient:vertical] [&_.anno-bubble-quote]:overflow-hidden [&_.anno-bubble-quote]:wrap-anywhere"
       resetKey={draft}
       onKeyDown={(e) => {
         if (e.key === "Escape") {
@@ -428,8 +428,8 @@ export function FileViewer({ session, fileId, onClose, toast, scripts = false }:
     >
       <p className="anno-bubble-quote">{draft.quote}</p>
       <textarea value={draftBody} onChange={(e) => setDraftBody(e.target.value)} rows={4} placeholder="写意见，比如：这里配成表更好调" autoFocus />
-      <div className="acts">
-        <span className="muted tiny grow">Ctrl+Enter 保存 · Esc 取消</span>
+      <div className="acts flex gap-2 justify-end items-center flex-wrap [&_.why]:mr-auto [&_.why]:[font-size:var(--fs-cap)] [&_.why]:[color:var(--text-faint)] [.relay-note-draft_&]:flex [.relay-note-draft_&]:items-center [.relay-note-draft_&]:gap-1.5 [.dock.composer_&]:[padding:4px_6px_6px_12px] [.dock.composer_&_button]:h-7 [.dock_&_.why]:text-[11px] [.cw-composer_&_.small.ghost]:flex-none [.cw-composer_&_.why]:flex-1 [.cw-composer_&_.why]:min-w-0 [.cw-composer_&_.why]:overflow-hidden [.cw-composer_&_.why]:text-ellipsis [.cw-composer_&_.why]:whitespace-nowrap">
+        <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5 grow flex-1 [.group-box_&]:min-w-0 [.group-box_&]:flex [.group-box_&]:flex-col [.group-box_&]:gap-0.25 [&:not(amo-x)]:[.float-head_&]:flex-1">Ctrl+Enter 保存 · Esc 取消</span>
         <button type="button" className="small" onClick={() => setDraft(null)}>
           取消
         </button>
@@ -446,7 +446,7 @@ export function FileViewer({ session, fileId, onClose, toast, scripts = false }:
       onClose={onClose}
       label={file?.name ?? "文件"}
       title={
-        <span className="viewer-title">
+        <span className="viewer-title inline-flex items-center gap-2.5 [&_select]:w-auto [&_select]:[min-height:var(--ctl-s)] [&_select]:[padding:0_6px] [&_select]:[font-size:var(--fs-cap)] [&_select]:[font-family:var(--font-ui)] [&_select]:font-normal [&_button]:[font-family:var(--font-ui)] [&_button]:font-normal">
           {file?.name ?? "文件"}
           {versions.length > 1 ? (
             <Pick
@@ -466,18 +466,18 @@ export function FileViewer({ session, fileId, onClose, toast, scripts = false }:
         </span>
       }
     >
-      <div className="viewer-body" ref={bodyRef}>
-        <div className="doc-pane" onScroll={() => setSelBtn(null)}>
+      <div className="viewer-body flex-1 flex min-h-0 relative" ref={bodyRef}>
+        <div className="doc-pane flex-1 min-w-0 overflow-auto [padding:22px_28px] [background:var(--canvas-bg)] flex flex-col" onScroll={() => setSelBtn(null)}>
           {body}
         </div>
         {draftBox}
-        <aside className="notes-pane">
-          <div className="nav-label">
+        <aside className="notes-pane [flex:0_0_310px] [border-left:1px_solid_var(--border)] [background:var(--panel-raised)] overflow-y-auto p-3 flex flex-col gap-2">
+          <div className="nav-label flex items-center gap-2 [font-family:var(--font-display)] font-semibold [font-size:var(--fs-cap)] [color:var(--text-dim)] [letter-spacing:var(--ls-label)] [padding:14px_8px_6px] first:pt-0.5 [&_.rule]:flex-1 [&_.rule]:h-0.25 [&_.rule]:[background:var(--border)] [&_.count]:[font-family:var(--font-code)] [&_.count]:[letter-spacing:0] [&_.count]:[color:var(--text-faint)] [&_.count]:font-normal [.notes-pane_&]:[padding:0_0_2px]">
             批注<span className="count">{found.length}</span>
             <span className="rule" />
           </div>
           {found.map(({ note: n, range }) => (
-            <div key={n.id} className={`note ${hot === n.id ? "hot" : ""}`} onClick={() => setHot(hot === n.id ? null : n.id)}>
+            <div key={n.id} className={`note ${hot === n.id ? "hot [.help-part&_h3]:[color:var(--primary)]" : ""}`} onClick={() => setHot(hot === n.id ? null : n.id)}>
               <span className="quote">{n.quote}</span>
               {n.body}
               <div className="by">
@@ -487,7 +487,7 @@ export function FileViewer({ session, fileId, onClose, toast, scripts = false }:
                 {n.author === me && (
                   <button
                     type="button"
-                    className="link tiny"
+                    className="link tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5"
                     onClick={(e) => {
                       e.stopPropagation();
                       void remove(n.id);
@@ -499,10 +499,10 @@ export function FileViewer({ session, fileId, onClose, toast, scripts = false }:
               </div>
             </div>
           ))}
-          {!found.length && !draft && <div className="hint">{file && canNote(file) ? "选中左边文档里的一段文字，就能写批注。" : "这种文件不能批注。"}</div>}
+          {!found.length && !draft && <div className="hint [margin:6px_0_0] [padding:8px_12px] [border:1px_dashed_var(--border)] [border-radius:var(--r-l)] [font-size:var(--fs-cap)] [color:var(--text-faint)]">{file && canNote(file) ? "选中左边文档里的一段文字，就能写批注。" : "这种文件不能批注。"}</div>}
           {lost.length > 0 && (
             <>
-              <div className="nav-label">
+              <div className="nav-label flex items-center gap-2 [font-family:var(--font-display)] font-semibold [font-size:var(--fs-cap)] [color:var(--text-dim)] [letter-spacing:var(--ls-label)] [padding:14px_8px_6px] first:pt-0.5 [&_.rule]:flex-1 [&_.rule]:h-0.25 [&_.rule]:[background:var(--border)] [&_.count]:[font-family:var(--font-code)] [&_.count]:[letter-spacing:0] [&_.count]:[color:var(--text-faint)] [&_.count]:font-normal [.notes-pane_&]:[padding:0_0_2px]">
                 原文已改<span className="count">{lost.length}</span>
                 <span className="rule" />
               </div>
@@ -519,9 +519,9 @@ export function FileViewer({ session, fileId, onClose, toast, scripts = false }:
           )}
         </aside>
       </div>
-      <div className="viewer-foot">
-        <span className="muted tiny">{file ? `${file.by} 上传 · ${timeText(file.at)} · ${size(file.size)}` : ""}</span>
-        <span className="grow" />
+      <div className="viewer-foot flex items-center gap-2 [padding:10px_16px] [border-top:1px_solid_var(--border)] [background:var(--bg-header)]">
+        <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">{file ? `${file.by} 上传 · ${timeText(file.at)} · ${size(file.size)}` : ""}</span>
+        <span className="grow flex-1 [.group-box_&]:min-w-0 [.group-box_&]:flex [.group-box_&]:flex-col [.group-box_&]:gap-0.25 [.float-head_&]:flex-1" />
         {file && (
           <a className="link-btn" href={session.client.fileUrl(file.id, { download: true, withKey: true })} download={file.name}>
             下载
@@ -537,7 +537,7 @@ export function FileViewer({ session, fileId, onClose, toast, scripts = false }:
       {selBtn && (
         <button
           type="button"
-          className="primary small selbtn"
+          className="primary small selbtn fixed z-80"
           style={{ left: selBtn.x, top: selBtn.y }}
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => {
