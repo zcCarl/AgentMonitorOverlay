@@ -1,4 +1,5 @@
 import type { ApprovalDecision, Attachment, Id, McpApply, QuestionReply, SessionOptions, SlashCommand, UserDelivery } from "@amo-studio/protocol";
+import type { ApprovalRules } from "../../core/approval-rules.js";
 import { withDelivery } from "../items.js";
 import { mcpSkippedNotice } from "../mcp-launch.js";
 import { STOP_GRACE_MS, type RuntimeCore, type SendMode, type SendOptions } from "../runtime.js";
@@ -18,6 +19,7 @@ interface FlowOptions {
   clearReplay(): void;
   applyConfig(wire: Opened, options: SessionOptions): Promise<void>;
   stopGraceMs?: number;
+  approvalRules?: ApprovalRules;
 }
 
 const TURN_ACTIVITY = new Set(["agent_message_chunk", "agent_thought_chunk", "tool_call", "tool_call_update", "plan"]);
@@ -41,7 +43,7 @@ export class SessionFlow {
 
   constructor(private readonly core: RuntimeCore, private readonly id: Id, cwd: string, private readonly options: FlowOptions, opened?: Opened) {
     this.transcript = new Transcript(core, id, cwd);
-    this.requests = new PendingRequests(core, id, cwd, this.transcript, () => this.statusFromRequests());
+    this.requests = new PendingRequests(core, id, cwd, this.transcript, () => this.statusFromRequests(), options.approvalRules);
     if (opened) this.bind(opened);
   }
 
@@ -69,7 +71,9 @@ export class SessionFlow {
         // A turn started in native read-only mode stays read-only until the CLI takes the next turn's config.
         const saved = this.core.requireSession(this.id).options.permission;
         const permission = wire.agent.config.permission() === "read-only" ? "read-only" : saved;
-        return this.requests.request(params, permission);
+        const turnId = this.transcript.turnId;
+        return this.requests.request(params, permission, { conversationId: wire.agent.sessionId, ...wire.ruleHome },
+          () => !this.disposed && !this.stopping && this.wire === wire && this.transcript.turnId === turnId);
       },
       fileRead: (path) => this.transcript.fileRead(path),
       exit: () => {

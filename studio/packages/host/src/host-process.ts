@@ -3,7 +3,7 @@ import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, write
 import { join } from "node:path";
 import { pidAlive } from "@amo-studio/locate/processes";
 import { clearHostLock, hostAnswers, lookAtHost, readHostLock, removeHostOwner, writeHostOwner } from "@amo-studio/locate/studio-host";
-import { HOST_DEFAULT_PORT, inTurn, type HostStartStep, type ModelProfile } from "@amo-studio/protocol";
+import { HOST_DEFAULT_PORT, inTurn, type HostStartStep, type ModelProfile, type PermissionRuleRef } from "@amo-studio/protocol";
 import { startHostServer, type HostServer } from "./http/server.js";
 import { CodexRuntime, type CodexServers } from "./runtime/codex/codex-runtime.js";
 import { BUILTIN_CLAUDE_PROVIDERS, type ClaudeProviderDef } from "./runtime/claude/claude-env.js";
@@ -299,6 +299,7 @@ export async function startHost(options: StartHostOptions): Promise<RunningHost>
           return undefined;
         }
       },
+      approvalRules: (ask): PermissionRuleRef[] | null => service.permissions.check(ask),
       approvalNote: (sessionId, toolName, args): string | undefined => amoApprovalNote(amoToolsFor(service, { sessionId }), toolName, args),
       roleGiven: (sessionId): void => {
         try {
@@ -329,6 +330,7 @@ export async function startHost(options: StartHostOptions): Promise<RunningHost>
       // Only an explicit dir is passed down: otherwise the CLI is left to find ~/.claude (and ~/.claude.json) itself.
       ...(options.localClaudeHome ? { localClaudeHome: options.localClaudeHome } : {}),
       accounts: claudeAccounts,
+      approvalRules: (ask): PermissionRuleRef[] | null => service.permissions.check(ask),
       mcp: { launch: (target, native): McpLaunch => service.mcp.launch(target, native), noteStatus: (sessionId, list): void => service.mcp.noteStatus(sessionId, list) },
       mcpTools: (sessionId) => amoToolsFor(service, { sessionId }),
       mcpInstructions: (sessionId): string => {
@@ -344,6 +346,7 @@ export async function startHost(options: StartHostOptions): Promise<RunningHost>
     await step("dsh");
     dsh = new DshRuntime({
       store,
+      approvalRules: (ask): PermissionRuleRef[] | null => service.permissions.check(ask),
       profiles,
       credentials,
       providers: channels.dshProviders,
@@ -360,6 +363,7 @@ export async function startHost(options: StartHostOptions): Promise<RunningHost>
       ...(options.dshAutoStallMs !== undefined ? { autoStallMs: options.dshAutoStallMs } : {}),
     });
     const agyRuntime = antigravity = new AntigravityRuntime({
+      approvalRules: (ask): PermissionRuleRef[] | null => service.permissions.check(ask),
       store, profiles, identities,
       mcp: () => mcp,
       mcpServers: { launch: (target, native): McpLaunch => service.mcp.launch(target, native) },

@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { ApprovalRules } from "../../core/approval-rules.js";
 import { readFileSync } from "node:fs";
 import { resolve as resolvePath } from "node:path";
 import { createSdkMcpServer, forkSession, getSessionInfo, getSessionMessages, query, renameSession, tool, type HookCallbackMatcher, type HookEvent, type SDKMessage, type SDKUserMessage, type SlashCommand as SdkSlashCommand } from "@anthropic-ai/claude-agent-sdk";
@@ -67,6 +68,8 @@ export interface ClaudeRuntimeOptions {
   localClaudeHome?: string;
   /** Claude 多账号 (2026-11-03): the subscription's accounts; default: the person's own dir only. */
   accounts?: ClaudeAccounts;
+  /** 审批规则 (R5-3): asked before a command goes to the person (core/approval-rules.ts). */
+  approvalRules?: ApprovalRules;
   now?: () => Date;
   /** An idle query (no turn, no background task) is closed after this long; the next message resumes it. */
   idleCloseMs?: number;
@@ -152,6 +155,7 @@ export class ClaudeRuntime extends RuntimeBase implements SessionRuntimeApi {
       sendMessage: (id, text) => this.sendMessage(id, text),
       close: (id) => this.close(id),
       clearIdle: (live) => this.clearIdle(live),
+      ...(options.approvalRules ? { approvalRules: options.approvalRules } : {}),
       approvalNote: (id, toolName, input) => {
         const prefix = `mcp__${AMO_MCP_NAME}__`;
         return toolName.startsWith(prefix) ? amoApprovalNote(this.options.mcpTools?.(id) ?? [], toolName.slice(prefix.length), input) : undefined;
@@ -617,6 +621,7 @@ export class ClaudeRuntime extends RuntimeBase implements SessionRuntimeApi {
       try {
         await live.q.setModel(options.model ?? this.profile(session.profileId).model ?? undefined);
         await live.q.setPermissionMode(claudePermissionMode(options.permission));
+        live.permissionMode = claudePermissionMode(options.permission);
         await live.q.applyFlagSettings({ effortLevel: (options.effort as never) ?? null, fastMode: (options.fast as never) ?? null });
       } catch (err) {
         this.emit("log", `could not switch options of ${sessionId}: ${String(err)}`);

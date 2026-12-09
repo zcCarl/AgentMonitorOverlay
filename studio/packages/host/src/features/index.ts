@@ -59,6 +59,7 @@ import { dutyTools } from "./duty/mcp.js";
 import { tracksRoutes } from "./tracks/routes.js";
 import { tracksTools } from "./tracks/mcp.js";
 import { reviewProgressRoutes } from "./reviewprogress/routes.js";
+import { permissionsRoutes } from "./permissions/routes.js";
 import { whiteboardRoutes } from "./whiteboard/routes.js";
 import { whiteboardTools } from "./whiteboard/mcp.js";
 import { deskRoutes } from "./desk/routes.js";
@@ -118,6 +119,8 @@ export const FEATURES: readonly HostFeature[] = [
   { name: "issues", routes: () => [], tools: issuesTools },
   { name: "tracks", routes: tracksRoutes, tools: tracksTools },
   { name: "reviewprogress", routes: reviewProgressRoutes },
+  // Rules can only be changed through the person-facing REST API.
+  { name: "permissions", routes: permissionsRoutes },
   { name: "whiteboard", routes: whiteboardRoutes, tools: whiteboardTools },
   { name: "desk", routes: deskRoutes, tools: deskTools },
   { name: "deskwindows", routes: deskWindowRoutes, tools: windowTools },

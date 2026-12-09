@@ -1,3 +1,4 @@
+import type { ApprovalRules } from "../../core/approval-rules.js";
 import { randomUUID } from "node:crypto";
 import { inTurn, type ApprovalDecision, type Attachment, type Id, type ModelOption, type ModelProfile, type ProfileChoices, type QuestionReply, type Session, type SessionOptions, type SlashCommand, type SlashCommandList, type SlashCommandResult, type UserDelivery, type Workspace, type AccountUsage, type codex } from "@amo-studio/protocol";
 import type { Store } from "../../store/store.js";
@@ -59,6 +60,8 @@ export interface CodexRuntimeOptions {
   roleGiven?: (sessionId: Id) => void;
   /** What an AMO tool call the person is asked to approve would change (AmoTool.approvalNote), for the card. */
   approvalNote?: (sessionId: Id, toolName: string, args: Record<string, unknown>) => string | undefined;
+  /** 审批规则 (R5-3): asked before a command goes to the person (core/approval-rules.ts). */
+  approvalRules?: ApprovalRules;
 }
 
 /** Every change, already persisted (except `item.delta`, which carries the last persisted seq), and log lines. */
@@ -85,6 +88,7 @@ export class CodexRuntime extends RuntimeBase {
       handleFor: (profileId) => this.handleFor(profileId),
       profile: (id) => this.profile(id),
       ...(options.approvalNote ? { approvalNote: options.approvalNote } : {}),
+      ...(options.approvalRules ? { approvalRules: options.approvalRules } : {}),
     };
     this.asks = new CodexAsks(core);
     this.events = new CodexEvents(

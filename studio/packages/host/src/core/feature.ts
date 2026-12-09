@@ -48,6 +48,7 @@ export type FeatureName =
   | "duty"
   | "tracks"
   | "reviewProgress"
+  | "permissions"
   | "whiteboard"
   | "desk"
   | "workbenchBots";

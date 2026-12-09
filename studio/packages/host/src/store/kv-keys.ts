@@ -92,6 +92,7 @@ export const KV_KEYS: readonly KvKey[] = [
   { key: "retention.drafts", scope: "global", owner: "features/retention/service.ts", what: "输入框里有没发的草稿的会话 id（界面报来的，只有 id）；从没报过就不自动归档、删除" },
   { key: "retention.auto-archived", scope: "global", owner: "core/retention.ts", what: "自动归档了、列表里还在提示的任务" },
   { key: "data.purging", scope: "global", owner: "core/purging.ts", what: "彻底删除还没做完的：要删的东西和要清的图片，Host 中途停了下次启动接着删（R4-15）" },
+  { key: "permissions.groups-off", scope: "global", owner: "features/permissions/service.ts", what: "审批规则：关掉的「总是问我」自带分组" },
   // Per session, task, project: deleted with it (Store.purge)
   { key: "desk:folder", scope: "global", owner: "features/desk/files.ts", what: "工作台的位置" },
   { key: "desk:task", scope: "global", owner: "features/desk/files.ts", what: "工作台主控任务" },

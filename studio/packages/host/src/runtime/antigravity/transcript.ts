@@ -104,6 +104,8 @@ export class Transcript {
     return [...this.tools.values()].some(({ running, data }) => running && data.status === "in_progress" && ((data.kind === "execute" && record(data.rawInput).IsDaemon !== true) || /\b(?:start|invoke)_subagent\b/i.test(str(data.title) ?? "")));
   }
 
+  ruleSource(toolId: string): Record<string, unknown> | undefined { return this.tools.get(toolId)?.data; }
+
   hasTool(toolId: unknown): boolean { return typeof toolId === "string" && this.tools.has(toolId); }
 
   toolsRunning(): boolean { return [...this.tools.values()].some((tool) => tool.running && tool.data.status === "in_progress"); }

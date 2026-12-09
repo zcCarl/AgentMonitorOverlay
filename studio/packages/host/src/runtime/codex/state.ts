@@ -1,3 +1,4 @@
+import type { ApprovalRules } from "../../core/approval-rules.js";
 import type { codex, Id, ModelProfile, QuestionPrompt, Session } from "@amo-studio/protocol";
 import type { RuntimeCore } from "../runtime.js";
 import type { ServerRequest } from "./rpc-client.js";
@@ -86,4 +87,6 @@ export interface CodexCore extends RuntimeCore {
   profile(id: Id): ModelProfile;
   /** What an AMO tool call the person is asked to approve would change (AmoTool.approvalNote), for the card. */
   approvalNote?(sessionId: Id, toolName: string, args: Record<string, unknown>): string | undefined;
+  /** 审批规则 (R5-3): asked before a command goes to the person (core/approval-rules.ts). */
+  approvalRules?: ApprovalRules;
 }

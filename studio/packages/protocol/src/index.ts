@@ -42,3 +42,4 @@ export * from "./lead-talk.js";
 export * from "./reviewprogress.js";
 export * from "./refs.js";
 export * from "./latest.js";
+export * from "./permissions.js";

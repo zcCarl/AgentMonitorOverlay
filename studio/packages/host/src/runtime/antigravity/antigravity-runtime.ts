@@ -1,5 +1,6 @@
 import type { AccountUsage, ApprovalDecision, Attachment, Id, McpApply, ModelProfile, ProfileChoices, QuestionReply, Session, SessionItem, SessionOptions, SlashCommandList, SlashCommandResult } from "@amo-studio/protocol";
 import type { CliRecord } from "../../core/purging.js";
+import type { ApprovalRules } from "../../core/approval-rules.js";
 import type { Store } from "../../store/store.js";
 import { withDelivery } from "../items.js";
 import { profileGone } from "../profiles.js";
@@ -16,6 +17,7 @@ export interface AntigravityRuntimeOptions extends NativeOptions {
   forget?: (accountId: string, ref: string) => void;
   attachment?: (id: Id) => Attachment | undefined;
   stopGraceMs?: number;
+  approvalRules?: ApprovalRules;
   now?: () => Date;
 }
 
@@ -115,6 +117,7 @@ export class AntigravityRuntime extends RuntimeBase implements SessionRuntimeApi
       clearReplay: () => { if (this.store.getKv(replayKey(session.id))) this.store.deleteKv(replayKey(session.id)); },
       applyConfig: (wire, options) => this.applyConfig(wire, profile, options),
       stopGraceMs: this.options.stopGraceMs,
+      approvalRules: this.options.approvalRules,
     }, opened);
     this.flows.set(session.id, result);
     return result;

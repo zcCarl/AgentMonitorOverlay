@@ -3,6 +3,7 @@ import { packIdOf, reviewTargetOf } from "../viewpacks/logic.js";
 import { openReview } from "../gitreview/open.js";
 import { openViewer } from "../viewer/open.js";
 import type { FileDiff, SessionStatus } from "@amo-studio/protocol";
+import { RuleNote } from "./ApprovalRules.js";
 import { Markdown } from "../lib/markdown.js";
 import {
   ACTIVITY_ICON,
@@ -388,16 +389,16 @@ const APPROVAL_WHAT: Record<ApprovalItem["kind"], string> = { command: "执行�
 /** An answered approval: one quiet line in the work. */
 function ApprovalRow({ item }: { item: ApprovalItem }) {
   const state = item.state === "pending" ? "accepted" : item.state;
+  const ruled = state === "accepted" && !!item.rules?.length;
+  const [open, setOpen] = useState(false);
   return (
-    <div className={PR.root} data-testid="approval" data-state={item.state}>
-      <RowButton icon={state === "declined" ? <IconX /> : <IconCheck />} iconClass={state === "declined" ? "text-status-warning-text" : undefined} open={false} expandable={false} onToggle={() => undefined}>
-        <span className={PR.title}>
-          {APPROVAL_DONE[state]}
-          {APPROVAL_WHAT[item.kind]}
-        </span>
+    <div className={PR.root} data-testid="approval" data-state={item.state} data-ruled={ruled || undefined}>
+      <RowButton icon={state === "declined" ? <IconX /> : <IconCheck />} iconClass={state === "declined" ? "text-status-warning-text" : undefined} open={open} expandable={ruled} onToggle={() => setOpen((v) => !v)}>
+        <span className={PR.title}>{ruled ? "按你的规则放行" : APPROVAL_DONE[state] + APPROVAL_WHAT[item.kind]}</span>
         <span className={PR.dot} />
         <span className={PR.summary(true, false)}>{item.summary}</span>
       </RowButton>
+      {ruled && open && <RuleNote rules={item.rules!} />}
     </div>
   );
 }

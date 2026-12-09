@@ -1,8 +1,10 @@
 import type { ApprovalDecision, ApprovalKind, Id, QuestionReply } from "@amo-studio/protocol";
+import type { ApprovalRules } from "../../core/approval-rules.js";
 import { newId } from "../../store/store.js";
 import type { RuntimeCore } from "../runtime.js";
 import { CANCELLED, selected, type PermissionResult } from "./native.js";
 import { actionClosed, badRequest, namedServer, permissionOptions, record, str, type NativePermissionOption } from "./protocol.js";
+import { agyAsk, agentOf, ownBrainFile, RuleLocations, type RuleSession } from "./rule-ask.js";
 import { Transcript, toolFields } from "./transcript.js";
 
 interface PermissionWait {
@@ -21,13 +23,14 @@ const refuse = (option: NativePermissionOption): boolean => option.kind === "rej
 
 export class PendingRequests {
   private readonly waits = new Map<Id, PermissionWait>();
+  private readonly locations = new RuleLocations();
 
-  constructor(private readonly core: RuntimeCore, private readonly id: Id, private readonly cwd: string, private readonly transcript: Transcript, private readonly changed: () => void) {}
+  constructor(private readonly core: RuntimeCore, private readonly id: Id, private readonly cwd: string, private readonly transcript: Transcript, private readonly changed: () => void, private readonly rules?: ApprovalRules) {}
 
   get size(): number { return this.waits.size; }
   get hasApproval(): boolean { return [...this.waits.values()].some((item) => !!item.approvalId); }
 
-  async request(params: Record<string, unknown>, permission?: string): Promise<PermissionResult> {
+  async request(params: Record<string, unknown>, permission: string | undefined, session: RuleSession, active: () => boolean): Promise<PermissionResult> {
     const tool = record(params.toolCall);
     const toolId = str(tool.toolCallId);
     const options = permissionOptions(params.options);
@@ -43,16 +46,28 @@ export class PendingRequests {
     if (permission === "full-access" || (permission === "auto-accept-edits" && edit) || ((permission === "auto" || permission === "auto-accept-edits") && amo)) {
       if (allow) return result(allow);
     }
+    const mcp = namedServer(tool) !== undefined || record(tool._meta).is_mcp_tool_call === true;
+    const ask = allow && permission !== "auto" && !mcp ? agyAsk(tool, this.transcript.ruleSource(toolId)) : null;
+    if (ask?.kind === "read" && !agentOf(toolId) && session.geminiHome && session.appDataDir && ownBrainFile(ask.path, session.geminiHome, session.conversationId, session.appDataDir)) {
+      return result(allow);
+    }
     this.transcript.approvalTool(tool);
     const fields = toolFields(tool, this.cwd);
     const approvalId = newId("approval");
     const category: ApprovalKind = edit ? "fileChange" : kind === "execute" ? "command" : "permissions";
+    if (ask?.kind === "workflow") {
+      fields.summary = ask.path;
+      fields.input = ask.cwd;
+    }
+    const request = ask && this.rules ? await this.locations.ask(ask, toolId, session, this.cwd, this.id, approvalId) : null;
+    if (!active()) return CANCELLED;
+    const rules = request ? this.rules?.(request) : null;
     const cancel = options.some((o) => o.optionId === cancelId) ? [] : [{ id: cancelId, label: "取消操作" }];
     const choices = [...options.map((o) => ({ id: o.optionId, label: o.name, warning: o.warning })), ...cancel];
     const item = this.core.appendItem(this.id, {
-      type: "approval", approvalId, kind: category, summary: fields.summary, detail: fields.input ?? fields.detail, state: "pending", choices,
+      type: "approval", approvalId, kind: category, summary: fields.summary, detail: fields.input ?? fields.detail, state: rules ? "accepted" : "pending", ...(rules ? { rules } : { choices }),
     }, this.transcript.raw("session/request_permission", toolId));
-    return this.wait({ itemId: item.id, toolId, approvalId, options, labels: [] });
+    return rules ? result(allow) : this.wait({ itemId: item.id, toolId, approvalId, options, labels: [] });
   }
 
   private async question(id: string, tool: Record<string, unknown>, options: NativePermissionOption[]): Promise<PermissionResult> {
@@ -82,7 +97,9 @@ export class PendingRequests {
     const pending = [...this.waits.values()].find((w) => w.approvalId === approvalId);
     if (!pending) throw actionClosed();
     const custom = typeof decision === "object" ? decision.optionId : undefined;
-    const option = custom !== undefined ? pending.options.find((o) => o.optionId === custom) : pending.options.find(decision === "accept" ? accept : refuse);
+    const option = custom !== undefined ? pending.options.find((o) => o.optionId === custom) : (decision === "accept"
+      ? pending.options.find((o) => o.kind === "allow_once") ?? pending.options.find(accept)
+      : pending.options.find(refuse));
     if ((custom !== undefined && custom !== cancelId && !option) || (decision === "accept" && !option)) throw badRequest("Antigravity 没有提供这个审批选项");
     this.waits.delete(pending.itemId);
     this.core.updateItem(pending.itemId, (i) => i.type === "approval" ? { ...i, state: option && accept(option) ? "accepted" : "declined" } : i);

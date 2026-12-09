@@ -103,6 +103,21 @@ it("preserves native option IDs for approvals and always asks fixed-choice quest
   expect(store.listItems(session.id).filter((i) => i.type === "agent").map((i) => i.markdown)).toEqual(["grant-always", "second"]);
 });
 
+it("uses a local rule to approve a native command once and records the exact request", async () => {
+  await runtime.closeAll();
+  const approvalRules = vi.fn(() => [{ id: "pr-test", label: "git status …" }]);
+  runtime = makeRuntime([], { approvalRules });
+  const session = await start("rule command");
+  await vi.waitFor(() => expect(store.listItems(session.id)).toContainEqual(expect.objectContaining({
+    type: "approval", state: "accepted", rules: [{ id: "pr-test", label: "git status …" }],
+  })));
+  await done(session.id);
+  expect(approvalRules).toHaveBeenCalledWith(expect.objectContaining({
+    sessionId: session.id, kind: "command", text: "git status --short", shell: "powershell",
+  }));
+  expect(store.listItems(session.id)).toContainEqual(expect.objectContaining({ type: "agent", markdown: "grant-once" }));
+});
+
 it("applies full access to tool requests that arrive after an in-turn permission change", async () => {
   const session = await start("approval then edit");
   const approval = await vi.waitFor(() => {

@@ -11,6 +11,7 @@ import type { UnderRoutes } from "./archive-under.js";
 import type { AutoArchived, RetentionRoutes } from "./retention.js";
 import type { DutyRoutes } from "./duty.js";
 import type { WorkbenchBotRoutes } from "./workbench-bots.js";
+import type { PermissionRoutes } from "./permissions.js";
 import type { FileRoutes } from "./files.js";
 import type { GitReviewRoutes } from "./gitreview.js";
 import type { MaintenanceRoutes } from "./maintenance.js";
@@ -764,6 +765,7 @@ export interface HostRoutes
     MarkRoutes,
     McpRoutes,
     OpenInRoutes,
+    PermissionRoutes,
     PromptTemplateRoutes,
     QuestionRoutes,
     RemoteRoutes,

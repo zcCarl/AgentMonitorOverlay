@@ -426,4 +426,11 @@ export const MIGRATIONS: readonly Migration[] = [
   CREATE INDEX task_notes_session ON task_notes(session_id, created_at);
   `,
   },
+  // Approval rules and the recent decision log (upstream R5-3).
+  `
+  CREATE TABLE IF NOT EXISTS permission_rules (id TEXT PRIMARY KEY, body TEXT NOT NULL, created_at TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS permission_log (id INTEGER PRIMARY KEY, session_id TEXT NOT NULL, at TEXT NOT NULL, body TEXT NOT NULL);
+  CREATE INDEX IF NOT EXISTS permission_log_at ON permission_log(at);
+  CREATE INDEX IF NOT EXISTS permission_log_session ON permission_log(session_id);
+  `,
 ];

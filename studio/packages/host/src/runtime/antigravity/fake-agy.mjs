@@ -95,12 +95,12 @@ input.on("line", (line) => {
         waiting = id;
         update("current_mode_update", { currentModeId: "default" });
       }
-      else if (body === "approval" || body === "approval then edit" || body === "question") {
+      else if (body === "approval" || body === "approval then edit" || body === "rule command" || body === "question") {
         const question = body === "question";
         pendingEdit = body === "approval then edit";
         pendingId = id;
         send({ id: "choice", method: "session/request_permission", params: { sessionId,
-          toolCall: { toolCallId: question ? "interaction_1" : "cmd_1", title: question ? "Choose" : "Run command?", kind: question ? "other" : "execute" },
+          toolCall: { toolCallId: question ? "interaction_1" : "cmd_1", title: question ? "Choose" : "Run command?", kind: question ? "other" : "execute", ...(body === "rule command" ? { name: "run_command", rawInput: { CommandLine: "git status --short" } } : {}) },
           options: question ? [{ optionId: "first", name: "Same", kind: "allow_once" }, { optionId: "second", name: "Same", kind: "allow_once" }]
             : [{ optionId: "grant-once", name: "Allow once", kind: "allow_once" }, { optionId: "grant-always", name: "Allow always", kind: "allow_always" }, { optionId: "reject", name: "Reject", kind: "reject_once" }] } });
       } else if (body === "leave command running") {

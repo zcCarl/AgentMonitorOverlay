@@ -2,6 +2,7 @@ import { type ReactNode, createContext, memo, useContext, useEffect, useLayoutEf
 import type { Annotation, ApprovalDecision, Session, SessionItem, TurnUsage } from "@amo-studio/protocol";
 import { inTurn, messageOrigin, splitAnnotationRefs, splitRoleUpdate } from "@amo-studio/protocol";
 import { OriginMessage } from "./OriginMessage.js";
+import { RuleOffer } from "./ApprovalRules.js";
 import { Markdown } from "../lib/markdown.js";
 import { copyText } from "../host/client.js";
 import { IconCheck, IconChevronDown, IconChevronRight, IconCopy, IconEdit, IconFork, IconTerminal, IconSparkle } from "./icons.js";
@@ -525,7 +526,7 @@ function ApprovalCard({ item, busy, onApprove }: { item: ApprovalItem; busy: boo
         <span className={APPROVAL.wait}>等待你的确认</span>
       </div>
       <code className={APPROVAL.detail}>{item.summary}</code>
-      {item.detail && <span className={APPROVAL.cwd}>{item.detail}</span>}
+      {item.detail && <span className={`${APPROVAL.cwd} [overflow-wrap:anywhere]`}>{item.detail}</span>}
       <div className={APPROVAL.actions}>
         {item.choices?.length ? item.choices.map((choice) => (
           <button key={choice.id} type="button" className={APPROVAL.option(false)} disabled={busy} onClick={() => onApprove(item, { optionId: choice.id })}>
@@ -539,6 +540,7 @@ function ApprovalCard({ item, busy, onApprove }: { item: ApprovalItem; busy: boo
           </>
         )}
       </div>
+      <RuleOffer item={item} busy={busy} />
     </div>
   );
 }

@@ -34,6 +34,7 @@ import { DecisionPrompt, SessionDecisions } from "../collab/DecisionPanel.js";
 import { PlanReviewBar, sendRevision } from "../chat/questions/PlanReview.js";
 import { WakeBar } from "../chat/WakeBar.js";
 import { ContextHint } from "../chat/ContextHint.js";
+import { ApprovalRulesContext, useApprovalRulesApi } from "../chat/ApprovalRules.js";
 import { QuestionSeatContext } from "../chat/questions/QuestionRecord.js";
 import { AnnotationBubble, contentRect, SelectionBar, type BubbleTarget, type ContentRect } from "../review/AnnotationBubble.js";
 import { annotationAt, annotationRect, flashAnnotation, highlightsSupported, useAnnotationHighlights } from "../review/highlights.js";
@@ -410,6 +411,7 @@ export function Thread({ link, presets, session, firstMessage, profile, profiles
   // The copy's own computer (远程选 MCP, 2026-11-17: the composer's MCP is that one's).
   const copyRemote = isRemote && session?.taskId ? tasks?.find((t) => t.id === session.taskId)?.remote : undefined;
   const readOnly = !session || claudeSub || remoteSub || !!remote?.revoked || session.writer === "archived" || session.writer === "terminal-handoff";
+  const approvalRules = useApprovalRulesApi(link, session?.id ?? null, isRemote || !!readOnly);
   const workbenchFocus = useContext(WorkbenchPanelContext);
   const focusedPane = workbenchFocus ?? true;
   const [glow, setGlow] = useState(false);
@@ -731,15 +733,17 @@ export function Thread({ link, presets, session, firstMessage, profile, profiles
               ))}
             <AttachLink.Provider value={link}>
               <QuestionSeatContext.Provider value={seat}>
-                {/* A remote session's approvals grey while its computer is away (or the grant is gone): they are checked again there. */}
-                <SubagentStatusContext.Provider value={subagentStatus}>
-                  <AlsoReadContext.Provider value={leadTalk && !leadTalk.all ? leadTalk.talk.also : null}>
-                  <DrawnAsContext.Provider value={toldCards}>
-                  <Transcript session={session} items={shownItems} annotations={annotations} model={model} busy={busy || !!blocked} view={view} onApprove={onApprove} onJump={onJump} keepTurn={initialScroll?.key} {...(onDelivery && !readOnly && !blocked ? { onDelivery: deliver, ...(sendNowOff ? { sendNowOff } : {}) } : {})} givingWay={halting === "now"} waitsForSubagents={waitsForSubagents} {...(onFork && !readOnly && !blocked ? { onFork, ...(forkRuntime ? { forkRuntime } : {}), ...(forkOff ? { forkOff } : {}) } : {})} {...(review ? { review } : {})} />
-                  </DrawnAsContext.Provider>
-                  </AlsoReadContext.Provider>
-                  {afterChat}
-                </SubagentStatusContext.Provider>
+                <ApprovalRulesContext.Provider value={approvalRules}>
+                  {/* A remote session's approvals grey while its computer is away (or the grant is gone): they are checked again there. */}
+                  <SubagentStatusContext.Provider value={subagentStatus}>
+                    <AlsoReadContext.Provider value={leadTalk && !leadTalk.all ? leadTalk.talk.also : null}>
+                    <DrawnAsContext.Provider value={toldCards}>
+                    <Transcript session={session} items={shownItems} annotations={annotations} model={model} busy={busy || !!blocked} view={view} onApprove={onApprove} onJump={onJump} keepTurn={initialScroll?.key} {...(onDelivery && !readOnly && !blocked ? { onDelivery: deliver, ...(sendNowOff ? { sendNowOff } : {}) } : {})} givingWay={halting === "now"} waitsForSubagents={waitsForSubagents} {...(onFork && !readOnly && !blocked ? { onFork, ...(forkRuntime ? { forkRuntime } : {}), ...(forkOff ? { forkOff } : {}) } : {})} {...(review ? { review } : {})} />
+                    </DrawnAsContext.Provider>
+                    </AlsoReadContext.Provider>
+                    {afterChat}
+                  </SubagentStatusContext.Provider>
+                </ApprovalRulesContext.Provider>
               </QuestionSeatContext.Provider>
             </AttachLink.Provider>
           </div>

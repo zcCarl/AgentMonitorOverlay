@@ -98,6 +98,7 @@ export interface Opened {
   skippedMcp: McpSkipped[];
   mcpNames: string[];
   forked: boolean;
+  ruleHome?: { geminiHome: string; appDataDir: string };
 }
 
 export class NativeSessions {
@@ -116,7 +117,7 @@ export class NativeSessions {
     return Object.keys(extra).sort().filter((key) => key !== "amo").map((key) => [key, extra[key]!] as const);
   }
 
-  private async spawn(accountId: string, cwd: string): Promise<{ agent: NativeAgent; capabilities: AcpCapabilities }> {
+  private async spawn(accountId: string, cwd: string): Promise<{ agent: NativeAgent; capabilities: AcpCapabilities; ruleHome?: Opened["ruleHome"] }> {
     const generation = this.generations.get(accountId);
     if (this.closed) throw badRequest("AMO Studio 正在关闭");
     const spec = await this.options.spawnSpec(accountId, cwd);
@@ -136,7 +137,10 @@ export class NativeSessions {
     });
     try {
       const capabilities = await initialize(conn, this.options.authMethod?.(accountId) ?? "oauth-personal");
-      return { agent, capabilities };
+      const appDir = spec.args.indexOf("--app-data-dir");
+      const appDataDir = appDir === -1 ? "antigravity-cli" : spec.args[appDir + 1];
+      const geminiHome = spec.env?.GEMINI_HOME;
+      return { agent, capabilities, ...(geminiHome && appDataDir ? { ruleHome: { geminiHome, appDataDir } } : {}) };
     } catch (error) {
       await agent.close();
       throw explain(error);
@@ -147,7 +151,7 @@ export class NativeSessions {
     accountId: string; cwd: string; target: Id | McpDraft; sessionToken?: string; resume?: string; fork?: string;
     attachments?: readonly (Pick<Attachment, "id" | "path"> | { id: null; path: string })[];
   }): Promise<Opened> {
-    const { agent, capabilities } = await this.spawn(input.accountId, input.cwd);
+    const { agent, capabilities, ruleHome } = await this.spawn(input.accountId, input.cwd);
     try {
       const specs = this.extraMcp(input.target);
       const mcpKey = JSON.stringify(specs);
@@ -188,7 +192,7 @@ export class NativeSessions {
       const id = str(record(result).sessionId) ?? input.resume;
       if (!id) throw new AcpError("Antigravity 未返回会话编号", -32000);
       agent.sessionId = id;
-      return { agent, capabilities, mcpKey, skippedMcp, mcpNames, forked };
+      return { agent, capabilities, mcpKey, skippedMcp, mcpNames, forked, ...(ruleHome ? { ruleHome } : {}) };
     } catch (error) {
       await agent.close();
       throw explain(error);

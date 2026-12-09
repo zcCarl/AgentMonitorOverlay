@@ -38,6 +38,7 @@ import { IssuesFeature } from "./features/issues/service.js";
 import { DutyFeature } from "./features/duty/service.js";
 import { TracksFeature } from "./features/tracks/service.js";
 import { ReviewProgressFeature } from "./features/reviewprogress/service.js";
+import { PermissionsFeature } from "./features/permissions/service.js";
 import { WhiteboardFeature } from "./features/whiteboard/service.js";
 import { DeskFeature } from "./features/desk/service.js";
 import { WorkbenchBotsFeature } from "./features/workbenchbots/service.js";
@@ -116,6 +117,7 @@ export class HostService extends EventEmitter<HostServiceEvents> {
   /** 白板 (2026-11-16): a session's working board, written by its AI, annotated by the person. */
   readonly whiteboard: WhiteboardFeature = new WhiteboardFeature(this);
   readonly desk: DeskFeature = new DeskFeature(this);
+  readonly permissions: PermissionsFeature = new PermissionsFeature(this);
   readonly workbenchBots: WorkbenchBotsFeature = new WorkbenchBotsFeature(this);
   /** The runtimes of this computer, plus "remote" for copies of tasks paired devices granted it (远程 step 2). */
   readonly runtime: SessionRuntimeApi;
@@ -149,6 +151,8 @@ export class HostService extends EventEmitter<HostServiceEvents> {
     } = {},
   ) {
     super();
+    // Each feature can follow Host events throughout its lifetime. This count is fixed at setup.
+    this.setMaxListeners(30);
     // "remote" (copies of tasks paired devices granted this computer) is one more runtime of the router; a single runtime
     // (tests) gets a router around it first.
     const router = runtime instanceof RuntimeRouter ? runtime : RuntimeRouter.around(store, runtime);
@@ -161,6 +165,7 @@ export class HostService extends EventEmitter<HostServiceEvents> {
     this.sessions.watchReports();
     this.collab.watchAnswers();
     this.tasks.watchColumns();
+    this.permissions.watch();
     this.duty.registerCheck(this.issues.dutyCheck());
     this.data.resume();
     this.desk.watch();

@@ -1,3 +1,4 @@
+import type { ApprovalRules } from "../../core/approval-rules.js";
 import type { Id, Session } from "@amo-studio/protocol";
 import type { RuntimeCore } from "../runtime.js";
 import type { ClaudeHome } from "./claude-env.js";
@@ -22,4 +23,6 @@ export interface ClaudeCore extends RuntimeCore {
   clearIdle(live: Live): void;
   /** What an AMO tool call the person is asked to approve would change (AmoTool.approvalNote), for the card. */
   approvalNote?(sessionId: Id, toolName: string, input: Record<string, unknown>): string | undefined;
+  /** 审批规则 (R5-3): asked before a command goes to the person (core/approval-rules.ts). */
+  approvalRules?: ApprovalRules;
 }

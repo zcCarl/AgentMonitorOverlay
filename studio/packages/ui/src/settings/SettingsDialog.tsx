@@ -17,6 +17,7 @@ import { useDialogSize } from "./dialogSize.js";
 import { MaintenancePage } from "./MaintenancePage.js";
 import { DutyPage } from "./DutyPage.js";
 import { McpPage } from "./McpPage.js";
+import { PermissionsPage } from "./PermissionsPage.js";
 import { FolderAccessSection } from "./FolderAccessSection.js";
 import { setScrollOnSend, setTranscriptView, TRANSCRIPT_VIEW_HINTS, TRANSCRIPT_VIEW_LABELS, useScrollOnSend, useTranscriptView, type TranscriptView } from "../chat/prefs.js";
 import { useChatSettings } from "../chat/cli/chatSettings.js";
@@ -37,6 +38,7 @@ const PAGES = [
   { id: "common", label: "项目与目录" },
   { id: "features", label: "功能" },
   { id: "mcp", label: "MCP" },
+  { id: "permissions", label: "审批规则" },
   { id: "experimental", label: "测试功能" },
   { id: "duty", label: "值守" },
   { id: "scratchpad", label: "便签" },
@@ -280,6 +282,7 @@ export function SettingsDialog({ link, state, settings, page: startPage, onClose
             {page === "data" && <DataPage link={link} />}
             {page === "duty" && <DutyPage link={link} state={state} />}
             {page === "mcp" && <McpPage link={link} />}
+            {page === "permissions" && <PermissionsPage link={link} />}
             {page === "maintenance" && <MaintenancePage link={link} />}
           </div>
         </div>
