@@ -194,7 +194,7 @@ export function TeamRelayBanner({ link, sends, threads, sessions }: { link: Host
           {/* The toggle at the end of the first line: folded, all of 中转 takes one line. */}
           <span className="teamsend-fold-line flex items-center min-w-0">
             {rows[0]}
-            <button type="button" className="teamsend-fold flex-none p-0 whitespace-nowrap border-0 bg-none [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-sm)] [color:var(--text-dim)] cursor-pointer hover:[color:var(--text)]" aria-expanded={!folded} onClick={() => setUnfolded(folded)} data-testid="team-fold">
+            <button type="button" className="teamsend-fold flex-none p-0 whitespace-nowrap border-0 [background:none] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-sm)] [color:var(--text-dim)] cursor-pointer hover:[color:var(--text)]" aria-expanded={!folded} onClick={() => setUnfolded(folded)} data-testid="team-fold">
               {folded ? `还有 ${rows.length - 1} 条中转 ▾` : "收起 ▴"}
             </button>
           </span>

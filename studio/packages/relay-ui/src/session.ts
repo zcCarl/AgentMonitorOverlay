@@ -58,11 +58,13 @@ export interface CoworkData {
   drafts: CoworkDraft[];
 }
 export type BoardPush = { type: "board"; ops: BoardOpRecord[] } | { type: "board-lock"; card: string; lock: BoardLock | null } | { type: "board-presence"; presence: BoardPresence[] };
+type CoworkListUpdate = (list: CoworkListItem[]) => CoworkListItem[];
 
 /** A 协作's 群聊 (kind cowork) or one of its 子会话 (a request with coworkId): they belong on the 协作 page. */
 export const coworkOf = (t: { kind: string; id: string; request?: { coworkId?: string | null } }): string | null => (t.kind === "cowork" ? t.id : (t.request?.coworkId ?? null));
 export const EMPTY_COWORK_DATA: CoworkData = { events: [], deliveries: [], drafts: [] };
 const upsert = <T extends { id: string | number }>(list: T[], x: T) => (list.some((y) => y.id === x.id) ? list.map((y) => (y.id === x.id ? x : y)) : [...list, x]);
+const coworkNewestFirst = (a: CoworkListItem, b: CoworkListItem) => b.updatedAt - a.updatedAt;
 
 export class Session {
   readonly client: RelayClient;
@@ -81,6 +83,10 @@ export class Session {
   private opened = false;
   /** Loads of the list going on: the threads events touched meanwhile. */
   private touched = new Set<Set<string>>();
+  /** Lists being fetched keep the cowork updates that arrived after their request started. */
+  private readonly coworkUpdates = new Set<CoworkListUpdate[]>();
+  private coworkRequest = 0;
+  private appliedCoworkRequest = 0;
   /** The thread on screen: its messages count as read while the window has focus. */
   openThread: string | null = null;
 
@@ -133,15 +139,21 @@ export class Session {
 
   /** A cowork as the service has it now (after a change of mine), keeping what I have not read. */
   putCowork(c: CoworkListItem | Omit<CoworkListItem, "unread" | "readSeq">): void {
-    const old = this.state.coworks.find((x) => x.id === c.id);
-    const item: CoworkListItem = { unread: old?.unread ?? 0, readSeq: old?.readSeq ?? 0, ...c };
-    this.set({ coworks: [item, ...this.state.coworks.filter((x) => x.id !== c.id)].sort((a, b) => b.updatedAt - a.updatedAt) });
+    this.updateCoworks((list) => {
+      const old = list.find((x) => x.id === c.id);
+      return upsert(list, { unread: old?.unread ?? 0, readSeq: old?.readSeq ?? 0, ...c });
+    });
+  }
+
+  private updateCoworks(update: CoworkListUpdate): void {
+    for (const updates of this.coworkUpdates) updates.push(update);
+    this.set({ coworks: update(this.state.coworks).sort(coworkNewestFirst) });
   }
 
   /** A cowork's events, deliveries and my drafts, loaded (again) from the service. */
   async loadCowork(id: string): Promise<void> {
     const d = await this.client.cowork(id);
-    this.putCowork(d.cowork);
+    // The list and its pushes own the cowork itself. A late detail reply must not roll back a new sub-conversation.
     this.set({ coworkData: { ...this.state.coworkData, [id]: { events: d.events, deliveries: d.deliveries, drafts: d.drafts } } });
   }
 
@@ -162,13 +174,24 @@ export class Session {
   }
 
   private async reloadCoworks(threads: ThreadView[]): Promise<void> {
+    const request = ++this.coworkRequest;
+    const updates: CoworkListUpdate[] = [];
+    this.coworkUpdates.add(updates);
     let list: CoworkListItem[];
     try {
       list = await this.client.coworks();
     } catch (err) {
-      if (err instanceof RelayClientError && err.status === 404) this.set({ coworksOk: false });
+      if (request > this.appliedCoworkRequest && err instanceof RelayClientError && err.status === 404) {
+        this.appliedCoworkRequest = request;
+        this.set({ coworksOk: false });
+      }
       return;
+    } finally {
+      this.coworkUpdates.delete(updates);
     }
+    if (request < this.appliedCoworkRequest) return;
+    this.appliedCoworkRequest = request;
+    list = updates.reduce((snapshot, update) => update(snapshot), list).sort(coworkNewestFirst);
     this.set({ coworks: list, coworksOk: true });
     // Events, deliveries and drafts of the open ones (a small team: a few), and what @-ed me while I was away.
     const data: Record<string, CoworkData> = {};
@@ -185,6 +208,7 @@ export class Session {
     const me = this.me.name;
     const unread = threads.filter((t) => coworkOf(t) && t.unread > 0);
     const found = await Promise.all(unread.map((t) => this.client.messages(t.id, t.readSeq).then((r) => r.messages.filter((m) => m.author !== me && m.mentions?.includes(me)), () => [] as Message[])));
+    if (request !== this.appliedCoworkRequest) return;
     this.set({ coworkData: { ...this.state.coworkData, ...data }, mentions: found.flat() });
   }
 
@@ -306,10 +330,11 @@ export class Session {
     else if (e.type === "left") this.set({ threads: this.state.threads.filter((t) => t.id !== e.threadId) });
     else if (e.type === "notes") for (const l of this.noteListeners) l(e.fileId);
     else if (e.type === "cowork") this.putCowork(e.cowork);
-    else if (e.type === "cowork-left") this.set({ coworks: this.state.coworks.filter((c) => c.id !== e.coworkId) });
+    else if (e.type === "cowork-left") this.updateCoworks((list) => list.filter((c) => c.id !== e.coworkId));
     else if (e.type === "cowork-agent") {
-      const c = this.state.coworks.find((x) => x.id === e.coworkId);
-      if (c) this.putCowork({ ...c, agents: c.agents.some((a) => a.mark === e.agent.mark) ? c.agents.map((a) => (a.mark === e.agent.mark ? e.agent : a)) : [...c.agents, e.agent] });
+      this.updateCoworks((list) => list.map((c) => c.id === e.coworkId
+        ? { ...c, agents: c.agents.some((a) => a.mark === e.agent.mark) ? c.agents.map((a) => a.mark === e.agent.mark ? e.agent : a) : [...c.agents, e.agent] }
+        : c));
     } else if (e.type === "cowork-event") this.putEvent(e.event);
     else if (e.type === "cowork-delivery") this.putDelivery(e.delivery);
     else if (e.type === "cowork-draft") this.putDraft(e.draft);
@@ -344,8 +369,7 @@ export class Session {
       const atMe = !mine && !!cw && !!e.message.mentions?.includes(this.me.name);
       this.set({ threads: [view, ...this.state.threads.filter((t) => t.id !== e.thread.id)], ...(atMe ? { mentions: [...this.state.mentions, e.message] } : {}) });
       // The cowork's row moves up with its 群聊 or a 子会话.
-      const c = cw ? this.state.coworks.find((x) => x.id === cw) : null;
-      if (c) this.putCowork({ ...c, updatedAt: Math.max(c.updatedAt, e.message.createdAt) });
+      if (cw) this.updateCoworks((list) => list.map((c) => c.id === cw ? { ...c, updatedAt: Math.max(c.updatedAt, e.message.createdAt) } : c));
       for (const l of this.messageListeners) l(e.message);
     }
   }

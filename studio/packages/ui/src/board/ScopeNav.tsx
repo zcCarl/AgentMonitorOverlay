@@ -329,7 +329,7 @@ export function ScopeNav({ link, workspaces, topics, tasks, sessions = [], scope
   // the label folds the section, and a folded one shows ▸.
   const head = (kind: PinKind, label: string, total: number, add: () => void, addLabel: string) => (
     <div className="nav-head flex items-center gap-2 [padding:12px_0_4px] pr-1 [&[draggable='true']]:cursor-grab [&[draggable='true']:active]:[cursor:grabbing]" draggable title="拖动标题调整项目和专题模块的上下顺序" onDragStart={(e) => startDrag(e, { type: "section", kind })} onDragEnd={endDrag}>
-      <button type="button" className="nav-fold flex-none flex items-center gap-1.5 [padding:0_4px] border-0 bg-none cursor-pointer text-left text-[11px] font-normal [color:var(--text-faint)] [letter-spacing:0.18em] hover:[color:var(--text)]" aria-expanded={!folded[kind]} onClick={() => fold(kind)} title={folded[kind] ? "展开" : "折叠：只留置顶的"} data-testid={`fold-${kind}`}>
+      <button type="button" className="nav-fold flex-none flex items-center gap-1.5 [padding:0_4px] border-0 [background:none] cursor-pointer text-left text-[11px] font-normal [color:var(--text-faint)] [letter-spacing:0.18em] hover:[color:var(--text)]" aria-expanded={!folded[kind]} onClick={() => fold(kind)} title={folded[kind] ? "展开" : "折叠：只留置顶的"} data-testid={`fold-${kind}`}>
         {folded[kind] && (
           <span className="nav-chev text-[10px] [letter-spacing:0]" aria-hidden="true">
             ▸
@@ -416,7 +416,7 @@ export function ScopeNav({ link, workspaces, topics, tasks, sessions = [], scope
             </>
           )}
           {folded.topic && topicRows.length < liveTopics.length && (
-            <button type="button" className="nav-more border-0 bg-none [padding:4px_8px] text-left [font-size:var(--fs-cap)] [color:var(--text-faint)] cursor-pointer hover:[color:var(--text)]" onClick={() => fold("topic")}>
+            <button type="button" className="nav-more border-0 [background:none] [padding:4px_8px] text-left [font-size:var(--fs-cap)] [color:var(--text-faint)] cursor-pointer hover:[color:var(--text)]" onClick={() => fold("topic")}>
               还有 {liveTopics.length - topicRows.length} 个专题
             </button>
           )}
@@ -473,7 +473,7 @@ export function ScopeNav({ link, workspaces, topics, tasks, sessions = [], scope
             </>
           )}
           {folded.project && projectRows.length < projects.length && (
-            <button type="button" className="nav-more border-0 bg-none [padding:4px_8px] text-left [font-size:var(--fs-cap)] [color:var(--text-faint)] cursor-pointer hover:[color:var(--text)]" onClick={() => fold("project")}>
+            <button type="button" className="nav-more border-0 [background:none] [padding:4px_8px] text-left [font-size:var(--fs-cap)] [color:var(--text-faint)] cursor-pointer hover:[color:var(--text)]" onClick={() => fold("project")}>
               还有 {projects.length - projectRows.length} 个项目
             </button>
           )}

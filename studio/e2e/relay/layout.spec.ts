@@ -77,6 +77,7 @@ test("layout A: rail, list, main, 信息栏 — every page at 1280, 1080 and 960
   await page.getByLabel(/负责什么/).fill("程序 · 战斗");
   await page.getByRole("button", { name: "注册并登录" }).click();
   await expect(page.locator(".rail")).toBeVisible();
+  await expect(page.locator(".rail-item", { hasText: "传文件" })).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   const coder = new relay.RelayClient(server.url, store.login("程序老李", "pw-1234").key);
 
   // What there is: the planner's AI asks with a file; the planner asks too; I asked the planner; chats of each kind.
@@ -107,6 +108,7 @@ test("layout A: rail, list, main, 信息栏 — every page at 1280, 1080 and 960
   // The 协作's 子会话 to me comes only as a row of 「协作里等我」 (it opens on the 协作 page), not as a session of 待处理.
   await expect(page.locator(".rail-item", { hasText: "待处理" }).locator(".badge")).toHaveText("3");
   await expect(page.locator(".list-body .cw-wait.sub")).toContainText("协作里的子会话");
+  await expect(page.locator(".strip.attn")).toContainText("3 件等你处理");
   await expect(page.locator(".list-body .srow", { hasText: "协作里的子会话" })).toHaveCount(0);
   await noSideOverflow(page);
   await shot(app, "A01-queue-1280");

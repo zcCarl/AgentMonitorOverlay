@@ -22,7 +22,7 @@ export function AttachTray({ attach, disabled }: { attach: AttachmentsState; dis
           data-testid="attach-thumb"
           title={img.state === "failed" ? `上传失败：${img.error ?? ""}` : img.state === "uploading" ? "上传中…" : img.name}
         >
-          <button type="button" className="attach-thumb-open block w-full h-full p-0 border-0 bg-none [cursor:zoom-in]" aria-label={`查看大图 ${img.name}`} onClick={() => setOpen(img.preview)}>
+          <button type="button" className="attach-thumb-open block w-full h-full p-0 border-0 [background:none] [cursor:zoom-in]" aria-label={`查看大图 ${img.name}`} onClick={() => setOpen(img.preview)}>
             <img src={img.preview} alt={img.name} />
           </button>
           {img.state === "uploading" && <span className="attach-thumb-state absolute left-0 right-0 bottom-0 [padding:1px_0] text-center text-[10.5px] [color:var(--text)] [background:var(--overlay)] [.attach-thumb[data-state='failed']_&]:[color:var(--error-text)]">上传中</span>}

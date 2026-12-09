@@ -58,10 +58,14 @@ export function StatusStrips(props: { session: Session; updates: Updates; shellU
 }
 
 /** 待处理's own strip: how many wait on me, or that nothing does (and what waits on others). */
-export function QueueStrip(props: { mine: number; handed: number; waiting: number; onQueue: () => void; onWaiting: () => void }) {
-  const { mine, handed, waiting } = props;
-  const pending = mine + handed;
-  if (pending) return <Strip tone="attn" mark="!" title={`${pending} 件等你处理`} sub={[mine && `${mine} 个会话`, handed && `${handed} 个任务`].filter(Boolean).join("、") + "交给你"} action="去处理" onClick={props.onQueue} />;
+export function QueueStrip(props: { mine: number; handed: number; coworkPending: number; waiting: number; onQueue: () => void; onWaiting: () => void }) {
+  const { mine, handed, coworkPending, waiting } = props;
+  const pending = mine + handed + coworkPending;
+  if (pending) {
+    const handedToMe = [mine && `${mine} 个会话`, handed && `${handed} 个任务`].filter(Boolean).join("、");
+    const sub = [handedToMe && `${handedToMe}交给你`, coworkPending && `协作里 ${coworkPending} 件等你`].filter(Boolean).join(" · ");
+    return <Strip tone="attn" mark="!" title={`${pending} 件等你处理`} sub={sub} action="去处理" onClick={props.onQueue} />;
+  }
   return <Strip tone="calm" mark="✓" title="没有等你处理的" sub={waiting ? `等别人回复的 ${waiting} 件` : "等别人的也没有"} action={waiting ? "查看" : undefined} onClick={waiting ? props.onWaiting : undefined} />;
 }
 

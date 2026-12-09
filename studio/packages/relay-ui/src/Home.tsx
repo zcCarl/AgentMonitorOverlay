@@ -126,8 +126,8 @@ export function Home({ session, onLogout, resumeOpen = null, updatedTo = null }:
     return { mine, waiting, done, chats, archived, handed };
   }, [threads, tasks, me, settings, full, members]);
   const openTask = tasks.find((t) => t.id === taskId) ?? null;
-  const waitingCowork = coworkWaiting(st, me).count;
-  const queueCount = groups.mine.length + groups.handed.length + waitingCowork;
+  const waitingCowork = coworkWaiting(st, me);
+  const queueCount = groups.mine.length + groups.handed.length + waitingCowork.count;
   const open = threads.find((t) => t.id === openId) ?? null;
   const chatUnread = groups.chats.reduce((n, t) => n + t.unread, 0);
 
@@ -341,8 +341,16 @@ export function Home({ session, onLogout, resumeOpen = null, updatedTo = null }:
     setDialog({ kind: "file", id: flowDoc.id, scripts: settings.flowScripts !== false && /\.html?$/i.test(flowDoc.name) });
   };
   const goQueue = (which: "mine" | "waiting") => {
-    // Only a task waiting on me: its page; otherwise the first session of the kind.
-    if (which === "mine" && !groups.mine.length && groups.handed[0]) return showTask(groups.handed[0].id);
+    if (which === "mine" && !groups.mine.length) {
+      if (groups.handed[0]) return showTask(groups.handed[0].id);
+      // Follow the order of 「协作里等我」 when it is the only queue with work.
+      const draft = waitingCowork.drafts[0];
+      if (draft) return showCowork(draft.cowork.id, draft.draft.threadId && draft.draft.threadId !== draft.cowork.id ? draft.draft.threadId : undefined);
+      const mention = waitingCowork.mentions[0];
+      if (mention) return showCowork(mention.cowork.id, mention.message.threadId !== mention.cowork.id ? mention.message.threadId : undefined);
+      const sub = waitingCowork.subs[0];
+      if (sub) return showCowork(sub.cowork.id, sub.sub.id);
+    }
     setView("queue");
     setOpenId((which === "mine" ? groups.mine[0] : groups.waiting[0])?.id ?? null);
   };
@@ -353,7 +361,7 @@ export function Home({ session, onLogout, resumeOpen = null, updatedTo = null }:
   const show = useDisplayName();
   const queueFoot = (
     <>
-      <QueueStrip mine={groups.mine.length} handed={groups.handed.length} waiting={groups.waiting.length} onQueue={() => goQueue("mine")} onWaiting={() => goQueue("waiting")} />
+      <QueueStrip mine={groups.mine.length} handed={groups.handed.length} coworkPending={waitingCowork.count} waiting={groups.waiting.length} onQueue={() => goQueue("mine")} onWaiting={() => goQueue("waiting")} />
       <Shortcuts session={session} flowNew={flowIsNew(flowDoc, me, session.me.server)} flowShortcuts={full} onFlow={openFlow} onQuick={() => setDialog({ kind: "flow" })} onCopyUsage={() => void copyUsage()} />
     </>
   );
@@ -395,7 +403,7 @@ export function Home({ session, onLogout, resumeOpen = null, updatedTo = null }:
         {!groups.waiting.length && <div className="list-empty [padding:4px_8px_8px] [font-size:var(--fs-cap)] [color:var(--text-faint)] [line-height:1.6]">没有。</div>}
         {groups.done.length > 0 && (
           <>
-            <button type="button" className="nav-fold h-auto border-0 bg-none text-left [padding:14px_8px_6px] text-[11px] [color:var(--text-faint)] [letter-spacing:0.18em] enabled:hover:bg-none enabled:hover:[color:var(--text)] [.list-body_&]:flex-none [.list-body_&]:[padding:12px_8px_4px]" onClick={() => setDoneOpen(!doneOpen)}>
+            <button type="button" className="nav-fold h-auto border-0 [background:none] text-left [padding:14px_8px_6px] text-[11px] [color:var(--text-faint)] [letter-spacing:0.18em] enabled:hover:[background:none] enabled:hover:[color:var(--text)] [.list-body_&]:flex-none [.list-body_&]:[padding:12px_8px_4px]" onClick={() => setDoneOpen(!doneOpen)}>
               {doneOpen ? "▾" : "▸"} 已完成 {groups.done.length}
             </button>
             {doneOpen && groups.done.map((t) => <SessionRow key={t.id} thread={t} me={me} current={t.id === openId} onOpen={setOpenId} limits={settings} toast={toast} />)}
@@ -518,7 +526,7 @@ export function Home({ session, onLogout, resumeOpen = null, updatedTo = null }:
         )}
         {set.length > 0 && (
           <>
-            <button type="button" className="nav-fold h-auto border-0 bg-none text-left [padding:14px_8px_6px] text-[11px] [color:var(--text-faint)] [letter-spacing:0.18em] enabled:hover:bg-none enabled:hover:[color:var(--text)] [.list-body_&]:flex-none [.list-body_&]:[padding:12px_8px_4px]" data-testid="people-hidden" aria-expanded={hiddenOpen} onClick={() => setHiddenOpen(!hiddenOpen)} title="这些账号不出现在聊天列表和选人的地方；聊过的记录照常显示。在服务器的管理页里改">
+            <button type="button" className="nav-fold h-auto border-0 [background:none] text-left [padding:14px_8px_6px] text-[11px] [color:var(--text-faint)] [letter-spacing:0.18em] enabled:hover:[background:none] enabled:hover:[color:var(--text)] [.list-body_&]:flex-none [.list-body_&]:[padding:12px_8px_4px]" data-testid="people-hidden" aria-expanded={hiddenOpen} onClick={() => setHiddenOpen(!hiddenOpen)} title="这些账号不出现在聊天列表和选人的地方；聊过的记录照常显示。在服务器的管理页里改">
               {hiddenOpen ? "▾" : "▸"} 已停用 / 测试账号 {set.length}
             </button>
             {hiddenOpen && set.map(personRow)}
@@ -625,7 +633,7 @@ export function Home({ session, onLogout, resumeOpen = null, updatedTo = null }:
             <>
               <RailItem label="说明" icon={ICONS.help} title="中转怎么用：会话的状态和按钮是什么意思" onClick={() => setDialog({ kind: "help" })} />
               <RailItem label="设置" icon={ICONS.settings} title="设置：字体大小、主题、接入 AI、我的资料" onClick={() => setDialog({ kind: "settings" })} />
-              <button type="button" className="me-chip [font-size:var(--fs-sm)] whitespace-nowrap [border-color:transparent] bg-transparent [padding:0_8px] inline-flex items-center gap-2 enabled:hover:[background:var(--chip)] enabled:hover:[border-color:transparent] h-10 [.rail_&]:relative [.rail_&]:flex-none [.rail_&]:w-10 [.rail_&]:h-10 [.rail_&]:mt-1.5 [.rail_&]:p-0 [.rail_&]:border-0 [.rail_&]:[border-radius:50%] [.rail_&]:bg-none [.rail_&]:grid [.rail_&]:[place-items:center] [.rail_&:hover:not(:disabled)]:[background:var(--chip)] [.rail_&:hover:not(:disabled)]:border-0" title={`我的资料：${meShown} · ${{ online: "服务器在线", connecting: "正在连接服务器", offline: "服务器离线" }[connection]}（昵称、头像、负责什么在 AMO 平台的「账号」里改）`} aria-label="我的资料" onClick={() => setDialog({ kind: "settings", part: "profile" })}>
+              <button type="button" className="me-chip [font-size:var(--fs-sm)] whitespace-nowrap [border-color:transparent] bg-transparent [padding:0_8px] inline-flex items-center gap-2 enabled:hover:[background:var(--chip)] enabled:hover:[border-color:transparent] h-10 [.rail_&]:relative [.rail_&]:flex-none [.rail_&]:w-10 [.rail_&]:h-10 [.rail_&]:mt-1.5 [.rail_&]:p-0 [.rail_&]:border-0 [.rail_&]:[border-radius:50%] [.rail_&]:[background:none] [.rail_&]:grid [.rail_&]:[place-items:center] [.rail_&:hover:not(:disabled)]:[background:var(--chip)] [.rail_&:hover:not(:disabled)]:border-0" title={`我的资料：${meShown} · ${{ online: "服务器在线", connecting: "正在连接服务器", offline: "服务器离线" }[connection]}（昵称、头像、负责什么在 AMO 平台的「账号」里改）`} aria-label="我的资料" onClick={() => setDialog({ kind: "settings", part: "profile" })}>
                 <Avatar name={me} />
                 <span className={`me-dot absolute right-0.75 bottom-0.75 w-2.75 h-2.75 [border-radius:50%] [border:2px_solid_var(--bg-nav)] [background:var(--muted-dot)] [&.online]:[background:var(--running)] [&:not(amo-x)]:[&.offline]:[background:var(--error)] [&.connecting]:[animation:pulse_1.2s_ease-in-out_infinite] ${connection}`} />
               </button>

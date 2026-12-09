@@ -44,7 +44,7 @@ export function BackgroundTasks({ link, sessionId, items, readOnly, onError }: {
     });
   return (
     <div className={`bg-tasks w-full [max-width:var(--chat-width)] flex flex-col gap-0.5 [padding:6px_10px] [border:1px_solid_var(--chat-hairline)] [border-radius:var(--r-l)] [background:var(--chat-panel)]${folded ? " folded" : ""}`} data-testid="background-tasks" aria-label="后台运行">
-      <button type="button" className="bg-tasks-head flex items-center gap-1.5 w-full m-0 p-0 border-0 bg-none [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] text-[12px] [color:var(--chat-dim)] text-left cursor-pointer hover:[color:var(--chat-dim-hover)]" aria-expanded={!folded} title={folded ? "展开后台运行" : "折叠后台运行"} onClick={toggle} data-testid="background-tasks-toggle">
+      <button type="button" className="bg-tasks-head flex items-center gap-1.5 w-full m-0 p-0 border-0 [background:none] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] text-[12px] [color:var(--chat-dim)] text-left cursor-pointer hover:[color:var(--chat-dim-hover)]" aria-expanded={!folded} title={folded ? "展开后台运行" : "折叠后台运行"} onClick={toggle} data-testid="background-tasks-toggle">
         <span className="bg-tasks-chevron inline-flex flex-none [color:var(--chat-caption)]" aria-hidden="true">{folded ? <IconChevronRight /> : <IconChevronDown />}</span>
         <IconTerminal />
         <span>后台运行</span>

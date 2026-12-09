@@ -123,7 +123,7 @@ export function PairDialog({ link, remote, onClose }: { link: HostLink; remote: 
         </span>
       )}
 
-      <button type="button" className="remote-fold-btn inline-flex items-center gap-1.5 self-start [padding:2px_0] border-0 bg-none [color:inherit] [font:inherit] cursor-pointer [&:not(.remote-heading)]:text-[12.5px] [&:not(.remote-heading)]:[color:var(--text-dim)] [&:not(amo-x)]:hover:[color:var(--text)]" aria-expanded={byAccount} onClick={() => setByAccount((v) => !v)} data-testid="remote-pair-by-account">
+      <button type="button" className="remote-fold-btn inline-flex items-center gap-1.5 self-start [padding:2px_0] border-0 [background:none] [color:inherit] [font:inherit] cursor-pointer [&:not(.remote-heading)]:text-[12.5px] [&:not(.remote-heading)]:[color:var(--text-dim)] [&:not(amo-x)]:hover:[color:var(--text)]" aria-expanded={byAccount} onClick={() => setByAccount((v) => !v)} data-testid="remote-pair-by-account">
         <span className="remote-fold-mark w-3 [color:var(--text-faint)] text-[11px]" aria-hidden="true">
           {byAccount ? "▾" : "▸"}
         </span>

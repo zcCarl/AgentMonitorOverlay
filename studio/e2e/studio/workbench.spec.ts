@@ -262,6 +262,7 @@ test("references a project file by dropping it into another pane's composer", as
   await page.getByTestId("workbench-pane").last().getByRole("button", { name: "新建标签" }).click();
   await page.getByRole("menu").getByRole("menuitem", { name: "文件", exact: true }).click();
   const file = page.getByRole("button", { name: "review-checklist.md" });
+  await expect(file).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await file.dragTo(page.getByRole("textbox", { name: "输入消息" }));
   await expect(page.getByTestId("file-chip")).toContainText("review-checklist.md");
   await screenshot(studio.app, "studio", "orca-workbench-files", page);

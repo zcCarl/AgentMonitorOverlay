@@ -362,7 +362,7 @@ function Group({
           <span className="mk-pick relative">
             <button
               type="button"
-              className="mk-link border-0 p-0 bg-none [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-cap)] cursor-pointer whitespace-nowrap enabled:hover:[color:var(--text)] enabled:hover:underline enabled:hover:[text-underline-offset:2px] disabled:[opacity:0.45] disabled:cursor-default [&.danger]:[color:var(--error-text)] [&.danger]:font-semibold"
+              className="mk-link border-0 p-0 [background:none] [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-cap)] cursor-pointer whitespace-nowrap enabled:hover:[color:var(--text)] enabled:hover:underline enabled:hover:[text-underline-offset:2px] disabled:[opacity:0.45] disabled:cursor-default [&.danger]:[color:var(--error-text)] [&.danger]:font-semibold"
               onClick={() => (projects.length === 1 ? onPick(projects[0]!) : setChoosing((v) => !v))}
               title={projects.length === 1 ? `从 ${projects[0]!.name} 里找文件` : "选一个项目，从里面找文件"}
               data-testid="marks-group-add"
@@ -370,7 +370,7 @@ function Group({
               + 文件
             </button>
             {choosing && (
-              <span className="mk-pick-menu absolute right-0 [top:calc(100%_+_4px)] z-10 flex flex-col min-w-35 p-1 [border:1px_solid_var(--border-strong)] [border-radius:var(--r-m)] [background:var(--menu-bg)] [box-shadow:0_8px_24px_var(--shadow)] [&_button]:[padding:5px_8px] [&_button]:border-0 [&_button]:[border-radius:var(--r-s)] [&_button]:bg-none [&_button]:[color:var(--text)] [&_button]:[font-style:inherit] [&_button]:[font-variant:inherit] [&_button]:[font-weight:inherit] [&_button]:[line-height:inherit] [&_button]:[font-family:inherit] [&_button]:[font-size:var(--fs-sm)] [&_button]:text-left [&_button]:cursor-pointer [&_button:hover]:[background:var(--selected)]" role="menu">
+              <span className="mk-pick-menu absolute right-0 [top:calc(100%_+_4px)] z-10 flex flex-col min-w-35 p-1 [border:1px_solid_var(--border-strong)] [border-radius:var(--r-m)] [background:var(--menu-bg)] [box-shadow:0_8px_24px_var(--shadow)] [&_button]:[padding:5px_8px] [&_button]:border-0 [&_button]:[border-radius:var(--r-s)] [&_button]:[background:none] [&_button]:[color:var(--text)] [&_button]:[font-style:inherit] [&_button]:[font-variant:inherit] [&_button]:[font-weight:inherit] [&_button]:[line-height:inherit] [&_button]:[font-family:inherit] [&_button]:[font-size:var(--fs-sm)] [&_button]:text-left [&_button]:cursor-pointer [&_button:hover]:[background:var(--selected)]" role="menu">
                 {projects.map((w) => (
                   <button
                     key={w.id}
@@ -429,7 +429,7 @@ export function TopicBookmarks({ link, state, topicId }: { link: HostLink; state
     <div className="mk-side flex flex-col gap-2" data-testid="topic-bookmarks">
       <div className="mk-side-head flex flex-col items-start gap-1">
         <span className="side-note text-[12px] [color:var(--text-dim)]">在对话里选中一段回复点「书签」，或在查看器里点「书签」，就会加到这里。</span>
-        <button type="button" className="mk-link border-0 p-0 bg-none [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-cap)] cursor-pointer whitespace-nowrap enabled:hover:[color:var(--text)] enabled:hover:underline enabled:hover:[text-underline-offset:2px] disabled:[opacity:0.45] disabled:cursor-default [&.danger]:[color:var(--error-text)] [&.danger]:font-semibold" onClick={() => openMarks({ topicId })} data-testid="topic-bookmarks-open">
+        <button type="button" className="mk-link border-0 p-0 [background:none] [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-cap)] cursor-pointer whitespace-nowrap enabled:hover:[color:var(--text)] enabled:hover:underline enabled:hover:[text-underline-offset:2px] disabled:[opacity:0.45] disabled:cursor-default [&.danger]:[color:var(--error-text)] [&.danger]:font-semibold" onClick={() => openMarks({ topicId })} data-testid="topic-bookmarks-open">
           打开书签窗口
         </button>
       </div>
@@ -513,7 +513,7 @@ function DeleteLink({ link, id }: { link: HostLink; id: string }) {
   return (
     <button
       type="button"
-      className={confirming ? "mk-link border-0 p-0 bg-none [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-cap)] cursor-pointer whitespace-nowrap enabled:hover:[color:var(--text)] enabled:hover:underline enabled:hover:[text-underline-offset:2px] disabled:[opacity:0.45] disabled:cursor-default [&.danger]:[color:var(--error-text)] [&.danger]:font-semibold danger" : "mk-link border-0 p-0 bg-none [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-cap)] cursor-pointer whitespace-nowrap enabled:hover:[color:var(--text)] enabled:hover:underline enabled:hover:[text-underline-offset:2px] disabled:[opacity:0.45] disabled:cursor-default [&.danger]:[color:var(--error-text)] [&.danger]:font-semibold"}
+      className={confirming ? "mk-link border-0 p-0 [background:none] [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-cap)] cursor-pointer whitespace-nowrap enabled:hover:[color:var(--text)] enabled:hover:underline enabled:hover:[text-underline-offset:2px] disabled:[opacity:0.45] disabled:cursor-default [&.danger]:[color:var(--error-text)] [&.danger]:font-semibold danger" : "mk-link border-0 p-0 [background:none] [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-cap)] cursor-pointer whitespace-nowrap enabled:hover:[color:var(--text)] enabled:hover:underline enabled:hover:[text-underline-offset:2px] disabled:[opacity:0.45] disabled:cursor-default [&.danger]:[color:var(--error-text)] [&.danger]:font-semibold"}
       onClick={() => {
         if (!confirming) return setConfirming(true);
         call(link, "DELETE /api/bookmarks/:id", { id }).catch((err: unknown) => toast({ text: message(err), error: true }));
@@ -645,16 +645,16 @@ function FileRow({ mark, folder, link, topics, vscode, focus }: { mark: FileMark
           <SavedNote saving={saving} />
           <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
           {!mark.folder && (
-            <button type="button" className="mk-link border-0 p-0 bg-none [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-cap)] cursor-pointer whitespace-nowrap enabled:hover:[color:var(--text)] enabled:hover:underline enabled:hover:[text-underline-offset:2px] disabled:[opacity:0.45] disabled:cursor-default [&.danger]:[color:var(--error-text)] [&.danger]:font-semibold" disabled={!mark.exists} title="在查看器里打开，标出书签的行" onClick={look} data-testid="mark-view">
+            <button type="button" className="mk-link border-0 p-0 [background:none] [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-cap)] cursor-pointer whitespace-nowrap enabled:hover:[color:var(--text)] enabled:hover:underline enabled:hover:[text-underline-offset:2px] disabled:[opacity:0.45] disabled:cursor-default [&.danger]:[color:var(--error-text)] [&.danger]:font-semibold" disabled={!mark.exists} title="在查看器里打开，标出书签的行" onClick={look} data-testid="mark-view">
               查看
             </button>
           )}
           {vscode && (
-            <button type="button" className="mk-link border-0 p-0 bg-none [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-cap)] cursor-pointer whitespace-nowrap enabled:hover:[color:var(--text)] enabled:hover:underline enabled:hover:[text-underline-offset:2px] disabled:[opacity:0.45] disabled:cursor-default [&.danger]:[color:var(--error-text)] [&.danger]:font-semibold" disabled={!mark.exists} onClick={() => void openInEditor(link, { path: mark.path }, mark.startLine ?? undefined).catch(fail)}>
+            <button type="button" className="mk-link border-0 p-0 [background:none] [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-cap)] cursor-pointer whitespace-nowrap enabled:hover:[color:var(--text)] enabled:hover:underline enabled:hover:[text-underline-offset:2px] disabled:[opacity:0.45] disabled:cursor-default [&.danger]:[color:var(--error-text)] [&.danger]:font-semibold" disabled={!mark.exists} onClick={() => void openInEditor(link, { path: mark.path }, mark.startLine ?? undefined).catch(fail)}>
               VS Code 打开
             </button>
           )}
-          <button type="button" className="mk-link border-0 p-0 bg-none [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-cap)] cursor-pointer whitespace-nowrap enabled:hover:[color:var(--text)] enabled:hover:underline enabled:hover:[text-underline-offset:2px] disabled:[opacity:0.45] disabled:cursor-default [&.danger]:[color:var(--error-text)] [&.danger]:font-semibold" disabled={!mark.exists} onClick={() => void revealInExplorer(link, { path: mark.path }).catch(fail)}>
+          <button type="button" className="mk-link border-0 p-0 [background:none] [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-cap)] cursor-pointer whitespace-nowrap enabled:hover:[color:var(--text)] enabled:hover:underline enabled:hover:[text-underline-offset:2px] disabled:[opacity:0.45] disabled:cursor-default [&.danger]:[color:var(--error-text)] [&.danger]:font-semibold" disabled={!mark.exists} onClick={() => void revealInExplorer(link, { path: mark.path }).catch(fail)}>
             在资源管理器中显示
           </button>
           <DeleteLink link={link} id={mark.id} />
@@ -700,7 +700,7 @@ function ChatRow({ mark, link, state, focus }: { mark: ChatMark; link: HostLink;
           {mark.quote}
         </blockquote>
         {long && (
-          <button type="button" className="mk-link border-0 p-0 bg-none [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-cap)] cursor-pointer whitespace-nowrap enabled:hover:[color:var(--text)] enabled:hover:underline enabled:hover:[text-underline-offset:2px] disabled:[opacity:0.45] disabled:cursor-default [&.danger]:[color:var(--error-text)] [&.danger]:font-semibold mk-more [margin:0_0_4px_10px]" onClick={() => setOpen((v) => !v)}>
+          <button type="button" className="mk-link border-0 p-0 [background:none] [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-cap)] cursor-pointer whitespace-nowrap enabled:hover:[color:var(--text)] enabled:hover:underline enabled:hover:[text-underline-offset:2px] disabled:[opacity:0.45] disabled:cursor-default [&.danger]:[color:var(--error-text)] [&.danger]:font-semibold mk-more [margin:0_0_4px_10px]" onClick={() => setOpen((v) => !v)}>
             {open ? "收起" : "展开全文"}
           </button>
         )}
@@ -721,7 +721,7 @@ function ChatRow({ mark, link, state, focus }: { mark: ChatMark; link: HostLink;
           <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
           <button
             type="button"
-            className="mk-link border-0 p-0 bg-none [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-cap)] cursor-pointer whitespace-nowrap enabled:hover:[color:var(--text)] enabled:hover:underline enabled:hover:[text-underline-offset:2px] disabled:[opacity:0.45] disabled:cursor-default [&.danger]:[color:var(--error-text)] [&.danger]:font-semibold"
+            className="mk-link border-0 p-0 [background:none] [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-cap)] cursor-pointer whitespace-nowrap enabled:hover:[color:var(--text)] enabled:hover:underline enabled:hover:[text-underline-offset:2px] disabled:[opacity:0.45] disabled:cursor-default [&.danger]:[color:var(--error-text)] [&.danger]:font-semibold"
             disabled={gone || !task}
             title={gone ? "原来的回复已经不在了" : task ? "在主窗口打开这段对话，定位到这段话" : "这是专题会话，到专题页里打开"}
             onClick={() => openPassage(mark)}
@@ -729,7 +729,7 @@ function ChatRow({ mark, link, state, focus }: { mark: ChatMark; link: HostLink;
           >
             打开对话
           </button>
-          <button type="button" className="mk-link border-0 p-0 bg-none [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-cap)] cursor-pointer whitespace-nowrap enabled:hover:[color:var(--text)] enabled:hover:underline enabled:hover:[text-underline-offset:2px] disabled:[opacity:0.45] disabled:cursor-default [&.danger]:[color:var(--error-text)] [&.danger]:font-semibold" onClick={() => void copyText(mark.quote).then(() => toast({ text: "已复制原文" }))}>
+          <button type="button" className="mk-link border-0 p-0 [background:none] [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-cap)] cursor-pointer whitespace-nowrap enabled:hover:[color:var(--text)] enabled:hover:underline enabled:hover:[text-underline-offset:2px] disabled:[opacity:0.45] disabled:cursor-default [&.danger]:[color:var(--error-text)] [&.danger]:font-semibold" onClick={() => void copyText(mark.quote).then(() => toast({ text: "已复制原文" }))}>
             复制原文
           </button>
           <DeleteLink link={link} id={mark.id} />

@@ -118,7 +118,7 @@ export function ToolImages({ images }: { images: readonly MessageImage[] }) {
       {images.map((img) => {
         const url = rawFileUrl(link, { path: img.path });
         return (
-          <button key={img.path} type="button" className="msg-image p-0 border-0 bg-none [cursor:zoom-in] [border-radius:var(--r-m)] [&_img]:block [&_img]:max-w-60 [&_img]:max-h-40 [&_img]:min-w-10 [&_img]:min-h-10 [&_img]:[object-fit:contain] [&_img]:[border-radius:var(--r-m)] [&_img]:[border:1px_solid_var(--chat-hairline)] [&_img]:[background:var(--panel)] [.pr-images_&_img]:max-w-40 [.pr-images_&_img]:max-h-27.5" title={`${img.path}\n查看大图`} onClick={() => setOpen(url)}>
+          <button key={img.path} type="button" className="msg-image p-0 border-0 [background:none] [cursor:zoom-in] [border-radius:var(--r-m)] [&_img]:block [&_img]:max-w-60 [&_img]:max-h-40 [&_img]:min-w-10 [&_img]:min-h-10 [&_img]:[object-fit:contain] [&_img]:[border-radius:var(--r-m)] [&_img]:[border:1px_solid_var(--chat-hairline)] [&_img]:[background:var(--panel)] [.pr-images_&_img]:max-w-40 [.pr-images_&_img]:max-h-27.5" title={`${img.path}\n查看大图`} onClick={() => setOpen(url)}>
             <img src={url} alt={img.path.split(/[\\/]/).at(-1) ?? ""} loading="lazy" />
           </button>
         );

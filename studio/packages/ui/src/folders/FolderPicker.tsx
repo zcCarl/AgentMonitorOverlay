@@ -343,7 +343,7 @@ export function FolderPicker({ start, onDone }: { start: string | null; onDone(p
                 </span>
                 <button
                   type="button"
-                  className="folder-action flex-none invisible border-0 [padding:0_2px] bg-none [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] text-[11.5px] cursor-pointer [.folder-row:hover_&]:visible [.folder-row.hl_&]:visible hover:[color:var(--text)] hover:underline hover:[text-underline-offset:2px]"
+                  className="folder-action flex-none invisible border-0 [padding:0_2px] [background:none] [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] text-[11.5px] cursor-pointer [.folder-row:hover_&]:visible [.folder-row.hl_&]:visible hover:[color:var(--text)] hover:underline hover:[text-underline-offset:2px]"
                   onClick={(e) => {
                     e.stopPropagation();
                     select(name);
@@ -354,7 +354,7 @@ export function FolderPicker({ start, onDone }: { start: string | null; onDone(p
                 </button>
                 <button
                   type="button"
-                  className="folder-action flex-none invisible border-0 [padding:0_2px] bg-none [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] text-[11.5px] cursor-pointer [.folder-row:hover_&]:visible [.folder-row.hl_&]:visible hover:[color:var(--text)] hover:underline hover:[text-underline-offset:2px]"
+                  className="folder-action flex-none invisible border-0 [padding:0_2px] [background:none] [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] text-[11.5px] cursor-pointer [.folder-row:hover_&]:visible [.folder-row.hl_&]:visible hover:[color:var(--text)] hover:underline hover:[text-underline-offset:2px]"
                   onClick={(e) => {
                     e.stopPropagation();
                     if (listing) void go(inside(listing.path, name));

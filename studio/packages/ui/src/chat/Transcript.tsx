@@ -167,7 +167,7 @@ function TranscriptInner({ session, items, annotations, model, busy, view, onApp
     <DeliveryContext.Provider value={delivery}>
     <ReviewContext.Provider value={reviewCtx}>
       {start > 0 && (
-        <button ref={earlierRef} type="button" className="turn-earlier self-center [overflow-anchor:none] h-7 [padding:0_12px] [border:1px_solid_var(--border)] [border-radius:14px] bg-none [color:var(--chat-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] text-[13px] cursor-pointer hover:[color:var(--chat-dim-hover)] hover:[border-color:var(--chat-dim)]" data-testid="turn-earlier" onClick={showEarlier}>
+        <button ref={earlierRef} type="button" className="turn-earlier self-center [overflow-anchor:none] h-7 [padding:0_12px] [border:1px_solid_var(--border)] [border-radius:14px] [background:none] [color:var(--chat-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] text-[13px] cursor-pointer hover:[color:var(--chat-dim-hover)] hover:[border-color:var(--chat-dim)]" data-testid="turn-earlier" onClick={showEarlier}>
           显示更早的对话（还有 {start} 轮）
         </button>
       )}

@@ -194,7 +194,7 @@ export function Menu({ label, title, items }: { label: ReactNode; title?: string
         {label}
       </button>
       {open && (
-        <div className="menu absolute right-0 [top:calc(100%_+_4px)] z-40 min-w-45 p-1 [border:1px_solid_var(--border-strong)] [border-radius:var(--r-l)] [background:var(--menu-bg)] [box-shadow:0_12px_32px_var(--shadow)] flex flex-col [&_button]:border-0 [&_button]:bg-none [&_button]:text-left [&_button]:justify-start [&_button]:h-7.5 [&_button:hover:not(:disabled)]:[background:var(--menu-hover)] [-webkit-app-region:no-drag]" role="menu">
+        <div className="menu absolute right-0 [top:calc(100%_+_4px)] z-40 min-w-45 p-1 [border:1px_solid_var(--border-strong)] [border-radius:var(--r-l)] [background:var(--menu-bg)] [box-shadow:0_12px_32px_var(--shadow)] flex flex-col [&_button]:border-0 [&_button]:[background:none] [&_button]:text-left [&_button]:justify-start [&_button]:h-7.5 [&_button:hover:not(:disabled)]:[background:var(--menu-hover)] [-webkit-app-region:no-drag]" role="menu">
           {items.map((it, i) =>
             it ? (
               <button

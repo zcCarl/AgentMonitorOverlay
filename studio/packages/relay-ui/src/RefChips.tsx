@@ -155,7 +155,7 @@ export function MenuHost() {
   }, [m]);
   if (!m) return null;
   return (
-    <div ref={box} className="menu absolute right-0 [top:calc(100%_+_4px)] z-40 min-w-45 p-1 [border:1px_solid_var(--border-strong)] [border-radius:var(--r-l)] [background:var(--menu-bg)] [box-shadow:0_12px_32px_var(--shadow)] flex flex-col [&_button]:border-0 [&_button]:bg-none [&_button]:text-left [&_button]:justify-start [&_button]:h-7.5 [&_button:hover:not(:disabled)]:[background:var(--menu-hover)] [-webkit-app-region:no-drag] ctx-menu fixed [&:not(amo-x)]:[right:auto] z-80 [&_button:disabled]:[color:var(--text-faint)] [&_button:disabled]:cursor-default" role="menu" style={{ left: at?.x ?? m.x, top: at?.y ?? m.y, visibility: at ? "visible" : "hidden" }}>
+    <div ref={box} className="menu absolute right-0 [top:calc(100%_+_4px)] z-40 min-w-45 p-1 [border:1px_solid_var(--border-strong)] [border-radius:var(--r-l)] [background:var(--menu-bg)] [box-shadow:0_12px_32px_var(--shadow)] flex flex-col [&_button]:border-0 [&_button]:[background:none] [&_button]:text-left [&_button]:justify-start [&_button]:h-7.5 [&_button:hover:not(:disabled)]:[background:var(--menu-hover)] [-webkit-app-region:no-drag] ctx-menu fixed [&:not(amo-x)]:[right:auto] z-80 [&_button:disabled]:[color:var(--text-faint)] [&_button:disabled]:cursor-default" role="menu" style={{ left: at?.x ?? m.x, top: at?.y ?? m.y, visibility: at ? "visible" : "hidden" }}>
       {m.items.map((it, i) =>
         it ? (
           <button

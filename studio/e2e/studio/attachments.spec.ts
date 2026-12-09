@@ -69,7 +69,7 @@ test("pastes an image, sends it with the message, and shows it in the transcript
   const { page } = studio;
   await openTask(studio, studio.workspace("alpha"));
 
-  await pasteImage(page);
+  await pasteImage(page, "截图.png", composer(page), png(640, 400, [80, 140, 210]).toString("base64"));
   const thumb = page.getByTestId("attach-thumb");
   await expect(thumb).toHaveCount(1);
   await expect(thumb).toHaveAttribute("data-state", "ready");
@@ -81,7 +81,7 @@ test("pastes an image, sends it with the message, and shows it in the transcript
   // Before sending, a click on the thumbnail shows it large (2026-10-25); Esc closes only that.
   await thumb.getByRole("button", { name: /^查看大图/ }).click();
   await expect(page.getByTestId("lightbox")).toBeVisible();
-  await expect.poll(() => page.getByTestId("lightbox").locator("img").evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBe(1);
+  await expect.poll(() => page.getByTestId("lightbox").locator("img").evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBe(640);
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("lightbox")).toHaveCount(0);
   await expect(thumb).toHaveCount(1);
@@ -91,16 +91,38 @@ test("pastes an image, sends it with the message, and shows it in the transcript
 
   await expect(lastAgent(page)).toContainText("MOCK: 这张图里是什么 [images: 1]", { timeout: 30_000 });
   await expect(thumb).toHaveCount(0);
-  const bubble = page.getByTestId("msg-user").last();
+  const bubble = page.getByTestId("msg-user").filter({ hasText: "这张图里是什么" });
   await expect(bubble.getByTestId("msg-images").locator("img")).toHaveCount(1);
   // The thumbnail really loads from the Host (?token=).
-  await expect.poll(() => bubble.locator("img").evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBe(1);
+  await expect.poll(() => bubble.locator("img").evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBe(640);
   await screenshot(studio.app, "stage-11", "S11-B-02-transcript-image", page);
 
-  await bubble.getByTitle("查看大图").click();
-  await expect(page.getByTestId("lightbox")).toBeVisible();
+  // Older turns are contained for rendering performance. Their preview still needs to cover the entire window.
+  for (let n = 1; n <= 3; n++) {
+    const text = `后续消息 ${n}`;
+    await expect(page.getByRole("button", { name: "发送", exact: true })).toBeVisible();
+    await composer(page).fill(`${text}\n${"这是一段需要滚动查看的内容。\n".repeat(18)}`);
+    await composer(page).press("Enter");
+    await expect(lastAgent(page)).toContainText(`MOCK: ${text}`, { timeout: 30_000 });
+  }
+  const oldTurn = page.getByTestId("turn").filter({ has: bubble.getByTitle("查看大图") });
+  await expect(oldTurn).not.toHaveAttribute("data-recent", /.+/);
+  const previewButton = bubble.getByTitle("查看大图");
+  await previewButton.click();
+  const lightbox = page.getByTestId("lightbox");
+  await expect(lightbox).toBeVisible();
+  const fillsWindow = () => lightbox.evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    return rect.x === 0 && rect.y === 0 && rect.width === innerWidth && rect.height === innerHeight;
+  });
+  await expect.poll(fillsWindow).toBe(true);
+  const scrollTop = await page.getByTestId("thread").evaluate((el) => el.scrollTop);
+  await page.mouse.wheel(0, 480);
+  await expect.poll(fillsWindow).toBe(true);
   await page.keyboard.press("Escape");
-  await expect(page.getByTestId("lightbox")).toHaveCount(0);
+  await expect(lightbox).toHaveCount(0);
+  await expect(previewButton).toBeFocused();
+  expect(await page.getByTestId("thread").evaluate((el) => el.scrollTop)).toBe(scrollTop);
 
   // An image alone, without text, can be sent too.
   await pasteImage(page);

@@ -134,7 +134,7 @@ export function FileSelector({
           {onMark && (
             <>
               {marked && <span data-testid="file-picker-marked">{marked}</span>}
-              <button type="button" className="file-picker-mark border-0 p-0 bg-none [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] text-[11.5px] cursor-pointer underline [text-underline-offset:2px] enabled:hover:[color:var(--text)] disabled:[opacity:0.5] disabled:cursor-default" disabled={!files[highlight]} onClick={() => mark(highlight)} data-testid="file-picker-mark">
+              <button type="button" className="file-picker-mark border-0 p-0 [background:none] [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] text-[11.5px] cursor-pointer underline [text-underline-offset:2px] enabled:hover:[color:var(--text)] disabled:[opacity:0.5] disabled:cursor-default" disabled={!files[highlight]} onClick={() => mark(highlight)} data-testid="file-picker-mark">
                 加到书签（Ctrl+M）
               </button>
             </>

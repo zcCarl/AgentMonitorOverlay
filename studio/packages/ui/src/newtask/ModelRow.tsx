@@ -59,7 +59,7 @@ export function ModelRow({
           />
         ))}
         {onToggleDrawer && (
-          <button type="button" className="more-models border-0 bg-none [padding:0_4px] [color:var(--text-faint)] [font-size:var(--fs-cap)] cursor-pointer [text-underline-offset:3px] [text-decoration-line:underline] [text-decoration-style:solid] [text-decoration-thickness:auto] [text-decoration-color:var(--border)] hover:[color:var(--text)]" aria-expanded={drawer} onClick={onToggleDrawer} data-testid="all-models">
+          <button type="button" className="more-models border-0 [background:none] [padding:0_4px] [color:var(--text-faint)] [font-size:var(--fs-cap)] cursor-pointer [text-underline-offset:3px] [text-decoration-line:underline] [text-decoration-style:solid] [text-decoration-thickness:auto] [text-decoration-color:var(--border)] hover:[color:var(--text)]" aria-expanded={drawer} onClick={onToggleDrawer} data-testid="all-models">
             {drawer ? "收起" : "全部型号"}
           </button>
         )}

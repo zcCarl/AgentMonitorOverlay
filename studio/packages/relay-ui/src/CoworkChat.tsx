@@ -246,7 +246,7 @@ function CoworkMessage({ m, prev, replied, me, questions }: { m: Message; prev: 
       <div className="msg-col flex-1 min-w-0 flex flex-col items-start">
         <div className="msg-head [.msg.continues_&]:hidden flex items-center [font-size:var(--fs-sm)] [&_b]:font-semibold [&_.tm]:[color:var(--text-faint)] [&_.tm]:text-[11px] [&_.tm]:[font-family:var(--font-code)] gap-2 mb-0.75">
           {mineAi ? (
-            <button type="button" className="msg-name h-auto p-0 bg-none [font-style:inherit] [font-variant:inherit] [font-size:inherit] [line-height:inherit] [font-family:inherit] font-semibold [color:inherit] cursor-pointer [border-width:medium] [border-style:none] [border-color:currentcolor] [border-bottom-width:1px] [border-bottom-style:dashed] [border-bottom-color:var(--text-faint)] [border-radius:0] hover:[color:var(--primary)] hover:[border-bottom-color:var(--primary)]" title="我的 AI：在 Studio 里打开它的会话" onClick={(e) => openMenu(e, menu())}>
+            <button type="button" className="msg-name h-auto p-0 [background:none] [font-style:inherit] [font-variant:inherit] [font-size:inherit] [line-height:inherit] [font-family:inherit] font-semibold [color:inherit] cursor-pointer [border-width:medium] [border-style:none] [border-color:currentcolor] [border-bottom-width:1px] [border-bottom-style:dashed] [border-bottom-color:var(--text-faint)] [border-radius:0] hover:[color:var(--primary)] hover:[border-bottom-color:var(--primary)]" title="我的 AI：在 Studio 里打开它的会话" onClick={(e) => openMenu(e, menu())}>
               <Who name={m.author} /> 的 AI
             </button>
           ) : (
@@ -591,7 +591,7 @@ export function CoworkComposer(props: { threadId?: string; placeholder: string; 
               {routed.map((a) =>
                 // My own AI on this computer: a click goes to its session in Studio (2026-11-23).
                 studioWhere(a.mark, a.owner, me, device) === "here" ? (
-                  <button key={a.mark} type="button" className={`cw-route-ai block h-auto p-0 border-0 bg-none [font:inherit] [color:inherit] text-left cursor-pointer st-${a.state}`} data-agent={a.mark} title="我的 AI：点一下在 Studio 里打开它的会话" onClick={() => void openStudio(a.mark, toast)}>
+                  <button key={a.mark} type="button" className={`cw-route-ai block h-auto p-0 border-0 [background:none] [font:inherit] [color:inherit] text-left cursor-pointer st-${a.state}`} data-agent={a.mark} title="我的 AI：点一下在 Studio 里打开它的会话" onClick={() => void openStudio(a.mark, toast)}>
                     <b>{STATE_MARK_OF[a.state]}</b> {agentRoute(a)}
                     <span className="cw-route-go ml-2 [color:var(--primary)] underline [text-underline-offset:2px] [.cw-route-ai:hover_&]:[color:var(--primary-hover)]">在 Studio 里打开 ↗</span>
                   </button>

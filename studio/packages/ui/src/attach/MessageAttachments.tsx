@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { MessageImage } from "@amo-studio/protocol";
 import type { HostLink } from "../host/client.js";
 import { attachmentUrl } from "../lib/attachments.js";
@@ -103,7 +104,7 @@ export function MessageImages({ images, itemId }: { images: readonly MessageImag
           <button
             key={`${img.path}-${i}`}
             type="button"
-            className="msg-image p-0 border-0 bg-none [cursor:zoom-in] [border-radius:var(--r-m)] [&_img]:block [&_img]:max-w-60 [&_img]:max-h-40 [&_img]:min-w-10 [&_img]:min-h-10 [&_img]:[object-fit:contain] [&_img]:[border-radius:var(--r-m)] [&_img]:[border:1px_solid_var(--chat-hairline)] [&_img]:[background:var(--panel)] [.pr-images_&_img]:max-w-40 [.pr-images_&_img]:max-h-27.5"
+            className="msg-image p-0 border-0 [background:none] [cursor:zoom-in] [border-radius:var(--r-m)] [&_img]:block [&_img]:max-w-60 [&_img]:max-h-40 [&_img]:min-w-10 [&_img]:min-h-10 [&_img]:[object-fit:contain] [&_img]:[border-radius:var(--r-m)] [&_img]:[border:1px_solid_var(--chat-hairline)] [&_img]:[background:var(--panel)] [.pr-images_&_img]:max-w-40 [.pr-images_&_img]:max-h-27.5"
             title={files ? "查看大图 · 右键更多" : "查看大图"}
             onClick={() => setOpen(url)}
             onContextMenu={(e) => {
@@ -205,18 +206,28 @@ export function MessageFiles({ files }: { files: readonly (string | FileRefItem)
 
 /** A large view over everything; Esc or a click closes it. */
 export function Lightbox({ src, onClose }: { src: string; onClose(): void }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.stopPropagation();
-      onClose();
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const previous = document.activeElement;
+    const dialog = box.current;
+    dialog?.focus({ preventScroll: true });
+    return () => {
+      const focused = document.activeElement;
+      if (previous instanceof HTMLElement && previous.isConnected && (focused === document.body || dialog?.contains(focused))) {
+        previous.focus({ preventScroll: true });
+      }
     };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [onClose]);
-  return (
-    <div className="lightbox fixed inset-0 z-200 flex items-center justify-center [background:rgba(20,18,15,0.72)] [cursor:zoom-out] [&_img]:[max-width:92vw] [&_img]:[max-height:90vh] [&_img]:[border-radius:var(--r-m)] [&_img]:[box-shadow:0_14px_36px_var(--shadow)] [&_img]:[background:var(--panel)]" role="dialog" aria-label="查看图片" data-testid="lightbox" onClick={onClose}>
+  }, []);
+  // Older turns use content-visibility, which can make a fixed child follow the turn instead of the window.
+  return createPortal(
+    <div className="lightbox fixed inset-0 z-200 flex items-center justify-center overflow-hidden overscroll-contain outline-none [background:rgba(20,18,15,0.72)] [cursor:zoom-out] [&_img]:[max-width:92vw] [&_img]:[max-height:90vh] [&_img]:[border-radius:var(--r-m)] [&_img]:[box-shadow:0_14px_36px_var(--shadow)] [&_img]:[background:var(--panel)]" ref={box} role="dialog" aria-modal="true" aria-label="查看图片" tabIndex={-1} data-testid="lightbox" onClick={onClose} onKeyDown={(e) => {
+      if (e.key !== "Escape" && e.key !== "Tab") return;
+      e.stopPropagation();
+      e.preventDefault();
+      if (e.key === "Escape") onClose();
+    }}>
       <img src={src} alt="" />
-    </div>
+    </div>,
+    document.body,
   );
 }

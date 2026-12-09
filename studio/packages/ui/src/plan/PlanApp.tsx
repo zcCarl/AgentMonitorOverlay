@@ -218,7 +218,7 @@ function PlanReview({ link, sessionId, plan, number, annotations }: { link: Host
             <div className="plan-win-notes flex flex-col gap-0.5 min-h-0 max-h-35 overflow-y-auto" data-testid="plan-window-notes">
               {unsent.map((a) => (
                 <div key={a.id} className="plan-win-note flex items-baseline gap-2 min-w-0 text-[13px] leading-[22px] [&_.icon-btn]:flex-none">
-                  <button type="button" className="plan-win-note-n flex-none p-0 border-0 bg-none [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] text-[12px] [color:var(--attention)] cursor-pointer [span&]:cursor-default" onClick={() => flashAnnotation(a.id)} title="在计划里找到这段">
+                  <button type="button" className="plan-win-note-n flex-none p-0 border-0 [background:none] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] text-[12px] [color:var(--attention)] cursor-pointer [span&]:cursor-default" onClick={() => flashAnnotation(a.id)} title="在计划里找到这段">
                     批注{a.n ?? ""}
                   </button>
                   <span className="plan-win-note-quote [flex:0_1_auto] [max-width:40%] min-w-0 overflow-hidden text-ellipsis whitespace-nowrap [color:var(--chat-dim)] [&::before]:[content:'「'] [&:not(amo-x)]:[&::after]:[content:'」']" title={a.quote}>
@@ -269,7 +269,7 @@ function PlanReview({ link, sessionId, plan, number, annotations }: { link: Host
             {feedback.text.trim() && <span className={PLAN.feedbackText}>{feedback.text.trim()}</span>}
             {feedback.refs.map((r) => (
               <div key={r.n} className="plan-win-note flex items-baseline gap-2 min-w-0 text-[13px] leading-[22px] [&_.icon-btn]:flex-none">
-                <span className="plan-win-note-n flex-none p-0 border-0 bg-none [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] text-[12px] [color:var(--attention)] cursor-pointer [span&]:cursor-default">批注{r.n}</span>
+                <span className="plan-win-note-n flex-none p-0 border-0 [background:none] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] text-[12px] [color:var(--attention)] cursor-pointer [span&]:cursor-default">批注{r.n}</span>
                 <span className="plan-win-note-quote [flex:0_1_auto] [max-width:40%] min-w-0 overflow-hidden text-ellipsis whitespace-nowrap [color:var(--chat-dim)] [&::before]:[content:'「'] [&:not(amo-x)]:[&::after]:[content:'」']" title={r.quote}>
                   {r.quote}
                 </span>

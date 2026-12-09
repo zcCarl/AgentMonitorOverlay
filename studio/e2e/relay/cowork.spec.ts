@@ -238,7 +238,8 @@ test("协作: @ another's AI from queue to reply, a draft, 子会话 windows, th
   // ---- 子会话: one asked of 老李 (from 小王), one 老李 asks; windows over the page.
   const ask = await wangStudio.askCowork(cw.id, { to: "程序老李", title: "过热后射速怎么回落？", body: "列了两种：线性回落，或者直接掉到起转速度。", questions: [{ text: "回落多久", options: ["0.8 秒", "1.2 秒"] }, { text: "回落期间能开火吗" }] });
   await A.locator(".rail-item", { hasText: "待处理" }).click();
-  await A.locator(".list-body .cw-wait.sub", { hasText: "过热后射速怎么回落？" }).click();
+  await expect(A.locator(".list-body .cw-wait.sub", { hasText: "过热后射速怎么回落？" })).toBeVisible();
+  await A.locator(".strip.attn").filter({ hasText: "去处理" }).click();
   await expect(win(A, "子会话：过热后射速怎么回落？")).toBeVisible();
   await A.locator(".cowork-view .page-head").getByRole("button", { name: "＋ 子会话" }).click();
   await A.getByLabel("问谁").selectOption("策划小王");
