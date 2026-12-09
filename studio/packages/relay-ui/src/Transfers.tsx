@@ -46,7 +46,7 @@ export function TransferNav(props: { session: Session; filter: TransferFilter; o
   useEffect(() => {
     if (props.availability === "ok") void tx?.receiveDir().then(setDir);
   }, [props.availability, tx]);
-  if (props.availability !== "ok") return <div className="list-empty">传文件只能在桌面客户端里用。</div>;
+  if (props.availability !== "ok") return <div className="list-empty [padding:4px_8px_8px] [font-size:var(--fs-cap)] [color:var(--text-faint)] [line-height:1.6]">传文件只能在桌面客户端里用。</div>;
   const row = (f: TransferFilter, label: string) => <FilterRow key={f} label={label} count={filterTransfers(transfers, f, me, device?.id).length} hot={f === "pending"} current={props.filter === f} onClick={() => props.onFilter(f)} />;
   const change = async () => {
     try {
@@ -63,16 +63,16 @@ export function TransferNav(props: { session: Session; filter: TransferFilter; o
       {row("pending", "等你确认")}
       {row("in", "收到的")}
       {row("out", "发出的")}
-      <div className="xfer-dir">
+      <div className="xfer-dir mt-auto flex flex-col gap-1 items-start [padding:6px_2px_4px] [border-top:none]">
         <ListSection title="接收设置" />
-        <div className="muted tiny">收到的文件默认存到</div>
-        <div className="xfer-dir-path" title={dir ?? ""}>
+        <div className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">收到的文件默认存到</div>
+        <div className="xfer-dir-path [font-family:var(--font-code)] text-[11px] [color:var(--text-dim)] break-all [.xfer-dir-pick_&]:flex-1 [.xfer-dir-pick_&]:min-w-0 [.xfer-dir-pick_&]:[padding:6px_8px] [.xfer-dir-pick_&]:[border:1px_solid_var(--border)] [.xfer-dir-pick_&]:[border-radius:var(--r-m)] [.xfer-dir-pick_&]:[background:var(--panel-raised)]" title={dir ?? ""}>
           {dir ?? "…"}
         </div>
         <button type="button" className="small" onClick={() => void change()}>
           更改
         </button>
-        <div className="muted tiny">这台电脑：{device?.name}</div>
+        <div className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">这台电脑：{device?.name}</div>
       </div>
     </>
   );
@@ -100,7 +100,7 @@ export function TransferMain(props: { session: Session; engine: TransferEngine |
             ? "读不到这台电脑的设备号（%APPDATA%\\AMO\\device.json），传文件用不了。重开一次中转试试。"
             : "中转服务还没更新到能传文件的版本，等管理员更新服务。";
     return (
-      <div className="placeholder">
+      <div className="placeholder m-auto text-center [color:var(--text-dim)] max-w-110 p-6 [&_h2]:[font-family:var(--font-display)] [&_h2]:[color:var(--text)] [&_h2]:[font-size:var(--fs-h2)] [.avatar&]:[background:var(--muted-dot)] [&_p]:[line-height:1.7]">
         <h2>传文件</h2>
         <p>{text}</p>
       </div>
@@ -110,19 +110,19 @@ export function TransferMain(props: { session: Session; engine: TransferEngine |
   const list = filterTransfers(transfers, props.filter, me, device?.id);
   const title = props.filter === "pending" ? "等你确认" : props.filter === "in" ? "收到的" : "发出的";
   return (
-    <section className="view">
-      <div className="page-head">
-        <div className="head-main">
-          <h2 className="head-title">{title}</h2>
-          <div className="head-meta">经服务器中转，一次最多 {transferBytesText(TRANSFER_MAX_BYTES)}，服务器只存 1 天。对方确认后才开始上传，中转要开着。</div>
+    <section className="view flex-1 min-w-0 min-h-0 flex flex-col [&.session-view]:flex-row relative">
+      <div className="page-head flex items-center gap-3 [border-bottom:1px_solid_var(--border)] [&.with-tabs]:[border-bottom:none] [&.with-tabs]:pb-1 min-h-15 [padding:10px_16px_10px_20px] [background:var(--panel)]">
+        <div className="head-main flex-1 min-w-0 flex flex-col gap-0.5">
+          <h2 className="head-title m-0 [font-family:var(--font-display)] [line-height:1.3] overflow-hidden text-ellipsis whitespace-nowrap text-[18px] font-semibold [.head-title-row_&]:min-w-0">{title}</h2>
+          <div className="head-meta flex items-center flex-wrap [color:var(--text-dim)] [gap:4px_8px] [font-size:var(--fs-cap)] [&_code.branch]:ml-1">经服务器中转，一次最多 {transferBytesText(TRANSFER_MAX_BYTES)}，服务器只存 1 天。对方确认后才开始上传，中转要开着。</div>
         </div>
       </div>
-      <div className="pane xfer-list">
+      <div className="pane [.render-error&]:gap-2 xfer-list flex flex-col gap-2.5">
         {list.map((t) => (
           <TransferCard key={t.id} t={t} me={me} device={device!.id} local={local.get(t.id)} session={props.session} engine={props.engine} onAccept={() => setAccepting(t)} toast={props.toast} />
         ))}
         {!list.length && (
-          <div className="muted tiny">
+          <div className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">
             {props.filter === "pending" ? "没有等你确认的。" : props.filter === "in" ? "还没有收到过文件。" : "还没有发过文件。"}
             {props.filter !== "pending" && (
               <button type="button" className="link" onClick={props.onSend}>
@@ -201,44 +201,44 @@ function TransferCard(props: { t: Transfer; me: string; device: string; local: L
   const error = local?.phase === "error" ? local.error : null;
 
   return (
-    <div className={`xfer-card st-${t.state}`} data-id={t.id}>
-      <div className="xfer-top">
-        <span className="file-ico">{t.roots.length > 1 || t.files.length !== 1 ? "DIR" : (t.roots[0]!.split(".").pop() ?? "").slice(0, 4)}</span>
-        <div className="xfer-main">
-          <div className="xfer-title">
+    <div className={`xfer-card [border:1px_solid_var(--border)] [border-radius:var(--r-l)] [background:var(--panel-raised)] [padding:10px_14px] flex flex-col gap-1.5 [&.st-cancelled]:[opacity:0.75] [&.st-expired]:[opacity:0.75] st-${t.state}`} data-id={t.id}>
+      <div className="xfer-top flex items-start gap-2.5">
+        <span className="file-ico w-6 h-7.5 flex-none [border:1px_solid_var(--border-strong)] [border-radius:2px] grid [place-items:end_center] pb-0.75 [font-family:var(--font-code)] text-[8px] [color:var(--text-dim)] [background:var(--panel-raised)] [.att_&]:w-5 [.att_&]:h-6">{t.roots.length > 1 || t.files.length !== 1 ? "DIR" : (t.roots[0]!.split(".").pop() ?? "").slice(0, 4)}</span>
+        <div className="xfer-main flex-1 min-w-0 flex flex-col gap-0.75">
+          <div className="xfer-title flex items-baseline gap-2 min-w-0 [&_b]:font-semibold [&_b]:overflow-hidden [&_b]:text-ellipsis [&_b]:whitespace-nowrap">
             <b>{transferTitle(t)}</b>
-            <span className="muted">
+            <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal">
               {transferBytesText(t.totalSize)} · {t.files.length} 个文件
             </span>
           </div>
-          <div className="xfer-who">
+          <div className="xfer-who flex items-center flex-wrap [gap:4px_6px] [font-size:var(--fs-sm)]">
             <Avatar name={t.from} small />
             {sending ? "我" : <Who name={t.from} />}
-            <span className="muted">（{t.fromDeviceName}）</span>
-            <span className="muted">→</span>
+            <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal">（{t.fromDeviceName}）</span>
+            <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal">→</span>
             {t.targets.map((x) => (
-              <span key={`${x.account}-${x.device}`} className={`xfer-target ts-${x.state}`} title={targetText(x, t)}>
+              <span key={`${x.account}-${x.device}`} className={`xfer-target inline-flex gap-0.5 [padding:0_8px] [border-radius:999px] [background:var(--chip)] [font-size:var(--fs-cap)] leading-[20px] [&.ts-declined]:[text-decoration:line-through] [&.ts-declined]:[color:var(--text-faint)] ts-${x.state}`} title={targetText(x, t)}>
                 {x.account === me ? "我" : name(x.account)} · {x.deviceName}
-                {(sending || x.account === me) && <span className="muted">：{targetText(x, t)}</span>}
+                {(sending || x.account === me) && <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal">：{targetText(x, t)}</span>}
               </span>
             ))}
           </div>
         </div>
-        <span className="srow-time" title={new Date(t.createdAt).toLocaleString()}>
+        <span className="srow-time flex-none text-[11px] [color:var(--text-faint)] [font-family:var(--font-code)]" title={new Date(t.createdAt).toLocaleString()}>
           {timeText(t.createdAt)}
         </span>
       </div>
-      <div className="xfer-status">
-        <span className="xfer-status-text">{status}</span>
-        {t.state === "open" && <span className="muted tiny">还剩 {hoursLeft(t)} 小时</span>}
+      <div className="xfer-status flex items-baseline justify-between gap-2.5 [font-size:var(--fs-sm)]">
+        <span className="xfer-status-text [color:var(--text-dim)]">{status}</span>
+        {t.state === "open" && <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">还剩 {hoursLeft(t)} 小时</span>}
       </div>
       {bar !== null && (
-        <div className="xfer-bar" role="progressbar" aria-valuenow={bar} aria-valuemin={0} aria-valuemax={100}>
+        <div className="xfer-bar h-1 [border-radius:2px] [background:var(--chip)] overflow-hidden [&_span]:block [&_span]:h-full [&_span]:[background:var(--primary)] [&_span]:[transition:width_0.3s]" role="progressbar" aria-valuenow={bar} aria-valuemin={0} aria-valuemax={100}>
           <span style={{ width: `${bar}%` }} />
         </div>
       )}
-      {error && <div className="notice error">{error}</div>}
-      <div className="xfer-acts">
+      {error && <div className="notice [border-radius:var(--r-l)] [padding:8px_12px] [margin:8px_0] [font-size:var(--fs-sm)] flex gap-2 items-center flex-wrap [border:1px_solid_transparent] [&.update]:[background:var(--tint)] [&:not(amo-x)]:[&.update]:[border-color:var(--tint-strong)] [&.update]:justify-between [&.update.compact]:m-0 [&.update.compact]:[padding:3px_4px_3px_10px] [&.server-down]:flex-col [&.server-down]:items-start [&.server-down]:gap-0.5 [.topbar.own_&]:[-webkit-app-region:no-drag] error [.notice&]:[border-color:var(--error-border)] [.strip&:hover:not(:disabled)]:[background:var(--error-bg)]">{error}</div>}
+      <div className="xfer-acts flex justify-end gap-1.5 flex-wrap [&:empty]:hidden">
         {t.state === "open" && mineHere?.state === "pending" && (
           <>
             <button type="button" disabled={busy} onClick={() => void act(async () => props.session.putTransfer(await props.session.client.answerTransfer(t.id, device, false)), "已拒绝")}>
@@ -276,20 +276,20 @@ function TransferCard(props: { t: Transfer; me: string; device: string; local: L
 
 function FileList({ entries, dirs }: { entries: Array<{ path: string; size: number }>; dirs: string[] }) {
   return (
-    <div className="xfer-files">
+    <div className="xfer-files max-h-55 overflow-y-auto [border:1px_solid_var(--border)] [border-radius:var(--r-m)] [padding:4px_0] [background:var(--panel-raised)]">
       {entries.slice(0, MAX_LISTED).map((e) => (
-        <div key={e.path} className="xfer-file">
-          <span className="ellipsis">{e.path}</span>
-          <span className="muted">{transferBytesText(e.size)}</span>
+        <div key={e.path} className="xfer-file flex justify-between gap-3 [padding:2px_10px] [font-size:var(--fs-cap)] [font-family:var(--font-code)]">
+          <span className="ellipsis overflow-hidden text-ellipsis whitespace-nowrap min-w-0">{e.path}</span>
+          <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal">{transferBytesText(e.size)}</span>
         </div>
       ))}
       {dirs.slice(0, Math.max(0, MAX_LISTED - entries.length)).map((d) => (
-        <div key={`d:${d}`} className="xfer-file">
-          <span className="ellipsis">{d}/</span>
-          <span className="muted">空文件夹</span>
+        <div key={`d:${d}`} className="xfer-file flex justify-between gap-3 [padding:2px_10px] [font-size:var(--fs-cap)] [font-family:var(--font-code)]">
+          <span className="ellipsis overflow-hidden text-ellipsis whitespace-nowrap min-w-0">{d}/</span>
+          <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal">空文件夹</span>
         </div>
       ))}
-      {entries.length + dirs.length > MAX_LISTED && <div className="muted tiny">……还有 {entries.length + dirs.length - MAX_LISTED} 项</div>}
+      {entries.length + dirs.length > MAX_LISTED && <div className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">……还有 {entries.length + dirs.length - MAX_LISTED} 项</div>}
     </div>
   );
 }
@@ -326,7 +326,7 @@ function AcceptDialog(props: { session: Session; engine: TransferEngine; transfe
       wide
       foot={
         <>
-          <span className="grow" />
+          <span className="grow flex-1 [.group-box_&]:min-w-0 [.group-box_&]:flex [.group-box_&]:flex-col [.group-box_&]:gap-0.25 [.float-head_&]:flex-1" />
           <button type="button" onClick={props.onClose}>
             先不处理
           </button>
@@ -340,8 +340,8 @@ function AcceptDialog(props: { session: Session; engine: TransferEngine; transfe
         <FileList entries={t.files} dirs={t.dirs} />
       </Field>
       <Field label="存到" hint="同名的会自动改成「名字 (1)」">
-        <div className="xfer-dir-pick">
-          <span className="xfer-dir-path" title={dir ?? ""}>
+        <div className="xfer-dir-pick flex items-center gap-2.5">
+          <span className="xfer-dir-path [font-family:var(--font-code)] text-[11px] [color:var(--text-dim)] break-all [.xfer-dir-pick_&]:flex-1 [.xfer-dir-pick_&]:min-w-0 [.xfer-dir-pick_&]:[padding:6px_8px] [.xfer-dir-pick_&]:[border:1px_solid_var(--border)] [.xfer-dir-pick_&]:[border-radius:var(--r-m)] [.xfer-dir-pick_&]:[background:var(--panel-raised)]" title={dir ?? ""}>
             {dir ?? "…"}
           </span>
           <button
@@ -360,8 +360,8 @@ function AcceptDialog(props: { session: Session; engine: TransferEngine; transfe
           以后都存到这里
         </Check>
       </Field>
-      {ended && <div className="notice error">这次传送已经不用确认了（结束了，或在别处处理过）。</div>}
-      {error && <div className="notice error">{error}</div>}
+      {ended && <div className="notice [border-radius:var(--r-l)] [padding:8px_12px] [margin:8px_0] [font-size:var(--fs-sm)] flex gap-2 items-center flex-wrap [border:1px_solid_transparent] [&.update]:[background:var(--tint)] [&:not(amo-x)]:[&.update]:[border-color:var(--tint-strong)] [&.update]:justify-between [&.update.compact]:m-0 [&.update.compact]:[padding:3px_4px_3px_10px] [&.server-down]:flex-col [&.server-down]:items-start [&.server-down]:gap-0.5 [.topbar.own_&]:[-webkit-app-region:no-drag] error [.notice&]:[border-color:var(--error-border)] [.strip&:hover:not(:disabled)]:[background:var(--error-bg)]">这次传送已经不用确认了（结束了，或在别处处理过）。</div>}
+      {error && <div className="notice [border-radius:var(--r-l)] [padding:8px_12px] [margin:8px_0] [font-size:var(--fs-sm)] flex gap-2 items-center flex-wrap [border:1px_solid_transparent] [&.update]:[background:var(--tint)] [&:not(amo-x)]:[&.update]:[border-color:var(--tint-strong)] [&.update]:justify-between [&.update.compact]:m-0 [&.update.compact]:[padding:3px_4px_3px_10px] [&.server-down]:flex-col [&.server-down]:items-start [&.server-down]:gap-0.5 [.topbar.own_&]:[-webkit-app-region:no-drag] error [.notice&]:[border-color:var(--error-border)] [.strip&:hover:not(:disabled)]:[background:var(--error-bg)]">{error}</div>}
     </Dialog>
   );
 }
@@ -448,8 +448,8 @@ export function SendDialog(props: { session: Session; members: Member[]; to?: st
       className="xfer-send"
       foot={
         <>
-          <span className="muted tiny">对方确认后才开始上传，上传完之前这边的中转要开着</span>
-          <span className="grow" />
+          <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">对方确认后才开始上传，上传完之前这边的中转要开着</span>
+          <span className="grow flex-1 [.group-box_&]:min-w-0 [.group-box_&]:flex [.group-box_&]:flex-col [.group-box_&]:gap-0.25 [.float-head_&]:flex-1" />
           <button type="button" onClick={props.onClose}>
             取消
           </button>
@@ -460,48 +460,48 @@ export function SendDialog(props: { session: Session; members: Member[]; to?: st
       }
     >
       <Field label="发什么" hint={entries.length || dirs.length ? `${entries.length} 个文件，共 ${transferBytesText(total)}` : `文件或文件夹，一次最多 ${transferBytesText(TRANSFER_MAX_BYTES)}`}>
-        <DropZone className="xfer-drop" onFiles={(fl) => pick(() => tx.dropped([...fl], picked?.pick))}>
+        <DropZone className="xfer-drop [border:1px_dashed_var(--border-strong)] [border-radius:var(--r-l)] p-2.5 flex flex-col gap-2 [&.over::after]:[content:'松开就加上']" onFiles={(fl) => pick(() => tx.dropped([...fl], picked?.pick))}>
           {picked && keep.length > 0 && (
-            <div className="xfer-roots">
+            <div className="xfer-roots flex flex-wrap gap-1.5 [&_.x]:[color:var(--text-faint)] [&_.x]:ml-0.5">
               {picked.roots
                 .filter((r) => keep.includes(r.name))
                 .map((r) => {
                   const size = picked.entries.filter((e) => e.path === r.name || e.path.startsWith(`${r.name}/`)).reduce((n, e) => n + e.size, 0);
                   return (
-                    <button key={r.name} type="button" className="att on" title="点一下去掉" onClick={() => setKeep((k) => k.filter((x) => x !== r.name))}>
-                      <span className="file-ico">{r.folder ? "DIR" : (r.name.split(".").pop() ?? "").slice(0, 4)}</span>
+                    <button key={r.name} type="button" className="att inline-flex items-center gap-2 h-8.5 [padding:0_10px_0_4px] [border:1px_solid_var(--border-strong)] [border-radius:var(--r-l)] [background:var(--panel)] [font-size:var(--fs-cap)] enabled:hover:[border-color:var(--primary)] enabled:hover:[background:var(--panel)] [&_.n]:[color:var(--attention)] [&_.n]:font-semibold [&.on]:[border-color:var(--primary)] [&.on]:[background:var(--tint)] [&.on:hover:not(:disabled)]:[border-color:var(--primary)] [&.on:hover:not(:disabled)]:[background:var(--tint)] [.xfer-devices_&]:h-7 [.xfer-devices_&]:[padding:0_10px] on" title="点一下去掉" onClick={() => setKeep((k) => k.filter((x) => x !== r.name))}>
+                      <span className="file-ico w-6 h-7.5 flex-none [border:1px_solid_var(--border-strong)] [border-radius:2px] grid [place-items:end_center] pb-0.75 [font-family:var(--font-code)] text-[8px] [color:var(--text-dim)] [background:var(--panel-raised)] [.att_&]:w-5 [.att_&]:h-6">{r.folder ? "DIR" : (r.name.split(".").pop() ?? "").slice(0, 4)}</span>
                       {r.name}
-                      <span className="muted">· {transferBytesText(size)}</span>
-                      <span className="x">×</span>
+                      <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal">· {transferBytesText(size)}</span>
+                      <span className="x [button&]:h-7 [button&]:w-7 [button&]:p-0 [button&]:border-0 [button&]:bg-transparent [button&]:[color:var(--text-dim)] [button&]:text-[18px] [button&]:[line-height:1] [button&:hover:not(:disabled)]:[background:var(--chip)] [button&:hover:not(:disabled)]:[color:var(--text)]">×</span>
                     </button>
                   );
                 })}
             </div>
           )}
-          <div className="xfer-drop-acts">
+          <div className="xfer-drop-acts flex items-center gap-2 flex-wrap">
             <button type="button" onClick={() => pick(() => tx.pickFiles(picked?.pick))}>
               选文件
             </button>
             <button type="button" onClick={() => pick(() => tx.pickFolder(picked?.pick))}>
               选文件夹
             </button>
-            <span className="muted tiny">也可以把文件或文件夹拖到这里</span>
+            <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">也可以把文件或文件夹拖到这里</span>
           </div>
         </DropZone>
-        {tooBig && <div className="notice error">一次最多发 {transferBytesText(TRANSFER_MAX_BYTES)}，这次是 {transferBytesText(total)}：分几次发，或者去掉一些。</div>}
+        {tooBig && <div className="notice [border-radius:var(--r-l)] [padding:8px_12px] [margin:8px_0] [font-size:var(--fs-sm)] flex gap-2 items-center flex-wrap [border:1px_solid_transparent] [&.update]:[background:var(--tint)] [&:not(amo-x)]:[&.update]:[border-color:var(--tint-strong)] [&.update]:justify-between [&.update.compact]:m-0 [&.update.compact]:[padding:3px_4px_3px_10px] [&.server-down]:flex-col [&.server-down]:items-start [&.server-down]:gap-0.5 [.topbar.own_&]:[-webkit-app-region:no-drag] error [.notice&]:[border-color:var(--error-border)] [.strip&:hover:not(:disabled)]:[background:var(--error-bg)]">一次最多发 {transferBytesText(TRANSFER_MAX_BYTES)}，这次是 {transferBytesText(total)}：分几次发，或者去掉一些。</div>}
       </Field>
       <Field label="发给" hint="列出的是用过新版中转桌面客户端的设备；绿点是现在在线的">
-        <div className="xfer-people">
-          {devices === null && <div className="muted tiny">正在读设备…</div>}
+        <div className="xfer-people flex flex-col gap-2 max-h-75 overflow-y-auto">
+          {devices === null && <div className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">正在读设备…</div>}
           {devices !== null &&
             people.map((p) => {
               const keys = p.devices.map((d) => key(p.name, d.id));
               const all = keys.length > 0 && keys.every((k) => chosen.includes(k));
               return (
-                <div key={p.name} className={`xfer-person ${p.devices.length ? "" : "none"}`} data-person={p.name}>
-                  <div className="xfer-person-head">
+                <div key={p.name} className={`xfer-person flex flex-col gap-1.25 [&.none]:[opacity:0.6] ${p.devices.length ? "" : "none"}`} data-person={p.name}>
+                  <div className="xfer-person-head flex items-center gap-2 [font-size:var(--fs-sm)]">
                     <Avatar name={p.name} small />
-                    <span className="grow">{p.name === me ? "我的其他设备" : <Who name={p.name} />}</span>
+                    <span className="grow flex-1 [.group-box_&]:min-w-0 [.group-box_&]:flex [.group-box_&]:flex-col [.group-box_&]:gap-0.25 [.float-head_&]:flex-1">{p.name === me ? "我的其他设备" : <Who name={p.name} />}</span>
                     {p.devices.length > 1 && (
                       <Check checked={all} onChange={(on) => keys.forEach((k) => toggle(k, on))}>
                         全选
@@ -509,28 +509,28 @@ export function SendDialog(props: { session: Session; members: Member[]; to?: st
                     )}
                   </div>
                   {p.devices.length ? (
-                    <div className="xfer-devices">
+                    <div className="xfer-devices flex flex-wrap gap-1.5 pl-7">
                       {p.devices.map((d) => {
                         const k = key(p.name, d.id);
                         const on = chosen.includes(k);
                         return (
-                          <button key={d.id} type="button" className={`att ${on ? "on" : ""}`} aria-pressed={on} onClick={() => toggle(k, !on)} title={d.online ? "在线" : `上次在线：${timeText(d.lastSeen)}`}>
-                            <span className={`dot ${d.online ? "on" : ""}`} />
+                          <button key={d.id} type="button" className={`att inline-flex items-center gap-2 h-8.5 [padding:0_10px_0_4px] [border:1px_solid_var(--border-strong)] [border-radius:var(--r-l)] [background:var(--panel)] [font-size:var(--fs-cap)] enabled:hover:[border-color:var(--primary)] enabled:hover:[background:var(--panel)] [&_.n]:[color:var(--attention)] [&_.n]:font-semibold [&.on]:[border-color:var(--primary)] [&.on]:[background:var(--tint)] [&.on:hover:not(:disabled)]:[border-color:var(--primary)] [&.on:hover:not(:disabled)]:[background:var(--tint)] [.xfer-devices_&]:h-7 [.xfer-devices_&]:[padding:0_10px] ${on ? "on" : ""}`} aria-pressed={on} onClick={() => toggle(k, !on)} title={d.online ? "在线" : `上次在线：${timeText(d.lastSeen)}`}>
+                            <span className={`dot w-1.75 h-1.75 [border-radius:50%] flex-none [background:var(--muted-dot)] [&.on]:[background:var(--running)] [&.run]:[background:var(--running)] [&:not(amo-x)]:[&.attn]:[background:var(--attention)] [&:not(amo-x)]:[&.done]:bg-transparent [&.done]:[box-shadow:inset_0_0_0_1.5px_var(--muted-dot)] [&:not(amo-x)]:[&.st-待处理]:[background:var(--attention)] [&:not(amo-x):not(amo-x)]:[&.st-开发中]:[background:var(--primary)] [&:not(amo-x):not(amo-x):not(amo-x)]:[&.st-已完成]:[background:var(--running)] [&:not(amo-x):not(amo-x):not(amo-x)]:[&.st-已搁置]:[background:var(--muted-dot)] [.av-dot_&]:absolute [.av-dot_&]:-right-0.25 [.av-dot_&]:-bottom-0.25 [.av-dot_&]:w-2.75 [.av-dot_&]:h-2.75 [.av-dot_&]:[border:2px_solid_var(--bg-nav)] [.list-row_&]:flex-none ${d.online ? "on" : ""}`} />
                             {d.name}
-                            {!d.online && <span className="muted">· {timeText(d.lastSeen)}</span>}
+                            {!d.online && <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal">· {timeText(d.lastSeen)}</span>}
                           </button>
                         );
                       })}
                     </div>
                   ) : (
-                    <div className="muted tiny">{p.name === me ? "你还没有在别的电脑上用过新版中转" : "还没有在新版中转桌面客户端上登录过"}</div>
+                    <div className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">{p.name === me ? "你还没有在别的电脑上用过新版中转" : "还没有在新版中转桌面客户端上登录过"}</div>
                   )}
                 </div>
               );
             })}
         </div>
       </Field>
-      {error && <div className="notice error">{error}</div>}
+      {error && <div className="notice [border-radius:var(--r-l)] [padding:8px_12px] [margin:8px_0] [font-size:var(--fs-sm)] flex gap-2 items-center flex-wrap [border:1px_solid_transparent] [&.update]:[background:var(--tint)] [&:not(amo-x)]:[&.update]:[border-color:var(--tint-strong)] [&.update]:justify-between [&.update.compact]:m-0 [&.update.compact]:[padding:3px_4px_3px_10px] [&.server-down]:flex-col [&.server-down]:items-start [&.server-down]:gap-0.5 [.topbar.own_&]:[-webkit-app-region:no-drag] error [.notice&]:[border-color:var(--error-border)] [.strip&:hover:not(:disabled)]:[background:var(--error-bg)]">{error}</div>}
     </Dialog>
   );
 }

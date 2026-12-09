@@ -69,8 +69,8 @@ export function HelpDialog({ section, onClose }: { section?: HelpSection; onClos
   }, [section]);
   return (
     <Dialog title="中转怎么用" sub="状态和按钮是什么意思" onClose={onClose} wide className="help">
-      <div className="help-body" ref={body}>
-        <nav className="help-nav" aria-label="说明目录">
+      <div className="help-body flex flex-col gap-3.5 [max-height:calc(100vh_-_220px)] overflow-y-auto" ref={body}>
+        <nav className="help-nav flex flex-wrap [gap:4px_14px] sticky top-0 [padding:0_0_8px] [background:var(--panel)] [border-bottom:1px_solid_var(--border)] z-1" aria-label="说明目录">
           {SECTIONS.map((s) => (
             <button key={s.id} type="button" className="link" onClick={() => body.current?.querySelector(`[data-help="${s.id}"]`)?.scrollIntoView({ block: "start", behavior: "smooth" })}>
               {s.title}
@@ -78,7 +78,7 @@ export function HelpDialog({ section, onClose }: { section?: HelpSection; onClos
           ))}
         </nav>
         {SECTIONS.map((s) => (
-          <section key={s.id} data-help={s.id} className={`help-part ${s.id === section ? "hot" : ""}`}>
+          <section key={s.id} data-help={s.id} className={`help-part [&:not(amo-x)]:[&_h3]:[margin:0_0_4px] [&:not(amo-x)]:[&_h3]:[font-family:var(--font-display)] [&:not(amo-x)]:[&_h3]:[font-size:var(--fs-title)] ${s.id === section ? "hot [.help-part&_h3]:[color:var(--primary)]" : ""}`}>
             <h3>{s.title}</h3>
             <Markdown source={s.body} />
           </section>

@@ -162,8 +162,8 @@ export function SessionView(props: {
     dock = <FollowUp session={session} thread={thread} onDone={() => void act("done", "会话已完成")} toast={toast} />;
   } else if (myTurn && r.state === "returned") {
     dock = (
-      <div className="dock">
-        <div className="acts">
+      <div className="dock flex-none flex flex-col gap-2 [max-height:50vh] overflow-y-auto [margin:0_16px_14px_20px] [padding:10px_12px] [border:1px_solid_var(--border-strong)] [border-radius:var(--r-l)] [background:var(--panel)] [&.composer]:p-0 [&.composer]:gap-0 [&.composer]:overflow-visible [&.composer]:[max-height:none] [&.composer:focus-within]:[border-color:var(--primary)] [&.composer_textarea]:min-h-13.5 [&.composer_textarea]:border-0 [&.composer_textarea]:[box-shadow:none] [&.composer_textarea]:bg-transparent [&.composer_textarea]:[padding:10px_12px_4px] [&.composer_textarea]:resize-none [&.composer_textarea:hover]:min-h-13.5 [&.composer_textarea:hover]:border-0 [&.composer_textarea:hover]:[box-shadow:none] [&.composer_textarea:hover]:bg-transparent [&.composer_textarea:hover]:[padding:10px_12px_4px] [&.composer_textarea:hover]:resize-none [&.composer_textarea:focus]:min-h-13.5 [&.composer_textarea:focus]:border-0 [&.composer_textarea:focus]:[box-shadow:none] [&.composer_textarea:focus]:bg-transparent [&.composer_textarea:focus]:[padding:10px_12px_4px] [&.composer_textarea:focus]:resize-none [.cw-dock_&]:m-0">
+        <div className="acts flex gap-2 justify-end items-center flex-wrap [&_.why]:mr-auto [&_.why]:[font-size:var(--fs-cap)] [&_.why]:[color:var(--text-faint)] [.relay-note-draft_&]:flex [.relay-note-draft_&]:items-center [.relay-note-draft_&]:gap-1.5 [.dock.composer_&]:[padding:4px_6px_6px_12px] [.dock.composer_&_button]:h-7 [.dock_&_.why]:text-[11px] [.cw-composer_&_.small.ghost]:flex-none [.cw-composer_&_.why]:flex-1 [.cw-composer_&_.why]:min-w-0 [.cw-composer_&_.why]:overflow-hidden [.cw-composer_&_.why]:text-ellipsis [.cw-composer_&_.why]:whitespace-nowrap">
           <span className="why">这个会话由你的 AI 接着处理；要自己处理，点上面的「我来处理」</span>
         </div>
       </div>
@@ -194,8 +194,8 @@ export function SessionView(props: {
     );
   } else {
     dock = (
-      <div className="dock">
-        <div className="acts">
+      <div className="dock flex-none flex flex-col gap-2 [max-height:50vh] overflow-y-auto [margin:0_16px_14px_20px] [padding:10px_12px] [border:1px_solid_var(--border-strong)] [border-radius:var(--r-l)] [background:var(--panel)] [&.composer]:p-0 [&.composer]:gap-0 [&.composer]:overflow-visible [&.composer]:[max-height:none] [&.composer:focus-within]:[border-color:var(--primary)] [&.composer_textarea]:min-h-13.5 [&.composer_textarea]:border-0 [&.composer_textarea]:[box-shadow:none] [&.composer_textarea]:bg-transparent [&.composer_textarea]:[padding:10px_12px_4px] [&.composer_textarea]:resize-none [&.composer_textarea:hover]:min-h-13.5 [&.composer_textarea:hover]:border-0 [&.composer_textarea:hover]:[box-shadow:none] [&.composer_textarea:hover]:bg-transparent [&.composer_textarea:hover]:[padding:10px_12px_4px] [&.composer_textarea:hover]:resize-none [&.composer_textarea:focus]:min-h-13.5 [&.composer_textarea:focus]:border-0 [&.composer_textarea:focus]:[box-shadow:none] [&.composer_textarea:focus]:bg-transparent [&.composer_textarea:focus]:[padding:10px_12px_4px] [&.composer_textarea:focus]:resize-none [.cw-dock_&]:m-0">
+        <div className="acts flex gap-2 justify-end items-center flex-wrap [&_.why]:mr-auto [&_.why]:[font-size:var(--fs-cap)] [&_.why]:[color:var(--text-faint)] [.relay-note-draft_&]:flex [.relay-note-draft_&]:items-center [.relay-note-draft_&]:gap-1.5 [.dock.composer_&]:[padding:4px_6px_6px_12px] [.dock.composer_&_button]:h-7 [.dock_&_.why]:text-[11px] [.cw-composer_&_.small.ghost]:flex-none [.cw-composer_&_.why]:flex-1 [.cw-composer_&_.why]:min-w-0 [.cw-composer_&_.why]:overflow-hidden [.cw-composer_&_.why]:text-ellipsis [.cw-composer_&_.why]:whitespace-nowrap">
           <span className="why">{r.takenAt ? `${r.to === me ? "你" : r.to}已接手，不用回复，会话已结束` : "已完成"}</span>
           <button type="button" onClick={() => void act("reopen", `已重新打开，会话回到 ${r.to} 手里`)}>
             重新打开
@@ -206,14 +206,14 @@ export function SessionView(props: {
   }
 
   return (
-    <section className="view session-view" aria-label={thread.title}>
-      <div className="session-main">
-      <header className="page-head">
-        <div className="head-main">
-          <h1 className="head-title">{thread.title}</h1>
-          <div className="head-meta">
+    <section className="view flex-1 min-w-0 min-h-0 flex flex-col [&.session-view]:flex-row relative session-view" aria-label={thread.title}>
+      <div className="session-main flex-1 min-w-0 min-h-0 flex flex-col">
+      <header className="page-head flex items-center gap-3 [border-bottom:1px_solid_var(--border)] [&.with-tabs]:[border-bottom:none] [&.with-tabs]:pb-1 min-h-15 [padding:10px_16px_10px_20px] [background:var(--panel)]">
+        <div className="head-main flex-1 min-w-0 flex flex-col gap-0.5">
+          <h1 className="head-title m-0 [font-family:var(--font-display)] [line-height:1.3] overflow-hidden text-ellipsis whitespace-nowrap text-[18px] font-semibold [.head-title-row_&]:min-w-0">{thread.title}</h1>
+          <div className="head-meta flex items-center flex-wrap [color:var(--text-dim)] [gap:4px_8px] [font-size:var(--fs-cap)] [&_code.branch]:ml-1">
             {!props.embedded && (
-              <span className="page-crumb">
+              <span className="page-crumb [font-size:var(--fs-cap)] [color:var(--text-dim)] [&_button.link]:[font-size:var(--fs-cap)]">
                 待处理
                 {!props.onOpenTask ? null : task ? (
                   <>
@@ -232,18 +232,18 @@ export function SessionView(props: {
             </span>
             <span className={`chip ${status.warn ? "attn" : ""}`}>{status.text}</span>
             {props.onHelp && (
-              <button type="button" className="help-q" title="这个状态是什么意思" aria-label="这个状态是什么意思" onClick={() => props.onHelp!("states")}>
+              <button type="button" className="help-q w-4.5 h-4.5 min-h-0 p-0 [border-radius:50%] text-[11px] font-bold [line-height:1] [color:var(--text-dim)]" title="这个状态是什么意思" aria-label="这个状态是什么意思" onClick={() => props.onHelp!("states")}>
                 ?
               </button>
             )}
             {r.verdict && <span className={`chip v-${r.verdict}`}>{VERDICT_LABEL[r.verdict]}</span>}
             {r.needsReply && r.takenAt == null && <span className="chip">需要回复</span>}
             {/* Moved left from the head's right end, where the files side now is (2026-11-10, the user: 把复制给 ai 左移). */}
-            <span className="head-tools">
+            <span className="head-tools inline-flex gap-1.5 ml-1.5">
               <button type="button" className="small" onClick={() => void copyAll()} title="复制整个会话（含逐条回答和附件上的批注），贴给 AI">
                 复制给 AI
               </button>
-              <button type="button" className="small ghost" onClick={() => copyRef(requestRef(thread), `中转会话「${thread.title}」`, toast)} title="复制一行引用（标题和 thread:<id>），贴进聊天或 AI 会话里都认得">
+              <button type="button" className="small ghost [button&]:[border-color:transparent] [button&]:bg-transparent [button&]:[color:var(--text-dim)] [button&:hover:not(:disabled)]:[border-color:transparent] [button&:hover:not(:disabled)]:[background:var(--chip)] [button&:hover:not(:disabled)]:[color:var(--text)]" onClick={() => copyRef(requestRef(thread), `中转会话「${thread.title}」`, toast)} title="复制一行引用（标题和 thread:<id>），贴进聊天或 AI 会话里都认得">
                 复制引用
               </button>
               {inStudio && (
@@ -254,7 +254,7 @@ export function SessionView(props: {
             </span>
           </div>
         </div>
-        <div className="head-actions">
+        <div className="head-actions flex items-center gap-1.5 flex-none flex-wrap justify-end">
           <button type="button" className="side-toggle" aria-pressed={side.open} onClick={() => side.setOpen(!side.open)} title={side.open ? "收起右边的信息栏" : "打开信息栏：双方在这个会话里发的文件"}>
             {side.open ? "收起信息栏" : `信息栏${files.length ? ` · 文件 ${files.length}` : ""}`}
           </button>
@@ -272,7 +272,7 @@ export function SessionView(props: {
             <FilesList session={session} files={files} onOpen={setViewing} onFiles={r.state !== "done" ? (fl) => void upload(fl) : undefined} uploading={uploading} />
           </SideBlock>
           <SideBlock title="来往">
-            <dl className="facts">
+            <dl className="facts grid [grid-template-columns:auto_1fr] [gap:3px_12px] m-0 [font-size:var(--fs-sm)] [&_dt]:[color:var(--text-faint)] [&_dd]:m-0 [&_dd]:min-w-0">
               <dt>发起</dt>
               <dd>
                 <Who name={r.from} />
@@ -287,7 +287,7 @@ export function SessionView(props: {
               {task && (
                 <>
                   <dt>任务</dt>
-                  <dd className="ellipsis">{task.title}</dd>
+                  <dd className="ellipsis overflow-hidden text-ellipsis whitespace-nowrap min-w-0">{task.title}</dd>
                 </>
               )}
             </dl>
@@ -310,9 +310,9 @@ function AiBand({ thread, me, limits, onPickup, onCopy, onCopyNew, onAct }: { th
   if (r.handler === "person") {
     if (!r.byAi) return null;
     return (
-      <div className="aiband">
+      <div className="aiband [padding:8px_12px] [border-radius:var(--r-l)] flex [gap:8px_10px] items-center flex-wrap [font-size:var(--fs-sm)] [background:var(--panel-raised)] [border-width:1px] [border-style:solid] [border-color:var(--border)] [border-left-width:3px] [border-left-style:solid] [border-left-color:var(--primary)] [&.warn]:[background:var(--attention-bg)] [&.warn]:[border-color:var(--attention-border)] [&.warn]:[border-left-color:var(--attention)] [&.warn]:[color:var(--text)] [&.warn]:font-semibold [&.warn_button]:font-normal [margin:10px_20px_0]">
         你已从 AI 手里接手，这个会话之后由你处理；AI 再碰它时会被告知。
-        <span className="grow" />
+        <span className="grow flex-1 [.group-box_&]:min-w-0 [.group-box_&]:flex [.group-box_&]:flex-col [.group-box_&]:gap-0.25 [.float-head_&]:flex-1" />
         <button type="button" className="small" onClick={() => onAct("toAi", "已交还给 AI")}>
           交还给 AI
         </button>
@@ -340,9 +340,9 @@ function AiBand({ thread, me, limits, onPickup, onCopy, onCopyNew, onAct }: { th
   );
   if (r.pickedAt && now - r.pickedAt <= limits.aiStuckMinutes * 60_000) {
     return (
-      <div className="aiband">
+      <div className="aiband [padding:8px_12px] [border-radius:var(--r-l)] flex [gap:8px_10px] items-center flex-wrap [font-size:var(--fs-sm)] [background:var(--panel-raised)] [border-width:1px] [border-style:solid] [border-color:var(--border)] [border-left-width:3px] [border-left-style:solid] [border-left-color:var(--primary)] [&.warn]:[background:var(--attention-bg)] [&.warn]:[border-color:var(--attention-border)] [&.warn]:[border-left-color:var(--attention)] [&.warn]:[color:var(--text)] [&.warn]:font-semibold [&.warn_button]:font-normal [margin:10px_20px_0]">
         ✓ 你的 AI 已取回回复（{waitedText(now - r.pickedAt)}前），正在处理，之后会继续追问或标记完成。
-        <span className="grow" />
+        <span className="grow flex-1 [.group-box_&]:min-w-0 [.group-box_&]:flex [.group-box_&]:flex-col [.group-box_&]:gap-0.25 [.float-head_&]:flex-1" />
         <button type="button" className="small" onClick={() => onAct("handle", "你接手了：可以继续追问或标记完成")}>
           我来处理
         </button>
@@ -351,17 +351,17 @@ function AiBand({ thread, me, limits, onPickup, onCopy, onCopyNew, onAct }: { th
   }
   if (r.pickedAt) {
     return (
-      <div className="aiband warn">
+      <div className="aiband [padding:8px_12px] [border-radius:var(--r-l)] flex [gap:8px_10px] items-center flex-wrap [font-size:var(--fs-sm)] [background:var(--panel-raised)] [border-width:1px] [border-style:solid] [border-color:var(--border)] [border-left-width:3px] [border-left-style:solid] [border-left-color:var(--primary)] [&.warn]:[background:var(--attention-bg)] [&.warn]:[border-color:var(--attention-border)] [&.warn]:[border-left-color:var(--attention)] [&.warn]:[color:var(--text)] [&.warn]:font-semibold [&.warn_button]:font-normal [margin:10px_20px_0] warn">
         ! 你的 AI 取回回复后 {waitedText(now - r.pickedAt)}没有动作，可能卡住了（对话结束了，或者在等你）。
-        <span className="grow" />
+        <span className="grow flex-1 [.group-box_&]:min-w-0 [.group-box_&]:flex [.group-box_&]:flex-col [.group-box_&]:gap-0.25 [.float-head_&]:flex-1" />
         {tools}
       </div>
     );
   }
   return (
-    <div className="aiband warn">
+    <div className="aiband [padding:8px_12px] [border-radius:var(--r-l)] flex [gap:8px_10px] items-center flex-wrap [font-size:var(--fs-sm)] [background:var(--panel-raised)] [border-width:1px] [border-style:solid] [border-color:var(--border)] [border-left-width:3px] [border-left-style:solid] [border-left-color:var(--primary)] [&.warn]:[background:var(--attention-bg)] [&.warn]:[border-color:var(--attention-border)] [&.warn]:[border-left-color:var(--attention)] [&.warn]:[color:var(--text)] [&.warn]:font-semibold [&.warn_button]:font-normal [margin:10px_20px_0] warn">
       ! {r.to} 回复了（{agoText(now - (r.returnedAt ?? now))}）。贴回原来的对话用「复制新回复」，开新对话用「复制整个会话」，你的 AI 会接着推进。
-      <span className="grow" />
+      <span className="grow flex-1 [.group-box_&]:min-w-0 [.group-box_&]:flex [.group-box_&]:flex-col [.group-box_&]:gap-0.25 [.float-head_&]:flex-1" />
       {tools}
     </div>
   );
@@ -430,22 +430,22 @@ function ReplyForm(props: {
   };
 
   return (
-    <div className="dock reply-form">
-      <div className="dock-head">
+    <div className="dock flex-none flex flex-col gap-2 [max-height:50vh] overflow-y-auto [margin:0_16px_14px_20px] [padding:10px_12px] [border:1px_solid_var(--border-strong)] [border-radius:var(--r-l)] [background:var(--panel)] [&.composer]:p-0 [&.composer]:gap-0 [&.composer]:overflow-visible [&.composer]:[max-height:none] [&.composer:focus-within]:[border-color:var(--primary)] [&.composer_textarea]:min-h-13.5 [&.composer_textarea]:border-0 [&.composer_textarea]:[box-shadow:none] [&.composer_textarea]:bg-transparent [&.composer_textarea]:[padding:10px_12px_4px] [&.composer_textarea]:resize-none [&.composer_textarea:hover]:min-h-13.5 [&.composer_textarea:hover]:border-0 [&.composer_textarea:hover]:[box-shadow:none] [&.composer_textarea:hover]:bg-transparent [&.composer_textarea:hover]:[padding:10px_12px_4px] [&.composer_textarea:hover]:resize-none [&.composer_textarea:focus]:min-h-13.5 [&.composer_textarea:focus]:border-0 [&.composer_textarea:focus]:[box-shadow:none] [&.composer_textarea:focus]:bg-transparent [&.composer_textarea:focus]:[padding:10px_12px_4px] [&.composer_textarea:focus]:resize-none [.cw-dock_&]:m-0 reply-form">
+      <div className="dock-head flex items-baseline gap-2.5 [&_b]:[font-family:var(--font-display)] [&_b]:[font-size:var(--fs-title)]">
         <b>{props.again ? "再回复一次" : "处理这个会话"}</b>
-        <span className="muted tiny">逐条回答（不需要的可以空着）→ 写说明 → 选结论</span>
+        <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">逐条回答（不需要的可以空着）→ 写说明 → 选结论</span>
       </div>
       {questions.map((q, i) => (
-        <div key={q.id} className="rq">
-          <div className="rq-text">
-            <span className="rq-n">{i + 1}</span>
+        <div key={q.id} className="rq grid [grid-template-columns:minmax(150px,30%)_1fr] items-center [gap:4px_12px] [&_input]:[min-height:var(--ctl-s)] [&_input]:[padding:2px_8px]">
+          <div className="rq-text flex gap-2 items-center [font-size:var(--fs-sm)]">
+            <span className="rq-n w-4.5 h-4.5 [border-radius:50%] inline-grid [place-items:center] [background:var(--text)] [color:var(--panel)] text-[11px] font-bold flex-none">{i + 1}</span>
             {q.text}
           </div>
           <div>
             {q.options && (
-              <div className="options">
+              <div className="options flex flex-wrap gap-1.25 [margin:4px_0] [.rq_&]:m-0">
                 {q.options.map((o) => (
-                  <button key={o} type="button" className={`opt ${choice[q.id] === o ? "on" : ""}`} onClick={() => setChoice((c) => ({ ...c, [q.id]: c[q.id] === o ? "" : o }))}>
+                  <button key={o} type="button" className={`opt inline-flex items-center h-6 [padding:0_10px] [border:1px_solid_var(--border-strong)] [border-radius:999px] [background:var(--panel)] [color:var(--text)] [font-size:var(--fs-cap)] [button&:hover:not(:disabled)]:[border-color:var(--primary)] [button&:hover:not(:disabled)]:[background:var(--panel)] [&.on]:[background:var(--primary)] [&.on]:[border-color:var(--primary)] [&.on]:[color:var(--on-primary)] [&:not(amo-x)]:[button&.on:hover]:[background:var(--primary)] [button&.on:hover]:[border-color:var(--primary)] [button&.on:hover]:[color:var(--on-primary)] ${choice[q.id] === o ? "on" : ""}`} onClick={() => setChoice((c) => ({ ...c, [q.id]: c[q.id] === o ? "" : o }))}>
                     {o}
                   </button>
                 ))}
@@ -456,8 +456,8 @@ function ReplyForm(props: {
         </div>
       ))}
       <textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="补充说明（支持 Markdown）" rows={2} />
-      <div className="dock-foot">
-        <div className="verdicts">
+      <div className="dock-foot flex items-center gap-2 flex-wrap">
+        <div className="verdicts flex gap-1">
           {(Object.keys(VERDICT_LABEL) as Verdict[]).map((v) => (
             <button key={v} type="button" className={`small vbtn v-${v} ${verdict === v ? "on" : ""}`} onClick={() => setVerdict(verdict === v ? null : v)}>
               {VERDICT_LABEL[v]}
@@ -466,18 +466,18 @@ function ReplyForm(props: {
         </div>
         {props.files.length > 0 && (
           <>
-            <label className="check tiny">
+            <label className="check tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">
               <input type="checkbox" checked={attach} onChange={(e) => setAttach(e.target.checked)} />
               附上我的批注（{myNotes.length}）
             </label>
-            <button type="button" className="link tiny" onClick={() => props.onOpenFile(props.files[0]!.id)}>
+            <button type="button" className="link tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5" onClick={() => props.onOpenFile(props.files[0]!.id)}>
               打开附件批注
             </button>
           </>
         )}
-        {error && <span className="error tiny">{error}</span>}
+        {error && <span className="error tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">{error}</span>}
       </div>
-      <div className="acts">
+      <div className="acts flex gap-2 justify-end items-center flex-wrap [&_.why]:mr-auto [&_.why]:[font-size:var(--fs-cap)] [&_.why]:[color:var(--text-faint)] [.relay-note-draft_&]:flex [.relay-note-draft_&]:items-center [.relay-note-draft_&]:gap-1.5 [.dock.composer_&]:[padding:4px_6px_6px_12px] [.dock.composer_&_button]:h-7 [.dock_&_.why]:text-[11px] [.cw-composer_&_.small.ghost]:flex-none [.cw-composer_&_.why]:flex-1 [.cw-composer_&_.why]:min-w-0 [.cw-composer_&_.why]:overflow-hidden [.cw-composer_&_.why]:text-ellipsis [.cw-composer_&_.why]:whitespace-nowrap">
         <span className="why">{r.needsReply ? `${r.byAi ? "AI 发来的会话要回复" : "发起人要求回复"}；看过了不用回，点「已接手，不用回复」` : "不需要回复的话，也可以直接标记完成"}</span>
         {props.onCancel && (
           <button type="button" onClick={props.onCancel}>
@@ -539,8 +539,8 @@ function TakeDialog({ session, thread, onClose, toast }: { session: Session; thr
       onClose={onClose}
       foot={
         <>
-          {error && <span className="error tiny">{error}</span>}
-          <span className="grow" />
+          {error && <span className="error tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">{error}</span>}
+          <span className="grow flex-1 [.group-box_&]:min-w-0 [.group-box_&]:flex [.group-box_&]:flex-col [.group-box_&]:gap-0.25 [.float-head_&]:flex-1" />
           <button type="button" onClick={onClose}>
             取消
           </button>
@@ -550,12 +550,12 @@ function TakeDialog({ session, thread, onClose, toast }: { session: Session; thr
         </>
       }
     >
-      <p className="muted tiny take-what">看过了、不需要回复时用：会话就此结束，后面的事由你来做。{r.from} 那边会看到「{session.me.name} 已接手」；需要时任何一方都能重新打开。</p>
+      <p className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5 take-what m-0 [line-height:1.6]">看过了、不需要回复时用：会话就此结束，后面的事由你来做。{r.from} 那边会看到「{session.me.name} 已接手」；需要时任何一方都能重新打开。</p>
       <Field label="附言" hint="可以不写">
         <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} placeholder="比如：接口我来改，改完在群里说" autoFocus />
       </Field>
       {toAi && (
-        <label className="check tiny" title={note.trim() ? undefined : "先写附言"}>
+        <label className="check tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5" title={note.trim() ? undefined : "先写附言"}>
           <input type="checkbox" checked={tell && !!note.trim()} disabled={!note.trim()} onChange={(e) => setTell(e.target.checked)} />
           把附言转给 {r.from} 的 AI（它会收到这条附言，再跑一轮）
         </label>
@@ -596,7 +596,7 @@ function FollowUp({ session, thread, onDone, toast }: { session: Session; thread
     }
   };
   return (
-    <div className="dock followup">
+    <div className="dock flex-none flex flex-col gap-2 [max-height:50vh] overflow-y-auto [margin:0_16px_14px_20px] [padding:10px_12px] [border:1px_solid_var(--border-strong)] [border-radius:var(--r-l)] [background:var(--panel)] [&.composer]:p-0 [&.composer]:gap-0 [&.composer]:overflow-visible [&.composer]:[max-height:none] [&.composer:focus-within]:[border-color:var(--primary)] [&.composer_textarea]:min-h-13.5 [&.composer_textarea]:border-0 [&.composer_textarea]:[box-shadow:none] [&.composer_textarea]:bg-transparent [&.composer_textarea]:[padding:10px_12px_4px] [&.composer_textarea]:resize-none [&.composer_textarea:hover]:min-h-13.5 [&.composer_textarea:hover]:border-0 [&.composer_textarea:hover]:[box-shadow:none] [&.composer_textarea:hover]:bg-transparent [&.composer_textarea:hover]:[padding:10px_12px_4px] [&.composer_textarea:hover]:resize-none [&.composer_textarea:focus]:min-h-13.5 [&.composer_textarea:focus]:border-0 [&.composer_textarea:focus]:[box-shadow:none] [&.composer_textarea:focus]:bg-transparent [&.composer_textarea:focus]:[padding:10px_12px_4px] [&.composer_textarea:focus]:resize-none [.cw-dock_&]:m-0 followup">
       <textarea
         value={text}
         onChange={(e) => setText(e.target.value)}
@@ -605,20 +605,20 @@ function FollowUp({ session, thread, onDone, toast }: { session: Session; thread
         rows={2}
       />
       {qs.length > 0 && (
-        <div className="qs">
+        <div className="qs flex flex-col gap-1.5">
           {qs.map((q, i) => (
-            <div key={i} className="q-row">
-              <span className="rq-n">{i + 1}</span>
+            <div key={i} className="q-row flex gap-1.5 items-center [&_.opts]:[max-width:42%] [&_input]:min-h-8">
+              <span className="rq-n w-4.5 h-4.5 [border-radius:50%] inline-grid [place-items:center] [background:var(--text)] [color:var(--panel)] text-[11px] font-bold flex-none">{i + 1}</span>
               <input value={q.text} onChange={(e) => setQs((l) => l.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))} placeholder="问题" autoFocus={i === qs.length - 1} />
               <input className="opts" value={q.options} onChange={(e) => setQs((l) => l.map((x, j) => (j === i ? { ...x, options: e.target.value } : x)))} placeholder="选项，用逗号隔开（可不填）" />
-              <button type="button" className="x" title="去掉这个问题" onClick={() => setQs((l) => l.filter((_, j) => j !== i))}>
+              <button type="button" className="x [button&]:h-7 [button&]:w-7 [button&]:p-0 [button&]:border-0 [button&]:bg-transparent [button&]:[color:var(--text-dim)] [button&]:text-[18px] [button&]:[line-height:1] [button&:hover:not(:disabled)]:[background:var(--chip)] [button&:hover:not(:disabled)]:[color:var(--text)]" title="去掉这个问题" onClick={() => setQs((l) => l.filter((_, j) => j !== i))}>
                 ×
               </button>
             </div>
           ))}
         </div>
       )}
-      <div className="acts">
+      <div className="acts flex gap-2 justify-end items-center flex-wrap [&_.why]:mr-auto [&_.why]:[font-size:var(--fs-cap)] [&_.why]:[color:var(--text-faint)] [.relay-note-draft_&]:flex [.relay-note-draft_&]:items-center [.relay-note-draft_&]:gap-1.5 [.dock.composer_&]:[padding:4px_6px_6px_12px] [.dock.composer_&_button]:h-7 [.dock_&_.why]:text-[11px] [.cw-composer_&_.small.ghost]:flex-none [.cw-composer_&_.why]:flex-1 [.cw-composer_&_.why]:min-w-0 [.cw-composer_&_.why]:overflow-hidden [.cw-composer_&_.why]:text-ellipsis [.cw-composer_&_.why]:whitespace-nowrap">
         <span className="why">
           {error ? <span className="error">{error}</span> : round.length ? `对方会看到这 ${round.length} 个新问题，逐条回答` : "直接用话追问，对方用话回答；也可以加几个逐条回答的问题"}
         </span>

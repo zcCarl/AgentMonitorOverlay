@@ -3,7 +3,7 @@
 > 状态：进行中（2026-12-08 开工）。上一步的工作台接入见 `plans/orca-workbench.md`，其中「保留经典布局」一条被这里取代。
 > 12-09 停在：阶段 1、2 做完（经典布局已删，外壳是 Orca 的标题栏、侧边栏、标签条、状态栏），e2e 全部改到工作台上；阶段 3–5 先做了「换变量」这一步（见下文「旧页面先换变量」），所有窗口已是 Orca 的配色、字体、圆角、按钮、勾选框、下拉框和菜单，还没有逐页改成 Tailwind 组件。阶段 6 只删了经典布局的代码（顶栏、左栏的宽度和折叠、页脚），旧变量和 `data-layout` 那块还在。教程（`docs/tutorial/`）的示意图还画着经典布局，只改了文字里的按钮名，要照工作台重画。第一批提交是 e6aa23df，之后的没提交。
 
-> 12-09 晚：阶段 3–5 的 UI 包部分做完：44 个页面样式表的规则全部变成元素上的 Tailwind 工具类（见下文「页面样式换成工具类」），14 个文件删掉，其余只剩变量、关键帧、元素规则和少数在 className 以外设的类。还没做：中转客户端 `relay-ui` 自己的 `styles.css`（要给它的构建加 Tailwind，改完要 `npm run release -- relay-service` 才到用户手里）；阶段 6。
+> 12-09 晚：阶段 3–5 的 UI 包部分做完：44 个页面样式表的规则全部变成元素上的 Tailwind 工具类（见下文「页面样式换成工具类」），14 个文件删掉，其余只剩变量、关键帧、元素规则和少数在 className 以外设的类。中转客户端 `relay-ui` 的 `styles.css` 同样换完（它的构建加了 Tailwind：`src/tailwind.css` 只有主题和工具类、没有 preflight；`legacy` 层的插件挪到 `packages/ui/legacyLayer.ts` 两边共用），要 `npm run release -- relay-service` 才到用户手里，还没部署。还没做：阶段 6。
 
 ## 用户决定
 
@@ -45,6 +45,8 @@
 - `workbench/orca/pages.css` 里给页面类的 Orca 样式也合进了工具类，文件本身原样留着：中转客户端没有 Tailwind，还在引它。`review/floatbox.css` 同理（中转客户端用 FloatBox）。`tracks/tower/tower.css` 是 three.js 页面，不动。
 - e2e 里 `toHaveClass(/x/)` 改成整词匹配：类名串里多了工具类，`/selected/` 会撞上 `[&.selected]:…`。
 - 新写界面直接用 Tailwind 和 `orca/components/ui`；转换出来的长类名串以后改到哪页顺手收拾成 Orca 组件的写法。
+
+中转客户端（12-09 晚）照同样的做法：它从 Studio 引的 `base.css`、`pages.css` 当共用控件不动；它自己的 `.md p`、`.md h3` 这类 Markdown 规则因为 Markdown 内容从字符串来而留在 `@layer utilities`，排在 Tailwind 的工具类后面，同特异性时会压过外层写在元素上的 `[&_p]:`，原来靠先后顺序赢的外层（`.cw-goal p`、`.help-part h3`）加了 `:not(amo-x)`。以后再有这种「留下的类 + 外层后代规则」也要这样查。
 
 **移植时的规矩**：
 - 保留 Orca 的类名组合、尺寸、时长和缓动，只改数据来源和文字（中文）。删掉 AMO 用不到的分支（插件主题、窗口材质、移动端）。

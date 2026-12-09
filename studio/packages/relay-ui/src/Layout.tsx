@@ -60,9 +60,9 @@ export function useSidePanel(key: string, defaultOpen = true): { open: boolean; 
 
 export function Rail({ children, foot }: { children: ReactNode; foot: ReactNode }) {
   return (
-    <nav className="rail" aria-label="页面">
+    <nav className="rail w-17 flex-none min-h-0 [background:var(--bg-nav)] [border-right:1px_solid_var(--border)] flex flex-col items-center [padding:10px_0] gap-0.5 overflow-y-auto overflow-x-hidden [scrollbar-width:none]" aria-label="页面">
       {children}
-      <span className="rail-sep" />
+      <span className="rail-sep flex-1 min-h-2" />
       {foot}
     </nav>
   );
@@ -70,12 +70,12 @@ export function Rail({ children, foot }: { children: ReactNode; foot: ReactNode 
 
 export function RailItem(props: { label: string; icon: ReactNode; current?: boolean; badge?: number; title?: string; onClick: () => void }) {
   return (
-    <button type="button" className="rail-item" aria-current={props.current ? "page" : undefined} title={props.title ?? props.label} onClick={props.onClick}>
+    <button type="button" className="rail-item relative flex-none w-14.5 h-auto [padding:7px_0_5px] border-0 [border-radius:var(--r-l)] flex flex-col items-center gap-0.5 bg-none [color:var(--text-dim)] text-[11px] [line-height:1.3] [&_svg]:w-5 [&_svg]:h-5 [&_svg]:[stroke:currentColor] [&_svg]:[fill:none] [&_svg]:[stroke-width:1.6] [&_svg]:[stroke-linecap:round] [&_svg]:[stroke-linejoin:round] enabled:hover:border-0 enabled:hover:[background:var(--chip)] enabled:hover:[color:var(--text)] aria-[current=page]:[background:var(--selected)] aria-[current=page]:[color:var(--text)] aria-[current=page]:font-semibold [&[aria-current='page']:hover]:[background:var(--selected)] [&[aria-current='page']:hover]:[color:var(--text)] [&[aria-current='page']:hover]:font-semibold [&[aria-current='page']::before]:[content:''] [&[aria-current='page']::before]:absolute [&[aria-current='page']::before]:-left-1.25 [&[aria-current='page']::before]:top-2.5 [&[aria-current='page']::before]:bottom-2.5 [&[aria-current='page']::before]:w-0.75 [&[aria-current='page']::before]:[border-radius:2px] [&[aria-current='page']::before]:[background:var(--primary)]" aria-current={props.current ? "page" : undefined} title={props.title ?? props.label} onClick={props.onClick}>
       <svg viewBox="0 0 24 24" aria-hidden="true">
         {props.icon}
       </svg>
       <span className="rail-label">{props.label}</span>
-      {!!props.badge && <span className="badge">{props.badge}</span>}
+      {!!props.badge && <span className="badge min-w-4.5 [padding:0_5px] [border-radius:999px] [background:var(--attention)] [color:var(--on-attention)] text-[11px] font-bold leading-[17px] text-center flex-none [.rail-item_&]:absolute [.rail-item_&]:top-0.5 [.rail-item_&]:right-2 [.rail-item_&]:min-w-4 [.rail-item_&]:h-4 [.rail-item_&]:[padding:0_4px] [.rail-item_&]:text-[10px] [.rail-item_&]:leading-[16px] [&.quiet]:[background:var(--chip)] [&.quiet]:[color:var(--text-dim)]">{props.badge}</span>}
     </button>
   );
 }
@@ -135,14 +135,14 @@ export const ICONS = {
 
 export function ListPane(props: { title: string; actions?: ReactNode; search?: { value: string; onChange: (v: string) => void; placeholder: string }; children: ReactNode; foot?: ReactNode; label?: string }) {
   return (
-    <aside className="list-pane" aria-label={props.label ?? props.title}>
-      <div className="list-head">
+    <aside className="list-pane [width:var(--list-w)] flex-none min-h-0 [background:var(--bg-nav)] [border-right:1px_solid_var(--border)] flex flex-col" aria-label={props.label ?? props.title}>
+      <div className="list-head h-13 flex-none flex items-center gap-2 [padding:0_12px_0_16px] [&_h2]:m-0 [&_h2]:flex-1 [&_h2]:min-w-0 [&_h2]:[font-family:var(--font-display)] [&_h2]:[font-size:var(--fs-title)] [&_h2]:font-semibold">
         <h2>{props.title}</h2>
         {props.actions}
       </div>
-      {props.search && <input className="list-search" type="search" value={props.search.value} onChange={(e) => props.search!.onChange(e.target.value)} placeholder={props.search.placeholder} aria-label={props.search.placeholder} />}
-      <div className="list-body">{props.children}</div>
-      {props.foot && <div className="list-foot">{props.foot}</div>}
+      {props.search && <input className="list-search [input&]:flex-none [input&]:w-auto [input&]:[margin:0_12px_8px] [input&]:min-h-7.5 [input&]:h-7.5 [input&]:[padding:0_10px] [input&]:[border-radius:var(--r-btn)] [input&]:[font-size:var(--fs-sm)] [input&]:[background:var(--panel)]" type="search" value={props.search.value} onChange={(e) => props.search!.onChange(e.target.value)} placeholder={props.search.placeholder} aria-label={props.search.placeholder} />}
+      <div className="list-body flex-1 min-h-0 overflow-y-auto [padding:0_8px_12px] flex flex-col gap-0.25 [scrollbar-width:thin]">{props.children}</div>
+      {props.foot && <div className="list-foot flex-none p-2 [border-top:1px_solid_var(--border)] flex flex-col gap-1.5 [&:empty]:hidden">{props.foot}</div>}
     </aside>
   );
 }
@@ -150,7 +150,7 @@ export function ListPane(props: { title: string; actions?: ReactNode; search?: {
 /** A section label in a list: 「群聊 · 2」 with a rule after it. */
 export function ListSection({ title, count }: { title: string; count?: number }) {
   return (
-    <div className="list-sec">
+    <div className="list-sec flex-none flex items-center gap-2 [margin:12px_8px_4px] text-[11px] [letter-spacing:0.1em] [color:var(--text-faint)] whitespace-nowrap [&::after]:[content:''] [&::after]:flex-1 [&::after]:h-0.25 [&::after]:[background:var(--border)] first:mt-0.5 [&_.count]:[letter-spacing:0] [.xfer-dir_&]:self-stretch [.xfer-dir_&]:[margin:0_6px_4px]">
       {title}
       {count != null && <span className="count"> · {count}</span>}
     </div>
@@ -163,24 +163,24 @@ export function ListSection({ title, count }: { title: string; count?: number })
  */
 export function ListRow(props: { avatar?: ReactNode; title: ReactNode; time?: ReactNode; sub?: ReactNode; badge?: number; badgeQuiet?: boolean; dot?: "on" | "off"; current?: boolean; unread?: boolean; className?: string; label?: string; onClick: () => void; extra?: ReactNode }) {
   return (
-    <div className={`list-row-wrap ${props.className ?? ""}`}>
-      <button type="button" className={`list-row ${props.unread ? "unread" : ""}`} aria-current={props.current ? "true" : undefined} aria-label={props.label} onClick={props.onClick}>
-        {props.avatar && <span className="list-row-av">{props.avatar}</span>}
-        <span className="list-row-text">
-          <span className="list-row-top">
-            <span className="list-row-title">{props.title}</span>
-            {props.time != null && <span className="list-row-time">{props.time}</span>}
+    <div className={`list-row-wrap relative flex-none ${props.className ?? ""}`}>
+      <button type="button" className={`list-row w-full h-auto flex gap-2.5 items-center p-2 border-0 [border-radius:var(--r-l)] bg-transparent text-left whitespace-normal enabled:hover:border-0 enabled:hover:[background:var(--chip)] [&[aria-current='true']]:[background:var(--selected)] [&[aria-current='true']:hover]:[background:var(--selected)] [.chat-row.kid_&]:[padding:5px_8px_5px_52px] [&:not(amo-x)]:[.chat-row.archived_&]:pl-2 ${props.unread ? "unread" : ""}`} aria-current={props.current ? "true" : undefined} aria-label={props.label} onClick={props.onClick}>
+        {props.avatar && <span className="list-row-av flex-none inline-flex">{props.avatar}</span>}
+        <span className="list-row-text flex-1 min-w-0 flex flex-col gap-0.25">
+          <span className="list-row-top flex items-center gap-1.5 min-w-0 [font-size:var(--fs-sm)] font-semibold [.chat-row.kid_&]:font-medium">
+            <span className="list-row-title flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">{props.title}</span>
+            {props.time != null && <span className="list-row-time flex-none text-[11px] font-normal [color:var(--text-faint)] [.list-row-wrap:hover_&]:invisible">{props.time}</span>}
           </span>
           {(props.sub != null || !!props.badge || props.dot) && (
-            <span className="list-row-sub">
-              <span className="list-row-subtext">{props.sub}</span>
-              {!!props.badge && <span className={`badge ${props.badgeQuiet ? "quiet" : ""}`}>{props.badge}</span>}
-              {props.dot && <span className={`dot ${props.dot === "on" ? "on" : ""}`} title={props.dot === "on" ? "在线" : "不在线"} />}
+            <span className="list-row-sub flex items-center gap-1.5 min-w-0 [font-size:var(--fs-cap)] [color:var(--text-dim)]">
+              <span className="list-row-subtext flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap [.list-row.unread_&]:[color:var(--text)]">{props.sub}</span>
+              {!!props.badge && <span className={`badge min-w-4.5 [padding:0_5px] [border-radius:999px] [background:var(--attention)] [color:var(--on-attention)] text-[11px] font-bold leading-[17px] text-center flex-none [.rail-item_&]:absolute [.rail-item_&]:top-0.5 [.rail-item_&]:right-2 [.rail-item_&]:min-w-4 [.rail-item_&]:h-4 [.rail-item_&]:[padding:0_4px] [.rail-item_&]:text-[10px] [.rail-item_&]:leading-[16px] [&.quiet]:[background:var(--chip)] [&.quiet]:[color:var(--text-dim)] ${props.badgeQuiet ? "quiet" : ""}`}>{props.badge}</span>}
+              {props.dot && <span className={`dot w-1.75 h-1.75 [border-radius:50%] flex-none [background:var(--muted-dot)] [&.on]:[background:var(--running)] [&.run]:[background:var(--running)] [&:not(amo-x)]:[&.attn]:[background:var(--attention)] [&:not(amo-x)]:[&.done]:bg-transparent [&.done]:[box-shadow:inset_0_0_0_1.5px_var(--muted-dot)] [&:not(amo-x)]:[&.st-待处理]:[background:var(--attention)] [&:not(amo-x):not(amo-x)]:[&.st-开发中]:[background:var(--primary)] [&:not(amo-x):not(amo-x):not(amo-x)]:[&.st-已完成]:[background:var(--running)] [&:not(amo-x):not(amo-x):not(amo-x)]:[&.st-已搁置]:[background:var(--muted-dot)] [.av-dot_&]:absolute [.av-dot_&]:-right-0.25 [.av-dot_&]:-bottom-0.25 [.av-dot_&]:w-2.75 [.av-dot_&]:h-2.75 [.av-dot_&]:[border:2px_solid_var(--bg-nav)] [.list-row_&]:flex-none ${props.dot === "on" ? "on" : ""}`} title={props.dot === "on" ? "在线" : "不在线"} />}
             </span>
           )}
         </span>
       </button>
-      {props.extra && <span className="list-row-extra">{props.extra}</span>}
+      {props.extra && <span className="list-row-extra absolute right-2 top-1.75 hidden [.list-row-wrap:hover_&]:inline-flex focus-within:inline-flex">{props.extra}</span>}
     </div>
   );
 }
@@ -188,9 +188,9 @@ export function ListRow(props: { avatar?: ReactNode; title: ReactNode; time?: Re
 /** A filter row (全部 / 收到的 / 等你确认…): a name and a count. */
 export function FilterRow({ label, count, current, hot, onClick }: { label: ReactNode; count?: number; current: boolean; hot?: boolean; onClick: () => void }) {
   return (
-    <button type="button" className="filter-row" aria-current={current ? "true" : undefined} onClick={onClick}>
+    <button type="button" className="filter-row flex-none w-full h-9 flex items-center justify-between gap-2 [padding:0_10px] border-0 [border-radius:var(--r-l)] bg-transparent [font-size:var(--fs-sm)] font-semibold text-left enabled:hover:border-0 enabled:hover:[background:var(--chip)] [&[aria-current='true']]:[background:var(--selected)] [&[aria-current='true']:hover]:[background:var(--selected)] [&_.name]:flex-1 [&_.name]:min-w-0 [&_.name]:flex [&_.name]:items-center [&_.name]:gap-2 [&_.name]:overflow-hidden [&_.name]:text-ellipsis [&_.name]:whitespace-nowrap [&:not(amo-x)]:[&_.count]:flex-none [&:not(amo-x)]:[&_.count]:min-w-4.5 [&_.count]:h-4.5 [&_.count]:[padding:0_5px] [&_.count]:[border-radius:9px] [&:not(amo-x)]:[&_.count]:[background:var(--chip)] [&_.count]:[color:var(--text-dim)] [&_.count]:text-[11px] [&_.count]:font-semibold [&_.count]:leading-[18px] [&_.count]:text-center [&:not(amo-x)]:[&_.count.hot]:[background:var(--attention)] [&_.count.hot]:[color:var(--on-attention)]" aria-current={current ? "true" : undefined} onClick={onClick}>
       <span className="name">{label}</span>
-      {count != null && <span className={`count ${hot && count ? "hot" : ""}`}>{count}</span>}
+      {count != null && <span className={`count ${hot && count ? "hot [.help-part&_h3]:[color:var(--primary)]" : ""}`}>{count}</span>}
     </button>
   );
 }
@@ -199,17 +199,17 @@ export function FilterRow({ label, count, current, hot, onClick }: { label: Reac
 
 export function SidePanel(props: { title: ReactNode; sub?: ReactNode; onClose: () => void; closeLabel?: string; children: ReactNode; label: string; className?: string }) {
   return (
-    <aside className={`side-panel ${props.className ?? ""}`} aria-label={props.label}>
-      <div className="side-head">
-        <div className="side-titles">
+    <aside className={`side-panel [width:var(--info-w)] flex-none min-h-0 [border-left:1px_solid_var(--border)] [background:var(--bg-header)] flex flex-col [@media(max-width:_1023px)]:[.view_&]:absolute [@media(max-width:_1023px)]:[.view_&]:top-0 [@media(max-width:_1023px)]:[.view_&]:right-0 [@media(max-width:_1023px)]:[.view_&]:bottom-0 [@media(max-width:_1023px)]:[.view_&]:z-20 [@media(max-width:_1023px)]:[.view_&]:[box-shadow:-8px_0_24px_var(--shadow)] ${props.className ?? ""}`} aria-label={props.label}>
+      <div className="side-head flex-none min-h-13 flex items-center gap-2 [padding:8px_8px_8px_16px] [border-bottom:1px_solid_var(--border)] [&_h3]:m-0 [&_h3]:[font-size:var(--fs-sm)] [&_h3]:font-semibold">
+        <div className="side-titles flex-1 min-w-0">
           <h3>{props.title}</h3>
-          {props.sub && <div className="side-sub">{props.sub}</div>}
+          {props.sub && <div className="side-sub [font-size:var(--fs-cap)] [color:var(--text-dim)]">{props.sub}</div>}
         </div>
-        <button type="button" className="small ghost" onClick={props.onClose} title={`收起${props.label}`} aria-label={`收起${props.label}`}>
+        <button type="button" className="small ghost [button&]:[border-color:transparent] [button&]:bg-transparent [button&]:[color:var(--text-dim)] [button&:hover:not(:disabled)]:[border-color:transparent] [button&:hover:not(:disabled)]:[background:var(--chip)] [button&:hover:not(:disabled)]:[color:var(--text)]" onClick={props.onClose} title={`收起${props.label}`} aria-label={`收起${props.label}`}>
           {props.closeLabel ?? "收起 ›"}
         </button>
       </div>
-      <div className="side-body">{props.children}</div>
+      <div className="side-body flex-1 min-h-0 overflow-y-auto [padding:4px_0_16px] [scrollbar-width:thin]">{props.children}</div>
     </aside>
   );
 }
@@ -217,11 +217,11 @@ export function SidePanel(props: { title: ReactNode; sub?: ReactNode; onClose: (
 /** A block of the right panel: a small label (with a count and an action), then its content. */
 export function SideBlock({ title, count, action, children }: { title: string; count?: number; action?: ReactNode; children: ReactNode }) {
   return (
-    <section className="side-blk" aria-label={title}>
+    <section className="side-blk [padding:10px_16px] [border-bottom:1px_solid_var(--divider)] [&_h4]:[margin:0_0_6px] [&_h4]:flex [&_h4]:items-center [&_h4]:gap-1.5 [&_h4]:text-[11px] [&_h4]:font-medium [&_h4]:[letter-spacing:0.1em] [&_h4]:[color:var(--text-faint)] [&_h4_.n]:[letter-spacing:0] [&_h4_.n]:[color:var(--text-dim)] [.cw-info_&]:gap-1.5" aria-label={title}>
       <h4>
         {title}
         {count != null && <span className="n">{count}</span>}
-        {action && <span className="side-blk-act">{action}</span>}
+        {action && <span className="side-blk-act ml-auto [letter-spacing:0]">{action}</span>}
       </h4>
       {children}
     </section>

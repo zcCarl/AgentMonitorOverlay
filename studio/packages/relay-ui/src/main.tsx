@@ -11,6 +11,7 @@ import { takeResume } from "./update.js";
 // AMO Studio's fonts and theme variables, so the client looks like Studio (stage 2a).
 import "@fontsource-variable/noto-serif-sc";
 import "@fontsource-variable/jetbrains-mono";
+import "./tailwind.css";
 import "../../ui/src/styles/base.css";
 // Orca's palette and type over Studio's tokens, as every AMO window has them (2026-12-09, plans/orca-ui.md).
 import "../../ui/src/workbench/orca/theme.css";
@@ -144,9 +145,9 @@ function App() {
   };
 
   if (!session) {
-    if (platform === "checking") return <div className="login-page" data-testid="platform-checking" />;
+    if (platform === "checking") return <div className="login-page [min-height:100%] flex items-center justify-center [padding:24px_16px] [background:var(--bg)] relative" data-testid="platform-checking" />;
     // Opened from AMO Studio before signing in (2026-11-23): said here, opened once signed in.
-    const waiting = asked && <div className="open-waiting" role="status">{asked.startsWith("cowork:") ? "AMO Studio 让中转打开一个协作：登录后就打开它" : "有一个会话等着打开：登录后就打开它"}</div>;
+    const waiting = asked && <div className="open-waiting fixed top-11 [left:50%] [transform:translateX(-50%)] z-70 [padding:8px_16px] [border:1px_solid_var(--attention-border)] [border-radius:var(--r-l)] [background:var(--attention-bg)] [color:var(--text)] [font-size:var(--fs-sm)] [box-shadow:0_8px_24px_var(--shadow)]" role="status">{asked.startsWith("cowork:") ? "AMO Studio 让中转打开一个协作：登录后就打开它" : "有一个会话等着打开：登录后就打开它"}</div>;
     // Installed by the platform: its login only. A zip unpacked by hand keeps its own form when nobody is logged in there.
     if (platform === "none" && info?.updatedBy === "platform")
       return (
@@ -155,11 +156,11 @@ function App() {
           <PlatformLogin server={info.server} problem={problem} onRetry={() => ((refused.current = null), void follow())} />
         </>
       );
-    if (platform === "none" && !info) return <div className="login-page" data-testid="platform-checking" />;
+    if (platform === "none" && !info) return <div className="login-page [min-height:100%] flex items-center justify-center [padding:24px_16px] [background:var(--bg)] relative" data-testid="platform-checking" />;
     return (
       <>
         {waiting}
-        {(failed ?? problem) && <div className="toast">{failed ?? problem}</div>}
+        {(failed ?? problem) && <div className="toast fixed [left:50%] bottom-6.5 [transform:translateX(-50%)] z-70 [padding:8px_16px] [border-radius:var(--r-l)] [background:var(--text)] [color:var(--panel)] [font-size:var(--fs-sm)] [box-shadow:0_8px_24px_var(--shadow)]">{failed ?? problem}</div>}
         <Login onSignedIn={(me) => (setFailed(null), remember(me), setSession(new Session(me)))} />
       </>
     );

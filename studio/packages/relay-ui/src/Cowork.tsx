@@ -62,7 +62,7 @@ export function CoworkList({ session, openId, query, onOpen }: { session: Sessio
     const open = c.sessions.filter((s) => s.state !== "done").length;
     const sub = atMe ? (
       <>
-        <span className="at-me">[@我]</span> {show(atMe.author)}：{atMe.body.replace(/\s+/g, " ").slice(0, 40)}
+        <span className="at-me [color:var(--attention)] font-bold">[@我]</span> {show(atMe.author)}：{atMe.body.replace(/\s+/g, " ").slice(0, 40)}
       </>
     ) : c.endedAt ? (
       `已结束${decided ? ` · 已定 ${decided} 件` : ""}`
@@ -76,7 +76,7 @@ export function CoworkList({ session, openId, query, onOpen }: { session: Sessio
         key={c.id}
         className="cowork-row"
         avatar={
-          <span className="avatar sq" style={{ background: c.endedAt ? "var(--text-faint)" : avatarColor(c.title) }}>
+          <span className="avatar inline-grid [place-items:center] flex-none w-7 h-7 [border-radius:50%] [color:#fff] font-semibold text-[13px] [&.small]:w-5 [&.small]:h-5 [&.small]:text-[11px] [img&]:[object-fit:cover] [img&]:[background:var(--chip)] [&:not(amo-x)]:[&.big]:w-18 [&:not(amo-x)]:[&.big]:h-18 [&:not(amo-x)]:[&.big]:text-[30px] [.face_&]:[box-shadow:0_0_0_2px_var(--bg-header)] [.rail_.me-chip_&]:w-8 [.rail_.me-chip_&]:h-8 [.rail_.me-chip_&]:text-[13px] [&:not(amo-x)]:[.list-row-av_&]:w-8.5 [&:not(amo-x)]:[.list-row-av_&]:h-8.5 [&:not(amo-x)]:[.list-row-av_&]:text-[13px] [&.sq]:[border-radius:8px] [&.group]:[background:var(--muted-dot)] [&.group]:[color:#fff] [&:not(amo-x)]:[.msg-av_&]:w-8 [&:not(amo-x)]:[.msg-av_&]:h-8 [&:not(amo-x)]:[.msg-av_&]:text-[13px] [&.ai]:[border-radius:8px] [&:not(amo-x)]:[&.ai]:[background:var(--ai-bg)] [&:not(amo-x)]:[&.ai]:[color:var(--ai)] [&.ai]:[border:1px_solid_var(--ai-border)] [&.ai]:[font-family:var(--font-code)] [&:not(amo-x):not(amo-x)]:[&.ai]:text-[11px] [&.ai]:font-semibold [&:not(amo-x)]:[.person-head_&.big]:w-11 [&:not(amo-x)]:[.person-head_&.big]:h-11 [&:not(amo-x)]:[.person-head_&.big]:text-[17px] [&:not(amo-x):not(amo-x)]:[.group-box_&]:w-7.5 [&:not(amo-x):not(amo-x)]:[.group-box_&]:h-7.5 [&:not(amo-x):not(amo-x)]:[.group-box_&]:text-[12px] [.bd-viewers_&]:-mr-1 [.bd-viewers_&]:[border:2px_solid_var(--panel)] sq" style={{ background: c.endedAt ? "var(--text-faint)" : avatarColor(c.title) }}>
             {coworkInitial(c.title)}
           </span>
         }
@@ -91,12 +91,12 @@ export function CoworkList({ session, openId, query, onOpen }: { session: Sessio
       />
     );
   };
-  if (!st.coworksOk) return <div className="list-empty">中转服务还是旧版，没有协作。等服务更新后就有。</div>;
+  if (!st.coworksOk) return <div className="list-empty [padding:4px_8px_8px] [font-size:var(--fs-cap)] [color:var(--text-faint)] [line-height:1.6]">中转服务还是旧版，没有协作。等服务更新后就有。</div>;
   return (
     <>
       <ListSection title="进行中" count={going.length} />
       {going.map(row)}
-      {!going.length && <div className="list-empty">{q ? "没有对得上的协作。" : "还没有协作。点「＋ 发起协作」，定好目标和分支，把相关的人拉进来；每个人再把自己的 AI 会话拉进来。"}</div>}
+      {!going.length && <div className="list-empty [padding:4px_8px_8px] [font-size:var(--fs-cap)] [color:var(--text-faint)] [line-height:1.6]">{q ? "没有对得上的协作。" : "还没有协作。点「＋ 发起协作」，定好目标和分支，把相关的人拉进来；每个人再把自己的 AI 会话拉进来。"}</div>}
       {ended.length > 0 && <ListSection title="已结束" count={ended.length} />}
       {ended.map(row)}
     </>
@@ -164,21 +164,21 @@ export function CoworkView({ session, cowork, toast, focus, onOpenFile }: { sess
 
   return (
     <CoworkContext.Provider value={ctx}>
-      <div className="view cowork-view">
-        <div className="cw-main">
-          <div className="page-head">
-            <div className="head-main">
-              <div className="head-title-row">
-                <h1 className="head-title">{cowork.title}</h1>
-                <button type="button" className="small ghost head-copy" onClick={() => copyRef(coworkRef(cowork), `协作「${cowork.title}」`, toast)} title="复制一行引用（标题和 cowork:<id>），贴进聊天或 AI 会话里都认得">
+      <div className="view flex-1 min-w-0 min-h-0 flex flex-col [&.session-view]:flex-row relative cowork-view flex-row">
+        <div className="cw-main flex-1 min-w-0 min-h-0 flex flex-col">
+          <div className="page-head flex items-center gap-3 [border-bottom:1px_solid_var(--border)] [&.with-tabs]:[border-bottom:none] [&.with-tabs]:pb-1 min-h-15 [padding:10px_16px_10px_20px] [background:var(--panel)]">
+            <div className="head-main flex-1 min-w-0 flex flex-col gap-0.5">
+              <div className="head-title-row flex items-center gap-2 min-w-0">
+                <h1 className="head-title m-0 [font-family:var(--font-display)] [line-height:1.3] overflow-hidden text-ellipsis whitespace-nowrap text-[18px] font-semibold [.head-title-row_&]:min-w-0">{cowork.title}</h1>
+                <button type="button" className="small ghost [button&]:[border-color:transparent] [button&]:bg-transparent [button&]:[color:var(--text-dim)] [button&:hover:not(:disabled)]:[border-color:transparent] [button&:hover:not(:disabled)]:[background:var(--chip)] [button&:hover:not(:disabled)]:[color:var(--text)] head-copy flex-none" onClick={() => copyRef(coworkRef(cowork), `协作「${cowork.title}」`, toast)} title="复制一行引用（标题和 cowork:<id>），贴进聊天或 AI 会话里都认得">
                   复制引用
                 </button>
               </div>
-              <div className="head-meta">
-                <span className="page-crumb">{ended ? "已结束的协作" : "协作"}</span>
+              <div className="head-meta flex items-center flex-wrap [color:var(--text-dim)] [gap:4px_8px] [font-size:var(--fs-cap)] [&_code.branch]:ml-1">
+                <span className="page-crumb [font-size:var(--fs-cap)] [color:var(--text-dim)] [&_button.link]:[font-size:var(--fs-cap)]">{ended ? "已结束的协作" : "协作"}</span>
                 {where.length > 0 && (
                   <span>
-                    {cowork.repo} {cowork.branch && <code className="branch">{cowork.branch}</code>}
+                    {cowork.repo} {cowork.branch && <code className="branch [code&]:[font-family:var(--font-code)] [code&]:text-[11px] [code&]:[padding:0_5px] [code&]:[border-radius:var(--r-s)] [code&]:[background:var(--code-bg)] [code&]:[color:var(--code-text)] [code&]:[border:1px_solid_var(--border)]">{cowork.branch}</code>}
                   </span>
                 )}
                 <span>
@@ -190,7 +190,7 @@ export function CoworkView({ session, cowork, toast, focus, onOpenFile }: { sess
                 <span>已定 {decisions.length} 件</span>
               </div>
             </div>
-            <div className="head-actions">
+            <div className="head-actions flex items-center gap-1.5 flex-none flex-wrap justify-end">
               <button type="button" className="primary" onClick={() => openBoard()}>
                 打开白板
               </button>
@@ -205,7 +205,7 @@ export function CoworkView({ session, cowork, toast, focus, onOpenFile }: { sess
             </div>
           </div>
           <CoworkMessages threadId={cowork.id} messages={messages} error={error} typing={typing} withEvents empty="群里还没有消息。说点什么，或者 @ 某人、某个 AI。" after={drafts.map((d) => <DraftCard key={d.id} draft={d} />)} />
-          <div className="cw-dock">
+          <div className="cw-dock flex-none [padding:0_20px_14px] [@media(max-width:_1100px)]:[padding:0_14px_12px]">
             <FloatTabs />
             <CoworkComposer
               placeholder={`发到「${cowork.title}」… 用 @ 叫人或叫某个 AI；只有被 @ 的 AI 会被唤醒`}
@@ -214,7 +214,7 @@ export function CoworkView({ session, cowork, toast, focus, onOpenFile }: { sess
               tools={
                 <>
                   <PickFiles small label={uploading ? "上传中…" : "附加文件"} disabled={uploading} onFiles={(fl) => void upload(fl)} />
-                  <button type="button" className="small ghost" onClick={() => setDialog("sub")}>
+                  <button type="button" className="small ghost [button&]:[border-color:transparent] [button&]:bg-transparent [button&]:[color:var(--text-dim)] [button&:hover:not(:disabled)]:[border-color:transparent] [button&:hover:not(:disabled)]:[background:var(--chip)] [button&:hover:not(:disabled)]:[color:var(--text)]" onClick={() => setDialog("sub")}>
                     发起子会话
                   </button>
                   <PasteToBoard onPaste={pasteToBoard} />
@@ -251,7 +251,7 @@ function PasteToBoard({ onPaste }: { onPaste: (text: string) => Promise<void> })
   const [text, setText] = useState("");
   return (
     <>
-      <button type="button" className="small ghost" onClick={() => setOpen(true)}>
+      <button type="button" className="small ghost [button&]:[border-color:transparent] [button&]:bg-transparent [button&]:[color:var(--text-dim)] [button&:hover:not(:disabled)]:[border-color:transparent] [button&:hover:not(:disabled)]:[background:var(--chip)] [button&:hover:not(:disabled)]:[color:var(--text)]" onClick={() => setOpen(true)}>
         贴到白板
       </button>
       {open && (
@@ -303,16 +303,16 @@ function InfoPanel(props: { files: ReturnType<typeof useThreadFiles>; onFiles: (
         action={
           !ended &&
           goalEdit == null && (
-            <button type="button" className="link tiny" onClick={() => setGoalEdit(cowork.goal)}>
+            <button type="button" className="link tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5" onClick={() => setGoalEdit(cowork.goal)}>
               改
             </button>
           )
         }
       >
         {goalEdit != null ? (
-          <div className="cw-edit">
+          <div className="cw-edit flex flex-col gap-1.5 [&_textarea]:w-full [&_input]:w-full">
             <textarea value={goalEdit} onChange={(e) => setGoalEdit(e.target.value)} rows={6} aria-label="目标说明" autoFocus />
-            <div className="cw-edit-acts">
+            <div className="cw-edit-acts flex justify-end gap-1.5">
               <button type="button" className="small" onClick={() => setGoalEdit(null)}>
                 取消
               </button>
@@ -322,9 +322,9 @@ function InfoPanel(props: { files: ReturnType<typeof useThreadFiles>; onFiles: (
             </div>
           </div>
         ) : (
-          <div className="cw-goal">{cowork.goal ? <Markdown source={cowork.goal} /> : <span className="muted">还没写目标。</span>}</div>
+          <div className="cw-goal text-[13px] [line-height:1.65] [&:not(amo-x)]:[&_p]:[margin:0_0_6px]">{cowork.goal ? <Markdown source={cowork.goal} /> : <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal">还没写目标。</span>}</div>
         )}
-        <button type="button" className="link tiny cw-goal-hist" onClick={props.onGoals}>
+        <button type="button" className="link tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5 cw-goal-hist self-start" onClick={props.onGoals}>
           {goals.length ? `改过 ${goals.length} 次 · 最近：${show(lastGoal!.actor)} ${timeText(lastGoal!.at)}` : "看目标的历史"}
         </button>
       </SideBlock>
@@ -333,17 +333,17 @@ function InfoPanel(props: { files: ReturnType<typeof useThreadFiles>; onFiles: (
         action={
           !ended &&
           !whereEdit && (
-            <button type="button" className="link tiny" onClick={() => setWhereEdit({ repo: cowork.repo, branch: cowork.branch })}>
+            <button type="button" className="link tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5" onClick={() => setWhereEdit({ repo: cowork.repo, branch: cowork.branch })}>
               改
             </button>
           )
         }
       >
         {whereEdit ? (
-          <div className="cw-edit">
+          <div className="cw-edit flex flex-col gap-1.5 [&_textarea]:w-full [&_input]:w-full">
             <input value={whereEdit.repo} onChange={(e) => setWhereEdit({ ...whereEdit, repo: e.target.value })} placeholder="仓库，比如 game-client" aria-label="仓库" />
             <input value={whereEdit.branch} onChange={(e) => setWhereEdit({ ...whereEdit, branch: e.target.value })} placeholder="分支，比如 feature/gatling-rate" aria-label="分支" />
-            <div className="cw-edit-acts">
+            <div className="cw-edit-acts flex justify-end gap-1.5">
               <button type="button" className="small" onClick={() => setWhereEdit(null)}>
                 取消
               </button>
@@ -353,38 +353,38 @@ function InfoPanel(props: { files: ReturnType<typeof useThreadFiles>; onFiles: (
             </div>
           </div>
         ) : cowork.repo || cowork.branch ? (
-          <div className="cw-where">
+          <div className="cw-where flex flex-wrap items-center gap-1.5">
             <span>{cowork.repo}</span>
-            {cowork.branch && <code className="branch">{cowork.branch}</code>}
+            {cowork.branch && <code className="branch [code&]:[font-family:var(--font-code)] [code&]:text-[11px] [code&]:[padding:0_5px] [code&]:[border-radius:var(--r-s)] [code&]:[background:var(--code-bg)] [code&]:[color:var(--code-text)] [code&]:[border:1px_solid_var(--border)]">{cowork.branch}</code>}
           </div>
         ) : (
-          <span className="muted tiny">没定。</span>
+          <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">没定。</span>
         )}
       </SideBlock>
       <SideBlock
         title={`成员 ${cowork.members.length} 人 · ${cowork.agents.length} 个 AI`}
         action={
           !ended && (
-            <button type="button" className="link tiny" onClick={props.onPeople}>
+            <button type="button" className="link tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5" onClick={props.onPeople}>
               ＋ 拉人
             </button>
           )
         }
       >
-        <div className="cw-people">
+        <div className="cw-people flex flex-col gap-1.5">
           {cowork.members.map((n) => {
             const m = people.get(n);
             return (
-              <div key={n} className="cw-person" data-person={n}>
+              <div key={n} className="cw-person flex items-center gap-2 min-w-0" data-person={n}>
                 <Avatar name={n} small />
-                <span className="cw-person-text">
+                <span className="cw-person-text flex-1 min-w-0 flex flex-col [&_b]:font-semibold [&_b]:text-[13px] [&_b]:overflow-hidden [&_b]:text-ellipsis [&_b]:whitespace-nowrap [&_.cw-to-studio]:self-start [&_.cw-to-studio]:h-auto [&_.cw-to-studio]:p-0 [&_.cw-to-studio]:mt-0.25 [&_.cw-to-studio]:underline [&_.cw-to-studio]:[text-underline-offset:2px] [&_.cw-elsewhere]:mt-0.25">
                   <b>
                     <Who name={n} />
                     {n === me ? "（我）" : ""}
                   </b>
-                  <span className="muted tiny">{[n === cowork.createdBy ? "发起人" : "", m?.role ?? "", m?.online ? "在线" : "不在线"].filter(Boolean).join(" · ")}</span>
+                  <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">{[n === cowork.createdBy ? "发起人" : "", m?.role ?? "", m?.online ? "在线" : "不在线"].filter(Boolean).join(" · ")}</span>
                 </span>
-                <span className={`dot ${m?.online ? "on" : ""}`} title={m?.online ? "在线" : "不在线"} />
+                <span className={`dot w-1.75 h-1.75 [border-radius:50%] flex-none [background:var(--muted-dot)] [&.on]:[background:var(--running)] [&.run]:[background:var(--running)] [&:not(amo-x)]:[&.attn]:[background:var(--attention)] [&:not(amo-x)]:[&.done]:bg-transparent [&.done]:[box-shadow:inset_0_0_0_1.5px_var(--muted-dot)] [&:not(amo-x)]:[&.st-待处理]:[background:var(--attention)] [&:not(amo-x):not(amo-x)]:[&.st-开发中]:[background:var(--primary)] [&:not(amo-x):not(amo-x):not(amo-x)]:[&.st-已完成]:[background:var(--running)] [&:not(amo-x):not(amo-x):not(amo-x)]:[&.st-已搁置]:[background:var(--muted-dot)] [.av-dot_&]:absolute [.av-dot_&]:-right-0.25 [.av-dot_&]:-bottom-0.25 [.av-dot_&]:w-2.75 [.av-dot_&]:h-2.75 [.av-dot_&]:[border:2px_solid_var(--bg-nav)] [.list-row_&]:flex-none ${m?.online ? "on" : ""}`} title={m?.online ? "在线" : "不在线"} />
               </div>
             );
           })}
@@ -392,28 +392,28 @@ function InfoPanel(props: { files: ReturnType<typeof useThreadFiles>; onFiles: (
             // 在 Studio 里打开 (2026-11-23): my own AIs only; one on another computer says so instead.
             const where = studioWhere(a.mark, a.owner, me, session.snapshot.device?.id ?? null);
             return (
-              <div key={a.mark} className="cw-person agent" data-agent={a.mark}>
-                <span className="avatar ai small">AI</span>
-                <span className="cw-person-text">
+              <div key={a.mark} className="cw-person flex items-center gap-2 min-w-0 agent" data-agent={a.mark}>
+                <span className="avatar inline-grid [place-items:center] flex-none w-7 h-7 [border-radius:50%] [color:#fff] font-semibold text-[13px] [&.small]:w-5 [&.small]:h-5 [&.small]:text-[11px] [img&]:[object-fit:cover] [img&]:[background:var(--chip)] [&:not(amo-x)]:[&.big]:w-18 [&:not(amo-x)]:[&.big]:h-18 [&:not(amo-x)]:[&.big]:text-[30px] [.face_&]:[box-shadow:0_0_0_2px_var(--bg-header)] [.rail_.me-chip_&]:w-8 [.rail_.me-chip_&]:h-8 [.rail_.me-chip_&]:text-[13px] [&:not(amo-x)]:[.list-row-av_&]:w-8.5 [&:not(amo-x)]:[.list-row-av_&]:h-8.5 [&:not(amo-x)]:[.list-row-av_&]:text-[13px] [&.sq]:[border-radius:8px] [&.group]:[background:var(--muted-dot)] [&.group]:[color:#fff] [&:not(amo-x)]:[.msg-av_&]:w-8 [&:not(amo-x)]:[.msg-av_&]:h-8 [&:not(amo-x)]:[.msg-av_&]:text-[13px] [&.ai]:[border-radius:8px] [&:not(amo-x)]:[&.ai]:[background:var(--ai-bg)] [&:not(amo-x)]:[&.ai]:[color:var(--ai)] [&.ai]:[border:1px_solid_var(--ai-border)] [&.ai]:[font-family:var(--font-code)] [&:not(amo-x):not(amo-x)]:[&.ai]:text-[11px] [&.ai]:font-semibold [&:not(amo-x)]:[.person-head_&.big]:w-11 [&:not(amo-x)]:[.person-head_&.big]:h-11 [&:not(amo-x)]:[.person-head_&.big]:text-[17px] [&:not(amo-x):not(amo-x)]:[.group-box_&]:w-7.5 [&:not(amo-x):not(amo-x)]:[.group-box_&]:h-7.5 [&:not(amo-x):not(amo-x)]:[.group-box_&]:text-[12px] [.bd-viewers_&]:-mr-1 [.bd-viewers_&]:[border:2px_solid_var(--panel)] ai small [button&]:[height:var(--ctl-s)] [button&]:[font-size:var(--fs-cap)] [.avatar&]:w-5 [.avatar&]:h-5 [.avatar&]:text-[11px] [&:not(amo-x):not(amo-x)]:[.att-pick_>_button&]:h-8.5">AI</span>
+                <span className="cw-person-text flex-1 min-w-0 flex flex-col [&_b]:font-semibold [&_b]:text-[13px] [&_b]:overflow-hidden [&_b]:text-ellipsis [&_b]:whitespace-nowrap [&_.cw-to-studio]:self-start [&_.cw-to-studio]:h-auto [&_.cw-to-studio]:p-0 [&_.cw-to-studio]:mt-0.25 [&_.cw-to-studio]:underline [&_.cw-to-studio]:[text-underline-offset:2px] [&_.cw-elsewhere]:mt-0.25">
                   <b>{show(a.owner)} 的 AI</b>
-                  <span className="muted tiny">
+                  <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">
                     {a.label}
                     {a.owner === me ? " · 我的会话" : ""}
                   </span>
                   {where === "here" && (
-                    <button type="button" className="link tiny cw-to-studio" onClick={() => void openStudio(a.mark, toast)} title="去这台电脑的 Studio 里看这个会话">
+                    <button type="button" className="link tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5 cw-to-studio" onClick={() => void openStudio(a.mark, toast)} title="去这台电脑的 Studio 里看这个会话">
                       在 Studio 里打开
                     </button>
                   )}
-                  {where === "elsewhere" && <span className="muted tiny cw-elsewhere">在另一台电脑上</span>}
+                  {where === "elsewhere" && <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5 cw-elsewhere">在另一台电脑上</span>}
                 </span>
-                <span className={`cw-chip st-${a.state}`}>{agentChip(a)}</span>
+                <span className={`cw-chip flex-none text-[11px] leading-[18px] [padding:0_7px] [border-radius:var(--r-s)] [border:1px_solid_var(--border)] whitespace-nowrap [color:var(--text-dim)] [background:var(--panel)] [&.st-idle]:[color:var(--running-text,var(--running))] [&.st-idle]:[border-color:var(--running)] [&:not(amo-x)]:[&.st-busy]:[color:var(--text)] [&:not(amo-x)]:[&.st-busy]:[border-color:var(--primary)] [&.st-busy]:[background:var(--tint)] [&.st-owner]:[color:var(--text)] [&:not(amo-x)]:[&.st-owner]:[border-color:var(--attention-border)] [&.st-owner]:[background:var(--attention-bg)] [&.st-offline]:[border-style:dashed] [&:not(amo-x)]:[&.st-offline]:[color:var(--text-faint)] st-${a.state}`}>{agentChip(a)}</span>
               </div>
             );
           })}
-          {!cowork.agents.length && <div className="muted tiny">还没有 AI。在自己的 Studio 会话上点「拉进协作」，那个会话就能在这里回复、写白板。</div>}
+          {!cowork.agents.length && <div className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">还没有 AI。在自己的 Studio 会话上点「拉进协作」，那个会话就能在这里回复、写白板。</div>}
         </div>
-        <dl className="cw-legend" aria-label="AI 状态的意思">
+        <dl className="cw-legend [margin:6px_0_0] grid [grid-template-columns:auto_1fr] [gap:2px_10px] text-[11px] [&_>_div]:contents [&_dt]:font-semibold [&_dt]:whitespace-nowrap [&_dd]:m-0 [&_dd]:[color:var(--text-dim)] [&_.st-idle]:[color:var(--running-text,var(--running))] [&_.st-offline]:[color:var(--text-faint)]" aria-label="AI 状态的意思">
           {STATE_LEGEND.map(([s, what]) => (
             <div key={s}>
               <dt className={`st-${s}`}>
@@ -425,29 +425,29 @@ function InfoPanel(props: { files: ReturnType<typeof useThreadFiles>; onFiles: (
         </dl>
       </SideBlock>
       <SideBlock title="子会话" count={cowork.sessions.length}>
-        {!cowork.sessions.length && <span className="muted tiny">还没有。要和某人确认一件事时，点「＋ 子会话」。</span>}
+        {!cowork.sessions.length && <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">还没有。要和某人确认一件事时，点「＋ 子会话」。</span>}
         {cowork.sessions.map((s) => {
           const x = subState(s, show, me);
           return (
-            <button key={s.id} type="button" className="cw-subrow" data-session={s.id} onClick={() => openSub(s.id)} onContextMenu={(e) => openMenu(e, [{ label: "复制引用", onClick: () => copyRef(subRef(s, cowork.id), `子会话「${s.title}」`, toast) }])}>
-              <span className="cw-subrow-title">{s.title}</span>
-              <span className={`cw-state ${x.cls}`}>{x.word}</span>
+            <button key={s.id} type="button" className="cw-subrow flex items-center gap-2 w-full [padding:5px_8px] [border:1px_solid_var(--border)] [border-radius:var(--r-m)] [background:var(--panel)] [color:var(--text)] cursor-pointer text-left hover:[border-color:var(--border-strong)] hover:[background:var(--selected)] h-auto whitespace-normal min-h-8" data-session={s.id} onClick={() => openSub(s.id)} onContextMenu={(e) => openMenu(e, [{ label: "复制引用", onClick: () => copyRef(subRef(s, cowork.id), `子会话「${s.title}」`, toast) }])}>
+              <span className="cw-subrow-title flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-[13px]">{s.title}</span>
+              <span className={`cw-state flex-none text-[11px] [padding:0_7px] leading-[18px] [border-radius:var(--r-s)] [border:1px_solid_var(--border)] [color:var(--text-dim)] whitespace-nowrap [&.wait]:[color:var(--text)] [&.wait]:[background:var(--attention-bg)] [&.wait]:[border-color:var(--attention-border)] [&:not(amo-x)]:[&.done]:[color:var(--running-text,var(--running))] [&:not(amo-x)]:[&.done]:[border-color:var(--running)] ${x.cls}`}>{x.word}</span>
             </button>
           );
         })}
       </SideBlock>
       <SideBlock title="已定的事" count={decisions.length}>
-        {!decisions.length && <span className="muted tiny">子会话定下的结论记在这里。</span>}
-        <ul className="cw-decisions">
+        {!decisions.length && <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">子会话定下的结论记在这里。</span>}
+        <ul className="cw-decisions m-0 pl-4.5 flex flex-col gap-1.5 text-[13px] [&_li]:flex [&_li]:flex-col">
           {decisions.map((e) => (
             <li key={e.id}>
               <span>{e.text}</span>
-              <span className="muted tiny">
+              <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">
                 {agentOf(cowork, e.agent)?.name ?? show(e.actor)} · {timeText(e.at)}
                 {e.data?.threadId && (
                   <>
                     {" · "}
-                    <button type="button" className="link tiny" onClick={() => openSub(e.data!.threadId!)}>
+                    <button type="button" className="link tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5" onClick={() => openSub(e.data!.threadId!)}>
                       子会话
                     </button>
                   </>
@@ -464,9 +464,9 @@ function InfoPanel(props: { files: ReturnType<typeof useThreadFiles>; onFiles: (
         <Check checked={cowork.options.aiInitiate} onChange={(v) => void patch({ options: { aiInitiate: v } }, v ? "AI 现在可以直接 @ 人、发起子会话" : "AI 的 @ 和提问先存草稿，主人确认后才发出")}>
           AI 发起 @ 和提问
         </Check>
-        <div className="muted tiny">{cowork.options.aiInitiate ? "开着：AI @ 人、发起子会话直接发出。" : "关着（默认）：AI @ 人、发起子会话先存成草稿，只有它的主人看得到，确认了才发出。"}</div>
+        <div className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">{cowork.options.aiInitiate ? "开着：AI @ 人、发起子会话直接发出。" : "关着（默认）：AI @ 人、发起子会话先存成草稿，只有它的主人看得到，确认了才发出。"}</div>
       </SideBlock>
-      <div className="cw-end">
+      <div className="cw-end flex gap-2 [padding:12px_16px_16px]">
         {ended ? (
           <button type="button" className="small" onClick={() => void patch({ ended: false }, "协作重新打开了")}>
             重新打开协作
@@ -478,7 +478,7 @@ function InfoPanel(props: { files: ReturnType<typeof useThreadFiles>; onFiles: (
         )}
         <button
           type="button"
-          className="small ghost"
+          className="small ghost [button&]:[border-color:transparent] [button&]:bg-transparent [button&]:[color:var(--text-dim)] [button&:hover:not(:disabled)]:[border-color:transparent] [button&:hover:not(:disabled)]:[background:var(--chip)] [button&:hover:not(:disabled)]:[color:var(--text)]"
           onClick={() =>
             confirm("退出这个协作？你拉进来的 AI 也会一起离开。") &&
             void session.client.leaveCowork(cowork.id).then(
@@ -528,7 +528,7 @@ export function NewCoworkDialog({ session, onClose, onMade }: { session: Session
       wide
       foot={
         <>
-          {error && <span className="error tiny">{error}</span>}
+          {error && <span className="error tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">{error}</span>}
           <button type="button" onClick={onClose}>
             取消
           </button>
@@ -544,7 +544,7 @@ export function NewCoworkDialog({ session, onClose, onMade }: { session: Session
       <Field label="目标" hint="所有人都能改，每一版都留着；边界情况没定的先走 AI 建议的默认值">
         <textarea value={goal} onChange={(e) => setGoal(e.target.value)} rows={4} placeholder="要做成什么样，定了的写进哪份文档" />
       </Field>
-      <div className="cw-two">
+      <div className="cw-two grid [grid-template-columns:1fr_1fr] gap-2.5">
         <Field label="仓库">
           <input value={repo} onChange={(e) => setRepo(e.target.value)} placeholder="game-client" />
         </Field>
@@ -553,14 +553,14 @@ export function NewCoworkDialog({ session, onClose, onMade }: { session: Session
         </Field>
       </div>
       <Field label="拉人" hint="他们进来后再把自己的 AI 会话拉进来">
-        <div className="cw-pick-people">
+        <div className="cw-pick-people flex flex-wrap gap-1.5">
           {listedOthers(st.members, me)
             .map((m) => (
-              <label key={m.name} className={`cw-pick ${people.includes(m.name) ? "on" : ""}`}>
+              <label key={m.name} className={`cw-pick inline-flex items-center gap-1.5 [padding:4px_10px] [border:1px_solid_var(--border)] [border-radius:999px] cursor-pointer text-[13px] [&.on]:[border-color:var(--primary)] [&.on]:[background:var(--tint)] [&_input]:m-0 ${people.includes(m.name) ? "on" : ""}`}>
                 <input type="checkbox" checked={people.includes(m.name)} onChange={(e) => setPeople((p) => (e.target.checked ? [...p, m.name] : p.filter((x) => x !== m.name)))} />
                 <Avatar name={m.name} small />
                 <Who name={m.name} />
-                {m.role && <span className="muted tiny">{m.role}</span>}
+                {m.role && <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">{m.role}</span>}
               </label>
             ))}
         </div>
@@ -603,10 +603,10 @@ function AddPeopleDialog({ onClose }: { onClose: () => void }) {
         </>
       }
     >
-      {!rest.length && <p className="muted">团队里的人都在了。</p>}
-      <div className="cw-pick-people">
+      {!rest.length && <p className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal">团队里的人都在了。</p>}
+      <div className="cw-pick-people flex flex-wrap gap-1.5">
         {rest.map((m) => (
-          <label key={m.name} className={`cw-pick ${people.includes(m.name) ? "on" : ""}`}>
+          <label key={m.name} className={`cw-pick inline-flex items-center gap-1.5 [padding:4px_10px] [border:1px_solid_var(--border)] [border-radius:999px] cursor-pointer text-[13px] [&.on]:[border-color:var(--primary)] [&.on]:[background:var(--tint)] [&_input]:m-0 ${people.includes(m.name) ? "on" : ""}`}>
             <input type="checkbox" checked={people.includes(m.name)} onChange={(e) => setPeople((p) => (e.target.checked ? [...p, m.name] : p.filter((x) => x !== m.name)))} />
             <Avatar name={m.name} small />
             <Who name={m.name} />
@@ -674,9 +674,9 @@ function NewSubDialog({ onClose, onMade }: { onClose: () => void; onMade: (id: s
         <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={4} placeholder="背景、列出的几种做法（支持 Markdown）" />
       </Field>
       <Field label="要逐条回答的问题（可以没有）">
-        <div className="cw-qs">
+        <div className="cw-qs flex flex-col gap-1.5 items-start">
           {qs.map((q, i) => (
-            <div key={i} className="cw-q">
+            <div key={i} className="cw-q grid [grid-template-columns:3fr_2fr] gap-1.5 w-full">
               <input value={q.text} onChange={(e) => setQs((l) => l.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))} placeholder={`问题 ${i + 1}`} aria-label={`问题 ${i + 1}`} />
               <input value={q.options} onChange={(e) => setQs((l) => l.map((x, j) => (j === i ? { ...x, options: e.target.value } : x)))} placeholder="选项，用逗号隔开（可以空着）" aria-label={`问题 ${i + 1} 的选项`} />
             </div>
@@ -700,15 +700,15 @@ function GoalsDialog({ onClose }: { onClose: () => void }) {
   const list = useMemo(() => [...(goals ?? [])].reverse(), [goals]);
   return (
     <Dialog title="目标的每一版" sub={cowork.title} onClose={onClose} wide>
-      {!goals && <p className="muted">加载中…</p>}
+      {!goals && <p className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal">加载中…</p>}
       {list.map((g, i) => (
-        <div key={g.id} className="cw-goalver">
-          <div className="muted tiny">
+        <div key={g.id} className="cw-goalver [padding:8px_0] [border-bottom:1px_solid_var(--border)]">
+          <div className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal tiny [font-size:var(--fs-cap)] [.xfer-person_.muted&]:pl-7 [.cw-person-text_&]:overflow-hidden [.cw-person-text_&]:text-ellipsis [.cw-person-text_&]:whitespace-nowrap [.cw-event_.link&]:ml-1.5">
             {i === 0 ? "现在的 · " : ""}
             {show(g.by)}
             {g.via.kind === "ai" ? " 的 AI" : ""} · {timeText(g.at)}
           </div>
-          <div className="cw-goal">{g.goal ? <Markdown source={g.goal} /> : <span className="muted">（空）</span>}</div>
+          <div className="cw-goal text-[13px] [line-height:1.65] [&:not(amo-x)]:[&_p]:[margin:0_0_6px]">{g.goal ? <Markdown source={g.goal} /> : <span className="muted [color:var(--text-faint)] [.conn-bar_&]:[flex-basis:100%] [.faces_&]:ml-2.5 [.xfer-title_&]:flex-none [.xfer-title_&]:[font-size:var(--fs-cap)] [.xfer-file_&]:flex-none [.person-view_.pane_h3_&]:[font-family:var(--font-ui)] [.person-view_.pane_h3_&]:font-normal">（空）</span>}</div>
         </div>
       ))}
     </Dialog>
@@ -728,7 +728,7 @@ export function CoworkWaitingRows({ session, onOpen }: { session: Session; onOpe
         <ListRow
           key={draft.id}
           className="cw-wait draft"
-          avatar={<span className="avatar ai small">AI</span>}
+          avatar={<span className="avatar inline-grid [place-items:center] flex-none w-7 h-7 [border-radius:50%] [color:#fff] font-semibold text-[13px] [&.small]:w-5 [&.small]:h-5 [&.small]:text-[11px] [img&]:[object-fit:cover] [img&]:[background:var(--chip)] [&:not(amo-x)]:[&.big]:w-18 [&:not(amo-x)]:[&.big]:h-18 [&:not(amo-x)]:[&.big]:text-[30px] [.face_&]:[box-shadow:0_0_0_2px_var(--bg-header)] [.rail_.me-chip_&]:w-8 [.rail_.me-chip_&]:h-8 [.rail_.me-chip_&]:text-[13px] [&:not(amo-x)]:[.list-row-av_&]:w-8.5 [&:not(amo-x)]:[.list-row-av_&]:h-8.5 [&:not(amo-x)]:[.list-row-av_&]:text-[13px] [&.sq]:[border-radius:8px] [&.group]:[background:var(--muted-dot)] [&.group]:[color:#fff] [&:not(amo-x)]:[.msg-av_&]:w-8 [&:not(amo-x)]:[.msg-av_&]:h-8 [&:not(amo-x)]:[.msg-av_&]:text-[13px] [&.ai]:[border-radius:8px] [&:not(amo-x)]:[&.ai]:[background:var(--ai-bg)] [&:not(amo-x)]:[&.ai]:[color:var(--ai)] [&.ai]:[border:1px_solid_var(--ai-border)] [&.ai]:[font-family:var(--font-code)] [&:not(amo-x):not(amo-x)]:[&.ai]:text-[11px] [&.ai]:font-semibold [&:not(amo-x)]:[.person-head_&.big]:w-11 [&:not(amo-x)]:[.person-head_&.big]:h-11 [&:not(amo-x)]:[.person-head_&.big]:text-[17px] [&:not(amo-x):not(amo-x)]:[.group-box_&]:w-7.5 [&:not(amo-x):not(amo-x)]:[.group-box_&]:h-7.5 [&:not(amo-x):not(amo-x)]:[.group-box_&]:text-[12px] [.bd-viewers_&]:-mr-1 [.bd-viewers_&]:[border:2px_solid_var(--panel)] ai small [button&]:[height:var(--ctl-s)] [button&]:[font-size:var(--fs-cap)] [.avatar&]:w-5 [.avatar&]:h-5 [.avatar&]:text-[11px] [&:not(amo-x):not(amo-x)]:[.att-pick_>_button&]:h-8.5">AI</span>}
           title={draft.kind === "ask" ? `草稿：子会话「${draft.ask?.title ?? ""}」` : `草稿：${(draft.post?.body ?? "").replace(/\s+/g, " ").slice(0, 30)}`}
           time={timeText(draft.createdAt)}
           sub={`等我确认的 AI 草稿 · ${cowork.title} · ${agentOf(cowork, draft.agent)?.name ?? "我的 AI"}`}
@@ -750,7 +750,7 @@ export function CoworkWaitingRows({ session, onOpen }: { session: Session; onOpe
         <ListRow
           key={sub.id}
           className="cw-wait sub"
-          avatar={<span className="avatar sq small">子</span>}
+          avatar={<span className="avatar inline-grid [place-items:center] flex-none w-7 h-7 [border-radius:50%] [color:#fff] font-semibold text-[13px] [&.small]:w-5 [&.small]:h-5 [&.small]:text-[11px] [img&]:[object-fit:cover] [img&]:[background:var(--chip)] [&:not(amo-x)]:[&.big]:w-18 [&:not(amo-x)]:[&.big]:h-18 [&:not(amo-x)]:[&.big]:text-[30px] [.face_&]:[box-shadow:0_0_0_2px_var(--bg-header)] [.rail_.me-chip_&]:w-8 [.rail_.me-chip_&]:h-8 [.rail_.me-chip_&]:text-[13px] [&:not(amo-x)]:[.list-row-av_&]:w-8.5 [&:not(amo-x)]:[.list-row-av_&]:h-8.5 [&:not(amo-x)]:[.list-row-av_&]:text-[13px] [&.sq]:[border-radius:8px] [&.group]:[background:var(--muted-dot)] [&.group]:[color:#fff] [&:not(amo-x)]:[.msg-av_&]:w-8 [&:not(amo-x)]:[.msg-av_&]:h-8 [&:not(amo-x)]:[.msg-av_&]:text-[13px] [&.ai]:[border-radius:8px] [&:not(amo-x)]:[&.ai]:[background:var(--ai-bg)] [&:not(amo-x)]:[&.ai]:[color:var(--ai)] [&.ai]:[border:1px_solid_var(--ai-border)] [&.ai]:[font-family:var(--font-code)] [&:not(amo-x):not(amo-x)]:[&.ai]:text-[11px] [&.ai]:font-semibold [&:not(amo-x)]:[.person-head_&.big]:w-11 [&:not(amo-x)]:[.person-head_&.big]:h-11 [&:not(amo-x)]:[.person-head_&.big]:text-[17px] [&:not(amo-x):not(amo-x)]:[.group-box_&]:w-7.5 [&:not(amo-x):not(amo-x)]:[.group-box_&]:h-7.5 [&:not(amo-x):not(amo-x)]:[.group-box_&]:text-[12px] [.bd-viewers_&]:-mr-1 [.bd-viewers_&]:[border:2px_solid_var(--panel)] sq small [button&]:[height:var(--ctl-s)] [button&]:[font-size:var(--fs-cap)] [.avatar&]:w-5 [.avatar&]:h-5 [.avatar&]:text-[11px] [&:not(amo-x):not(amo-x)]:[.att-pick_>_button&]:h-8.5">子</span>}
           title={sub.title}
           time={timeText(sub.updatedAt)}
           sub={`等我回的子会话 · ${cowork.title} · ${sub.agent ? (agentOf(cowork, sub.agent)?.name ?? "AI") : show(sub.from)} 问`}

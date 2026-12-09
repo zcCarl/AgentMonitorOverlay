@@ -26,17 +26,17 @@ export function RefChip({ refAt, raw, label }: { refAt: Ref; raw: string; label:
   if (refAt.kind === "studio") return <StudioChip mark={raw} device={refAt.device} label={label} />;
   if (!ctx)
     return (
-      <span className="ref-chip off" data-ref={raw}>
+      <span className="ref-chip inline-flex items-center max-w-full h-auto [margin:0_2px] [padding:0_7px] [border:1px_solid_var(--border)] [border-radius:var(--r-s)] [background:var(--chip)] [color:var(--text)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [font-family:inherit] [font-size:0.92em] [line-height:1.6] [vertical-align:baseline] whitespace-normal text-left cursor-pointer [&::before]:[content:'↗'] [&::before]:mr-1 [&::before]:[color:var(--text-dim)] [&::before]:[font-size:0.9em] [&.kind-studio::before]:[content:'S'] [&.kind-studio::before]:[font-family:var(--font-code)] [&.kind-studio::before]:font-bold [button&:hover]:[border-color:var(--primary)] [button&:hover]:[color:var(--primary)] [&.off]:cursor-default [&.off]:[color:var(--text-dim)] [&.off]:[border-style:dashed] [&.off]:bg-transparent [&.off::before]:[content:'○'] off [.cw-composer&]:[padding:12px_14px]" data-ref={raw}>
         {label ? `「${label}」` : raw}
       </span>
     );
   const d = ctx.describe(refAt, label);
   return d.can ? (
-    <button type="button" className={`ref-chip kind-${refAt.kind}`} data-ref={raw} title={d.hint} onClick={() => ctx.open(refAt)}>
+    <button type="button" className={`ref-chip inline-flex items-center max-w-full h-auto [margin:0_2px] [padding:0_7px] [border:1px_solid_var(--border)] [border-radius:var(--r-s)] [background:var(--chip)] [color:var(--text)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [font-family:inherit] [font-size:0.92em] [line-height:1.6] [vertical-align:baseline] whitespace-normal text-left cursor-pointer [&::before]:[content:'↗'] [&::before]:mr-1 [&::before]:[color:var(--text-dim)] [&::before]:[font-size:0.9em] [&.kind-studio::before]:[content:'S'] [&.kind-studio::before]:[font-family:var(--font-code)] [&.kind-studio::before]:font-bold [button&:hover]:[border-color:var(--primary)] [button&:hover]:[color:var(--primary)] [&.off]:cursor-default [&.off]:[color:var(--text-dim)] [&.off]:[border-style:dashed] [&.off]:bg-transparent [&.off::before]:[content:'○'] kind-${refAt.kind}`} data-ref={raw} title={d.hint} onClick={() => ctx.open(refAt)}>
       {d.text}
     </button>
   ) : (
-    <span className="ref-chip off" data-ref={raw} title={d.hint}>
+    <span className="ref-chip inline-flex items-center max-w-full h-auto [margin:0_2px] [padding:0_7px] [border:1px_solid_var(--border)] [border-radius:var(--r-s)] [background:var(--chip)] [color:var(--text)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [font-family:inherit] [font-size:0.92em] [line-height:1.6] [vertical-align:baseline] whitespace-normal text-left cursor-pointer [&::before]:[content:'↗'] [&::before]:mr-1 [&::before]:[color:var(--text-dim)] [&::before]:[font-size:0.9em] [&.kind-studio::before]:[content:'S'] [&.kind-studio::before]:[font-family:var(--font-code)] [&.kind-studio::before]:font-bold [button&:hover]:[border-color:var(--primary)] [button&:hover]:[color:var(--primary)] [&.off]:cursor-default [&.off]:[color:var(--text-dim)] [&.off]:[border-style:dashed] [&.off]:bg-transparent [&.off::before]:[content:'○'] off [.cw-composer&]:[padding:12px_14px]" data-ref={raw} title={d.hint}>
       {d.text}
     </span>
   );
@@ -70,12 +70,12 @@ function StudioChip({ mark, device, label }: { mark: string; device: string; lab
   const why = !shell ? "在桌面客户端里才能跳到 Studio" : !shell.openInStudio ? "这个中转客户端还不能跳到 Studio：更新中转客户端后再试" : here === false ? "在另一台电脑上" : has === false ? (here ? "Studio 没开着" : "在另一台电脑上，或者这台电脑的 Studio 没开着") : null;
   if (why || has !== true)
     return (
-      <span className="ref-chip off kind-studio" data-ref={mark} title={why ?? "看这台电脑的 Studio 开着没有…"}>
+      <span className="ref-chip inline-flex items-center max-w-full h-auto [margin:0_2px] [padding:0_7px] [border:1px_solid_var(--border)] [border-radius:var(--r-s)] [background:var(--chip)] [color:var(--text)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [font-family:inherit] [font-size:0.92em] [line-height:1.6] [vertical-align:baseline] whitespace-normal text-left cursor-pointer [&::before]:[content:'↗'] [&::before]:mr-1 [&::before]:[color:var(--text-dim)] [&::before]:[font-size:0.9em] [&.kind-studio::before]:[content:'S'] [&.kind-studio::before]:[font-family:var(--font-code)] [&.kind-studio::before]:font-bold [button&:hover]:[border-color:var(--primary)] [button&:hover]:[color:var(--primary)] [&.off]:cursor-default [&.off]:[color:var(--text-dim)] [&.off]:[border-style:dashed] [&.off]:bg-transparent [&.off::before]:[content:'○'] off [.cw-composer&]:[padding:12px_14px] kind-studio" data-ref={mark} title={why ?? "看这台电脑的 Studio 开着没有…"}>
         {text}
       </span>
     );
   return (
-    <button type="button" className="ref-chip kind-studio" data-ref={mark} title="在这台电脑的 Studio 里打开" onClick={() => ctx && void openStudio(mark, ctx.toast)}>
+    <button type="button" className="ref-chip inline-flex items-center max-w-full h-auto [margin:0_2px] [padding:0_7px] [border:1px_solid_var(--border)] [border-radius:var(--r-s)] [background:var(--chip)] [color:var(--text)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [font-family:inherit] [font-size:0.92em] [line-height:1.6] [vertical-align:baseline] whitespace-normal text-left cursor-pointer [&::before]:[content:'↗'] [&::before]:mr-1 [&::before]:[color:var(--text-dim)] [&::before]:[font-size:0.9em] [&.kind-studio::before]:[content:'S'] [&.kind-studio::before]:[font-family:var(--font-code)] [&.kind-studio::before]:font-bold [button&:hover]:[border-color:var(--primary)] [button&:hover]:[color:var(--primary)] [&.off]:cursor-default [&.off]:[color:var(--text-dim)] [&.off]:[border-style:dashed] [&.off]:bg-transparent [&.off::before]:[content:'○'] kind-studio" data-ref={mark} title="在这台电脑的 Studio 里打开" onClick={() => ctx && void openStudio(mark, ctx.toast)}>
       {text}
     </button>
   );
@@ -155,7 +155,7 @@ export function MenuHost() {
   }, [m]);
   if (!m) return null;
   return (
-    <div ref={box} className="menu ctx-menu" role="menu" style={{ left: at?.x ?? m.x, top: at?.y ?? m.y, visibility: at ? "visible" : "hidden" }}>
+    <div ref={box} className="menu absolute right-0 [top:calc(100%_+_4px)] z-40 min-w-45 p-1 [border:1px_solid_var(--border-strong)] [border-radius:var(--r-l)] [background:var(--menu-bg)] [box-shadow:0_12px_32px_var(--shadow)] flex flex-col [&_button]:border-0 [&_button]:bg-none [&_button]:text-left [&_button]:justify-start [&_button]:h-7.5 [&_button:hover:not(:disabled)]:[background:var(--menu-hover)] [-webkit-app-region:no-drag] ctx-menu fixed [&:not(amo-x)]:[right:auto] z-80 [&_button:disabled]:[color:var(--text-faint)] [&_button:disabled]:cursor-default" role="menu" style={{ left: at?.x ?? m.x, top: at?.y ?? m.y, visibility: at ? "visible" : "hidden" }}>
       {m.items.map((it, i) =>
         it ? (
           <button
@@ -172,7 +172,7 @@ export function MenuHost() {
             {it.label}
           </button>
         ) : (
-          <div key={i} className="menu-sep" />
+          <div key={i} className="menu-sep h-0.25 [background:var(--border)] [margin:4px_2px]" />
         ),
       )}
     </div>

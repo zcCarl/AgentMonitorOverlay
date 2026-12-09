@@ -34,7 +34,7 @@ export function avatarColor(name: string): string {
 /** Their picture, or their initial on a colour picked from the name, so people are told apart at a glance. */
 export function Avatar({ name, small = false, big = false }: { name: string; small?: boolean; big?: boolean }) {
   const m = usePeople().get(name);
-  const cls = `avatar ${small ? "small" : ""} ${big ? "big" : ""}`;
+  const cls = `avatar inline-grid [place-items:center] flex-none w-7 h-7 [border-radius:50%] [color:#fff] font-semibold text-[13px] [&.small]:w-5 [&.small]:h-5 [&.small]:text-[11px] [img&]:[object-fit:cover] [img&]:[background:var(--chip)] [&:not(amo-x)]:[&.big]:w-18 [&:not(amo-x)]:[&.big]:h-18 [&:not(amo-x)]:[&.big]:text-[30px] [.face_&]:[box-shadow:0_0_0_2px_var(--bg-header)] [.rail_.me-chip_&]:w-8 [.rail_.me-chip_&]:h-8 [.rail_.me-chip_&]:text-[13px] [&:not(amo-x)]:[.list-row-av_&]:w-8.5 [&:not(amo-x)]:[.list-row-av_&]:h-8.5 [&:not(amo-x)]:[.list-row-av_&]:text-[13px] [&.sq]:[border-radius:8px] [&.group]:[background:var(--muted-dot)] [&.group]:[color:#fff] [&:not(amo-x)]:[.msg-av_&]:w-8 [&:not(amo-x)]:[.msg-av_&]:h-8 [&:not(amo-x)]:[.msg-av_&]:text-[13px] [&.ai]:[border-radius:8px] [&:not(amo-x)]:[&.ai]:[background:var(--ai-bg)] [&:not(amo-x)]:[&.ai]:[color:var(--ai)] [&.ai]:[border:1px_solid_var(--ai-border)] [&.ai]:[font-family:var(--font-code)] [&:not(amo-x):not(amo-x)]:[&.ai]:text-[11px] [&.ai]:font-semibold [&:not(amo-x)]:[.person-head_&.big]:w-11 [&:not(amo-x)]:[.person-head_&.big]:h-11 [&:not(amo-x)]:[.person-head_&.big]:text-[17px] [&:not(amo-x):not(amo-x)]:[.group-box_&]:w-7.5 [&:not(amo-x):not(amo-x)]:[.group-box_&]:h-7.5 [&:not(amo-x):not(amo-x)]:[.group-box_&]:text-[12px] [.bd-viewers_&]:-mr-1 [.bd-viewers_&]:[border:2px_solid_var(--panel)] ${small ? "small" : ""} ${big ? "big" : ""}`;
   if (m?.avatar) return <img className={cls} src={m.avatar} alt="" />;
   return (
     <span className={cls} style={{ background: avatarColor(name) }}>
@@ -49,7 +49,7 @@ export function Who({ name }: { name: string }) {
   return m?.nick ? (
     <>
       {m.nick}
-      <span className="aka">({name})</span>
+      <span className="aka ml-0.75 [color:var(--text-faint)] font-normal [font-size:0.9em]">({name})</span>
     </>
   ) : (
     <>{name}</>
