@@ -31,3 +31,12 @@ export function refId(value: string, kind: "cowork" | "thread"): string {
 function oneLine(text: string): string {
   return text.replace(/\s+/g, " ").trim();
 }
+
+export function nameLine(name: string | null | undefined, fallback = ""): string {
+  return titleFromText(name ?? "", 100) || fallback;
+}
+
+export function titleFromText(text: string, max = 60): string {
+  const line = text.split(/\r?\n/).map(oneLine).find(Boolean) ?? "";
+  return line.length > max ? `${line.slice(0, max - 1)}…` : line;
+}

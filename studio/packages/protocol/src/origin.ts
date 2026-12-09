@@ -95,3 +95,6 @@ export function originWord(origin: MessageOrigin): string {
   const kind: Partial<Record<MessageOrigin["kind"], string>> = { report: "回报", send: "发来", mail: "留言", relay: "传话", start: "开启了这个会话" };
   return stopped ?? kind[origin.kind] ?? originLabel(origin);
 }
+
+/** The body returned by messageOrigin already excludes the legacy source header. */
+export const originBody = (_origin: MessageOrigin, body: string): string => body;

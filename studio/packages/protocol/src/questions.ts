@@ -72,6 +72,7 @@ export const SECRET_MASK = "（已隐藏）";
 
 /** The fields of a `question` item. */
 export interface QuestionFields {
+  reason?: string;
   source: QuestionSource;
   state: QuestionState;
   /** The questions (claude-ask, codex-input). */

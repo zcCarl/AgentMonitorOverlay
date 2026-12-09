@@ -1,4 +1,4 @@
-import type { Id, Timestamp } from "./entities.js";
+import type { Task, Session, Id, Timestamp } from "./entities.js";
 
 // 工作台 (desk, 2026-12-02, plans/desk.md; the user: 我们加一个工作台的功能……工作台本体是个 html。允许 ai 随便修改显示、增加各种
 // 功能和绑定……同时这也可以让 amo 提供了一套数据中间层): one for the whole of AMO, behind 设置 → 测试功能 「工作台」. It is a
@@ -321,4 +321,12 @@ export interface DeskSquads {
   /** The newest first. */
   archived: ArchivedSquad[];
   templates: SquadTemplateInfo[];
+}
+
+export function taskLeadIn(task: Pick<Task, "id" | "leadSessionId"> | undefined, sessions: readonly Pick<Session, "id" | "taskId" | "kind" | "archivedAt" | "startedBy" | "createdAt">[]): Id | null {
+  if (!task) return null;
+  const live = sessions.filter((s) => s.taskId === task.id && s.kind === "main" && !s.archivedAt);
+  if (task.leadSessionId && live.some((s) => s.id === task.leadSessionId)) return task.leadSessionId;
+  const own = live.filter((s) => !s.startedBy).sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+  return own[0]?.id ?? null;
 }

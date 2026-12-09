@@ -61,6 +61,8 @@ export interface Task {
    * project when it is in none). Its sessions get the 主控 role card and may propose tasks and relay messages.
    */
   lead?: boolean;
+  /** Explicit primary session of the task, set when adopting a squad lead. */
+  leadSessionId?: Id | null;
   /** 主控传话不用确认 (stage 16): a 主控's relays go into this task's session without asking the person. */
   relayAuto?: boolean;
   /**
@@ -932,7 +934,7 @@ export interface DecisionRequest {
   topicId?: Id | null;
   question: string;
   options: string[];
-  state: "open" | "answered" | "withdrawn";
+  state: "open" | "answered" | "withdrawn" | "declined";
   answer: string | null;
   createdAt: Timestamp;
   answeredAt: Timestamp | null;
@@ -940,6 +942,9 @@ export interface DecisionRequest {
   mailId?: Id;
   /** A desk notice needs no reply. */
   notice?: true;
+  editedAt?: Timestamp;
+  withdrawnAt?: Timestamp;
+  declineReason?: string;
   squad?: import("./desk.js").DecisionSquad;
 }
 
