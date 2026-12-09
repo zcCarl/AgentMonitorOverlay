@@ -8,9 +8,10 @@ import { WorkbenchStatus } from "./WorkbenchStatus.js";
 
 export function WorkbenchOverview({ context, onOpen }: { context: ViewContext; onOpen(tab: WorkbenchTab): void }) {
   const { state, data } = context;
+  const squads = context.experimental.includes("desk") ? state.squads : undefined;
   const tasks = new Map(state.tasks.filter((task) => !task.archivedAt).map((task) => [task.id, task]));
   const squadIds = new Map(state.sessions.flatMap((session) => {
-    const id = squadOfSession(state.squads, session.id, state.sessions);
+    const id = squadOfSession(squads, session.id, state.sessions);
     return id ? [[session.id, id] as const] : [];
   }));
   const sessions = state.sessions.filter((session) => !session.archivedAt && (squadIds.has(session.id) || (session.taskId && tasks.has(session.taskId))));

@@ -564,7 +564,7 @@ if (!app.requestSingleInstanceLock() || quitAsked(process.argv)) {
     else if (t?.show !== true) {
       const taskId = typeof t?.taskId === "string" ? t.taskId : "";
       const sessionId = typeof t?.sessionId === "string" ? t.sessionId : "";
-      const passage = sessionId ? passageOf(t.passage) : null;
+      const passage = sessionId ? passageOf(t?.passage) : null;
       // 画布审阅 (2026-10-27): a topic's canvas, with a question there to open.
       const topic = !taskId && typeof t?.topicId === "string" && t.topicId ? { topicId: t.topicId, ...(typeof t.calloutId === "string" && t.calloutId ? { calloutId: t.calloutId } : {}) } : {};
       mainWindow.webContents.send("amo:navigate", { taskId, ...(sessionId ? { sessionId } : {}), ...(passage ? { passage } : {}), ...topic });

@@ -87,7 +87,7 @@ export function App() {
     restoring.current = true;
     setScope(place.scope);
     // A task page opens again (nav), on that session, read to where it was.
-    setShownView(place.view.kind === "task" ? { ...place.view, nav: Date.now(), ...(place.scroll !== undefined ? { scroll: place.scroll } : {}) } : { ...place.view });
+    setShownView(place.view.kind === "task" || place.view.kind === "squad" ? { ...place.view, nav: Date.now(), ...(place.scroll !== undefined ? { scroll: place.scroll } : {}) } : { ...place.view });
   };
   const goRef = useRef(go);
   goRef.current = go;
