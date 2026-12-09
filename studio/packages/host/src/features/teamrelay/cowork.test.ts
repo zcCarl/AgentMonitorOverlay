@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { HostEvent, MessageOrigin, ModelProfile, Session } from "@amo-studio/protocol";
 import { saveAccount, type Protector } from "@amo-studio/account";
 import { RelayClient, RelayStore, startRelayServer, type RelayServer } from "@amo-studio/relay";
@@ -172,6 +172,48 @@ describe("协作 in Studio", () => {
     // 退出: gone from the cowork and from the list.
     await service.teamRelay.cowork.leave(s.id, c.id);
     expect(service.teamRelay.cowork.joined()).toEqual([]);
+    expect((await coderClient.cowork(c.id)).cowork.agents).toEqual([]);
+    expect((await tool(s.id, "cowork_read")).text).toContain("不在任何协作里");
+  }, 30_000);
+
+  it("退出 while a refresh and a report are reading: neither brings the session back (2026-12-09)", async () => {
+    const { service, session, coderClient, tool } = await setup();
+    const cw = service.teamRelay.cowork;
+    const c = await coderClient.createCowork({ title: "背包", members: ["策划小王"] });
+    const s = session("背包文档");
+    await cw.join(s.id, c.id);
+    // Both have the service's answer from before 退出 and go on only after it (the loop's own refresh and report too).
+    let open!: () => void;
+    const gate = new Promise<void>((r) => (open = r));
+    const read = { coworks: 0, report: 0 };
+    const coworks = RelayClient.prototype.coworks;
+    const report = RelayClient.prototype.reportCoworkAgents;
+    const spies = [
+      vi.spyOn(RelayClient.prototype, "coworks").mockImplementation(async function (this: RelayClient) {
+        const out = await coworks.call(this);
+        read.coworks++;
+        await gate;
+        return out;
+      }),
+      vi.spyOn(RelayClient.prototype, "reportCoworkAgents").mockImplementation(async function (this: RelayClient, agents) {
+        const out = await report.call(this, agents);
+        read.report++;
+        await gate;
+        return out;
+      }),
+    ];
+    cleanups.push(() => {
+      open();
+      spies.forEach((x) => x.mockRestore());
+    });
+    const refreshing = cw.refresh();
+    const reporting = cw.report();
+    await until(() => read, (r) => r.coworks > 0 && r.report > 0, "both read before 退出");
+    await cw.leave(s.id, c.id);
+    expect(cw.joined()).toEqual([]);
+    open();
+    await Promise.all([refreshing, reporting]);
+    expect(cw.joined()).toEqual([]);
     expect((await coderClient.cowork(c.id)).cowork.agents).toEqual([]);
     expect((await tool(s.id, "cowork_read")).text).toContain("不在任何协作里");
   }, 30_000);

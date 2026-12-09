@@ -26,6 +26,10 @@ const running: RunningHost[] = [];
 
 async function boot(extra: Partial<Parameters<typeof startHost>[0]> = {}): Promise<RunningHost> {
   const servers = new FakeServers(PROFILES.filter((p) => p.runtime === "codex"));
+  // The person's Claude Code config never counts here (2026-12-09: their ~/.claude.json's MCP servers showed up in
+  // MCP-LIST): an empty dir of the test's own, unless a test gives its own (extra).
+  const claudeHome = join(root, "claude-home");
+  mkdirSync(claudeHome, { recursive: true });
   const host = await startHost({
     dataDir,
     port: 0,
@@ -33,6 +37,8 @@ async function boot(extra: Partial<Parameters<typeof startHost>[0]> = {}): Promi
     servers: Object.assign(servers, { stopAll: () => servers.close() }),
     credentials: new StaticCredentialReader({ "deepseek-v4": "sk-test" }),
     dshAgent: fakeAcpAgent(),
+    localClaudeHome: claudeHome,
+    claudeAccountsDir: join(root, "claude-accounts"),
     ...extra,
   });
   running.push(host);

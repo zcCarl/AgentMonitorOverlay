@@ -1,7 +1,8 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { zstdCompressSync } from "node:zlib";
+import { randomBytes } from "node:crypto";
+import { constants as zlibConstants, zstdCompressSync } from "node:zlib";
 import { afterEach, describe, expect, it } from "vitest";
 import { removeTempDir } from "@amo-studio/testkit";
 import { allTurnStats, dshTurnStats, turnStats, zstdFrames, zstdFramesFrom } from "./session-log.js";
@@ -9,6 +10,7 @@ import { allTurnStats, dshTurnStats, turnStats, zstdFrames, zstdFramesFrom } fro
 // A DSH session's speed and tokens from its own log (2026-10-22), measured as DSH's session-stats does.
 
 const line = (type: string, time: number, data: Record<string, unknown>) => JSON.stringify({ type, seq: 0, time, data });
+const ZSTD_MAGIC = Buffer.from([0x28, 0xb5, 0x2f, 0xfd]);
 const usage = (input: number, output: number, cacheRead = 0) => ({ inputTokens: input, outputTokens: output, cacheReadTokens: cacheRead, cacheWriteTokens: 0, totalTokens: input + output + cacheRead });
 
 const log = [
@@ -94,5 +96,52 @@ describe("DSH turn stats", () => {
     // Started inside a frame (a log read while it was being written): on from the next one.
     expect(zstdFramesFrom(whole, 2).text).toBe("b\nc\n");
     expect(zstdFramesFrom(whole, whole.length)).toEqual({ text: "", end: whole.length });
+  });
+
+  it("a frame is whole only when all of it is there, wherever it is cut, with or without a checksum (2026-12-09: Node 26 decompressed part of one to nothing)", () => {
+    for (const params of [{}, { [zlibConstants.ZSTD_c_checksumFlag]: 1 }]) {
+      const frames = ["a\n", "bb\n".repeat(200)].map((l) => zstdCompressSync(Buffer.from(l), { params }));
+      for (let cut = 1; cut < frames[1]!.length; cut++) {
+        const raw = Buffer.concat([frames[0]!, frames[1]!.subarray(0, cut)]);
+        expect(zstdFramesFrom(raw, 0)).toEqual({ text: "a\n", end: frames[0]!.length });
+        expect(zstdFramesFrom(raw, frames[0]!.length)).toEqual({ text: "", end: frames[0]!.length });
+      }
+      const whole = Buffer.concat(frames);
+      expect(zstdFramesFrom(whole, frames[0]!.length)).toEqual({ text: "bb\n".repeat(200), end: whole.length });
+      // From 0 a first frame not whole yet is not read as an empty one.
+      expect(() => zstdFramesFrom(frames[1]!.subarray(0, 5), 0)).toThrow();
+    }
+  });
+
+  it("measures a frame by its headers: the magic number inside its data does not end it; a skippable frame is passed over", () => {
+    // Bytes that do not compress are stored as they are, the magic number with them.
+    const data = Buffer.concat([randomBytes(64), ZSTD_MAGIC, randomBytes(64)]);
+    const odd = zstdCompressSync(data);
+    expect(odd.indexOf(ZSTD_MAGIC, 4)).toBeGreaterThan(0);
+    const next = zstdCompressSync(Buffer.from("after\n"));
+    const skip = Buffer.concat([Buffer.from([0x50, 0x2a, 0x4d, 0x18, 3, 0, 0, 0]), Buffer.from("xyz")]);
+    const whole = Buffer.concat([odd, skip, next]);
+    expect(zstdFramesFrom(whole, 0)).toEqual({ text: Buffer.concat([data, Buffer.from("after\n")]).toString("utf8"), end: whole.length });
+    // Read on from a skippable frame whose payload carries a whole zstd frame: passed over, not read as one.
+    const carried = zstdCompressSync(Buffer.from("not a line\n"));
+    const carrier = Buffer.alloc(8);
+    carrier.writeUInt32LE(0x184d2a5e, 0);
+    carrier.writeUInt32LE(carried.length + 2, 4);
+    const skipCarrying = Buffer.concat([carrier, Buffer.from("xy"), carried]);
+    const log = Buffer.concat([next, skipCarrying, next]);
+    expect(zstdFramesFrom(log, next.length)).toEqual({ text: "after\n", end: log.length });
+    // A skippable frame and then one still being written: up to the skippable one's end, from 0 and from further on.
+    for (let cut = 1; cut < next.length; cut++) {
+      const growing = Buffer.concat([next, skipCarrying, next.subarray(0, cut)]);
+      const edge = next.length + skipCarrying.length;
+      expect(zstdFramesFrom(growing, 0)).toEqual({ text: "after\n", end: edge });
+      expect(zstdFramesFrom(growing, next.length)).toEqual({ text: "", end: edge });
+      expect(zstdFramesFrom(Buffer.concat([skipCarrying, next.subarray(0, cut)]), 0)).toEqual({ text: "", end: skipCarrying.length });
+    }
+    // Cut inside the skippable frame: nothing past where it starts.
+    expect(zstdFramesFrom(Buffer.concat([next, skipCarrying.subarray(0, 12)]), next.length)).toEqual({ text: "", end: next.length });
+    // Cut just after the magic number inside it: still the frame being written.
+    const inside = odd.indexOf(ZSTD_MAGIC, 4) + 4;
+    expect(zstdFramesFrom(Buffer.concat([next, odd.subarray(0, inside)]), 0)).toEqual({ text: "after\n", end: next.length });
   });
 });

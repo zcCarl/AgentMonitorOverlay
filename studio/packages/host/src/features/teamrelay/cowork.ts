@@ -1,10 +1,11 @@
 import { inTurn, refId, sessionRefText, type CoworkChoice, type CoworkHandoff, type CoworkJoin, type Id, type MessageOrigin, type Session } from "@amo-studio/protocol";
-import { AGENT_REPORT_MS, BOARD_AI_MAX_CARDS, filesAsText, threadAsText, type AgentReport, type BoardItem, type BoardOp, type Cowork, type CoworkDelivery, type CoworkInbox, type CoworkInboxItem, type Message, type RelayClient, type RelayFile, type Thread, type Via } from "@amo-studio/relay/light";
+import { AGENT_REPORT_MS, BOARD_AI_MAX_CARDS, filesAsText, threadAsText, type AgentReport, type BoardItem, type BoardOp, type Cowork, type CoworkDelivery, type CoworkInbox, type CoworkInboxItem, type Message, type RelayClient, type RelayFile, type Via } from "@amo-studio/relay/light";
 import { Feature, type FeatureHost } from "../../core/feature.js";
 import { HostError, isRemoteCopy } from "../../core/shared.js";
 import { coworkHint, coworkTold, resetCoworkTold, setCoworkTell } from "../../core/cowork.js";
-import { beforeText, boardOpsText, boardText, concludedText, COWORK_BRIEF, coworkOverview, type CoworkFiles, deliveryFrom, deliveryText, deliveryWhere, joinedLine, messagesSection, oneMessageText, postResultText, sessionText } from "./cowork-text.js";
+import { beforeText, boardOpsText, boardText, concludedText, coworkOverview, type CoworkFiles, deliveryFrom, deliveryText, deliveryWhere, joinedLine, messagesSection, oneMessageText, postResultText, sessionText } from "./cowork-text.js";
 import type { TeamRelayFeature } from "./service.js";
+import { BACK_MAX, CoworkFeed } from "./cowork-feed.js";
 import { findRelayClient, relayClientLaunch, relayTarget, startRelayClient, type RelayClientFound, type RelayClientLaunch } from "./relay-client.js";
 
 // 协作 (cowork, 2026-11-23, plans/cowork.md 第 4 步): Studio's end of a 协作 on AMO 中转 (relay/src/cowork-protocol.ts tells
@@ -32,12 +33,6 @@ export const COMPOSER_FRESH_MS = 3 * 60_000;
 const HANDOFF_KEEP_MS = 3600_000;
 /** cowork_read lists the files of the 群聊 and of the latest this many 子会话. */
 const FILE_SESSIONS = 20;
-/** The service's pages: GET …/feed gives at most this many messages, a thread's GET …/messages this many (relay server.ts). */
-const FEED_PAGE = 500;
-const THREAD_PAGE = 200;
-/** Reading back (cowork_read before, an @'s 前文): at most this many messages, and this many calls to the service. */
-const BACK_MAX = 80;
-const BACK_CALLS = 12;
 
 export class TeamCowork extends Feature<"config" | "sessions" | "attachments" | "tasks"> {
   constructor(
@@ -48,6 +43,8 @@ export class TeamCowork extends Feature<"config" | "sessions" | "attachments" | 
     super(host);
   }
 
+  /** Reads messages past the service's pages and back from a seq (cowork-feed.ts). */
+  private readonly feed = new CoworkFeed(<T>(run: () => Promise<T>) => this.call(run));
   private running = false;
   private abort: AbortController | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
@@ -62,6 +59,8 @@ export class TeamCowork extends Feature<"config" | "sessions" | "attachments" | 
   private readonly boardSeen = new Map<string, Map<string, number>>();
   /** What was last reported per mark (a change reports at once; the same is said again every AGENT_REPORT_MS). */
   private readonly lastState = new Map<string, CoworkJoin["state"]>();
+  /** Counts 拉进 / 退出 here: a refresh that read the service before one of them does not save what it read over it. */
+  private joinedGen = 0;
   /** Tests: shorter pauses. */
   pauseMs = { signedOut: 10_000, failed: 30_000, wait: 25_000, held: 15_000, report: AGENT_REPORT_MS };
 
@@ -125,6 +124,7 @@ export class TeamCowork extends Feature<"config" | "sessions" | "attachments" | 
     const { client, me, prefix } = this.relay();
     const mark = `${prefix}${s.id}`;
     const out = await this.call(() => client.joinCoworkAgent(coworkId, mark, label));
+    this.joinedGen++;
     setCoworkTell(this.store, s.id, `joined:${coworkId}`, joinedLine(out.cowork, out.agent.name, me));
     await this.refresh().catch(() => undefined);
     this.scheduleReport();
@@ -140,6 +140,7 @@ export class TeamCowork extends Feature<"config" | "sessions" | "attachments" | 
     await this.call(() => client.leaveCoworkAgent(coworkId, `${prefix}${sessionId}`));
     setCoworkTell(this.store, sessionId, `joined:${coworkId}`, null);
     setCoworkTell(this.store, sessionId, `unread:${coworkId}`, null);
+    this.joinedGen++;
     this.saveJoined(this.joined().filter((j) => !(j.sessionId === sessionId && j.coworkId === coworkId)));
     return { ok: true };
   }
@@ -153,6 +154,7 @@ export class TeamCowork extends Feature<"config" | "sessions" | "attachments" | 
   /** Reads which of this computer's sessions are in which 协作 again, from the service. */
   async refresh(): Promise<CoworkJoin[]> {
     const { client, me, prefix } = this.relay();
+    const gen = this.joinedGen;
     const list = await client.coworks();
     const next: CoworkJoin[] = [];
     for (const c of list) {
@@ -169,6 +171,8 @@ export class TeamCowork extends Feature<"config" | "sessions" | "attachments" | 
         next.push(this.joinOf(c, a.mark, prefix, drafts.filter((d) => d.agent === a.mark && d.state === "pending").length));
       }
     }
+    // A 退出 or 拉进 while this read: what was read is older than it (a session that left came back as joined, 2026-12-09).
+    if (gen !== this.joinedGen) return this.joined();
     this.saveJoined(next);
     return next;
   }
@@ -225,7 +229,8 @@ export class TeamCowork extends Feature<"config" | "sessions" | "attachments" | 
     const back = await client.reportCoworkAgents(agents);
     for (const [mark, state] of byMark) this.lastState.set(mark, state);
     const queued = new Map(back.map((b) => [`${b.coworkId} ${b.agent.mark}`, b.agent.queued]));
-    this.saveJoined(list.map((j) => ({ ...j, state: byMark.get(j.mark) ?? j.state, queued: queued.get(`${j.coworkId} ${j.mark}`) ?? j.queued })));
+    // Onto the list as it is now: one that left while this was reported stays gone.
+    this.saveJoined(this.joined().map((j) => ({ ...j, state: byMark.get(j.mark) ?? j.state, queued: queued.get(`${j.coworkId} ${j.mark}`) ?? j.queued })));
   }
 
   /** A state may have changed: report once things settle (a turn starting moves several fields at once). */
@@ -344,7 +349,7 @@ export class TeamCowork extends Feature<"config" | "sessions" | "attachments" | 
       const unread = box.unread.find((u) => u.coworkId === coworkId && u.agent === mark)?.count ?? 0;
       // What it was to be told with the person's next message (brought in, N 条新的) goes with this instead.
       const hint = coworkHint(this.store, sessionId);
-      const context = await this.context(client, coworkId, fresh).catch(() => [] as Message[]);
+      const context = await this.feed.context(client, coworkId, fresh).catch(() => [] as Message[]);
       const body = deliveryText({ items: fresh, cowork, me, myName: agent?.name ?? `${me} 的 AI`, mark, unread, lines: hint?.lines ?? [], context });
       const origin: MessageOrigin = { kind: "cowork", from: deliveryFrom(fresh, cowork), threadIds: [...new Set(fresh.map((i) => i.thread.id))], cowork: { id: cowork.id, title: cowork.title, where: deliveryWhere(fresh) } };
       try {
@@ -440,7 +445,7 @@ export class TeamCowork extends Feature<"config" | "sessions" | "attachments" | 
     const forMe = this.forMe(detail.deliveries, mark);
     const seq = num(input.seq);
     if (seq) {
-      const m = await this.messageAt(client, coworkId, seq);
+      const m = await this.feed.messageAt(client, coworkId, seq);
       if (!m) throw new HostError("bad_request", `协作「${c.title}」里没有 #${seq}（#序号 见 cowork_read 列出的消息）。`);
       const seen = await this.seenQueued(client, detail.deliveries, mark, [m]);
       return [oneMessageText(m, c), seen].filter(Boolean).join("\n\n");
@@ -449,13 +454,13 @@ export class TeamCowork extends Feature<"config" | "sessions" | "attachments" | 
     const before = num(input.before);
     if (before) {
       const sub = threadId && threadId !== coworkId ? threadId : null;
-      const back = sub ? await this.threadBefore(client, sub, before) : await this.feedBefore(client, coworkId, before, BACK_MAX, threadId ?? undefined);
+      const back = sub ? await this.feed.threadBefore(client, sub, before) : await this.feed.feedBefore(client, coworkId, before, BACK_MAX, threadId ?? undefined);
       const section = messagesSection(back.messages, c, forMe(back.messages));
       const seen = await this.seenQueued(client, detail.deliveries, mark, section.full);
       return [beforeText(section, c, before, back.messages.length, back.more, threadId ?? undefined), seen].filter(Boolean).join("\n\n");
     }
     if (threadId && threadId !== coworkId) {
-      const { thread, messages } = await this.threadAll(client, threadId);
+      const { thread, messages } = await this.feed.threadAll(client, threadId);
       const files = await client.files({ threadId }).catch(() => [] as RelayFile[]);
       const list = filesAsText(files, { download: "team_file_get（threadId, fileId）" });
       const out = sessionText(thread, messages, c, mark, forMe(messages));
@@ -463,7 +468,7 @@ export class TeamCowork extends Feature<"config" | "sessions" | "attachments" | 
       return [out.text, list, seen].filter(Boolean).join("\n\n");
     }
     const after = typeof input.after === "number" && input.after >= 0 ? input.after : this.readAt(coworkId, mark);
-    const feed = await this.feedAll(client, coworkId, after, mark);
+    const feed = await this.feed.feedAll(client, coworkId, after, mark);
     this.setReadAt(coworkId, mark, Math.max(after, feed.lastSeq));
     resetCoworkTold(this.store, sessionId, `unread:${coworkId}`);
     setCoworkTell(this.store, sessionId, `unread:${coworkId}`, null);
@@ -483,96 +488,6 @@ export class TeamCowork extends Feature<"config" | "sessions" | "attachments" | 
       const mine = new Set(messages.filter((m) => m.via.kind === "ai" && m.via.conv === mark).map((m) => m.seq));
       return (m) => sent.has(m.id) || !!m.agentMentions?.includes(mark) || (m.replyTo !== undefined && mine.has(m.replyTo));
     };
-  }
-
-  /** The feed after `after`, past the service's page (a long absence), at most BACK_CALLS pages. */
-  private async feedAll(client: RelayClient, coworkId: string, after: number, mark?: string): Promise<{ messages: Message[]; lastSeq: number }> {
-    const messages: Message[] = [];
-    let cursor = after;
-    for (let i = 0; i < BACK_CALLS; i++) {
-      const page = await this.call(() => client.coworkFeed(coworkId, cursor, mark));
-      messages.push(...page.messages);
-      cursor = Math.max(cursor, page.lastSeq);
-      if (page.messages.length < FEED_PAGE) break;
-    }
-    return { messages, lastSeq: cursor };
-  }
-
-  /** One message of the 协作 by its seq (the feed after seq − 1 starts with it when it is the 协作's). */
-  private async messageAt(client: RelayClient, coworkId: string, seq: number): Promise<Message | null> {
-    const page = await this.call(() => client.coworkFeed(coworkId, seq - 1));
-    return page.messages[0]?.seq === seq ? page.messages[0] : null;
-  }
-
-  /**
-   * The latest `need` messages of the 协作 (of one thread: threadId) before `before`, oldest first. The service's feed only
-   * reads forward, and seqs count every message on the service, so this reads windows back from there, each 4× the last,
-   * at most BACK_CALLS calls. `more`: older ones may be left.
-   */
-  private async feedBefore(client: RelayClient, coworkId: string, before: number, need: number, threadId?: string): Promise<{ messages: Message[]; more: boolean }> {
-    const got: Message[] = [];
-    let hi = before;
-    let span = 200;
-    let calls = 0;
-    while (hi > 0 && got.length < need && calls < BACK_CALLS) {
-      const lo = Math.max(0, hi - span);
-      const chunk: Message[] = [];
-      for (let cursor = lo; calls < BACK_CALLS; ) {
-        calls++;
-        const page = await this.call(() => client.coworkFeed(coworkId, cursor));
-        const under = page.messages.filter((m) => m.seq < hi);
-        chunk.push(...under);
-        if (page.messages.length < FEED_PAGE || under.length < page.messages.length) break;
-        cursor = page.messages[page.messages.length - 1]!.seq;
-      }
-      got.unshift(...chunk.filter((m) => !threadId || m.threadId === threadId));
-      hi = lo;
-      span *= 4;
-    }
-    return { messages: got.slice(-need), more: got.length > need || hi > 0 };
-  }
-
-  /** A 子会话's messages, past the service's page. */
-  private async threadAll(client: RelayClient, threadId: string): Promise<{ thread: Thread; messages: Message[] }> {
-    let out = await this.call(() => client.messages(threadId, 0));
-    const messages = [...out.messages];
-    for (let i = 1; i < BACK_CALLS && out.messages.length >= THREAD_PAGE; i++) {
-      const cursor = messages[messages.length - 1]!.seq;
-      out = await this.call(() => client.messages(threadId, cursor));
-      messages.push(...out.messages);
-    }
-    return { thread: out.thread, messages };
-  }
-
-  /** A 子会话's messages before `before` (the latest BACK_MAX of them). */
-  private async threadBefore(client: RelayClient, threadId: string, before: number): Promise<{ messages: Message[]; more: boolean }> {
-    const all = (await this.threadAll(client, threadId)).messages.filter((m) => m.seq < before);
-    return { messages: all.slice(-BACK_MAX), more: all.length > BACK_MAX };
-  }
-
-  /**
-   * An @'s 前文 (COWORK_BRIEF): the message each one answers, and the contextBefore messages before the first in each place.
-   * Best effort: without it the @s still go in.
-   */
-  private async context(client: RelayClient, coworkId: string, items: CoworkInboxItem[]): Promise<Message[]> {
-    const out = new Map<string, Message>();
-    const given = new Set(items.map((i) => i.message.id));
-    const first = new Map<string, number>();
-    for (const i of items) first.set(i.thread.id, Math.min(first.get(i.thread.id) ?? Infinity, i.message.seq));
-    for (const [threadId, seq] of first) {
-      for (const m of (await this.feedBefore(client, coworkId, seq, COWORK_BRIEF.contextBefore, threadId)).messages) out.set(m.id, m);
-    }
-    const seqs = new Set([...out.values()].map((m) => m.seq));
-    for (const i of items) {
-      const r = i.message.replyTo;
-      if (!r || seqs.has(r) || items.some((x) => x.message.seq === r)) continue;
-      const m = await this.messageAt(client, coworkId, r);
-      if (m) {
-        out.set(m.id, m);
-        seqs.add(r);
-      }
-    }
-    return [...out.values()].filter((m) => !given.has(m.id)).sort((a, b) => a.seq - b.seq);
   }
 
   /**

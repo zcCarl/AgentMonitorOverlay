@@ -242,7 +242,7 @@
       "steps": [
         "状态怎么算、什么时候送：features/teamrelay/cowork.ts 的 stateOf 和 take（只在 idle 时送）。",
         "送进会话的文字和 cowork_* 的回答：features/teamrelay/cowork-text.ts；折叠卡的摘要去掉给模型看的行：ui/src/chat/originBrief.ts。",
-        "给 AI 看多少（2026-11-23 精简）：cowork-text.ts 的 COWORK_BRIEF（@ 的前文条数和截断、cowork_read 和子会话的字数预算、一行摘要）；往前翻、按序号取在 cowork.ts 的 feedBefore / messageAt（服务的 feed 只能往后读）。",
+        "给 AI 看多少（2026-11-23 精简）：cowork-text.ts 的 COWORK_BRIEF（@ 的前文条数和截断、cowork_read 和子会话的字数预算、一行摘要）；往前翻、按序号取、读过服务的一页在 cowork-feed.ts 的 feedBefore / messageAt / feedAll（服务的 feed 只能往后读；2026-12-09 从 cowork.ts 搬出）。",
         "输入框有字：ui/src/task/Thread.tsx 报 POST /api/sessions/:id/composer（只对在协作里的会话），Host 3 分钟没再听到就当空了（COMPOSER_FRESH_MS）。",
         "界面：ui/src/teamrelay/Cowork.tsx（协作条、拉进协作弹窗、转到我的会话弹窗，后者挂在 App.tsx）。"
       ],
@@ -252,7 +252,7 @@
         { "label": "送进会话", "path": "studio/packages/host/src/features/teamrelay/cowork.ts", "anchor": "async take(box: CoworkInbox)" },
         { "label": "给 agent 的工具", "path": "studio/packages/host/src/features/teamrelay/cowork-mcp.ts", "anchor": "export function coworkTools" },
         { "label": "精简的数字", "path": "studio/packages/host/src/features/teamrelay/cowork-text.ts", "anchor": "export const COWORK_BRIEF" },
-        { "label": "往前翻", "path": "studio/packages/host/src/features/teamrelay/cowork.ts", "anchor": "private async feedBefore(" },
+        { "label": "往前翻", "path": "studio/packages/host/src/features/teamrelay/cowork-feed.ts", "anchor": "async feedBefore(" },
         { "label": "复制引用的格式、取出 id", "path": "studio/packages/protocol/src/refs.ts", "anchor": "export function refId" },
         { "label": "找中转客户端、启动", "path": "studio/packages/host/src/features/teamrelay/relay-client.ts", "anchor": "export function findRelayClient" },
         { "label": "界面：复制引用", "path": "studio/packages/ui/src/lib/copyRef.ts", "anchor": "export async function copySessionRef" },

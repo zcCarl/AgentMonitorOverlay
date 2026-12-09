@@ -53,12 +53,54 @@ export function dshTurnStats(home: string, sessionId: string): DshTurnStats | nu
 }
 
 const ZSTD_MAGIC = Buffer.from([0x28, 0xb5, 0x2f, 0xfd]);
+const ZSTD_FRAME = 0xfd2fb528;
+
+/** A zstd frame or a skippable one (0x184D2A50–5F) starts at `at`. */
+function atFrame(raw: Buffer, at: number): boolean {
+  if (at + 4 > raw.length) return false;
+  const magic = raw.readUInt32LE(at);
+  return magic === ZSTD_FRAME || magic >>> 4 === 0x184d2a5;
+}
+
+/**
+ * How long the zstd frame at `start` is, from its header and block headers (RFC 8878 §3.1.1); null while it is not
+ * all there yet. 2026-12-09: Node 26's zstdDecompressSync gives an empty result for a frame cut short instead of
+ * throwing, so «it decompresses» no longer told a whole frame from part of one; and the next magic number can lie
+ * inside compressed data, so it is not where a frame ends either.
+ */
+function zstdFrameLength(raw: Buffer, start: number): number | null {
+  if (start + 4 > raw.length) return null;
+  const magic = raw.readUInt32LE(start);
+  // A skippable frame: its size follows the magic number.
+  if (magic >>> 4 === 0x184d2a5) {
+    const length = start + 8 > raw.length ? null : 8 + raw.readUInt32LE(start + 4);
+    return length === null || start + length > raw.length ? null : length;
+  }
+  if (magic !== ZSTD_FRAME) throw new Error(`not a zstd frame at byte ${start}`);
+  if (start + 5 > raw.length) return null;
+  const fhd = raw[start + 4]!;
+  if (fhd & 0x08) throw new Error(`zstd frame at byte ${start}: reserved bit set`);
+  const single = (fhd >> 5) & 1;
+  const fcs = [single, 2, 4, 8][fhd >> 6]!;
+  const dict = [0, 1, 2, 4][fhd & 3]!;
+  let at = start + 5 + (single ? 0 : 1) + dict + fcs;
+  for (;;) {
+    if (at + 3 > raw.length) return null;
+    const head = raw[at]! | (raw[at + 1]! << 8) | (raw[at + 2]! << 16);
+    const type = (head >> 1) & 3;
+    if (type === 3) throw new Error(`zstd frame at byte ${start}: reserved block type`);
+    at += 3 + (type === 1 ? 1 : head >>> 3);
+    if (head & 1) break;
+  }
+  if (fhd & 0x04) at += 4;
+  return at > raw.length ? null : at - start;
+}
 
 /**
  * A log DSH appends to, one zstd frame per write, decompressed frame by frame. 2026-10-27: Electron's
  * zstdDecompressSync stops after the first frame (system Node reads them all), so the Host saw one line of every log
- * and no DSH turn ever got its tokens or speed. A frame is cut at the next magic number (tried further when that one
- * lies inside compressed data); a last frame still being written is left out.
+ * and no DSH turn ever got its tokens or speed. Each frame is measured from its headers (zstdFrameLength); a last
+ * frame still being written is left out.
  */
 export function zstdFrames(raw: Buffer): string {
   return zstdFramesFrom(raw, 0).text;
@@ -67,31 +109,27 @@ export function zstdFrames(raw: Buffer): string {
 /**
  * The frames from byte `from` on, and where the last whole one ends (2026-11-06: a DSH subagent's log is read again
  * as it grows, from where the last read stopped). From 0 a log whose first frame cannot be read throws; from further
- * on what cannot be read yet is left for the next read.
+ * on, or after a whole frame (a skippable one too), what cannot be read yet is left for the next read.
  */
 export function zstdFramesFrom(raw: Buffer, from: number): { text: string; end: number } {
   const out: Buffer[] = [];
   let start = from;
-  // Not at a frame (read while one was being written): on from the next.
-  if (from > 0 && from < raw.length && !raw.subarray(from, from + 4).equals(ZSTD_MAGIC)) {
+  // Not at a frame (read while one was being written): on from the next. A skippable frame is one too: looking past
+  // its start could take a magic number in what it carries for a frame (2026-12-09).
+  if (from > 0 && from < raw.length && !atFrame(raw, from)) {
     start = raw.indexOf(ZSTD_MAGIC, from);
     if (start < 0) return { text: "", end: from };
   }
   while (start < raw.length) {
-    let end = raw.indexOf(ZSTD_MAGIC, start + 4);
-    for (;;) {
-      try {
-        out.push(zstdDecompressSync(raw.subarray(start, end < 0 ? raw.length : end)));
-        break;
-      } catch (err) {
-        if (end < 0) {
-          if (out.length || from > 0) return { text: Buffer.concat(out).toString("utf8"), end: start };
-          throw err;
-        }
-        end = raw.indexOf(ZSTD_MAGIC, end + 4);
-      }
+    try {
+      const length = zstdFrameLength(raw, start);
+      if (length === null) throw new Error(`the zstd frame at byte ${start} is not whole yet`);
+      if (raw.readUInt32LE(start) === ZSTD_FRAME) out.push(zstdDecompressSync(raw.subarray(start, start + length)));
+      start += length;
+    } catch (err) {
+      if (start > from || from > 0) return { text: Buffer.concat(out).toString("utf8"), end: start };
+      throw err;
     }
-    start = end < 0 ? raw.length : end;
   }
   return { text: Buffer.concat(out).toString("utf8"), end: start };
 }
