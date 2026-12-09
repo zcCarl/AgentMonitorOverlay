@@ -44,22 +44,22 @@ export function MailPanel({ mail, sessions, tasks, current, busy, onForward, onD
     return `${task?.title || "未命名任务"} · ${sessionTitle(m.fromSessionId)}`;
   };
   return (
-    <section className="mail-panel" aria-label="留言">
-      <div className="anno-head">
-        <span className="anno-title">留言</span>
-        <span className="anno-count" data-testid="mail-count">
+    <section className="mail-panel flex flex-col gap-2 mb-3.5" aria-label="留言">
+      <div className="anno-head flex items-baseline gap-2">
+        <span className="anno-title font-semibold [font-size:var(--fs-sm)]">留言</span>
+        <span className="anno-count text-[12px] [color:var(--text-dim)]" data-testid="mail-count">
           {open.length}
         </span>
       </div>
       {open.map((m) => {
         const target = m.to.kind === "session" ? m.to.sessionId : current && !current.archivedAt ? current.id : null;
         return (
-          <div key={m.id} className={m.state === "unread" ? "mail-card unread" : "mail-card"} data-testid="mail-card">
-            <span className="mail-route">
+          <div key={m.id} className={m.state === "unread" ? "mail-card flex flex-col gap-1.5 [padding:10px_12px] [border-radius:10px] [border:1px_solid_var(--border)] [background:var(--panel)] [&.unread]:[border-color:var(--attention-border)] unread" : "mail-card flex flex-col gap-1.5 [padding:10px_12px] [border-radius:10px] [border:1px_solid_var(--border)] [background:var(--panel)] [&.unread]:[border-color:var(--attention-border)]"} data-testid="mail-card">
+            <span className="mail-route text-[12px] [color:var(--text-dim)] whitespace-nowrap overflow-hidden text-ellipsis">
               来自 {from(m)} → {m.to.kind === "session" ? sessionTitle(m.to.sessionId) : "本任务"}
             </span>
-            <span className="mail-text">{m.text}</span>
-            <div className="mail-actions">
+            <span className="mail-text text-[13px] whitespace-pre-wrap [word-break:break-word]">{m.text}</span>
+            <div className="mail-actions flex items-center gap-2.5">
               <button
                 type="button"
                 className="btn-ghost small"

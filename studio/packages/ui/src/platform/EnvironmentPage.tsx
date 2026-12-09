@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { formatBytes } from "../lib/bytes.js";
 import { call, type EnvFrom, type EnvironmentView, type EnvItemView, type EnvTaskView, type EnvUpdateResult } from "./bridge.js";
-import "./environment.css";
 
 // AMO 平台's 环境 page (the user, 2026-10-28; packages/platform/src/environment.ts): whether Claude Code, the DeepSeek
 // Harness desktop app, Codex and git are installed, what needs them, and for what is missing a link to its official
@@ -62,16 +61,16 @@ export function EnvironmentPage({ task }: { task: EnvTaskView | null }) {
   useEffect(() => check(false), []);
 
   return (
-    <div className="pf-page">
+    <div className="pf-page flex flex-col gap-3.5 max-w-215">
       <div>
-        <h1 className="pf-h1">环境</h1>
-        <p className="pf-hint">AMO 的工具要用到的程序。Claude Code 和 Codex 可以在这里安装、更新：团队服务器备好了版本时可以从团队服务器下（局域网，更快），也可以从官方下，你来选。别的没装的给官方下载页。只在你点的时候才装；不装平台，各工具也会自己检测和提示。</p>
+        <h1 className="pf-h1 m-0 [font-family:var(--font-display)] [font-size:var(--fs-h2)] font-semibold">环境</h1>
+        <p className="pf-hint m-0 [font-size:var(--fs-sm)] [color:var(--text-dim)] [&.pf-warn-text]:[color:var(--attention)]">AMO 的工具要用到的程序。Claude Code 和 Codex 可以在这里安装、更新：团队服务器备好了版本时可以从团队服务器下（局域网，更快），也可以从官方下，你来选。别的没装的给官方下载页。只在你点的时候才装；不装平台，各工具也会自己检测和提示。</p>
       </div>
-      <div className="pf-row">
-        <button type="button" className="btn-ghost pf-small" disabled={checking} onClick={() => check(true)}>
+      <div className="pf-row flex items-center gap-3 flex-wrap">
+        <button type="button" className="btn-ghost pf-small [.btn-ghost&]:[height:var(--ctl-s)] [.btn-ghost&]:[padding:0_10px] [.btn-ghost&]:[font-size:var(--fs-cap)]" disabled={checking} onClick={() => check(true)}>
           {checking ? "正在检测…" : "重新检测"}
         </button>
-        <span className="pf-hint" role="status" data-testid="env-checked">
+        <span className="pf-hint m-0 [font-size:var(--fs-sm)] [color:var(--text-dim)] [&.pf-warn-text]:[color:var(--attention)]" role="status" data-testid="env-checked">
           {checking ? "◐ 正在检测，每一项最多等几十秒" : env ? `检测于 ${new Date(env.checkedAt).toLocaleTimeString("zh-CN", { hour12: false })}` : ""}
         </span>
       </div>
@@ -81,7 +80,7 @@ export function EnvironmentPage({ task }: { task: EnvTaskView | null }) {
         </p>
       )}
       {env?.items.map((it) => <EnvItem key={it.id} item={it} task={task?.id === it.id ? task : null} onView={setEnv} />)}
-      {env && <p className="pf-hint">刚装好的程序还显示没装：先点「重新检测」；还是没有的话，退出平台（托盘右键 → 退出平台）再打开。平台和从这里打开的工具，用的是平台启动时的 PATH。</p>}
+      {env && <p className="pf-hint m-0 [font-size:var(--fs-sm)] [color:var(--text-dim)] [&.pf-warn-text]:[color:var(--attention)]">刚装好的程序还显示没装：先点「重新检测」；还是没有的话，退出平台（托盘右键 → 退出平台）再打开。平台和从这里打开的工具，用的是平台启动时的 PATH。</p>}
     </div>
   );
 }
@@ -95,8 +94,8 @@ function SourceRow({ it, from, busy, onPick }: { it: EnvItemView; from: EnvFrom;
       ? `局域网${install.server ? ` · ${formatBytes(install.server.size)}` : ""} · 断了会接着下`
       : `从 ${MAKER[it.id] ?? "官方"} 下载${it.id === "claude" ? " · 约 120 MB" : it.id === "codex" ? " · 约 180 MB" : ""} · 断了会接着下`;
   let action: React.ReactNode;
-  if (!version) action = <span className="pf-hint">连不上，看不到最新版</span>;
-  else if (it.version && !newer(version, it.version)) action = <span className="pf-hint">{version === it.version ? "✓ 装的就是这版" : "装的比这版新"}</span>;
+  if (!version) action = <span className="pf-hint m-0 [font-size:var(--fs-sm)] [color:var(--text-dim)] [&.pf-warn-text]:[color:var(--attention)]">连不上，看不到最新版</span>;
+  else if (it.version && !newer(version, it.version)) action = <span className="pf-hint m-0 [font-size:var(--fs-sm)] [color:var(--text-dim)] [&.pf-warn-text]:[color:var(--attention)]">{version === it.version ? "✓ 装的就是这版" : "装的比这版新"}</span>;
   else
     action = (
       <button type="button" className={from === "server" ? "btn-primary" : "btn-ghost"} disabled={busy || !!install.blocked} title={install.blocked?.text ?? it.updater ?? ""} onClick={() => onPick(from)} data-testid={`env-${it.id}-install-${from}`}>
@@ -104,13 +103,13 @@ function SourceRow({ it, from, busy, onPick }: { it: EnvItemView; from: EnvFrom;
       </button>
     );
   return (
-    <div className="pf-env-source" data-testid={`env-${it.id}-from-${from}`}>
-      <div className="pf-env-source-text">
-        <span className="pf-env-source-name">{FROM[from]}</span>
-        <span className="pf-env-source-version">{version ?? "—"}</span>
-        <span className="pf-hint">{hint}</span>
+    <div className="pf-env-source flex items-center justify-between gap-3 [padding:8px_12px] [.pf-env-source_+_&]:[border-top:1px_solid_var(--border)]" data-testid={`env-${it.id}-from-${from}`}>
+      <div className="pf-env-source-text flex items-baseline gap-2.5 flex-wrap min-w-0">
+        <span className="pf-env-source-name [font-size:var(--fs-sm)] [color:var(--text-dim)] [min-width:5em]">{FROM[from]}</span>
+        <span className="pf-env-source-version font-semibold tabular-nums">{version ?? "—"}</span>
+        <span className="pf-hint m-0 [font-size:var(--fs-sm)] [color:var(--text-dim)] [&.pf-warn-text]:[color:var(--attention)]">{hint}</span>
       </div>
-      <div className="pf-actions">{action}</div>
+      <div className="pf-actions flex gap-2 flex-none self-center">{action}</div>
     </div>
   );
 }
@@ -156,24 +155,24 @@ function EnvItem({ item: it, task, onView }: { item: EnvItemView; task: EnvTaskV
   const offerCommand = !!it.installCommand && it.state !== "ok" && !it.version;
 
   return (
-    <section className="pf-tool" aria-label={it.name} data-testid={`env-${it.id}`}>
-      <div className="pf-tool-head">
-        <div className="pf-tool-text">
-          <div className="pf-tool-name">{it.name}</div>
-          <div className={`pf-status ${TONE[it.state]}`} data-testid={`env-${it.id}-status`}>
+    <section className="pf-tool flex flex-col gap-2.5 [padding:14px_16px] [border:1px_solid_var(--border)] [border-radius:var(--r-l)] [background:var(--panel)]" aria-label={it.name} data-testid={`env-${it.id}`}>
+      <div className="pf-tool-head flex items-start gap-4">
+        <div className="pf-tool-text flex-auto min-w-0 flex flex-col gap-0.25">
+          <div className="pf-tool-name font-semibold">{it.name}</div>
+          <div className={`pf-status mt-0.5 [font-size:var(--fs-cap)] font-medium [&.ok]:[color:var(--running-text)] [&.warn]:[color:var(--attention)] [&:not(amo-x)]:[&.idle]:[color:var(--text-faint)] [&:not(amo-x):not(amo-x)]:[&.error]:[color:var(--error-text)] [.pf-status-row_&]:mt-0 ${TONE[it.state]}`} data-testid={`env-${it.id}-status`}>
             {statusText(it)}
           </div>
-          <div className="pf-hint">用在：{it.uses}</div>
+          <div className="pf-hint m-0 [font-size:var(--fs-sm)] [color:var(--text-dim)] [&.pf-warn-text]:[color:var(--attention)]">用在：{it.uses}</div>
         </div>
         {(canUpdate || (updating && !install)) && (
-          <div className="pf-actions">
+          <div className="pf-actions flex gap-2 flex-none self-center">
             <button type="button" className="btn-primary" disabled={updating} title={`运行 ${it.updater}`} onClick={() => update()} data-testid={`env-${it.id}-update`}>
               {updating ? "正在更新…" : `更新到 ${it.latest}`}
             </button>
           </div>
         )}
         {offerDownload && (
-          <div className="pf-actions">
+          <div className="pf-actions flex gap-2 flex-none self-center">
             <button type="button" className="btn-ghost" title={it.download!} onClick={() => void call("openDownload", it.id)}>
               去下载
             </button>
@@ -181,63 +180,63 @@ function EnvItem({ item: it, task, onView }: { item: EnvItemView; task: EnvTaskV
         )}
       </div>
       {it.path && (
-        <code className="pf-path" title={it.path}>
+        <code className="pf-path [.pf-env-command_&]:[user-select:all] [.pf-banner_&]:inline-block [.pf-banner_&]:mt-1 [.pf-banner_&.is-inline]:inline [.pf-banner_&.is-inline]:m-0 [.pf-banner_&.is-inline]:[padding:1px_4px] [.pf-banner_&.is-inline]:font-normal [font-family:var(--font-code)] [font-size:var(--fs-sm)] [background:var(--panel-raised)] [padding:4px_8px] [border-radius:var(--r-s)] wrap-anywhere [&.unset]:[color:var(--attention)] [&.unset]:[font-family:var(--font-ui)] [&.unset]:font-semibold" title={it.path}>
           {it.path}
         </code>
       )}
       {install && (
-        <div className="pf-env-sources" role="group" aria-label={`${it.name} 从哪里${it.version ? "更新" : "安装"}`} data-testid={`env-${it.id}-sources`}>
+        <div className="pf-env-sources flex flex-col [border:1px_solid_var(--border)] [border-radius:var(--r-m)]" role="group" aria-label={`${it.name} 从哪里${it.version ? "更新" : "安装"}`} data-testid={`env-${it.id}-sources`}>
           {install.server && <SourceRow it={it} from="server" busy={updating} onPick={update} />}
           <SourceRow it={it} from="official" busy={updating} onPick={update} />
         </div>
       )}
       {install?.preparing && !updating && (
-        <p className="pf-env-note" data-testid={`env-${it.id}-preparing`}>
+        <p className="pf-env-note m-0 [font-size:var(--fs-sm)] [color:var(--text-dim)] wrap-anywhere [&.warn]:[padding:6px_10px] [&.warn]:[border:1px_solid_var(--attention-border)] [&.warn]:[border-radius:var(--r-m)] [&.warn]:[background:var(--attention-bg)] [&.warn]:[color:var(--text)]" data-testid={`env-${it.id}-preparing`}>
           {install.preparing}
         </p>
       )}
       {install?.blocked && (
-        <div className="pf-env-command" data-testid={`env-${it.id}-blocked`}>
-          <span className="pf-env-note warn">! {install.blocked.text}</span>
-          <button type="button" className="btn-ghost pf-small" onClick={() => void call("openDownload", install.blocked!.page)}>
+        <div className="pf-env-command flex items-center gap-2 flex-wrap" data-testid={`env-${it.id}-blocked`}>
+          <span className="pf-env-note m-0 [font-size:var(--fs-sm)] [color:var(--text-dim)] wrap-anywhere [&.warn]:[padding:6px_10px] [&.warn]:[border:1px_solid_var(--attention-border)] [&.warn]:[border-radius:var(--r-m)] [&.warn]:[background:var(--attention-bg)] [&.warn]:[color:var(--text)] warn">! {install.blocked.text}</span>
+          <button type="button" className="btn-ghost pf-small [.btn-ghost&]:[height:var(--ctl-s)] [.btn-ghost&]:[padding:0_10px] [.btn-ghost&]:[font-size:var(--fs-cap)]" onClick={() => void call("openDownload", install.blocked!.page)}>
             打开 {install.blocked.pageName}
           </button>
         </div>
       )}
       {updating && task && (
-        <div className="pf-progress" role="status" aria-label={`${it.name} ${it.version ? "更新" : "安装"}进度`} data-testid={`env-${it.id}-progress`}>
-          <div className="pf-bar" aria-hidden="true">
-            {task.phase === "downloading" && task.total ? <div className="pf-bar-fill" style={{ width: `${Math.min(100, (task.done / task.total) * 100)}%` }} /> : <div className="pf-bar-fill busy" />}
+        <div className="pf-progress flex flex-col gap-1" role="status" aria-label={`${it.name} ${it.version ? "更新" : "安装"}进度`} data-testid={`env-${it.id}-progress`}>
+          <div className="pf-bar h-1 [border-radius:2px] [background:var(--chip)] overflow-hidden" aria-hidden="true">
+            {task.phase === "downloading" && task.total ? <div className="pf-bar-fill h-full [background:var(--primary)] [border-radius:2px] [transition:width_120ms_linear] [&.busy]:[width:35%] [&.busy]:[animation:pf-busy_1.1s_ease-in-out_infinite]" style={{ width: `${Math.min(100, (task.done / task.total) * 100)}%` }} /> : <div className="pf-bar-fill h-full [background:var(--primary)] [border-radius:2px] [transition:width_120ms_linear] [&.busy]:[width:35%] [&.busy]:[animation:pf-busy_1.1s_ease-in-out_infinite] busy" />}
           </div>
-          <span className="pf-hint">{taskText(it, task)}</span>
+          <span className="pf-hint m-0 [font-size:var(--fs-sm)] [color:var(--text-dim)] [&.pf-warn-text]:[color:var(--attention)]">{taskText(it, task)}</span>
         </div>
       )}
       {updating && !task && !install && (
-        <div className="pf-progress" role="status" aria-label={`${it.name} 更新进度`} data-testid={`env-${it.id}-progress`}>
-          <div className="pf-bar" aria-hidden="true">
-            <div className="pf-bar-fill busy" />
+        <div className="pf-progress flex flex-col gap-1" role="status" aria-label={`${it.name} 更新进度`} data-testid={`env-${it.id}-progress`}>
+          <div className="pf-bar h-1 [border-radius:2px] [background:var(--chip)] overflow-hidden" aria-hidden="true">
+            <div className="pf-bar-fill h-full [background:var(--primary)] [border-radius:2px] [transition:width_120ms_linear] [&.busy]:[width:35%] [&.busy]:[animation:pf-busy_1.1s_ease-in-out_infinite] busy" />
           </div>
-          <span className="pf-hint">
+          <span className="pf-hint m-0 [font-size:var(--fs-sm)] [color:var(--text-dim)] [&.pf-warn-text]:[color:var(--attention)]">
             ◐ 正在运行 {it.updater}，已 {Math.max(0, Math.floor((now - (startedAt ?? now)) / 1000))} 秒。它不报百分比，通常一两分钟，最多等 5 分钟。
           </span>
         </div>
       )}
       {result && (
-        <p className={`pf-env-note${result.ok ? "" : " warn"}`} role="status" data-testid={`env-${it.id}-result`} style={{ whiteSpace: "pre-wrap" }}>
+        <p className={`pf-env-note m-0 [font-size:var(--fs-sm)] [color:var(--text-dim)] wrap-anywhere [&.warn]:[padding:6px_10px] [&.warn]:[border:1px_solid_var(--attention-border)] [&.warn]:[border-radius:var(--r-m)] [&.warn]:[background:var(--attention-bg)] [&.warn]:[color:var(--text)]${result.ok ? "" : " warn"}`} role="status" data-testid={`env-${it.id}-result`} style={{ whiteSpace: "pre-wrap" }}>
           {result.ok ? "✓ " : "! "}
           {result.message}
         </p>
       )}
       {it.note && (
-        <p className={`pf-env-note${it.state === "attention" ? " warn" : ""}`} data-testid={`env-${it.id}-note`}>
+        <p className={`pf-env-note m-0 [font-size:var(--fs-sm)] [color:var(--text-dim)] wrap-anywhere [&.warn]:[padding:6px_10px] [&.warn]:[border:1px_solid_var(--attention-border)] [&.warn]:[border-radius:var(--r-m)] [&.warn]:[background:var(--attention-bg)] [&.warn]:[color:var(--text)]${it.state === "attention" ? " warn" : ""}`} data-testid={`env-${it.id}-note`}>
           {it.note}
         </p>
       )}
       {offerCommand && (
-        <div className="pf-env-command">
-          <span className="pf-hint">也可以在 PowerShell 里运行：</span>
-          <code className="pf-path">{it.installCommand}</code>
-          <button type="button" className="pf-link" onClick={() => void call("copyInstallCommand").then(() => setCopied(true))}>
+        <div className="pf-env-command flex items-center gap-2 flex-wrap">
+          <span className="pf-hint m-0 [font-size:var(--fs-sm)] [color:var(--text-dim)] [&.pf-warn-text]:[color:var(--attention)]">也可以在 PowerShell 里运行：</span>
+          <code className="pf-path [.pf-env-command_&]:[user-select:all] [.pf-banner_&]:inline-block [.pf-banner_&]:mt-1 [.pf-banner_&.is-inline]:inline [.pf-banner_&.is-inline]:m-0 [.pf-banner_&.is-inline]:[padding:1px_4px] [.pf-banner_&.is-inline]:font-normal [font-family:var(--font-code)] [font-size:var(--fs-sm)] [background:var(--panel-raised)] [padding:4px_8px] [border-radius:var(--r-s)] wrap-anywhere [&.unset]:[color:var(--attention)] [&.unset]:[font-family:var(--font-ui)] [&.unset]:font-semibold">{it.installCommand}</code>
+          <button type="button" className="pf-link h-6.5 [padding:0_8px] border-0 [border-radius:var(--r-m)] bg-transparent [color:var(--primary)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-sm)] cursor-pointer whitespace-nowrap enabled:hover:[background:var(--tint)] disabled:[color:var(--text-faint)] disabled:cursor-default [.pf-face-acts_&]:h-6 [.pf-face-acts_&]:[font-size:var(--fs-cap)]" onClick={() => void call("copyInstallCommand").then(() => setCopied(true))}>
             {copied ? "已复制" : "复制"}
           </button>
         </div>

@@ -38,25 +38,25 @@ export function TrayMenu() {
   }, []);
 
   return (
-    <div className="tm-root" role="menu" aria-label="便签菜单">
-      <div className="tm-title">
+    <div className="tm-root h-full box-border flex flex-col p-1 [border:1px_solid_var(--border-strong)] [background:var(--panel)] [color:var(--text)] select-none" role="menu" aria-label="便签菜单">
+      <div className="tm-title flex items-center gap-1.5 [padding:5px_8px_4px] [font-family:var(--font-display)] font-bold [font-size:var(--fs-cap)] [letter-spacing:var(--ls-label)] [color:var(--text-dim)]">
         <ScratchpadIcon size={14} />
         AMO 便签
       </div>
-      <button type="button" role="menuitem" className="tm-item strong" onClick={() => act("show")}>
+      <button type="button" role="menuitem" className="tm-item flex items-center gap-2 h-6.5 [padding:0_8px] border-0 [border-radius:var(--r-m)] bg-transparent [color:var(--text)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-sm)] text-left cursor-pointer hover:[background:var(--selected)] hover:outline-none focus-visible:[background:var(--selected)] focus-visible:outline-none [&.strong]:font-semibold strong" onClick={() => act("show")}>
         显示便签
-        {shortcut && <span className="tm-key">{shortcutLabel(shortcut).split(" + ").join("+")}</span>}
+        {shortcut && <span className="tm-key ml-auto [font-family:var(--font-code)] text-[10.5px] font-normal [color:var(--text-faint)]">{shortcutLabel(shortcut).split(" + ").join("+")}</span>}
       </button>
       {todo && (
-        <button type="button" role="menuitem" className="tm-item" onClick={() => act("todo")} data-testid="tm-todo">
+        <button type="button" role="menuitem" className="tm-item flex items-center gap-2 h-6.5 [padding:0_8px] border-0 [border-radius:var(--r-m)] bg-transparent [color:var(--text)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-sm)] text-left cursor-pointer hover:[background:var(--selected)] hover:outline-none focus-visible:[background:var(--selected)] focus-visible:outline-none [&.strong]:font-semibold" onClick={() => act("todo")} data-testid="tm-todo">
           显示待办
         </button>
       )}
-      <button type="button" role="menuitem" className="tm-item" onClick={() => act("settings")}>
+      <button type="button" role="menuitem" className="tm-item flex items-center gap-2 h-6.5 [padding:0_8px] border-0 [border-radius:var(--r-m)] bg-transparent [color:var(--text)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-sm)] text-left cursor-pointer hover:[background:var(--selected)] hover:outline-none focus-visible:[background:var(--selected)] focus-visible:outline-none [&.strong]:font-semibold" onClick={() => act("settings")}>
         设置…
       </button>
-      <div className="tm-rule" aria-hidden="true" />
-      <button type="button" role="menuitem" className="tm-item" onClick={() => act("quit")}>
+      <div className="tm-rule h-0.25 [margin:3px_8px] [background:var(--border)]" aria-hidden="true" />
+      <button type="button" role="menuitem" className="tm-item flex items-center gap-2 h-6.5 [padding:0_8px] border-0 [border-radius:var(--r-m)] bg-transparent [color:var(--text)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-sm)] text-left cursor-pointer hover:[background:var(--selected)] hover:outline-none focus-visible:[background:var(--selected)] focus-visible:outline-none [&.strong]:font-semibold" onClick={() => act("quit")}>
         退出便签
       </button>
     </div>

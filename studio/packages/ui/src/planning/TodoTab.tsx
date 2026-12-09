@@ -61,20 +61,20 @@ export function TodoTab({
   };
 
   const row = (t: TodoItem) => (
-    <div key={t.id} className={t.done ? "todo-row done" : "todo-row"} data-testid="todo">
-      <label className="todo-check">
+    <div key={t.id} className={t.done ? "todo-row flex flex-col gap-1 [padding:8px_10px] [border-radius:8px] [border:1px_solid_var(--border)] [background:var(--panel)] [&.done]:[opacity:0.6] [&_.link-btn]:self-end done" : "todo-row flex flex-col gap-1 [padding:8px_10px] [border-radius:8px] [border:1px_solid_var(--border)] [background:var(--panel)] [&.done]:[opacity:0.6] [&_.link-btn]:self-end"} data-testid="todo">
+      <label className="todo-check flex items-start gap-2 text-[13px] cursor-pointer [&_input]:mt-0.75">
         <input type="checkbox" checked={t.done} onChange={(e) => setDone(t.id, e.target.checked)} aria-label={`完成 ${t.text}`} />
         <span className="todo-text">{t.text}</span>
       </label>
       {t.workspaceId && wsName(t.workspaceId) && (
-        <span className="side-note">
+        <span className="side-note text-[12px] [color:var(--text-dim)]">
           适合：{wsName(t.workspaceId)}
           {!t.done && activity?.get(t.workspaceId) && (
-            <span className={activity.get(t.workspaceId)!.idle ? "todo-activity idle" : "todo-activity"}>{activity.get(t.workspaceId)!.idle ? " · 现在空闲" : " · 忙碌"}</span>
+            <span className={activity.get(t.workspaceId)!.idle ? "todo-activity [color:var(--text-dim)] [&.idle]:[color:var(--running-text)] idle" : "todo-activity [color:var(--text-dim)] [&.idle]:[color:var(--running-text)]"}>{activity.get(t.workspaceId)!.idle ? " · 现在空闲" : " · 忙碌"}</span>
           )}
         </span>
       )}
-      <div className="todo-actions">
+      <div className="todo-actions flex justify-end gap-1">
       {t.taskId ? (
         <button type="button" className="link-btn primary" onClick={() => onOpenTask?.(t.taskId!)} aria-label={`打开任务 ${t.text}`}>
           已转为任务 →
@@ -108,10 +108,10 @@ export function TodoTab({
   );
 
   return (
-    <div className="side-section" role="group" aria-label="整体待办">
+    <div className="side-section flex flex-col gap-2.5 [.canvas-detail_&]:gap-2.25" role="group" aria-label="整体待办">
       <SchedulerRun link={link} profiles={profiles} onStarted={(taskId, sessionId) => onOpenTask?.(taskId, sessionId)} disabled={!open.length} />
       <form
-        className="todo-add"
+        className="todo-add flex flex-col gap-1.5 [&_select]:h-7 [&_select]:[border-radius:6px] [&_select]:[border:1px_solid_var(--border)] [&_select]:[background:var(--bg)] [&_select]:[color:var(--text)] [&_select]:text-[12.5px]"
         onSubmit={(e) => {
           e.preventDefault();
           add();
@@ -127,9 +127,9 @@ export function TodoTab({
           ))}
         </select>
       </form>
-      {!todos.length && <span className="side-note">还没有待办。</span>}
+      {!todos.length && <span className="side-note text-[12px] [color:var(--text-dim)]">还没有待办。</span>}
       {open.map(row)}
-      {done.length > 0 && <span className="side-subheading">已完成 {done.length}</span>}
+      {done.length > 0 && <span className="side-subheading text-[12px] [color:var(--text-dim)] mt-1.5">已完成 {done.length}</span>}
       {done.map(row)}
     </div>
   );
@@ -175,8 +175,8 @@ function ConvertForm({
     }
   }
   return (
-    <div className="todo-convert" data-testid="todo-convert">
-      <label className="inline-field">
+    <div className="todo-convert [flex-basis:100%] flex flex-col gap-1.5 p-2 mt-1 [border-radius:8px] [border:1px_solid_var(--border)] [background:var(--panel)] text-[12px]" data-testid="todo-convert">
+      <label className="inline-field flex items-center gap-1.5 text-[12px] [color:var(--text-dim)] [&_select]:[height:var(--ctl-s)] [&_select]:[padding:0_6px] [&_select]:[border-radius:var(--r-btn)] [&_select]:[border:1px_solid_var(--border-strong)] [&_select]:[background:var(--panel)] [&_select]:[color:var(--text)] [&_select]:[font-size:var(--fs-sm)] [.options-picker.stack_&]:justify-between [.gr-bar_&_select]:max-w-85">
         工作区
         <select value={workspaceId} onChange={(e) => setWorkspaceId(e.target.value)} aria-label="任务的工作区">
           {workspaces.map((w) => (
@@ -186,7 +186,7 @@ function ConvertForm({
           ))}
         </select>
       </label>
-      <label className="inline-field">
+      <label className="inline-field flex items-center gap-1.5 text-[12px] [color:var(--text-dim)] [&_select]:[height:var(--ctl-s)] [&_select]:[padding:0_6px] [&_select]:[border-radius:var(--r-btn)] [&_select]:[border:1px_solid_var(--border-strong)] [&_select]:[background:var(--panel)] [&_select]:[color:var(--text)] [&_select]:[font-size:var(--fs-sm)] [.options-picker.stack_&]:justify-between [.gr-bar_&_select]:max-w-85">
         模型
         <select value={profileId} onChange={(e) => setProfileId(e.target.value)} aria-label="任务的模型">
           {pickable(profiles, profileId).map((p) => (
@@ -197,7 +197,7 @@ function ConvertForm({
         </select>
       </label>
       {error && <span className="form-error">{error}</span>}
-      <div className="todo-convert-bar">
+      <div className="todo-convert-bar flex justify-end gap-1.5">
         <button type="button" className="btn-ghost small" onClick={onCancel} disabled={busy}>
           取消
         </button>
@@ -234,7 +234,7 @@ function SchedulerRun({ link, profiles, onStarted, disabled }: { link: HostLink;
     }
   }
   return (
-    <div className="scheduler-run">
+    <div className="scheduler-run flex gap-1.5 items-center flex-wrap pb-1.5 [border-bottom:1px_solid_var(--border)] mb-1 [&_select]:flex-1 [&_select]:min-w-0">
       <select value={profileId} onChange={(e) => setProfileId(e.target.value)} aria-label="调度用的模型">
         {pickable(profiles, profileId).map((p) => (
           <option key={p.id} value={p.id}>

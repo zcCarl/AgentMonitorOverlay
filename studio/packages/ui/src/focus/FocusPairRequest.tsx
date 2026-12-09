@@ -23,25 +23,25 @@ export function FocusPairRequest({ link, request }: { link: HostLink; request: R
     }
   }
   return (
-    <div className="focus-entry open" data-tone="att" data-testid="focus-pair-request">
-      <div className="focus-row is-static">
+    <div className="focus-entry [--tone:var(--border-strong)] [background:var(--panel)] [border-width:1px] [border-style:solid] [border-color:var(--border)] [border-left-width:3px] [border-left-style:solid] [border-left-color:var(--tone)] [border-radius:3px] data-[tone=att]:[--tone:var(--attention)] data-[tone=run]:[--tone:var(--running)] data-[tone=done]:[--tone:var(--running)] data-[tone=wait]:[--tone:var(--muted-dot)] data-[tone=bad]:[--tone:var(--error)] [&:not(amo-x)]:data-[interrupted]:[--tone:var(--error)] open" data-tone="att" data-testid="focus-pair-request">
+      <div className="focus-row w-full flex items-center gap-2.5 [padding:7px_10px_7px_8px] border-0 [border-radius:0] bg-transparent [color:var(--text)] cursor-pointer text-left hover:[background:var(--panel-raised)] [.focus-row-line_>_&]:flex-1 [.focus-row-line_>_&]:min-w-0 [.focus-history_&:disabled]:cursor-default [.focus-history_&:disabled]:[opacity:0.6] [.focus-history_&:disabled:hover]:bg-transparent [&.is-static]:cursor-default [&.is-static:hover]:bg-transparent is-static">
         <StatusWord tone="att" word="配对" />
-        <span className="focus-row-text">
-          <span className="focus-title">配对请求 · {request.account}（{request.name}）</span>
-          <span className="focus-sub">想和这台电脑配对 · {relativeTime(request.createdAt)}</span>
+        <span className="focus-row-text flex-1 min-w-0 flex flex-col">
+          <span className="focus-title whitespace-nowrap overflow-hidden text-ellipsis font-medium">配对请求 · {request.account}（{request.name}）</span>
+          <span className="focus-sub text-[12px] whitespace-nowrap overflow-hidden text-ellipsis [.focus-group_&]:[color:var(--text-dim)] [.focus-history_&]:[color:var(--text-dim)] [&.focus-wrap]:whitespace-normal [&.focus-wrap]:[color:var(--text-dim)]">想和这台电脑配对 · {relativeTime(request.createdAt)}</span>
         </span>
       </div>
-      <div className="focus-detail">
-        <span className="focus-sub focus-wrap">只在这是你自己的另一台电脑时允许：以后它能用这台电脑上的模型账号跑任务。</span>
-        {error && <span className="focus-error">{error}</span>}
-        <div className="focus-actions">
-          <button type="button" className="focus-approve" disabled={busy} onClick={() => void answer(true)} data-testid="focus-pair-allow">
+      <div className="focus-detail [padding:0_10px_10px_10px] flex flex-col gap-2">
+        <span className="focus-sub text-[12px] whitespace-nowrap overflow-hidden text-ellipsis [.focus-group_&]:[color:var(--text-dim)] [.focus-history_&]:[color:var(--text-dim)] [&.focus-wrap]:whitespace-normal [&.focus-wrap]:[color:var(--text-dim)] focus-wrap">只在这是你自己的另一台电脑时允许：以后它能用这台电脑上的模型账号跑任务。</span>
+        {error && <span className="focus-error text-[12px] [color:var(--error-text)]">{error}</span>}
+        <div className="focus-actions flex gap-2 flex-wrap">
+          <button type="button" className="focus-approve h-7 [padding:0_12px] [border-radius:3px] [border:1px_solid_var(--attention)] [background:var(--attention)] [color:var(--on-attention)] font-semibold cursor-pointer disabled:[opacity:0.6] disabled:cursor-default" disabled={busy} onClick={() => void answer(true)} data-testid="focus-pair-allow">
             允许
           </button>
-          <button type="button" className="focus-btn" disabled={busy} onClick={() => void answer(false)} data-testid="focus-pair-refuse">
+          <button type="button" className="focus-btn h-7 [padding:0_12px] [border-radius:3px] [border:1px_solid_var(--border-strong)] [background:var(--panel)] [color:var(--text)] cursor-pointer hover:[background:var(--chip)]" disabled={busy} onClick={() => void answer(false)} data-testid="focus-pair-refuse">
             拒绝
           </button>
-          <button type="button" className="focus-btn" onClick={() => void window.amo?.openInWorkbench?.({ settings: "remote" })} data-testid="focus-pair-settings">
+          <button type="button" className="focus-btn h-7 [padding:0_12px] [border-radius:3px] [border:1px_solid_var(--border-strong)] [background:var(--panel)] [color:var(--text)] cursor-pointer hover:[background:var(--chip)]" onClick={() => void window.amo?.openInWorkbench?.({ settings: "remote" })} data-testid="focus-pair-settings">
             在「远程」里看
           </button>
         </div>

@@ -103,17 +103,17 @@ export function ForkDialog({ link, session, profile, turnId, remote, onClose, on
   };
 
   return (
-    <Modal className="fork-dialog" labelledBy="fork-dialog-title" testId="fork-dialog" busy={busy} onClose={onClose}>
-      <div className="fork-head">
+    <Modal className="fork-dialog w-150 gap-3" labelledBy="fork-dialog-title" testId="fork-dialog" busy={busy} onClose={onClose}>
+      <div className="fork-head flex items-baseline gap-2.5">
         <span className="modal-title" id="fork-dialog-title">
           分支
         </span>
-        <span className="fork-from">从「{session.title || "会话"}」</span>
+        <span className="fork-from [color:var(--text-faint)] [font-size:var(--fs-cap)] min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">从「{session.title || "会话"}」</span>
       </div>
-      <div className="fork-field">
-        <span className="fork-label">从哪轮</span>
+      <div className="fork-field grid [grid-template-columns:64px_1fr] gap-2.5 items-start [&_>_div]:flex [&_>_div]:flex-col [&_>_div]:gap-1 [&_>_div]:min-w-0">
+        <span className="fork-label [color:var(--text-dim)] [font-size:var(--fs-cap)] [letter-spacing:var(--ls-label)] [line-height:var(--ctl)] whitespace-nowrap [.fork-summary_&]:[line-height:1.6] [&:not(amo-x)]:[.fork-sub_&]:[line-height:1.4]">从哪轮</span>
         <div>
-          <select className="fork-select" aria-label="从哪一轮分支" value={turn?.turnId ?? ""} disabled={!turns?.length} onChange={(e) => setPicked(e.target.value)} data-testid="fork-turn">
+          <select className="fork-select w-full [height:var(--ctl)] [border:1px_solid_var(--border)] [border-radius:var(--r-btn)] [background:var(--bg)] [color:var(--text)] [padding:0_10px] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-sm)]" aria-label="从哪一轮分支" value={turn?.turnId ?? ""} disabled={!turns?.length} onChange={(e) => setPicked(e.target.value)} data-testid="fork-turn">
             {!turns && <option value="">正在读取…</option>}
             {turns && !turns.length && <option value="">还没有对话</option>}
             {turns?.map((t) => (
@@ -124,80 +124,80 @@ export function ForkDialog({ link, session, profile, turnId, remote, onClose, on
             ))}
           </select>
           {turns && turn && (
-            <span className="settings-hint">
+            <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">
               带上第 1 到第 {turn.n} 轮{turns.length > turn.n ? `，后面 ${turns.length - turn.n} 轮不带` : ""}
             </span>
           )}
-          {claude && turns?.some((t) => !t.forkable && t.state !== "running") && <span className="settings-hint">灰掉的轮次是 Studio 开始记录分支位置之前跑的，只能从最新一轮分支。</span>}
+          {claude && turns?.some((t) => !t.forkable && t.state !== "running") && <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">灰掉的轮次是 Studio 开始记录分支位置之前跑的，只能从最新一轮分支。</span>}
         </div>
       </div>
-      <div className="fork-field">
-        <span className="fork-label">方式</span>
+      <div className="fork-field grid [grid-template-columns:64px_1fr] gap-2.5 items-start [&_>_div]:flex [&_>_div]:flex-col [&_>_div]:gap-1 [&_>_div]:min-w-0">
+        <span className="fork-label [color:var(--text-dim)] [font-size:var(--fs-cap)] [letter-spacing:var(--ls-label)] [line-height:var(--ctl)] whitespace-nowrap [.fork-summary_&]:[line-height:1.6] [&:not(amo-x)]:[.fork-sub_&]:[line-height:1.4]">方式</span>
         <div>
-          <div className="fork-seg" role="radiogroup" aria-label="方式">
+          <div className="fork-seg inline-flex self-start [border:1px_solid_var(--border)] [border-radius:var(--r-btn)] overflow-hidden [&_button]:[border-width:0] [&_button]:[border-style:none] [&_button]:[border-color:currentcolor] [&_button]:[border-right-width:1px] [&_button]:[border-right-style:solid] [&_button]:[border-right-color:var(--border)] [&_button]:bg-transparent [&_button]:[color:var(--text-dim)] [&_button]:[height:var(--ctl-s)] [&_button]:[padding:0_14px] [&_button]:[font-style:inherit] [&_button]:[font-variant:inherit] [&_button]:[font-weight:inherit] [&_button]:[line-height:inherit] [&_button]:[font-family:inherit] [&_button]:[font-size:var(--fs-sm)] [&_button]:cursor-pointer [&_button:last-child]:[border-right:0] [&_button[aria-checked='true']]:[background:var(--selected)] [&_button[aria-checked='true']]:[color:var(--primary)] [&_button[aria-checked='true']]:font-semibold" role="radiogroup" aria-label="方式">
             {(["sub", "peer"] as const).map((m) => (
               <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)} data-testid={`fork-mode-${m}`}>
                 {m === "sub" ? "子会话" : "平级会话"}
               </button>
             ))}
           </div>
-          <span className="settings-hint">{mode === "sub" ? "挂在原会话下面，原会话归档时一起归档" : "和原会话并列，各自归档"}</span>
+          <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">{mode === "sub" ? "挂在原会话下面，原会话归档时一起归档" : "和原会话并列，各自归档"}</span>
         </div>
       </div>
-      <div className="fork-field">
-        <span className="fork-label">标题</span>
-        <input className="fork-input" aria-label="标题" value={title ?? defaultTitle(session, turn)} maxLength={100} onChange={(e) => setTitle(e.target.value)} data-testid="fork-title" />
+      <div className="fork-field grid [grid-template-columns:64px_1fr] gap-2.5 items-start [&_>_div]:flex [&_>_div]:flex-col [&_>_div]:gap-1 [&_>_div]:min-w-0">
+        <span className="fork-label [color:var(--text-dim)] [font-size:var(--fs-cap)] [letter-spacing:var(--ls-label)] [line-height:var(--ctl)] whitespace-nowrap [.fork-summary_&]:[line-height:1.6] [&:not(amo-x)]:[.fork-sub_&]:[line-height:1.4]">标题</span>
+        <input className="fork-input w-full [height:var(--ctl)] [border:1px_solid_var(--border)] [border-radius:var(--r-btn)] [background:var(--bg)] [color:var(--text)] [padding:0_10px] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-sm)]" aria-label="标题" value={title ?? defaultTitle(session, turn)} maxLength={100} onChange={(e) => setTitle(e.target.value)} data-testid="fork-title" />
       </div>
       {remote ? (
-        <div className="fork-field" data-testid="fork-remote">
-          <span className="fork-label">设置</span>
-          <span className="settings-hint">和原会话一样：分支建在 {remote.name} 上、在那边跑，用原会话的模型、思考强度和审批（那边设了远程权限上限的，按上限）。建好后在这里看、接着发消息。</span>
+        <div className="fork-field grid [grid-template-columns:64px_1fr] gap-2.5 items-start [&_>_div]:flex [&_>_div]:flex-col [&_>_div]:gap-1 [&_>_div]:min-w-0" data-testid="fork-remote">
+          <span className="fork-label [color:var(--text-dim)] [font-size:var(--fs-cap)] [letter-spacing:var(--ls-label)] [line-height:var(--ctl)] whitespace-nowrap [.fork-summary_&]:[line-height:1.6] [&:not(amo-x)]:[.fork-sub_&]:[line-height:1.4]">设置</span>
+          <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">和原会话一样：分支建在 {remote.name} 上、在那边跑，用原会话的模型、思考强度和审批（那边设了远程权限上限的，按上限）。建好后在这里看、接着发消息。</span>
         </div>
       ) : null}
       {remote && claude ? (
-        <div className="fork-field" data-testid="fork-remote-mcp">
-          <span className="fork-label">MCP</span>
+        <div className="fork-field grid [grid-template-columns:64px_1fr] gap-2.5 items-start [&_>_div]:flex [&_>_div]:flex-col [&_>_div]:gap-1 [&_>_div]:min-w-0" data-testid="fork-remote-mcp">
+          <span className="fork-label [color:var(--text-dim)] [font-size:var(--fs-cap)] [letter-spacing:var(--ls-label)] [line-height:var(--ctl)] whitespace-nowrap [.fork-summary_&]:[line-height:1.6] [&:not(amo-x)]:[.fork-sub_&]:[line-height:1.4]">MCP</span>
           <McpPick where={remote.name} state={mcp} want={mcpWant} onWant={setMcpWant} old={!remote.mcp} disabled={busy} />
         </div>
       ) : null}
       {remote ? null : (
-      <button type="button" className="fork-summary" aria-expanded={more} onClick={() => setMore((v) => !v)} data-testid="fork-more">
-        <span className="fork-label">设置</span>
-        <span className="fork-summary-text">
+      <button type="button" className="fork-summary flex items-center gap-2.5 w-full text-left [border:1px_solid_var(--border)] [border-radius:var(--r-btn)] [background:var(--bg)] [color:var(--text)] [padding:4px_10px] [font:inherit] cursor-pointer" aria-expanded={more} onClick={() => setMore((v) => !v)} data-testid="fork-more">
+        <span className="fork-label [color:var(--text-dim)] [font-size:var(--fs-cap)] [letter-spacing:var(--ls-label)] [line-height:var(--ctl)] whitespace-nowrap [.fork-summary_&]:[line-height:1.6] [&:not(amo-x)]:[.fork-sub_&]:[line-height:1.4]">设置</span>
+        <span className="fork-summary-text flex-1 min-w-0 [color:var(--text-dim)] [font-size:var(--fs-sm)] overflow-hidden text-ellipsis whitespace-nowrap">
           {changed ? `改了 ${changed} 项：` : "和原会话一样："}
           {summary}
         </span>
-        <span className="fork-summary-chev">{more ? "收起 ▴" : "改 ▾"}</span>
+        <span className="fork-summary-chev [color:var(--text-faint)] [font-size:var(--fs-cap)] whitespace-nowrap">{more ? "收起 ▴" : "改 ▾"}</span>
       </button>
       )}
       {more && choices && !remote && (
-        <div className="fork-more">
-          <div className="fork-sub">
-            <span className="fork-label">模型</span>
-            <div className="tray-row" role="group" aria-label="型号">
+        <div className="fork-more flex flex-col gap-3 [border-left:2px_solid_var(--border)] pl-3">
+          <div className="fork-sub flex flex-col gap-1.5">
+            <span className="fork-label [color:var(--text-dim)] [font-size:var(--fs-cap)] [letter-spacing:var(--ls-label)] [line-height:var(--ctl)] whitespace-nowrap [.fork-summary_&]:[line-height:1.6] [&:not(amo-x)]:[.fork-sub_&]:[line-height:1.4]">模型</span>
+            <div className="tray-row flex gap-1.5 flex-wrap items-stretch" role="group" aria-label="型号">
               {choices.models.map((m) => (
-                <button key={m.id} type="button" className="mtile" aria-pressed={current?.id === m.id} title={m.description} onClick={() => pickModel(m.id)}>
+                <button key={m.id} type="button" className="mtile inline-flex items-center gap-1.75 [height:var(--ctl)] [padding:0_10px_0_4px] [border:1px_solid_var(--border)] [border-radius:var(--r-btn)] [background:var(--panel)] [color:var(--text)] [font-size:var(--fs-sm)] whitespace-nowrap cursor-pointer enabled:hover:[border-color:var(--text-faint)] aria-pressed:[border-color:var(--primary)] aria-pressed:[box-shadow:inset_0_0_0_1px_var(--primary)] disabled:[opacity:0.45] disabled:cursor-default [&.small]:h-6 [&.small]:[padding:0_8px_0_3px] [&.small]:gap-1.5 [&.small]:[font-size:var(--fs-cap)] [html_&[aria-pressed='true']]:[border-color:color-mix(in_srgb,var(--foreground)_35%,var(--background))] [html_&[aria-pressed='true']]:[box-shadow:none] [html_&[aria-pressed='true']]:[background:var(--accent)]" aria-pressed={current?.id === m.id} title={m.description} onClick={() => pickModel(m.id)}>
                   <Mark profile={profile} small />
                   <span className="mtile-main">{m.label}</span>
                 </button>
               ))}
             </div>
-            <div className="fork-row">
+            <div className="fork-row flex items-center gap-3 flex-wrap">
               {current && current.efforts.length > 0 && <EffortBars efforts={current.efforts} value={effort} fallback={current.defaultEffort} onChange={setEffort} />}
               <FastToggle fast={current?.fast} value={fast} onChange={setFast} />
             </div>
-            <span className="settings-hint">只列 {profile?.label ?? "这个渠道"} 的模型：分支不能换到别的渠道。</span>
+            <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">只列 {profile?.label ?? "这个渠道"} 的模型：分支不能换到别的渠道。</span>
           </div>
-          <div className="fork-sub">
-            <span className="fork-label">审批</span>
+          <div className="fork-sub flex flex-col gap-1.5">
+            <span className="fork-label [color:var(--text-dim)] [font-size:var(--fs-cap)] [letter-spacing:var(--ls-label)] [line-height:var(--ctl)] whitespace-nowrap [.fork-summary_&]:[line-height:1.6] [&:not(amo-x)]:[.fork-sub_&]:[line-height:1.4]">审批</span>
             <PermissionTiles choices={choices} value={permission} onChange={setPermission} />
           </div>
-          <div className="fork-sub">
-            <span className="fork-label">MCP</span>
+          <div className="fork-sub flex flex-col gap-1.5">
+            <span className="fork-label [color:var(--text-dim)] [font-size:var(--fs-cap)] [letter-spacing:var(--ls-label)] [line-height:var(--ctl)] whitespace-nowrap [.fork-summary_&]:[line-height:1.6] [&:not(amo-x)]:[.fork-sub_&]:[line-height:1.4]">MCP</span>
             {claude ? (
               <McpPick state={mcp} want={mcpWant} onWant={setMcpWant} disabled={busy} testId="fork-mcp" />
             ) : (
-              <span className="settings-hint">和原会话一样：Codex 的 MCP 跟着它的后台进程，分支时改不了。</span>
+              <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">和原会话一样：Codex 的 MCP 跟着它的后台进程，分支时改不了。</span>
             )}
           </div>
         </div>
@@ -207,9 +207,9 @@ export function ForkDialog({ link, session, profile, turnId, remote, onClose, on
           {error || readError}
         </span>
       )}
-      <div className="fork-actions">
-        <span className="settings-hint">原会话不受影响</span>
-        <span className="spacer" />
+      <div className="fork-actions flex items-center gap-2">
+        <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">原会话不受影响</span>
+        <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
         <button type="button" className="btn-ghost" onClick={onClose}>
           取消
         </button>

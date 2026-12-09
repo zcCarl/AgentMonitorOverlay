@@ -40,7 +40,7 @@ export function EditGroupDialog({ creating, name: initialName = "", description:
     <Modal
       portal
       backdropClassName="confirm-backdrop"
-      className="confirm-modal edit-project"
+      className="confirm-modal edit-project [&_textarea.field]:[resize:vertical] [&_textarea.field]:min-h-18 [&_textarea.field]:[font-style:inherit] [&_textarea.field]:[font-variant:inherit] [&_textarea.field]:[font-weight:inherit] [&_textarea.field]:[font-size:inherit] [&_textarea.field]:[font-family:inherit] [&_textarea.field]:[line-height:var(--lh)]"
       labelledBy="edit-group-title"
       testId="edit-group"
       busy={busy}
@@ -53,11 +53,11 @@ export function EditGroupDialog({ creating, name: initialName = "", description:
       <span className="modal-title" id="edit-group-title">
         {creating ? "新建分组" : "编辑分组"}
       </span>
-      <label className="stack-field">
+      <label className="stack-field flex flex-col gap-1 text-[11px] [color:var(--text-dim)] [&_select]:[height:var(--ctl-s)] [&_select]:[padding:0_6px] [&_select]:[border-radius:var(--r-btn)] [&_select]:[border:1px_solid_var(--border-strong)] [&_select]:[background:var(--panel)] [&_select]:[color:var(--text)] [&_select]:[font-size:var(--fs-cap)] [.canvas-detail_&_select]:min-w-0 [.duty-form_&_.field]:w-full">
         名字
         <input ref={first} className="field" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} data-testid="edit-group-name" />
       </label>
-      <label className="stack-field">
+      <label className="stack-field flex flex-col gap-1 text-[11px] [color:var(--text-dim)] [&_select]:[height:var(--ctl-s)] [&_select]:[padding:0_6px] [&_select]:[border-radius:var(--r-btn)] [&_select]:[border:1px_solid_var(--border-strong)] [&_select]:[background:var(--panel)] [&_select]:[color:var(--text)] [&_select]:[font-size:var(--fs-cap)] [.canvas-detail_&_select]:min-w-0 [.duty-form_&_.field]:w-full">
         说明（只给自己看，可以留空）
         <textarea
           className="field"
@@ -80,7 +80,7 @@ export function EditGroupDialog({ creating, name: initialName = "", description:
           {error}
         </span>
       )}
-      <div className="settings-row end">
+      <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5 end">
         <button type="button" className="btn-ghost small" onClick={onClose} disabled={busy}>
           取消
         </button>

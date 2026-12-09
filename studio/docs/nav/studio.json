@@ -732,7 +732,7 @@
       "category": "ui",
       "purpose": "Claude 在「只做计划」里交来的计划（ExitPlanMode，会话里一条 source 为 plan-review 的 question）：对话里一行「查看计划」、输入框上面一条「打开计划 / 批准并开始」；计划在每个会话一个的独立窗口（#plan?session=…&item=…）里看、写批注、在自己的输入框写修改意见，要修改时文字和批注一起作为 revise 的 feedback 发回。远程会话和没有窗口的地方还是整张计划卡 + 输入框收修改意见。",
       "steps": [
-        "改窗口界面：ui/src/plan/PlanApp.tsx（版本、批注、输入框草稿按 item 存 localStorage）和 plan.css。",
+        "改窗口界面：ui/src/plan/PlanApp.tsx（版本、批注、输入框草稿按 item 存 localStorage）；样式是元素上的 Tailwind 工具类（2026-12-09 起没有 plan.css）。",
         "改对话里的那一行和输入框上的条：chat/questions/PlanReview.tsx；Thread.tsx 里 openPlan 决定用窗口还是旧的卡片。",
         "计划的批注是会话批注（Annotation.itemId 指向 question）：Host 的 review/service.ts 允许它，sendAnnotations 和任务页批注栏都不带它；revise 带 annotations 时在 sessions/service.ts 的 answerQuestion 里拼进 feedback。",
         "窗口本身（Electron）：app/src/plan-window.ts，preload 的 openPlan。"

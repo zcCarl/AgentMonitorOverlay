@@ -119,12 +119,12 @@ export function SlashMenu({ slash }: { slash: SlashCommands }) {
   if (!slash.open) return null;
   let index = 0;
   return (
-    <div className="suggest slash-menu" role="listbox" aria-label="命令" data-testid="slash-menu" ref={box}>
-      {slash.loading && <div className="slash-empty">正在读取命令…</div>}
-      {!slash.loading && !slash.groups.length && <div className="slash-empty">没有匹配的命令{slash.note ? `（${slash.note}）` : ""}</div>}
+    <div className="suggest absolute left-4 top-16 z-20 min-w-70 max-w-105 p-1 [border-radius:var(--r-l)] [border:1px_solid_var(--border-strong)] [background:var(--menu-bg)] [box-shadow:0_14px_36px_var(--shadow)] [&.is-inline]:[position:static] [&.is-inline]:[max-width:none] [&.is-inline]:[border-width:medium] [&.is-inline]:[border-style:none] [&.is-inline]:[border-color:currentcolor] [&.is-inline]:[border-top-width:1px] [&.is-inline]:[border-top-style:solid] [&.is-inline]:[border-top-color:var(--border)] [&.is-inline]:[border-radius:0] [&.is-inline]:[box-shadow:none] [&.is-inline]:[padding:6px_8px] [&_button]:w-full [&_button]:flex [&_button]:items-center [&_button]:gap-2.5 [&_button]:[padding:6px_8px] [&_button]:border-0 [&_button]:[border-radius:var(--r-s)] [&_button]:bg-transparent [&_button]:[color:var(--text)] [&_button]:[font-size:var(--fs-sm)] [&_button]:text-left [&_button]:cursor-pointer [&_button.hl]:[background:var(--selected)] [&_button:hover]:[background:var(--selected)] [.composer-card_&]:left-3 [.composer-card_&]:[top:auto] [.composer-card_&]:[bottom:calc(100%_+_6px)] slash-menu [&:not(amo-x)]:[&_button]:gap-2" role="listbox" aria-label="命令" data-testid="slash-menu" ref={box}>
+      {slash.loading && <div className="slash-empty [padding:8px_10px] text-[12px] [color:var(--text-faint)]">正在读取命令…</div>}
+      {!slash.loading && !slash.groups.length && <div className="slash-empty [padding:8px_10px] text-[12px] [color:var(--text-faint)]">没有匹配的命令{slash.note ? `（${slash.note}）` : ""}</div>}
       {slash.groups.map((g) => (
         <Fragment key={g.group}>
-          <div className="suggest-h">{SLASH_GROUP_LABEL[g.group]}</div>
+          <div className="suggest-h [padding:4px_8px] text-[11px] [color:var(--text-faint)] [letter-spacing:0.06em] [.mention-list_&:not(:first-child)]:mt-1 [.mention-list_&:not(:first-child)]:[border-top:1px_solid_var(--divider)] [.mention-list_&:not(:first-child)]:pt-2 [.slash-menu_&]:sticky [.slash-menu_&]:-top-1 [.slash-menu_&]:z-1 [.slash-menu_&]:[background:var(--menu-bg)] [.slash-menu_&:not(:first-child)]:mt-1 [.slash-menu_&:not(:first-child)]:[border-top:1px_solid_var(--divider)] [.slash-menu_&:not(:first-child)]:pt-2">{SLASH_GROUP_LABEL[g.group]}</div>
           {g.commands.map((c) => {
             const i = index++;
             return (
@@ -142,17 +142,17 @@ export function SlashMenu({ slash }: { slash: SlashCommands }) {
                   slash.choose(c, "click");
                 }}
               >
-                <span className="slash-main">
-                  <span className="slash-name">/{c.name}</span>
-                  {c.argumentHint && <span className="slash-args">{c.argumentHint}</span>}
+                <span className="slash-main [flex:0_0_38%] min-w-0 flex items-baseline gap-2 overflow-hidden">
+                  <span className="slash-name flex-none [font-family:var(--font-code)] text-[12.5px] [color:var(--text)]">/{c.name}</span>
+                  {c.argumentHint && <span className="slash-args min-w-0 overflow-hidden text-ellipsis whitespace-nowrap [font-family:var(--font-code)] text-[11.5px] [color:var(--text-faint)]">{c.argumentHint}</span>}
                 </span>
-                <span className="slash-desc">{c.description}</span>
+                <span className="slash-desc flex-auto min-w-0 overflow-hidden text-ellipsis whitespace-nowrap [color:var(--text-dim)] text-[12px]">{c.description}</span>
               </button>
             );
           })}
         </Fragment>
       ))}
-      <div className="slash-keys" aria-hidden="true">
+      <div className="slash-keys sticky -bottom-1 [margin:4px_-4px_-4px] [padding:5px_12px] [border-top:1px_solid_var(--divider)] [background:var(--menu-bg)] text-[11px] [color:var(--text-faint)]" aria-hidden="true">
         ↑↓ 选择 · 回车 运行 · Tab 补全 · Esc 关闭
       </div>
     </div>

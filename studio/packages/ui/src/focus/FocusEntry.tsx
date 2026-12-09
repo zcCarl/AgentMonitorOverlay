@@ -78,16 +78,16 @@ export function FocusEntry({
   const look = toReview ? TO_REVIEW : SESSION_LOOK[session.status];
   const word = sessionWord(session.status, { toReview });
   return (
-    <div className={open ? "focus-entry open" : "focus-entry"} data-tone={word.tone} data-testid="focus-entry" data-finished={finished || undefined} data-review={toReview || undefined} data-interrupted={session.status === "interrupted" || cut > 0 || undefined}>
-      <div className="focus-row-line">
-        <button type="button" className="focus-row" onClick={onToggle} aria-expanded={open}>
+    <div className={open ? "focus-entry [--tone:var(--border-strong)] [background:var(--panel)] [border-width:1px] [border-style:solid] [border-color:var(--border)] [border-left-width:3px] [border-left-style:solid] [border-left-color:var(--tone)] [border-radius:3px] data-[tone=att]:[--tone:var(--attention)] data-[tone=run]:[--tone:var(--running)] data-[tone=done]:[--tone:var(--running)] data-[tone=wait]:[--tone:var(--muted-dot)] data-[tone=bad]:[--tone:var(--error)] [&:not(amo-x)]:data-[interrupted]:[--tone:var(--error)] open" : "focus-entry [--tone:var(--border-strong)] [background:var(--panel)] [border-width:1px] [border-style:solid] [border-color:var(--border)] [border-left-width:3px] [border-left-style:solid] [border-left-color:var(--tone)] [border-radius:3px] data-[tone=att]:[--tone:var(--attention)] data-[tone=run]:[--tone:var(--running)] data-[tone=done]:[--tone:var(--running)] data-[tone=wait]:[--tone:var(--muted-dot)] data-[tone=bad]:[--tone:var(--error)] [&:not(amo-x)]:data-[interrupted]:[--tone:var(--error)]"} data-tone={word.tone} data-testid="focus-entry" data-finished={finished || undefined} data-review={toReview || undefined} data-interrupted={session.status === "interrupted" || cut > 0 || undefined}>
+      <div className="focus-row-line flex items-center gap-0.5">
+        <button type="button" className="focus-row w-full flex items-center gap-2.5 [padding:7px_10px_7px_8px] border-0 [border-radius:0] bg-transparent [color:var(--text)] cursor-pointer text-left hover:[background:var(--panel-raised)] [.focus-row-line_>_&]:flex-1 [.focus-row-line_>_&]:min-w-0 [.focus-history_&:disabled]:cursor-default [.focus-history_&:disabled]:[opacity:0.6] [.focus-history_&:disabled:hover]:bg-transparent [&.is-static]:cursor-default [&.is-static:hover]:bg-transparent" onClick={onToggle} aria-expanded={open}>
           <StatusWord tone={word.tone} word={word.word} />
-          <span className="focus-row-text">
-            <span className="focus-title">{title}</span>
-            <span className="focus-sub" style={{ color: look.text }}>
+          <span className="focus-row-text flex-1 min-w-0 flex flex-col">
+            <span className="focus-title whitespace-nowrap overflow-hidden text-ellipsis font-medium">{title}</span>
+            <span className="focus-sub text-[12px] whitespace-nowrap overflow-hidden text-ellipsis [.focus-group_&]:[color:var(--text-dim)] [.focus-history_&]:[color:var(--text-dim)] [&.focus-wrap]:whitespace-normal [&.focus-wrap]:[color:var(--text-dim)]" style={{ color: look.text }}>
               {look.label}
               {cut > 0 && (
-                <b className="focus-cut" data-testid="focus-cut">
+                <b className="focus-cut [color:var(--error-text)] font-semibold" data-testid="focus-cut">
                   {" · "}
                   {cut} 个子会话被中断
                 </b>
@@ -95,7 +95,7 @@ export function FocusEntry({
               {session.title ? ` · ${session.title}` : ""}
             </span>
           </span>
-          <span className="focus-time">{relativeTime(session.updatedAt)}</span>
+          <span className="focus-time text-[11px] [color:var(--text-dim)] flex-none">{relativeTime(session.updatedAt)}</span>
         </button>
         {pin}
       </div>
@@ -125,24 +125,24 @@ export function FocusDetail({ link, session, onDone, children }: { link: HostLin
   };
 
   return (
-    <div className="focus-detail">
-      <span className="focus-snippet" data-testid="focus-snippet">
+    <div className="focus-detail [padding:0_10px_10px_10px] flex flex-col gap-2">
+      <span className="focus-snippet [font-family:var(--font-code)] text-[12px] [line-height:1.55] [color:var(--code-text-dim)] [background:var(--code-bg)] [border:1px_solid_var(--border)] [border-radius:2px] [padding:6px_8px] whitespace-pre-wrap [word-break:break-word] max-h-45 overflow-y-auto" data-testid="focus-snippet">
         {text || "（还没有内容）"}
       </span>
       {error && (
-        <span className="focus-error" role="alert">
+        <span className="focus-error text-[12px] [color:var(--error-text)]" role="alert">
           {error}
         </span>
       )}
-      <div className="focus-actions">
+      <div className="focus-actions flex gap-2 flex-wrap">
         {approval && (
-          <button type="button" className="focus-approve" disabled={busy} onClick={() => void approve(approval)}>
+          <button type="button" className="focus-approve h-7 [padding:0_12px] [border-radius:3px] [border:1px_solid_var(--attention)] [background:var(--attention)] [color:var(--on-attention)] font-semibold cursor-pointer disabled:[opacity:0.6] disabled:cursor-default" disabled={busy} onClick={() => void approve(approval)}>
             批准
           </button>
         )}
         <button
           type="button"
-          className="focus-btn"
+          className="focus-btn h-7 [padding:0_12px] [border-radius:3px] [border:1px_solid_var(--border-strong)] [background:var(--panel)] [color:var(--text)] cursor-pointer hover:[background:var(--chip)]"
           onClick={() => {
             noteFocusJump(session.id);
             void window.amo?.openInWorkbench?.({ ...(session.taskId ? { taskId: session.taskId } : {}), sessionId: session.id });
@@ -151,7 +151,7 @@ export function FocusDetail({ link, session, onDone, children }: { link: HostLin
           在工作台打开
         </button>
         {onDone && (
-          <button type="button" className="focus-btn" title="不用切回来看：算作审核完成，从 Focus 里移走" data-testid="focus-done" onClick={onDone}>
+          <button type="button" className="focus-btn h-7 [padding:0_12px] [border-radius:3px] [border:1px_solid_var(--border-strong)] [background:var(--panel)] [color:var(--text)] cursor-pointer hover:[background:var(--chip)]" title="不用切回来看：算作审核完成，从 Focus 里移走" data-testid="focus-done" onClick={onDone}>
             我知道了
           </button>
         )}

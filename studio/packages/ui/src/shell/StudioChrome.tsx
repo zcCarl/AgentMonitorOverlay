@@ -40,7 +40,7 @@ export function TitlebarLeft({ mark, onToggleSidebar, sidebarOpen, nav, floating
         <img src={mark} alt="" aria-hidden="true" data-testid="brand-mark" className={cn("ml-2.5 mr-1 shrink-0", mark.includes("/mascot/") ? "h-5" : "h-4")} />
         {sidebarOpen && <span className="titlebar-app-name"><span className="titlebar-app-name-main">AMO Studio</span></span>}
         <Hint label={sidebarOpen ? "收起左栏（Ctrl B）" : "展开左栏（Ctrl B）"}>
-          <button type="button" className="sidebar-toggle" onClick={onToggleSidebar} aria-label={sidebarOpen ? "收起工作台导航" : "展开工作台导航"} aria-expanded={sidebarOpen}>
+          <button type="button" className="sidebar-toggle [&_svg]:[fill:none] [&_svg]:[stroke:currentColor] [&_svg]:[stroke-width:1.4] [&_svg]:[stroke-linecap:round] [&_svg]:[stroke-linejoin:round] inline-flex items-center gap-1.25 aria-pressed:[background:var(--tint)] aria-pressed:[border-color:var(--border-strong)]" onClick={onToggleSidebar} aria-label={sidebarOpen ? "收起工作台导航" : "展开工作台导航"} aria-expanded={sidebarOpen}>
             <SidebarToggleIcon side="left" size={16} />
           </button>
         </Hint>
@@ -48,10 +48,10 @@ export function TitlebarLeft({ mark, onToggleSidebar, sidebarOpen, nav, floating
       {nav && (
         <div className={cn("flex items-center pl-2", floating ? "mr-2" : "ml-auto mr-3")} role="group" aria-label="后退和前进">
           <Hint label="后退（Alt+←）">
-            <button type="button" className="sidebar-toggle sidebar-toggle-compact" disabled={!nav.canBack} onClick={() => nav.go(-1)} aria-label="后退" data-testid="nav-back"><ArrowLeft size={12} /></button>
+            <button type="button" className="sidebar-toggle [&_svg]:[fill:none] [&_svg]:[stroke:currentColor] [&_svg]:[stroke-width:1.4] [&_svg]:[stroke-linecap:round] [&_svg]:[stroke-linejoin:round] inline-flex items-center gap-1.25 aria-pressed:[background:var(--tint)] aria-pressed:[border-color:var(--border-strong)] sidebar-toggle-compact" disabled={!nav.canBack} onClick={() => nav.go(-1)} aria-label="后退" data-testid="nav-back"><ArrowLeft size={12} /></button>
           </Hint>
           <Hint label="前进（Alt+→）">
-            <button type="button" className="sidebar-toggle sidebar-toggle-compact" disabled={!nav.canForward} onClick={() => nav.go(1)} aria-label="前进" data-testid="nav-forward"><ArrowRight size={12} /></button>
+            <button type="button" className="sidebar-toggle [&_svg]:[fill:none] [&_svg]:[stroke:currentColor] [&_svg]:[stroke-width:1.4] [&_svg]:[stroke-linecap:round] [&_svg]:[stroke-linejoin:round] inline-flex items-center gap-1.25 aria-pressed:[background:var(--tint)] aria-pressed:[border-color:var(--border-strong)] sidebar-toggle-compact" disabled={!nav.canForward} onClick={() => nav.go(1)} aria-label="前进" data-testid="nav-forward"><ArrowRight size={12} /></button>
           </Hint>
         </div>
       )}

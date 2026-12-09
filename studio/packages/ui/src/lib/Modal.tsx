@@ -1,5 +1,6 @@
 import { useEffect, useRef, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
+import { cn } from "../orca/lib/class-names.js";
 
 // One dialog shell (2026-11-04, plans/done/cleanup-2026-11.md 第 7 步): some twenty dialogs wrote the backdrop and Escape out by
 // hand, some with Escape on the backdrop (only while focus was inside), some on the window (closing the dialog under
@@ -7,7 +8,14 @@ import { createPortal } from "react-dom";
 // it closes, so Escape reaches this one first; Escape and a press on the backdrop close it — only this one, not one
 // underneath (a dialog opened from it is a portal, but React passes its keys up the tree: they stop here) — unless
 // `busy`. When the focus is nowhere (the button pressed went away), Escape on the window closes the dialog on top.
-// Looks as before: the same .modal-backdrop / .modal classes (styles/controls.css).
+// Looks (2026-12-09, plans/orca-ui.md 阶段 3): Orca's dialog (orca/components/ui/dialog.tsx: its scrim, surface, border,
+// shadow and fade + zoom in) in Tailwind classes; where the box sits and how big it is stay with `.modal-backdrop` /
+// `.modal` (styles/controls.css) and each dialog's own class, until those move over too — a size given as a utility here
+// would beat every dialog's own (AMO's stylesheets are a lower layer). `transition-none` because `duration-*` also sets
+// transition-duration, and with the default `transition-property: all` every later change (size, place) would glide.
+export const BACKDROP_CLASS = "modal-backdrop bg-black/55 transition-none animate-in fade-in-0 duration-150 motion-reduce:animate-none";
+export const BOX_CLASS =
+  "modal rounded-lg border border-floating-border bg-dialog-surface text-foreground shadow-[0_20px_60px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.08)] outline-none transition-none animate-in fade-in-0 zoom-in-95 duration-200 motion-reduce:animate-none dark:shadow-[0_24px_72px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.06)]";
 
 /** The dialogs open now, the last on top. */
 const stack: Array<{ close(): void }> = [];
@@ -79,10 +87,10 @@ export function Modal({
       if (before?.isConnected && (!now || now === document.body || box.current?.contains(now))) before.focus({ preventScroll: true });
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const boxProps = { className: `modal${className ? ` ${className}` : ""}`, role, "aria-modal": true, "aria-label": label, "aria-labelledby": labelledBy, tabIndex: -1, "data-testid": testId } as const;
+  const boxProps = { className: cn(BOX_CLASS, className), role, "aria-modal": true, "aria-label": label, "aria-labelledby": labelledBy, tabIndex: -1, "data-testid": testId } as const;
   const shell = (
     <div
-      className={`modal-backdrop${backdropClassName ? ` ${backdropClassName}` : ""}`}
+      className={cn(BACKDROP_CLASS, backdropClassName)}
       onMouseDown={(e) => closeOnBackdrop && e.target === e.currentTarget && !busy && (onBackdrop ?? onClose)()}
       onKeyDown={(e) => {
         if (e.key !== "Escape" || e.defaultPrevented) return onKeyDown?.(e);

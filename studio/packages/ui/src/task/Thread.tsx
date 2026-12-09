@@ -616,19 +616,19 @@ ${d}` : back));
   const review = useMemo<ReviewView | undefined>(() => (reviewProgress && progress.loaded ? { replies: progress.replies, change: progress.change } : undefined), [reviewProgress, progress.loaded, progress.replies, progress.change]);
   return (
     <>
-      <div className="thread-stage" data-tower={towerMode}>
+      <div className="thread-stage contents data-[tower]:flex-1 data-[tower]:min-h-0 data-[tower]:relative data-[tower]:grid data-[tower]:[grid-template-rows:minmax(0,1fr)_auto] data-[tower]:[grid-template-columns:minmax(0,1fr)]" data-tower={towerMode}>
       {cover && (
-        <div className="thread-cover" data-testid="thread-cover">
+        <div className="thread-cover relative z-1 [grid-area:1_/_1_/_2_/_2] min-h-0 flex [background:var(--bg)]" data-testid="thread-cover">
           {cover}
         </div>
       )}
-      <div className="thread-wrap" data-dragging={dragging || undefined} {...dropTarget}>
+      <div className="thread-wrap flex-1 min-h-0 relative flex flex-col overflow-hidden [&[data-dragging]::after]:[content:'松开即可加入输入框'] [&[data-dragging]::after]:absolute [&[data-dragging]::after]:inset-2 [&[data-dragging]::after]:z-6 [&[data-dragging]::after]:pointer-events-none [&[data-dragging]::after]:flex [&[data-dragging]::after]:items-center [&[data-dragging]::after]:justify-center [&[data-dragging]::after]:[color:var(--text-dim)] [&[data-dragging]::after]:[font-size:var(--fs-sm)] [&[data-dragging]::after]:[border:2px_dashed_var(--attention-border)] [&[data-dragging]::after]:[border-radius:var(--r-l)] [&[data-dragging]::after]:[background:color-mix(in_srgb,var(--selection)_30%,transparent)] [.thread-stage[data-tower='under']_&]:[grid-area:1_/_1_/_2_/_2] [.thread-stage[data-tower='under']_&]:z-2 [.thread-stage[data-tower='under']_&]:invisible [.thread-stage[data-tower='under']_&_>_.q-popup]:visible" data-dragging={dragging || undefined} {...dropTarget}>
         <SessionDecisions decisions={decisions} openId={!readOnly && !nativeQuestionOpen ? decision?.id ?? null : null} onOpen={readOnly ? undefined : openDecision} />
         <ReplyNav scroller={scroller} itemCount={items.length} />
         {/* Ctrl+F finds in the conversation on the page (folded steps are not searched); not while the building covers it. */}
         <FindBar active={!!session && !cover} container={scroller} within=".thread-inner" />
         <div
-          className="thread"
+          className="thread @max-[560px]/pane:[.wb-tab-panel_&]:[padding:12px_12px_8px] [.thread-col_&]:flex-1 [.thread-wrap_>_&]:flex-1 [.thread-wrap_>_&]:min-h-0 flex-1 min-w-0 overflow-y-auto [padding:24px_24px_8px] [scrollbar-gutter:stable] data-[reading]:[container:chat-thread_/_inline-size] data-[reading]:pr-8.5 data-[reading]:[background:repeating-linear-gradient(to_bottom,color-mix(in_srgb,var(--chat-dim)_32%,transparent)_0_3px,transparent_3px_7px)_right_14px_top_/_1px_100%_no-repeat_local] relative [@supports_not_selector(::highlight(a))]:[&_[data-item-type='agent']_[data-annotated]]:cursor-pointer"
           data-testid="thread"
           data-view={view}
           data-reading={review ? "" : undefined}
@@ -687,7 +687,7 @@ ${d}` : back));
             <button
               key={m.id}
               type="button"
-              className={`anno-mark${annotationRefs?.has(m.id) ? " referred" : ""}`}
+              className={`anno-mark absolute z-2 h-4.25 [padding:0_5px] [border:1px_solid_var(--attention-border,var(--border-strong))] [border-radius:9px] [background:var(--attention-bg)] [color:var(--attention)] text-[10.5px] font-semibold leading-[15px] cursor-pointer whitespace-nowrap [&:not(.referred)]:[opacity:0.6] [&:not(amo-x)]:hover:opacity-100${annotationRefs?.has(m.id) ? " referred" : ""}`}
               style={{ top: m.top, left: m.left }}
               title={m.title}
               onClick={() => flashAnnotation(m.id)}
@@ -696,15 +696,15 @@ ${d}` : back));
               批注{m.n}
             </button>
           ))}
-          <div className="thread-inner">
+          <div className="thread-inner [.wb-tab-panel_.thread-col_&]:pt-11 @max-[560px]/pane:[.wb-tab-panel_&]:gap-5 [max-width:var(--chat-width)] [margin:0_auto] flex flex-col gap-7 text-[14px] leading-[22px] [color:var(--chat-label)] [.thread[data-reading]_&]:[--read-edge:calc((100cqw_-_min(100cqw,var(--chat-width)))_/_2_+_30px)]">
             {!session &&
               (firstMessage ? (
-                <div className="thread-empty thread-first" data-testid="task-first-message">
+                <div className="thread-empty [color:var(--text-dim)] text-[13px] thread-first" data-testid="task-first-message">
                   <div>这个任务还没有会话。放进待办时写的第一句话在这里，在左侧新建一个会话，它会放进输入框，看过再发：</div>
-                  <blockquote className="thread-first-text">{firstMessage}</blockquote>
+                  <blockquote className="thread-first-text [margin:10px_0_0] [padding:10px_12px] [border-left:3px_solid_var(--border-strong)] [background:var(--panel-raised)] [border-radius:var(--r-s)] [color:var(--text)] whitespace-pre-wrap [word-break:break-word] [max-height:50vh] overflow-auto">{firstMessage}</blockquote>
                 </div>
               ) : (
-                <div className="thread-empty">这个任务还没有会话。在左侧新建一个会话即可开始。</div>
+                <div className="thread-empty [color:var(--text-dim)] text-[13px]">这个任务还没有会话。在左侧新建一个会话即可开始。</div>
               ))}
             <AttachLink.Provider value={link}>
               <QuestionSeatContext.Provider value={seat}>
@@ -766,7 +766,7 @@ ${d}` : back));
         {!atBottom && (
           <button
             type="button"
-            className="to-bottom"
+            className="to-bottom absolute [left:50%] bottom-3 z-6 w-8 h-8 [transform:translateX(-50%)] inline-flex items-center justify-center [border-radius:50%] [border:0.5px_solid_var(--chat-input-border)] [background:var(--chat-panel)] [color:var(--chat-dim-hover)] [box-shadow:var(--chat-elevation)] cursor-pointer hover:[color:var(--chat-label)]"
             aria-label="回到底部"
             title="回到底部"
             onClick={() => {
@@ -781,13 +781,18 @@ ${d}` : back));
           </button>
         )}
         {session && !readOnly && !blocked && (nativeQuestionOpen || decision) && (
-          <div className="q-popup" data-testid="question-popup">
+          // Over the conversation, which dims behind it; nothing moves. Folded, it is a strip at the bottom and lets the
+          // conversation be read and scrolled (Tailwind since 2026-12-09; `q-popup` stays for tracks.css).
+          <div
+            className="q-popup absolute inset-0 z-20 flex items-center justify-center bg-background/55 p-6 transition-none animate-in fade-in-0 duration-150 motion-reduce:animate-none has-[[data-minimized]]:pointer-events-none has-[[data-minimized]]:top-auto has-[[data-minimized]]:animate-none has-[[data-minimized]]:bg-transparent has-[[data-minimized]]:pt-0 has-[[data-minimized]]:pb-2"
+            data-testid="question-popup"
+          >
             {nativeQuestionOpen && asked ? <QuestionCard link={link} sessionId={session.id} item={asked} onClose={() => hideCard(asked.id)} /> : decision && <DecisionPrompt link={link} decision={decision} onClose={() => hideCard(decision.id)} />}
           </div>
         )}
       </div>
       {session && composerAway && (
-        <div className="composer-dock composer-away" data-testid="composer-away">
+        <div className="composer-dock [.wb-tab-panel_&]:[padding:4px_clamp(10px,2.4vw,24px)_14px] [.wb-tab-panel_&]:gap-1 @max-[560px]/pane:[.wb-tab-panel_&]:px-2.5 [padding:4px_24px_12px] flex flex-col items-center gap-1.5 [.thread-stage[data-tower='under']_&]:[grid-area:2_/_1_/_3_/_2] [.round-win_&]:flex-none [.round-win_&]:min-w-0 [&:not(amo-x)]:[.round-win_&]:[padding:4px_12px_10px] composer-away flex-row justify-center [&:not(amo-x)]:gap-1 [padding:8px_24px_10px] [font-size:var(--fs-cap)] [color:var(--text-faint)]" data-testid="composer-away">
           <span>输入栏在会话弹窗里</span>
           <button type="button" className="link-btn" onClick={composerAway.onShow} title="把开着这个会话的弹窗带到前面" data-testid="composer-away-show">
             切到弹窗
@@ -795,7 +800,7 @@ ${d}` : back));
         </div>
       )}
       {session && !composerAway && (
-        <div className="composer-dock" {...dropTarget}>
+        <div className="composer-dock [.wb-tab-panel_&]:[padding:4px_clamp(10px,2.4vw,24px)_14px] [.wb-tab-panel_&]:gap-1 @max-[560px]/pane:[.wb-tab-panel_&]:px-2.5 [padding:4px_24px_12px] flex flex-col items-center gap-1.5 [.thread-stage[data-tower='under']_&]:[grid-area:2_/_1_/_3_/_2] [.round-win_&]:flex-none [.round-win_&]:min-w-0 [&:not(amo-x)]:[.round-win_&]:[padding:4px_12px_10px]" {...dropTarget}>
           {planReview && !readOnly && (
             <PlanReviewBar
               link={link}
@@ -829,10 +834,10 @@ ${d}` : back));
             />
           )}
           {!archived && (
-          <div className={`composer-card${readOnly ? " disabled" : ""}${dragging ? " dropping" : ""}${glow ? " orca-glow" : ""}`}>
+          <div className={`composer-card [.wb-tab-panel_&]:relative [.wb-tab-panel_&]:gap-0 [.wb-tab-panel_&]:p-1.5 [.wb-tab-panel_&]:[border-radius:14px] [.wb-tab-panel_&]:[border-color:var(--chat-composer-border)] [.wb-tab-panel_&]:[background:var(--chat-composer-surface)] [.wb-tab-panel_&]:[box-shadow:var(--chat-elevation)] [.wb-tab-panel_&:focus-within]:[border-color:var(--chat-focus-ring)] [.wb-tab-panel_&.orca-glow]:[animation:orca-composer-glow_2s_ease-out] motion-reduce:[.wb-tab-panel_&.orca-glow]:[animation:none] w-full [max-width:var(--chat-width)] flex flex-col gap-0.5 pt-2 [border-radius:calc(var(--r-l)_+_4px)] [border:1px_solid_var(--chat-input-border)] [background:var(--chat-input-bg)] [box-shadow:var(--chat-elevation)] [&:not(amo-x)]:focus-within:[border-color:color-mix(in_srgb,var(--chat-brand)_45%,var(--chat-input-border))] [&.disabled]:[opacity:0.7] relative [&.dropping]:[border-style:dashed] [&:not(amo-x)]:[&.dropping]:[border-color:var(--attention-border)] [&:not(amo-x)]:[&.dropping]:[background:color-mix(in_srgb,var(--selection)_40%,var(--chat-input-bg))] [&_.slash-menu]:[width:min(620px,calc(100%_-_24px))] [&_.slash-menu]:[max-width:none] [&_.slash-menu]:max-h-90 [&_.slash-menu]:overflow-y-auto${readOnly ? " disabled" : ""}${dragging ? " dropping" : ""}${glow ? " orca-glow" : ""}`}>
             <AttachTray attach={attach} disabled={readOnly} />
             {annotationRefs && annotationRefs.list.length > 0 && !isRevising && <AnnotationRefChips refs={annotationRefs} annotations={annotations} />}
-            <label className={mentions.names.length ? "chat-input marked" : "chat-input"}>
+            <label className={mentions.names.length ? "chat-input [.wb-tab-panel_&_textarea]:[padding:6px_8px] [.wb-tab-panel_&_textarea]:text-[14px] [.wb-tab-panel_&_textarea]:leading-[20px] [.wb-tab-panel_&_textarea]:min-h-10 flex [&_textarea]:flex-1 [&_textarea]:min-h-11 [&_textarea]:max-h-60 [&_textarea]:[padding:4px_16px] [&_textarea]:border-0 [&_textarea]:outline-none [&_textarea]:resize-none [&_textarea]:bg-transparent [&_textarea]:[color:var(--chat-label)] [&_textarea]:[font-style:inherit] [&_textarea]:[font-variant:inherit] [&_textarea]:[font-weight:inherit] [&_textarea]:[font-family:inherit] [&_textarea]:text-[14px] [&_textarea]:leading-[22px] [&_textarea]:[field-sizing:content] [&_textarea::placeholder]:[color:var(--chat-caption)] relative [&_textarea]:relative [&_textarea]:[scrollbar-gutter:stable] [&_textarea]:[overflow-wrap:break-word] [&.marked_textarea]:[color:transparent] [&.marked_textarea]:[caret-color:var(--chat-label)] marked" : "chat-input [.wb-tab-panel_&_textarea]:[padding:6px_8px] [.wb-tab-panel_&_textarea]:text-[14px] [.wb-tab-panel_&_textarea]:leading-[20px] [.wb-tab-panel_&_textarea]:min-h-10 flex [&_textarea]:flex-1 [&_textarea]:min-h-11 [&_textarea]:max-h-60 [&_textarea]:[padding:4px_16px] [&_textarea]:border-0 [&_textarea]:outline-none [&_textarea]:resize-none [&_textarea]:bg-transparent [&_textarea]:[color:var(--chat-label)] [&_textarea]:[font-style:inherit] [&_textarea]:[font-variant:inherit] [&_textarea]:[font-weight:inherit] [&_textarea]:[font-family:inherit] [&_textarea]:text-[14px] [&_textarea]:leading-[22px] [&_textarea]:[field-sizing:content] [&_textarea::placeholder]:[color:var(--chat-caption)] relative [&_textarea]:relative [&_textarea]:[scrollbar-gutter:stable] [&_textarea]:[overflow-wrap:break-word] [&.marked_textarea]:[color:transparent] [&.marked_textarea]:[caret-color:var(--chat-label)]"}>
               <span className="sr-only">输入消息</span>
               <MentionBackdrop text={draft} names={mentions.names} scrollTop={inputScroll} />
               <textarea
@@ -870,10 +875,10 @@ ${d}` : back));
             </label>
             <MentionList mentions={mentions} />
             <SlashMenu slash={slash} />
-            <div className="chat-bar">
+            <div className="chat-bar [.wb-tab-panel_&]:gap-0.5 [.wb-tab-panel_&]:[padding:4px_0_0] [.wb-tab-panel_&]:flex-nowrap [.wb-tab-panel_&_>_.attach]:[order:0] [.wb-tab-panel_&_[data-testid='switch-permission']]:[order:1] [.wb-tab-panel_&_[data-testid='switch-mcp']]:[order:2] [&:not(amo-x)]:[.wb-tab-panel_&_.form-error]:[order:3] [&:not(amo-x)]:[.wb-tab-panel_&_[data-testid='switch-model']]:[order:6] [&:not(amo-x):not(amo-x)]:[.wb-tab-panel_&_>_.stop]:[order:9] [&:not(amo-x):not(amo-x):not(amo-x)]:[.wb-tab-panel_&_>_.send]:[order:10] [.wb-tab-panel_&_[data-testid='switch-model']::after]:[content:''] [.wb-tab-panel_&_[data-testid='switch-model']::after]:w-1.25 [.wb-tab-panel_&_[data-testid='switch-model']::after]:h-1.25 [.wb-tab-panel_&_[data-testid='switch-model']::after]:[margin:-3px_0_0_2px] [.wb-tab-panel_&_[data-testid='switch-model']::after]:[border-right-width:1.5px] [.wb-tab-panel_&_[data-testid='switch-model']::after]:[border-right-style:solid] [.wb-tab-panel_&_[data-testid='switch-model']::after]:[border-right-color:currentColor] [.wb-tab-panel_&_[data-testid='switch-model']::after]:[border-bottom-width:1.5px] [.wb-tab-panel_&_[data-testid='switch-model']::after]:[border-bottom-style:solid] [.wb-tab-panel_&_[data-testid='switch-model']::after]:[border-bottom-color:currentColor] [.wb-tab-panel_&_[data-testid='switch-model']::after]:[transform:rotate(45deg)] [.wb-tab-panel_&_[data-testid='switch-model']::after]:[opacity:0.7] [.wb-tab-panel_&_[data-testid='switch-permission']::after]:[content:''] [.wb-tab-panel_&_[data-testid='switch-permission']::after]:w-1.25 [.wb-tab-panel_&_[data-testid='switch-permission']::after]:h-1.25 [.wb-tab-panel_&_[data-testid='switch-permission']::after]:[margin:-3px_0_0_2px] [.wb-tab-panel_&_[data-testid='switch-permission']::after]:[border-right-width:1.5px] [.wb-tab-panel_&_[data-testid='switch-permission']::after]:[border-right-style:solid] [.wb-tab-panel_&_[data-testid='switch-permission']::after]:[border-right-color:currentColor] [.wb-tab-panel_&_[data-testid='switch-permission']::after]:[border-bottom-width:1.5px] [.wb-tab-panel_&_[data-testid='switch-permission']::after]:[border-bottom-style:solid] [.wb-tab-panel_&_[data-testid='switch-permission']::after]:[border-bottom-color:currentColor] [.wb-tab-panel_&_[data-testid='switch-permission']::after]:[transform:rotate(45deg)] [.wb-tab-panel_&_[data-testid='switch-permission']::after]:[opacity:0.7] @max-[560px]/pane:[.wb-tab-panel_&_[data-testid='switch-mcp']]:hidden @max-[560px]/pane:[.wb-tab-panel_&_[data-testid='switch-permission']_>_span:last-of-type]:hidden @max-[380px]/pane:[.wb-tab-panel_&_[data-testid='switch-model']_>_span:not(.mark)]:hidden flex items-center gap-2 [padding:2px_8px_8px_12px] min-w-0">
               <button
                 type="button"
-                className="round-btn attach"
+                className="round-btn [.wb-tab-panel_.chat-bar_&.attach]:w-7 [.wb-tab-panel_.chat-bar_&.attach]:h-7 [.wb-tab-panel_.chat-bar_&.attach]:[border-radius:8px] [.wb-tab-panel_.chat-bar_&.attach]:bg-none [.wb-tab-panel_.chat-bar_&.attach]:[color:var(--chat-foreground-faint)] [.wb-tab-panel_.chat-bar_&.attach:hover:not(:disabled)]:[background:var(--pill-hover-bg)] [.wb-tab-panel_.chat-bar_&.attach:hover:not(:disabled)]:[color:var(--chat-foreground)] [.wb-tab-panel_.chat-bar_&.send]:w-7.5 [.wb-tab-panel_.chat-bar_&.send]:h-7.5 [.wb-tab-panel_.chat-bar_&.stop]:w-7.5 [.wb-tab-panel_.chat-bar_&.stop]:h-7.5 [.wb-tab-panel_.chat-bar_&.send]:[background:var(--foreground)] [.wb-tab-panel_.chat-bar_&.send]:[color:var(--background)] [.wb-tab-panel_.chat-bar_&.send:disabled]:[background:color-mix(in_srgb,var(--foreground)_35%,var(--chat-canvas))] [.wb-tab-panel_.chat-bar_&.send:disabled]:[color:var(--chat-canvas)] [transition:color_150ms_cubic-bezier(0.4,0,0.2,1),background-color_150ms_cubic-bezier(0.4,0,0.2,1),border-color_150ms_cubic-bezier(0.4,0,0.2,1),opacity_150ms_cubic-bezier(0.4,0,0.2,1)] flex-none w-8 h-8 inline-flex items-center justify-center border-0 [border-radius:50%] cursor-pointer [&.send]:[background:var(--primary)] [&.send]:[color:var(--on-primary)] [&.send:disabled]:[background:var(--chat-hover)] [&.send:disabled]:[color:var(--chat-caption)] [&.send:disabled]:cursor-default [&.stop]:[background:var(--chat-hover)] [&.stop]:[color:var(--chat-label)] [&.stop:hover]:[background:color-mix(in_srgb,var(--chat-label)_18%,transparent)] [&:not(amo-x)]:[&.stop.stopping]:[background:var(--chat-hover)] [&.stop.stopping]:cursor-default [&.stop.stopping]:[color:var(--chat-caption)] [&.stop.stopping]:[animation:msg-delivery-pulse_1.4s_ease-in-out_infinite] [&:not(amo-x)]:[&.stop.stopping:hover]:[background:var(--chat-hover)] [&.stop.stopping:hover]:cursor-default [&:not(amo-x)]:[&.stop.stopping:hover]:[color:var(--chat-caption)] [&.stop.stopping:hover]:[animation:msg-delivery-pulse_1.4s_ease-in-out_infinite] [&:not(amo-x)]:[&.attach]:bg-transparent [&:not(amo-x)]:[&.attach]:[color:var(--chat-dim)] [&:not(amo-x)]:[&.attach:hover:not(:disabled)]:[background:var(--chat-hover)] [&:not(amo-x):not(amo-x)]:[&.attach:hover:not(:disabled)]:[color:var(--chat-label)] [&.attach:disabled]:cursor-default [&.attach:disabled]:[opacity:0.5] attach"
                 aria-label="添加图片或文件"
                 title={isRemote ? "添加图片或文件（也可以粘贴截图或拖进来）：发送时一起传到那台电脑，每个最多 20 MB" : "添加图片或文件（也可以粘贴或拖进来）"}
                 disabled={readOnly}
@@ -894,17 +899,17 @@ ${d}` : back));
               />
               <SessionOptionsBar link={link} session={session} profile={profile} presets={presets} disabled={readOnly || isRemote} {...(isRemote && copyRemote ? { remote: { name: copyRemote.name, mcp: !!copyRemote.mcp, writable: !readOnly && !blocked && copyRemote.state === "active" } } : {})} />
               <span
-                className="composer-hint"
+                className="composer-hint [.wb-tab-panel_.chat-bar_>_&]:[order:4] [.wb-tab-panel_.chat-bar_>_&]:flex-1 [.wb-tab-panel_.chat-bar_>_&]:min-w-0 [.wb-tab-panel_.chat-bar_>_&]:[padding:0_6px] @max-[380px]/pane:[.wb-tab-panel_.chat-bar_>_&]:hidden min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-[12px] [color:var(--chat-dim)]"
                 {...(blocked ? { "data-testid": "remote-blocked" } : {})}
                 {...(sending && sending === session?.id && !blocked && !attachHold ? { title: `Host 还没回应这条消息；${SEND_GIVE_UP_MS / 1000} 秒内还没有，文字会放回输入框` } : halting && !blocked && !attachHold ? { title: "模型手上的命令或回复收住可能要几秒，这一轮结束前会一直显示" } : {})}
               >{blocked || attachHold || (sending && sending === session?.id ? "正在发送…" : "") || (halting === "stop" ? "正在停止…" : halting === "now" ? "正在打断，停下后马上发出…" : "") || (generating && !readOnly && !planReview ? (session?.runtime === "dsh" ? "本轮结束后发出 · Ctrl+Enter 立即发送" : `${sendsNow ? "" : "生成中："}${queues ? "工具调用后或本轮结束后读到" : "发送会插入到当前回合"}${sendsNow ? " · Ctrl+Enter 立即发送" : ""}`) : "")}</span>
-              <span className="spacer" />
+              <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
               {workbenchFocus !== null && <WorkbenchDictation key={sessionId} disabled={!focusedPane || readOnly}
                 onText={(text) => setDraft((current) => current && !/\s$/.test(current) ? current + " " + text : current + text)} />}
               {generating && !readOnly && !blocked && (
                 <button
                   type="button"
-                  className={`round-btn stop${halting === "stop" ? " stopping" : ""}`}
+                  className={`round-btn [.wb-tab-panel_.chat-bar_&.attach]:w-7 [.wb-tab-panel_.chat-bar_&.attach]:h-7 [.wb-tab-panel_.chat-bar_&.attach]:[border-radius:8px] [.wb-tab-panel_.chat-bar_&.attach]:bg-none [.wb-tab-panel_.chat-bar_&.attach]:[color:var(--chat-foreground-faint)] [.wb-tab-panel_.chat-bar_&.attach:hover:not(:disabled)]:[background:var(--pill-hover-bg)] [.wb-tab-panel_.chat-bar_&.attach:hover:not(:disabled)]:[color:var(--chat-foreground)] [.wb-tab-panel_.chat-bar_&.send]:w-7.5 [.wb-tab-panel_.chat-bar_&.send]:h-7.5 [.wb-tab-panel_.chat-bar_&.stop]:w-7.5 [.wb-tab-panel_.chat-bar_&.stop]:h-7.5 [.wb-tab-panel_.chat-bar_&.send]:[background:var(--foreground)] [.wb-tab-panel_.chat-bar_&.send]:[color:var(--background)] [.wb-tab-panel_.chat-bar_&.send:disabled]:[background:color-mix(in_srgb,var(--foreground)_35%,var(--chat-canvas))] [.wb-tab-panel_.chat-bar_&.send:disabled]:[color:var(--chat-canvas)] [transition:color_150ms_cubic-bezier(0.4,0,0.2,1),background-color_150ms_cubic-bezier(0.4,0,0.2,1),border-color_150ms_cubic-bezier(0.4,0,0.2,1),opacity_150ms_cubic-bezier(0.4,0,0.2,1)] flex-none w-8 h-8 inline-flex items-center justify-center border-0 [border-radius:50%] cursor-pointer [&.send]:[background:var(--primary)] [&.send]:[color:var(--on-primary)] [&.send:disabled]:[background:var(--chat-hover)] [&.send:disabled]:[color:var(--chat-caption)] [&.send:disabled]:cursor-default [&.stop]:[background:var(--chat-hover)] [&.stop]:[color:var(--chat-label)] [&.stop:hover]:[background:color-mix(in_srgb,var(--chat-label)_18%,transparent)] [&:not(amo-x)]:[&.stop.stopping]:[background:var(--chat-hover)] [&.stop.stopping]:cursor-default [&.stop.stopping]:[color:var(--chat-caption)] [&.stop.stopping]:[animation:msg-delivery-pulse_1.4s_ease-in-out_infinite] [&:not(amo-x)]:[&.stop.stopping:hover]:[background:var(--chat-hover)] [&.stop.stopping:hover]:cursor-default [&:not(amo-x)]:[&.stop.stopping:hover]:[color:var(--chat-caption)] [&.stop.stopping:hover]:[animation:msg-delivery-pulse_1.4s_ease-in-out_infinite] [&:not(amo-x)]:[&.attach]:bg-transparent [&:not(amo-x)]:[&.attach]:[color:var(--chat-dim)] [&:not(amo-x)]:[&.attach:hover:not(:disabled)]:[background:var(--chat-hover)] [&:not(amo-x):not(amo-x)]:[&.attach:hover:not(:disabled)]:[color:var(--chat-label)] [&.attach:disabled]:cursor-default [&.attach:disabled]:[opacity:0.5] stop${halting === "stop" ? " stopping" : ""}`}
                   onClick={stop}
                   disabled={halting === "stop"}
                   aria-label={halting === "stop" ? "正在停止" : "打断"}
@@ -915,7 +920,7 @@ ${d}` : back));
               )}
               <button
                 type="button"
-                className="round-btn send"
+                className="round-btn [.wb-tab-panel_.chat-bar_&.attach]:w-7 [.wb-tab-panel_.chat-bar_&.attach]:h-7 [.wb-tab-panel_.chat-bar_&.attach]:[border-radius:8px] [.wb-tab-panel_.chat-bar_&.attach]:bg-none [.wb-tab-panel_.chat-bar_&.attach]:[color:var(--chat-foreground-faint)] [.wb-tab-panel_.chat-bar_&.attach:hover:not(:disabled)]:[background:var(--pill-hover-bg)] [.wb-tab-panel_.chat-bar_&.attach:hover:not(:disabled)]:[color:var(--chat-foreground)] [.wb-tab-panel_.chat-bar_&.send]:w-7.5 [.wb-tab-panel_.chat-bar_&.send]:h-7.5 [.wb-tab-panel_.chat-bar_&.stop]:w-7.5 [.wb-tab-panel_.chat-bar_&.stop]:h-7.5 [.wb-tab-panel_.chat-bar_&.send]:[background:var(--foreground)] [.wb-tab-panel_.chat-bar_&.send]:[color:var(--background)] [.wb-tab-panel_.chat-bar_&.send:disabled]:[background:color-mix(in_srgb,var(--foreground)_35%,var(--chat-canvas))] [.wb-tab-panel_.chat-bar_&.send:disabled]:[color:var(--chat-canvas)] [transition:color_150ms_cubic-bezier(0.4,0,0.2,1),background-color_150ms_cubic-bezier(0.4,0,0.2,1),border-color_150ms_cubic-bezier(0.4,0,0.2,1),opacity_150ms_cubic-bezier(0.4,0,0.2,1)] flex-none w-8 h-8 inline-flex items-center justify-center border-0 [border-radius:50%] cursor-pointer [&.send]:[background:var(--primary)] [&.send]:[color:var(--on-primary)] [&.send:disabled]:[background:var(--chat-hover)] [&.send:disabled]:[color:var(--chat-caption)] [&.send:disabled]:cursor-default [&.stop]:[background:var(--chat-hover)] [&.stop]:[color:var(--chat-label)] [&.stop:hover]:[background:color-mix(in_srgb,var(--chat-label)_18%,transparent)] [&:not(amo-x)]:[&.stop.stopping]:[background:var(--chat-hover)] [&.stop.stopping]:cursor-default [&.stop.stopping]:[color:var(--chat-caption)] [&.stop.stopping]:[animation:msg-delivery-pulse_1.4s_ease-in-out_infinite] [&:not(amo-x)]:[&.stop.stopping:hover]:[background:var(--chat-hover)] [&.stop.stopping:hover]:cursor-default [&:not(amo-x)]:[&.stop.stopping:hover]:[color:var(--chat-caption)] [&.stop.stopping:hover]:[animation:msg-delivery-pulse_1.4s_ease-in-out_infinite] [&:not(amo-x)]:[&.attach]:bg-transparent [&:not(amo-x)]:[&.attach]:[color:var(--chat-dim)] [&:not(amo-x)]:[&.attach:hover:not(:disabled)]:[background:var(--chat-hover)] [&:not(amo-x):not(amo-x)]:[&.attach:hover:not(:disabled)]:[color:var(--chat-label)] [&.attach:disabled]:cursor-default [&.attach:disabled]:[opacity:0.5] send"
                 onClick={() => void send()}
                 disabled={!canSend}
                 aria-label={isRevising ? "发送修改意见" : sendLabel}

@@ -28,19 +28,19 @@ export function ChecklistPanel({ link, items, sessions }: { link: HostLink; item
   const done = sorted.filter((i) => i.done).length;
   const by = (i: ChecklistItem) => (i.doneBySessionId ? sessions.find((s) => s.id === i.doneBySessionId)?.title || "会话" : "我");
   return (
-    <section className="mail-panel" aria-label="清单">
-      <div className="anno-head">
-        <span className="anno-title">清单</span>
-        <span className="anno-count" data-testid="checklist-count">
+    <section className="mail-panel flex flex-col gap-2 mb-3.5" aria-label="清单">
+      <div className="anno-head flex items-baseline gap-2">
+        <span className="anno-title font-semibold [font-size:var(--fs-sm)]">清单</span>
+        <span className="anno-count text-[12px] [color:var(--text-dim)]" data-testid="checklist-count">
           {done}/{sorted.length}
         </span>
       </div>
       {sorted.map((i) => (
-        <label key={i.id} className={i.done ? "check-row done" : "check-row"} data-testid="checklist-item">
+        <label key={i.id} className={i.done ? "check-row flex items-start gap-2 [padding:4px_2px] text-[13px] cursor-pointer [&_input]:mt-0.75 done" : "check-row flex items-start gap-2 [padding:4px_2px] text-[13px] cursor-pointer [&_input]:mt-0.75"} data-testid="checklist-item">
           <input type="checkbox" checked={i.done} onChange={(e) => void call(link, "PATCH /api/checklist/:id", { id: i.id }, { done: e.target.checked }).catch(() => undefined)} />
-          <span className="check-text">{i.text}</span>
+          <span className="check-text [.check-row.done_&]:[color:var(--text-dim)] [.check-row.done_&]:[text-decoration:line-through] flex-1 min-w-0 wrap-anywhere">{i.text}</span>
           {i.done && (
-            <span className="check-by" title={by(i)}>
+            <span className="check-by flex-none [max-width:40%] overflow-hidden text-ellipsis whitespace-nowrap text-[11.5px] [color:var(--text-dim)]" title={by(i)}>
               {by(i)}
             </span>
           )}

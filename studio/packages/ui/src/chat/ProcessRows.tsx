@@ -31,6 +31,7 @@ import { FileLink, useFileLinks } from "../files/FileLinks.js";
 import { remoteProjectPath } from "../remote/reviewer.js";
 import { Elapsed, ToolImages } from "./cli/CliRows.js";
 import { parseInlinePath } from "../files/paths.js";
+import { PG, PR } from "./processLook.js";
 
 // Rows of a turn's work, after DSH's ui-chat / ui-tool: a group header summarising the work, and one line per
 // thought or tool call that opens into its detail (thinking text, terminal output, diff, input/output).
@@ -48,8 +49,11 @@ function RowButton({
   onToggle,
   children,
   className,
+  iconClass,
 }: {
   icon: ReactNode;
+  /** The leading icon's colour (an approval declined). */
+  iconClass?: string;
   open: boolean;
   expandable: boolean;
   onToggle(): void;
@@ -59,14 +63,14 @@ function RowButton({
   return (
     <button
       type="button"
-      className={`pr-row${expandable ? "" : " is-static"}${className ? ` ${className}` : ""}`}
+      className={`${PR.row(expandable)}${className ? ` ${className}` : ""}`}
       aria-expanded={expandable ? open : undefined}
       onClick={() => expandable && onToggle()}
       tabIndex={expandable ? 0 : -1}
     >
-      <span className="pr-lead" aria-hidden="true">
-        <span className="pr-icon">{icon}</span>
-        {expandable && <span className="pr-chev">{open ? <IconChevronUp /> : <IconChevronDown />}</span>}
+      <span className={PR.lead} aria-hidden="true">
+        <span className={`${PR.icon(expandable)}${iconClass ? ` ${iconClass}` : ""}`}>{icon}</span>
+        {expandable && <span className={PR.chev}>{open ? <IconChevronUp /> : <IconChevronDown />}</span>}
       </span>
       {children}
     </button>
@@ -89,20 +93,20 @@ export function ReasoningRow({ item, view }: { item: ReasoningItem; view: Transc
   const settled = item.streaming ? item.text.slice(0, item.text.lastIndexOf("\n") + 1) : item.text;
   const preview = view === "compact" ? "" : firstLine(settled);
   return (
-    <div className="pr pr-think" data-testid="reasoning" data-streaming={item.streaming || undefined}>
+    <div className={PR.root} data-testid="reasoning" data-streaming={item.streaming || undefined}>
       <RowButton icon={<IconThink />} open={open} expandable={!!item.text.trim()} onToggle={() => setToggled(!open)}>
-        <Shimmer active={item.streaming} className="pr-title">
+        <Shimmer active={item.streaming} className={PR.title}>
           {label}
         </Shimmer>
         {preview && !open && (
           <>
-            <span className="pr-dot" />
-            <span className="pr-summary">{preview}</span>
+            <span className={PR.dot} />
+            <span className={PR.summary(false, false)}>{preview}</span>
           </>
         )}
       </RowButton>
       {open && item.text.trim() && (
-        <div className="pr-body pr-think-body">
+        <div className={PR.thinkBody}>
           <Markdown source={item.text} />
         </div>
       )}
@@ -147,13 +151,13 @@ const STATUS_NOTE: Partial<Record<ToolItem["status"], string>> = { failed: "失�
 /** A review row's summary already says approved / denied. */
 const noteFor = (item: ToolItem) => (toolKind(item) === "review" ? undefined : STATUS_NOTE[item.status]);
 
-function DiffStat({ files }: { files: readonly FileDiff[] }) {
+function DiffStat({ files, lit = false }: { files: readonly FileDiff[]; lit?: boolean }) {
   const added = files.reduce((n, f) => n + f.added, 0);
   const removed = files.reduce((n, f) => n + f.removed, 0);
   if (!added && !removed) return null;
   return (
-    <span className="pr-diffstat" aria-label={`新增 ${added} 行，删除 ${removed} 行`}>
-      <span className="add">+{added}</span> <span className="del">−{removed}</span>
+    <span className={`${PR.diffstat}${lit ? " ml-auto" : ""}`} aria-label={`新增 ${added} 行，删除 ${removed} 行`}>
+      <span className={PR.add(lit)}>+{added}</span> <span className={PR.del(lit)}>−{removed}</span>
     </span>
   );
 }
@@ -170,15 +174,15 @@ export function ToolRow({ item }: { item: ToolItem }) {
   // A read or an edit of one file: its name opens the quick look (stage 12).
   const mention = kind === "read" || kind === "edit" ? parseInlinePath(summary) : null;
   return (
-    <div className="pr pr-tool" data-testid="tool" data-status={item.status} data-kind={kind}>
+    <div className={PR.root} data-testid="tool" data-status={item.status} data-kind={kind}>
       <RowButton icon={<Icon />} open={open} expandable={expandable} onToggle={() => setOpen((v) => !v)}>
-        <Shimmer active={running} className="pr-title">
+        <Shimmer active={running} className={PR.title}>
           {toolTitle(item)}
         </Shimmer>
         {summary && (
           <>
-            <span className="pr-dot" />
-            <span className={`pr-summary${kind === "command" || kind === "search" ? " code" : ""}${item.status === "failed" || (kind === "review" && item.status === "declined") ? " failed" : ""}`}>
+            <span className={PR.dot} />
+            <span className={PR.summary(kind === "command" || kind === "search", item.status === "failed" || (kind === "review" && item.status === "declined"))}>
               {mention ? (
                 <FileLink nested path={mention.path} line={mention.line} cwd={item.cwd}>
                   {summary}
@@ -191,16 +195,16 @@ export function ToolRow({ item }: { item: ToolItem }) {
         )}
         {item.files && <DiffStat files={item.files} />}
         {item.progress && (
-          <span className="pr-progress" data-testid="tool-progress" title={item.progress}>
+          <span className="pr-progress [flex:0_1_auto] min-w-0 [max-width:45%] ml-1.5 overflow-hidden text-ellipsis whitespace-nowrap text-[12px] [color:var(--chat-caption)]" data-testid="tool-progress" title={item.progress}>
             {item.progress}
           </span>
         )}
         {running && <Elapsed since={item.createdAt} />}
-        {note && <span className={`pr-note ${item.status}`}>{note}</span>}
+        {note && <span className={PR.note(item.status)}>{note}</span>}
       </RowButton>
       {item.images?.length ? <ToolImages images={item.images} /> : null}
       <ReopenButton item={item} />
-      {open && <div className="pr-body">{toolBody(item)}</div>}
+      {open && <div className={PR.body}>{toolBody(item)}</div>}
     </div>
   );
 }
@@ -231,12 +235,12 @@ function ReopenButton({ item }: { item: ToolItem }) {
   const remoteTask = useFileLinks()?.remoteTask;
   if (!target) return null;
   return "pack" in target ? (
-    <button type="button" className="pr-link pr-pack" onClick={() => openViewer({ path: "", pack: target.pack, ...(remoteTask ? { remote: remoteTask } : {}) })} title="再打开这个查看包" data-testid="tool-open-pack">
+    <button type="button" className={`${PR.link} pr-pack self-start inline-flex items-center gap-1.25 [margin:3px_0_4px_26px]`} onClick={() => openViewer({ path: "", pack: target.pack, ...(remoteTask ? { remote: remoteTask } : {}) })} title="再打开这个查看包" data-testid="tool-open-pack">
       <IconOpenWindow />
       打开查看包
     </button>
   ) : (
-    <button type="button" className="pr-link pr-pack" onClick={() => reopenReview(target.review, remoteTask)} title="再打开 agent 打开过的这个 Review" data-testid="tool-open-review">
+    <button type="button" className={`${PR.link} pr-pack self-start inline-flex items-center gap-1.25 [margin:3px_0_4px_26px]`} onClick={() => reopenReview(target.review, remoteTask)} title="再打开 agent 打开过的这个 Review" data-testid="tool-open-review">
       <IconOpenWindow />
       打开 Review
     </button>
@@ -247,8 +251,8 @@ function toolBody(item: ToolItem): ReactNode {
   const kind = toolKind(item);
   if (kind === "edit" && item.files?.length) return item.files.map((f) => <DiffCard key={f.path} file={f} cwd={item.cwd} />);
   if (kind === "command" || kind === "read" || kind === "search" || kind === "list") return <TerminalCard item={item} />;
-  if (kind === "plan") return <pre className="pr-plan">{item.input ?? item.detail ?? ""}</pre>;
-  if (kind === "review") return <div className="pr-review">{item.detail || "（审查 agent 没有给出理由）"}</div>;
+  if (kind === "plan") return <pre className={PR.plan}>{item.input ?? item.detail ?? ""}</pre>;
+  if (kind === "review") return <div className={PR.review}>{item.detail || "（审查 agent 没有给出理由）"}</div>;
   return <IoCard input={item.input} output={item.detail} />;
 }
 
@@ -268,9 +272,9 @@ function TerminalCard({ item }: { item: ToolItem }) {
   const lines = full ? null : text.split("\n");
   const hidden = lines && lines.length > OUTPUT_LINES_SHOWN ? lines.length - OUTPUT_LINES_SHOWN : 0;
   return (
-    <div className="pr-term">
-      <div className="pr-term-cmd">
-        <span className="pr-term-prompt" aria-hidden="true">
+    <div className={PR.card}>
+      <div className={PR.termCmd}>
+        <span className={PR.termPrompt} aria-hidden="true">
           $
         </span>
         <code>{item.input || item.summary}</code>
@@ -278,12 +282,12 @@ function TerminalCard({ item }: { item: ToolItem }) {
       {item.detail ? (
         <>
           {hidden > 0 && (
-            <button type="button" className="show-all" onClick={() => setFull(true)} data-testid="show-all">
+            <button type="button" className="show-all block w-full [margin:4px_0] [padding:4px_8px] [border:1px_dashed_var(--border)] [border-radius:6px] bg-transparent [color:var(--text-dim)] text-[12px] cursor-pointer text-center hover:[color:var(--text)] hover:[background:var(--chip)]" onClick={() => setFull(true)} data-testid="show-all">
               前面还有 {hidden} 行 · 显示全部
             </button>
           )}
           <pre
-            className="pr-term-out"
+            className={PR.termOut}
             ref={out}
             onScroll={(e) => {
               const el = e.currentTarget;
@@ -294,10 +298,10 @@ function TerminalCard({ item }: { item: ToolItem }) {
           </pre>
         </>
       ) : (
-        <div className="pr-term-empty">{item.status === "running" ? "运行中…" : "（没有输出）"}</div>
+        <div className={PR.empty}>{item.status === "running" ? "运行中…" : "（没有输出）"}</div>
       )}
       {(item.exitCode != null || item.durationMs != null) && item.status !== "running" && (
-        <div className={`pr-term-foot${failed ? " failed" : ""}`}>
+        <div className={PR.termFoot(failed)}>
           {item.exitCode != null && <span>退出码 {item.exitCode}</span>}
           {item.durationMs != null && <span>{formatDuration(item.durationMs)}</span>}
         </div>
@@ -313,31 +317,31 @@ function DiffCard({ file, cwd }: { file: FileDiff; cwd?: string | undefined }) {
   const [full, setFull] = useState(false);
   const lines = full ? all : all.slice(0, DIFF_LINES_SHOWN);
   return (
-    <div className="pr-diff">
-      <div className="pr-diff-head">
-        <span className="pr-diff-path">
+    <div className={PR.card}>
+      <div className={PR.diffHead}>
+        <span className={PR.diffPath}>
           <FileLink path={file.path} cwd={cwd}>
             {file.path}
           </FileLink>
         </span>
-        <span className="pr-diff-change">{file.change === "add" ? "新文件" : file.change === "delete" ? "已删除" : ""}</span>
-        <DiffStat files={[file]} />
+        <span className={PR.diffChange}>{file.change === "add" ? "新文件" : file.change === "delete" ? "已删除" : ""}</span>
+        <DiffStat files={[file]} lit />
       </div>
       {file.diff && (
-        <div className="pr-diff-body">
+        <div className={PR.diffBody}>
           {lines.map((line, i) => {
             const cls = line.startsWith("@@") ? "hunk" : line.startsWith("+") ? "add" : line.startsWith("-") ? "del" : "ctx";
             return (
-              <div key={i} className={`pr-diff-line ${cls}`}>
-                <span className="pr-diff-mark" aria-hidden="true">
+              <div key={i} className={PR.diffLine(cls)}>
+                <span className={PR.diffMark(cls)} aria-hidden="true">
                   {cls === "add" ? "+" : cls === "del" ? "−" : ""}
                 </span>
-                <span className="pr-diff-text">{cls === "hunk" ? line : line.slice(1) || " "}</span>
+                <span className={PR.diffText(cls)}>{cls === "hunk" ? line : line.slice(1) || " "}</span>
               </div>
             );
           })}
           {lines.length < all.length && (
-            <button type="button" className="show-all" onClick={() => setFull(true)} data-testid="show-all">
+            <button type="button" className="show-all block w-full [margin:4px_0] [padding:4px_8px] [border:1px_dashed_var(--border)] [border-radius:6px] bg-transparent [color:var(--text-dim)] text-[12px] cursor-pointer text-center hover:[color:var(--text)] hover:[background:var(--chip)]" onClick={() => setFull(true)} data-testid="show-all">
               还有 {all.length - lines.length} 行 · 显示全部
             </button>
           )}
@@ -354,20 +358,20 @@ const OUTPUT_LINES_SHOWN = 1500;
 /** Input and output of a generic tool call (DSH's IN/OUT card). */
 function IoCard({ input, output }: { input?: string; output?: string }) {
   return (
-    <div className="pr-io">
+    <div className={PR.card}>
       {input && (
-        <div className="pr-io-sec">
-          <span className="pr-io-label">IN</span>
+        <div className={PR.ioSec}>
+          <span className={PR.ioLabel}>IN</span>
           <pre>{input}</pre>
         </div>
       )}
       {output && (
-        <div className="pr-io-sec">
-          <span className="pr-io-label">OUT</span>
+        <div className={PR.ioSec}>
+          <span className={PR.ioLabel}>OUT</span>
           <pre>{output}</pre>
         </div>
       )}
-      {!input && !output && <div className="pr-term-empty">（没有内容）</div>}
+      {!input && !output && <div className={PR.empty}>（没有内容）</div>}
     </div>
   );
 }
@@ -381,14 +385,14 @@ const APPROVAL_WHAT: Record<ApprovalItem["kind"], string> = { command: "执行�
 function ApprovalRow({ item }: { item: ApprovalItem }) {
   const state = item.state === "pending" ? "accepted" : item.state;
   return (
-    <div className="pr pr-approval" data-testid="approval" data-state={item.state}>
-      <RowButton icon={state === "declined" ? <IconX /> : <IconCheck />} open={false} expandable={false} onToggle={() => undefined} className={state}>
-        <span className="pr-title">
+    <div className={PR.root} data-testid="approval" data-state={item.state}>
+      <RowButton icon={state === "declined" ? <IconX /> : <IconCheck />} iconClass={state === "declined" ? "text-status-warning-text" : undefined} open={false} expandable={false} onToggle={() => undefined}>
+        <span className={PR.title}>
           {APPROVAL_DONE[state]}
           {APPROVAL_WHAT[item.kind]}
         </span>
-        <span className="pr-dot" />
-        <span className="pr-summary code">{item.summary}</span>
+        <span className={PR.dot} />
+        <span className={PR.summary(true, false)}>{item.summary}</span>
       </RowButton>
     </div>
   );
@@ -422,23 +426,23 @@ function subagentStatusText(status: SessionStatus | undefined): string | null {
 function SubagentRow({ item, onJump }: { item: Extract<ProcessMember, { type: "subagent" }>; onJump(id: string): void }) {
   const status = subagentStatusText(useContext(SubagentStatusContext)(item.childSessionId));
   return (
-    <div className="pr pr-sub" data-testid="msg-subagent">
+    <div className={`${PR.root} flex-row items-center gap-2`} data-testid="msg-subagent">
       <RowButton icon={<IconAgent />} open={false} expandable={false} onToggle={() => undefined}>
-        <span className="pr-title">子智能体</span>
-        <span className="pr-dot" />
-        <span className="pr-summary">{item.summary}</span>
+        <span className={PR.title}>子智能体</span>
+        <span className={PR.dot} />
+        <span className={PR.summary(false, false)}>{item.summary}</span>
         {status && (
-          <span className="pr-meta" data-testid="subagent-status">
+          <span className={PR.meta} data-testid="subagent-status">
             {status}
           </span>
         )}
         {item.usage && (
-          <span className="pr-meta" title="这个子 agent 自己用掉的 token" data-testid="subagent-usage">
+          <span className={PR.meta} title="这个子 agent 自己用掉的 token" data-testid="subagent-usage">
             用量 {formatTokens(item.usage.input + item.usage.output)}
           </span>
         )}
       </RowButton>
-      <button type="button" className="pr-link" onClick={() => onJump(item.childSessionId)}>
+      <button type="button" className={PR.link} onClick={() => onJump(item.childSessionId)}>
         查看
       </button>
     </div>
@@ -506,7 +510,7 @@ export function ProcessGroup({
   const rows = members.map((m) => <MemberRow key={m.id} item={m} view={view} onJump={onJump} />);
   if (flat)
     return (
-      <div className="pg pg-flat" data-testid="process-group" data-flat="">
+      <div className={PG.root(true)} data-testid="process-group" data-flat="">
         {rows}
       </div>
     );
@@ -517,15 +521,15 @@ export function ProcessGroup({
   const Icon = ACTIVITY_ICON[activity];
   const title = live ? (view === "compact" || !live.detail ? live.title : `${live.title} · ${live.detail}`) : done!.title;
   return (
-    <div className="pg" data-testid="process-group" data-closed={closed || undefined}>
-      <button type="button" className="pg-head" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-        <span className="pr-lead" aria-hidden="true">
-          <span className="pr-icon">
+    <div className={PG.root(false)} data-testid="process-group" data-closed={closed || undefined}>
+      <button type="button" className={PG.head} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <span className={PR.lead} aria-hidden="true">
+          <span className={PR.icon(true)}>
             <Icon />
           </span>
-          <span className="pr-chev">{open ? <IconChevronUp /> : <IconChevronDown />}</span>
+          <span className={PR.chev}>{open ? <IconChevronUp /> : <IconChevronDown />}</span>
         </span>
-        <Shimmer active={!closed} className="pg-title">
+        <Shimmer active={!closed} className={PG.title}>
           {title}
         </Shimmer>
       </button>
@@ -535,7 +539,7 @@ export function ProcessGroup({
       {open && (
         <div
           ref={body}
-          className={`pg-body${fade.top ? " fade-top" : ""}${fade.bottom ? " fade-bottom" : ""}`}
+          className={PG.body(fade.top, fade.bottom)}
           onScroll={(e) => {
             const el = e.currentTarget;
             follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 8;

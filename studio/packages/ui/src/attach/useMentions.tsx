@@ -244,9 +244,9 @@ export type ComposerMentions = ReturnType<typeof useComposerMentions>;
 export function MentionBackdrop({ text, names, scrollTop }: { text: string; names: readonly string[]; scrollTop: number }) {
   if (!names.length) return null;
   return (
-    <div className="mention-backdrop" aria-hidden="true" data-testid="mention-backdrop">
+    <div className="mention-backdrop [.wb-tab-panel_&]:[padding:6px_8px] [.wb-tab-panel_&]:text-[14px] [.wb-tab-panel_&]:leading-[20px] absolute inset-0 [padding:4px_16px] overflow-hidden [scrollbar-gutter:stable] pointer-events-none [color:var(--chat-label)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [font-family:inherit] text-[14px] leading-[22px] whitespace-pre-wrap [overflow-wrap:break-word]" aria-hidden="true" data-testid="mention-backdrop">
       <div style={{ transform: `translateY(${-scrollTop}px)` }}>
-        {mentionSpans(text, names).map((part, i) => (part.mention ? <span key={i} className="mention-token">{part.text}</span> : <Fragment key={i}>{part.text}</Fragment>))}
+        {mentionSpans(text, names).map((part, i) => (part.mention ? <span key={i} className="mention-token [color:var(--chat-mention)] [background:color-mix(in_srgb,var(--chat-mention)_14%,transparent)] [border-radius:3px]">{part.text}</span> : <Fragment key={i}>{part.text}</Fragment>))}
         {/* A trailing newline needs a character after it to take its line. */}
         {text.endsWith("\n") ? " " : null}
       </div>
@@ -259,10 +259,10 @@ export function MentionList({ mentions, inline = false }: { mentions: ComposerMe
   if (!mentions.open) return null;
   let index = 0;
   return (
-    <div className={inline ? "suggest is-inline mention-list" : "suggest mention-list"} role="listbox" aria-label="提及" data-testid="suggest">
+    <div className={inline ? "suggest absolute left-4 top-16 z-20 min-w-70 max-w-105 p-1 [border-radius:var(--r-l)] [border:1px_solid_var(--border-strong)] [background:var(--menu-bg)] [box-shadow:0_14px_36px_var(--shadow)] [&.is-inline]:[position:static] [&.is-inline]:[max-width:none] [&.is-inline]:[border-width:medium] [&.is-inline]:[border-style:none] [&.is-inline]:[border-color:currentcolor] [&.is-inline]:[border-top-width:1px] [&.is-inline]:[border-top-style:solid] [&.is-inline]:[border-top-color:var(--border)] [&.is-inline]:[border-radius:0] [&.is-inline]:[box-shadow:none] [&.is-inline]:[padding:6px_8px] [&_button]:w-full [&_button]:flex [&_button]:items-center [&_button]:gap-2.5 [&_button]:[padding:6px_8px] [&_button]:border-0 [&_button]:[border-radius:var(--r-s)] [&_button]:bg-transparent [&_button]:[color:var(--text)] [&_button]:[font-size:var(--fs-sm)] [&_button]:text-left [&_button]:cursor-pointer [&_button.hl]:[background:var(--selected)] [&_button:hover]:[background:var(--selected)] [.composer-card_&]:left-3 [.composer-card_&]:[top:auto] [.composer-card_&]:[bottom:calc(100%_+_6px)] is-inline mention-list max-h-90 overflow-y-auto min-w-80 [&_button.sub]:pl-5 [&_button.sub]:[color:var(--text-dim)] [&_button[data-kind='find']]:mt-1 [&_button[data-kind='find']]:[border-top:1px_solid_var(--divider)] [&_button[data-kind='find']]:[border-radius:0] [&_button[data-kind='find']]:[color:var(--text-dim)] [&_button[data-kind='find'].hl]:[color:var(--text)] [&_button[data-kind='find']:hover]:[color:var(--text)]" : "suggest absolute left-4 top-16 z-20 min-w-70 max-w-105 p-1 [border-radius:var(--r-l)] [border:1px_solid_var(--border-strong)] [background:var(--menu-bg)] [box-shadow:0_14px_36px_var(--shadow)] [&.is-inline]:[position:static] [&.is-inline]:[max-width:none] [&.is-inline]:[border-width:medium] [&.is-inline]:[border-style:none] [&.is-inline]:[border-color:currentcolor] [&.is-inline]:[border-top-width:1px] [&.is-inline]:[border-top-style:solid] [&.is-inline]:[border-top-color:var(--border)] [&.is-inline]:[border-radius:0] [&.is-inline]:[box-shadow:none] [&.is-inline]:[padding:6px_8px] [&_button]:w-full [&_button]:flex [&_button]:items-center [&_button]:gap-2.5 [&_button]:[padding:6px_8px] [&_button]:border-0 [&_button]:[border-radius:var(--r-s)] [&_button]:bg-transparent [&_button]:[color:var(--text)] [&_button]:[font-size:var(--fs-sm)] [&_button]:text-left [&_button]:cursor-pointer [&_button.hl]:[background:var(--selected)] [&_button:hover]:[background:var(--selected)] [.composer-card_&]:left-3 [.composer-card_&]:[top:auto] [.composer-card_&]:[bottom:calc(100%_+_6px)] mention-list max-h-90 overflow-y-auto min-w-80 [&_button.sub]:pl-5 [&_button.sub]:[color:var(--text-dim)] [&_button[data-kind='find']]:mt-1 [&_button[data-kind='find']]:[border-top:1px_solid_var(--divider)] [&_button[data-kind='find']]:[border-radius:0] [&_button[data-kind='find']]:[color:var(--text-dim)] [&_button[data-kind='find'].hl]:[color:var(--text)] [&_button[data-kind='find']:hover]:[color:var(--text)]"} role="listbox" aria-label="提及" data-testid="suggest">
       {mentions.groups.map((g) => (
         <Fragment key={g.kind}>
-          {g.heading && <div className="suggest-h">{g.heading}</div>}
+          {g.heading && <div className="suggest-h [padding:4px_8px] text-[11px] [color:var(--text-faint)] [letter-spacing:0.06em] [.mention-list_&:not(:first-child)]:mt-1 [.mention-list_&:not(:first-child)]:[border-top:1px_solid_var(--divider)] [.mention-list_&:not(:first-child)]:pt-2 [.slash-menu_&]:sticky [.slash-menu_&]:-top-1 [.slash-menu_&]:z-1 [.slash-menu_&]:[background:var(--menu-bg)] [.slash-menu_&:not(:first-child)]:mt-1 [.slash-menu_&:not(:first-child)]:[border-top:1px_solid_var(--divider)] [.slash-menu_&:not(:first-child)]:pt-2">{g.heading}</div>}
           {g.options.map((o) => {
             const i = index++;
             return (
@@ -279,8 +279,8 @@ export function MentionList({ mentions, inline = false }: { mentions: ComposerMe
                   mentions.choose(o);
                 }}
               >
-                <span className="suggest-name">{o.sub ? `└ 会话「${o.name}」` : o.name}</span>
-                <span className="suggest-hint">{o.hint}</span>
+                <span className="suggest-name flex-none [.mention-list_button[data-kind='file']_&]:[font-family:var(--font-code)] [.mention-list_button[data-kind='file']_&]:text-[12px] [.mention-list_button[data-kind='mark']_&]:[font-family:var(--font-code)] [.mention-list_button[data-kind='mark']_&]:text-[12px]">{o.sub ? `└ 会话「${o.name}」` : o.name}</span>
+                <span className="suggest-hint min-w-0 ml-auto overflow-hidden text-ellipsis whitespace-nowrap [color:var(--text-faint)] text-[11px] [.mention-list_button[data-kind='project']_&]:[font-family:var(--font-code)]">{o.hint}</span>
               </button>
             );
           })}

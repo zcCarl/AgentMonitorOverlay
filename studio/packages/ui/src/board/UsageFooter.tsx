@@ -129,10 +129,10 @@ export function UsageFooter({ link, live, sessions = [] }: { link: HostLink; liv
   const toggle = () => setOpen((v) => !v);
 
   return (
-    <div className={open ? "nav-footer open" : "nav-footer"} ref={box}>
+    <div className={open ? "nav-footer [.wb-statusbar_&]:[position:static] [.wb-statusbar_&]:flex-row [.wb-statusbar_&]:min-w-0 [.wb-statusbar_&]:border-0 [.wb-statusbar_&]:bg-none m-0 p-0 [border-top:1px_solid_var(--border)] flex flex-col [background:var(--bg-nav)] open" : "nav-footer [.wb-statusbar_&]:[position:static] [.wb-statusbar_&]:flex-row [.wb-statusbar_&]:min-w-0 [.wb-statusbar_&]:border-0 [.wb-statusbar_&]:bg-none m-0 p-0 [border-top:1px_solid_var(--border)] flex flex-col [background:var(--bg-nav)]"} ref={box}>
       {open && (
-        <div className="usage-list" data-testid="usage-list">
-          {shown.length === 0 && balances.length === 0 && <span className="usage-note">没有要显示的额度。在 设置 → 额度 里选。</span>}
+        <div className="usage-list [.wb-statusbar_&]:absolute [.wb-statusbar_&]:[bottom:calc(100%_+_6px)] [.wb-statusbar_&]:left-2 [.wb-statusbar_&]:z-50 [.wb-statusbar_&]:[width:min(480px,calc(100vw_-_24px))] [.wb-statusbar_&]:[max-height:min(480px,65vh)] [.wb-statusbar_&]:[padding:8px_12px] [.wb-statusbar_&]:[border:1px_solid_var(--border)] [.wb-statusbar_&]:[border-radius:10px] [.wb-statusbar_&]:[background:var(--popover)] [.wb-statusbar_&]:[color:var(--popover-foreground)] [.wb-statusbar_&]:[box-shadow:0_10px_30px_rgb(0_0_0_/_14%)] [.wb-statusbar_&]:[animation:orca-pop-in_150ms_cubic-bezier(0.16,1,0.3,1)_both] flex flex-col [padding:6px_14px_4px] [max-height:50vh] overflow-y-auto [container-type:inline-size] [&:not(amo-x)]:[&_.link-btn]:p-0 [&_>_.link-btn]:self-start [&_>_.link-btn]:[margin:4px_0_6px]" data-testid="usage-list">
+          {shown.length === 0 && balances.length === 0 && <span className="usage-note [&.error]:[color:var(--error-text)] text-[11px] [color:var(--text-faint)]">没有要显示的额度。在 设置 → 额度 里选。</span>}
           {shown.map((u) =>
             u.account ? (
               <AccountCard
@@ -156,9 +156,9 @@ export function UsageFooter({ link, live, sessions = [] }: { link: HostLink; liv
               <UsageAccount key={keyOf(u)} usage={u} now={now} />
             ),
           )}
-          {accounts.length > 1 && busy && <span className="usage-note">有 Claude 会话正在进行，结束（或停止）后才能切换。</span>}
+          {accounts.length > 1 && busy && <span className="usage-note [&.error]:[color:var(--error-text)] text-[11px] [color:var(--text-faint)]">有 Claude 会话正在进行，结束（或停止）后才能切换。</span>}
           {switchError && (
-            <span className="usage-note error" role="alert">
+            <span className="usage-note [&.error]:[color:var(--error-text)] text-[11px] [color:var(--text-faint)] error" role="alert">
               {switchError}
             </span>
           )}
@@ -170,10 +170,10 @@ export function UsageFooter({ link, live, sessions = [] }: { link: HostLink; liv
           </button>
         </div>
       )}
-      <button type="button" className="usage-toggle" aria-expanded={open} onClick={toggle} title={open ? "收起额度" : "展开额度：订阅用量和渠道余额"}>
-        <span className={live ? "dot live" : "dot"} aria-hidden="true" />
+      <button type="button" className="usage-toggle [.wb-statusbar_&]:flex-nowrap [.wb-statusbar_&]:gap-1.5 [.wb-statusbar_&]:w-auto [.wb-statusbar_&]:h-5 [.wb-statusbar_&]:[padding:0_4px] [.wb-statusbar_&]:[border-radius:4px] [.wb-statusbar_&]:[color:var(--muted-foreground)] [.wb-statusbar_&]:text-[12px] [.wb-statusbar_&]:whitespace-nowrap [.wb-statusbar_&:hover]:[background:var(--accent)] [.wb-statusbar_&:hover]:[color:var(--foreground)] [.wb-statusbar_&[aria-expanded='true']]:[background:var(--accent)] [.wb-statusbar_&[aria-expanded='true']]:[color:var(--foreground)] flex items-center gap-1.5 flex-wrap w-full [padding:9px_14px] border-0 bg-transparent [color:var(--text-faint)] [font-size:var(--fs-cap)] text-left cursor-pointer hover:[background:var(--chip)] [&:not(amo-x)]:hover:[color:var(--text-dim)]" aria-expanded={open} onClick={toggle} title={open ? "收起额度" : "展开额度：订阅用量和渠道余额"}>
+        <span className={live ? "dot [.wb-statusbar_.usage-toggle_&]:w-1.5 [.wb-statusbar_.usage-toggle_&]:h-1.5 w-1.75 h-1.75 [border-radius:50%] flex-none [.usage-toggle_&]:w-1.75 [.usage-toggle_&]:h-1.75 [.usage-toggle_&]:[background:var(--muted-dot)] [.usage-toggle_&.live]:[background:var(--running)] [.bar-btn.track_&]:[fill:none] [.bar-btn.track.on_&]:[fill:currentColor] [&:not(amo-x)]:[.remote-presence_&]:[background:var(--text-faint)] [&:not(amo-x)]:[.remote-presence-online_&]:[background:var(--running)] [&:not(amo-x):not(amo-x)]:[.remote-presence-lost_&]:[background:var(--attention)] live" : "dot [.wb-statusbar_.usage-toggle_&]:w-1.5 [.wb-statusbar_.usage-toggle_&]:h-1.5 w-1.75 h-1.75 [border-radius:50%] flex-none [.usage-toggle_&]:w-1.75 [.usage-toggle_&]:h-1.75 [.usage-toggle_&]:[background:var(--muted-dot)] [.usage-toggle_&.live]:[background:var(--running)] [.bar-btn.track_&]:[fill:none] [.bar-btn.track.on_&]:[fill:currentColor] [&:not(amo-x)]:[.remote-presence_&]:[background:var(--text-faint)] [&:not(amo-x)]:[.remote-presence-online_&]:[background:var(--running)] [&:not(amo-x):not(amo-x)]:[.remote-presence-lost_&]:[background:var(--attention)]"} aria-hidden="true" />
         <span data-testid="host-status">{live ? "Host 运行中" : "Host 重新连接中…"}</span>
-        <span className="usage-peaks">
+        <span className="usage-peaks [.wb-statusbar_&]:ml-1 [.wb-statusbar_&]:gap-1.5 [.wb-statusbar_&]:[font-family:inherit] [.wb-statusbar_&]:tabular-nums ml-auto flex gap-1.75 [font-family:var(--font-code)] min-w-0 overflow-hidden whitespace-nowrap [&_>_span_+_span::before]:[content:'·'] [&_>_span_+_span::before]:mr-1.75 [&_>_span_+_span::before]:[color:var(--text-faint)] [&_.hot]:[color:var(--error-text)]">
           {shown.filter((u) => !u.account || u.account.current).map((u) => {
             // What is left of the tightest window (2026-11-13, the user: 折叠后显示当前账号余量); every window in the tip.
             const p = peak(u);
@@ -202,37 +202,37 @@ function AccountCard({ usage: u, now, action }: { usage: AccountUsage; now: Date
   const a = u.account!;
   const who = [a.name && a.name !== a.label ? a.name : null, a.plan].filter(Boolean).join(" · ");
   return (
-    <div className={a.current ? "usage-card current" : "usage-card"} data-testid="usage-account" data-account={a.id} data-current={a.current ? "1" : "0"}>
-      <div className="usage-card-head">
-        <b className="usage-card-name" title={a.email ? `${a.label} · ${a.email}` : a.label}>
+    <div className={a.current ? "usage-card flex flex-col gap-0.5 [padding:7px_8px_8px] [margin:3px_0] [border-radius:7px] [border:1px_solid_var(--divider)] [&.current]:[background:var(--selected)] [&.current]:[border-color:transparent] [&.current]:[box-shadow:inset_3px_0_0_var(--primary)] current" : "usage-card flex flex-col gap-0.5 [padding:7px_8px_8px] [margin:3px_0] [border-radius:7px] [border:1px_solid_var(--divider)] [&.current]:[background:var(--selected)] [&.current]:[border-color:transparent] [&.current]:[box-shadow:inset_3px_0_0_var(--primary)]"} data-testid="usage-account" data-account={a.id} data-current={a.current ? "1" : "0"}>
+      <div className="usage-card-head flex items-center gap-1.5 min-w-0 leading-[20px] [&_.usage-switch]:ml-auto [&_.usage-switch]:flex-none">
+        <b className="usage-card-name text-[12.5px] font-semibold [color:var(--text)] min-w-0 overflow-hidden text-ellipsis whitespace-nowrap" title={a.email ? `${a.label} · ${a.email}` : a.label}>
           {a.label}
         </b>
-        {a.current ? <span className="usage-card-tag">✓ 正在使用</span> : action}
+        {a.current ? <span className="usage-card-tag ml-auto flex-none text-[11px] [color:var(--primary)] whitespace-nowrap">✓ 正在使用</span> : action}
       </div>
       {who && (
-        <span className="usage-card-who" title={[a.name, a.email, a.plan].filter(Boolean).join(" · ")} data-testid="usage-account-who">
+        <span className="usage-card-who text-[11px] [color:var(--text-faint)] min-w-0 overflow-hidden text-ellipsis whitespace-nowrap" title={[a.name, a.email, a.plan].filter(Boolean).join(" · ")} data-testid="usage-account-who">
           {who}
         </span>
       )}
       {u.windows.length > 0 && (
-        <div className="usage-card-grid" style={{ gridTemplateColumns: `repeat(${u.windows.length}, minmax(0, 1fr))` }}>
+        <div className="usage-card-grid grid gap-2 mt-1" style={{ gridTemplateColumns: `repeat(${u.windows.length}, minmax(0, 1fr))` }}>
           {u.windows.map((w) => {
             const used = w.usedPercent;
             const hot = used !== null && used >= 80;
             return (
-              <div key={w.label} className="usage-cell" data-testid="usage-window">
-                <span className="usage-cell-label" title={w.label}>
+              <div key={w.label} className="usage-cell flex flex-col gap-0.75 min-w-0" data-testid="usage-window">
+                <span className="usage-cell-label text-[10.5px] [color:var(--text-dim)] overflow-hidden text-ellipsis whitespace-nowrap" title={w.label}>
                   {w.label}
                 </span>
-                <div className="usage-bar" aria-label={used === null ? `${w.label} 用量未知` : `${w.label} 已用 ${used}%`}>
+                <div className="usage-bar [&_.hot]:[color:var(--error-text)] h-0.75 [border-radius:2px] [background:var(--chip)] overflow-hidden [&_span]:block [&_span]:h-full [&_span]:[background:var(--primary)] [&_span.hot]:[background:var(--error)] [.remote-banner-win_&]:flex-none [.remote-banner-win_&]:w-9 [.remote-banner-win_&]:h-1 [.remote-banner-win_&]:[background:color-mix(in_srgb,var(--text-faint)_30%,transparent)] @max-[760px]/remote-banner:[.remote-banner-win_&]:hidden" aria-label={used === null ? `${w.label} 用量未知` : `${w.label} 已用 ${used}%`}>
                   {used !== null && <span className={hot ? "hot" : undefined} style={{ width: `${Math.min(100, used)}%` }} />}
                 </div>
-                <span className={hot ? "usage-cell-left hot" : "usage-cell-left"} title={used === null ? "账号没有告诉用了多少" : `已用 ${used}%`}>
+                <span className={hot ? "usage-cell-left [font-family:var(--font-code)] text-[11.5px] [color:var(--text)] whitespace-nowrap [&.hot]:[color:var(--error-text)] hot" : "usage-cell-left [font-family:var(--font-code)] text-[11.5px] [color:var(--text)] whitespace-nowrap [&.hot]:[color:var(--error-text)]"} title={used === null ? "账号没有告诉用了多少" : `已用 ${used}%`}>
                   {hot ? "! " : ""}
                   {leftText(used)}
                 </span>
                 {w.resetsAt && (
-                  <span className="usage-cell-reset" title={`${new Date(w.resetsAt).toLocaleString()} 重置`} data-testid="usage-reset">
+                  <span className="usage-cell-reset [font-family:var(--font-code)] text-[10.5px] [color:var(--text-faint)] whitespace-nowrap" title={`${new Date(w.resetsAt).toLocaleString()} 重置`} data-testid="usage-reset">
                     {resetIn(w.resetsAt, now)}
                   </span>
                 )}
@@ -241,7 +241,7 @@ function AccountCard({ usage: u, now, action }: { usage: AccountUsage; now: Date
           })}
         </div>
       )}
-      {u.note && <span className="usage-note">{u.note}</span>}
+      {u.note && <span className="usage-note [&.error]:[color:var(--error-text)] text-[11px] [color:var(--text-faint)]">{u.note}</span>}
     </div>
   );
 }
@@ -250,14 +250,14 @@ function AccountCard({ usage: u, now, action }: { usage: AccountUsage; now: Date
 export function UsageAccount({ usage: u, now, action }: { usage: AccountUsage; now: Date; action?: ReactNode }) {
   const other = !!u.account && !u.account.current;
   return (
-    <div className={other ? "usage-acct other" : "usage-acct"} data-testid="usage-account" data-account={u.account?.id} data-current={u.account ? (u.account.current ? "1" : "0") : undefined}>
-      <b className="usage-acct-name" title={u.account ? `${u.label} · ${u.account.label}` : u.label}>
+    <div className={other ? "usage-acct grid [grid-template-columns:70px_minmax(0,1fr)] gap-x-2.5 items-start [padding:9px_0] [.usage-acct_+_&]:[border-top:1px_solid_var(--divider)] @max-[235px]:[grid-template-columns:minmax(0,1fr)] @max-[235px]:gap-y-1 [.remote-banner-usage_&]:[grid-template-columns:130px_minmax(0,1fr)] other" : "usage-acct grid [grid-template-columns:70px_minmax(0,1fr)] gap-x-2.5 items-start [padding:9px_0] [.usage-acct_+_&]:[border-top:1px_solid_var(--divider)] @max-[235px]:[grid-template-columns:minmax(0,1fr)] @max-[235px]:gap-y-1 [.remote-banner-usage_&]:[grid-template-columns:130px_minmax(0,1fr)]"} data-testid="usage-account" data-account={u.account?.id} data-current={u.account ? (u.account.current ? "1" : "0") : undefined}>
+      <b className="usage-acct-name text-[12.5px] font-semibold [color:var(--text)] overflow-hidden text-ellipsis whitespace-nowrap leading-[18px] [.usage-acct.other_&]:font-medium [.usage-acct.other_&]:[color:var(--text-dim)]" title={u.account ? `${u.label} · ${u.account.label}` : u.label}>
         {other ? u.account!.label : u.label}
       </b>
-      <div className="usage-acct-body">
+      <div className="usage-acct-body flex flex-col gap-1.25 min-w-0">
         {u.account && (
-          <div className="usage-win-line usage-acct-who">
-            <span className="usage-acct-label" title={u.account.label}>
+          <div className="usage-win-line [.usage-acct_&]:leading-[18px] flex items-center gap-2 [font-size:var(--fs-cap)] [color:var(--text-dim)] usage-acct-who [color:var(--text-dim)]">
+            <span className="usage-acct-label min-w-0 overflow-hidden text-ellipsis whitespace-nowrap" title={u.account.label}>
               {u.account.current ? `✓ 正在使用 · ${u.account.label}` : "○ 未使用"}
             </span>
             {action}
@@ -266,26 +266,26 @@ export function UsageAccount({ usage: u, now, action }: { usage: AccountUsage; n
         {u.windows.map((w) => {
           const used = w.usedPercent;
           return (
-            <div key={w.label} className="usage-win" data-testid="usage-window">
-              <div className="usage-win-line">
+            <div key={w.label} className="usage-win flex flex-col gap-0.75" data-testid="usage-window">
+              <div className="usage-win-line [.usage-acct_&]:leading-[18px] flex items-center gap-2 [font-size:var(--fs-cap)] [color:var(--text-dim)]">
                 <span>{w.label}</span>
-                <span className="usage-left" title={used === null ? "账号没有告诉用了多少" : `已用 ${used}%`}>
+                <span className="usage-left ml-auto [font-family:var(--font-code)] [color:var(--text)]" title={used === null ? "账号没有告诉用了多少" : `已用 ${used}%`}>
                   {used === null ? "剩 —" : `剩 ${Math.max(0, 100 - used)}%`}
                 </span>
                 {w.resetsAt && (
-                  <span className="usage-reset" title={`${new Date(w.resetsAt).toLocaleString()} 重置`} data-testid="usage-reset">
+                  <span className="usage-reset inline-flex items-center gap-0.75 min-w-18 justify-end [font-family:var(--font-code)] [color:var(--text-dim)] [&_svg]:flex-none [&_svg]:w-3 [&_svg]:h-3" title={`${new Date(w.resetsAt).toLocaleString()} 重置`} data-testid="usage-reset">
                     <IconClock />
                     {resetIn(w.resetsAt, now)}
                   </span>
                 )}
               </div>
-              <div className="usage-bar" aria-label={used === null ? `${w.label} 用量未知` : `${w.label} 已用 ${used}%`}>
+              <div className="usage-bar [&_.hot]:[color:var(--error-text)] h-0.75 [border-radius:2px] [background:var(--chip)] overflow-hidden [&_span]:block [&_span]:h-full [&_span]:[background:var(--primary)] [&_span.hot]:[background:var(--error)] [.remote-banner-win_&]:flex-none [.remote-banner-win_&]:w-9 [.remote-banner-win_&]:h-1 [.remote-banner-win_&]:[background:color-mix(in_srgb,var(--text-faint)_30%,transparent)] @max-[760px]/remote-banner:[.remote-banner-win_&]:hidden" aria-label={used === null ? `${w.label} 用量未知` : `${w.label} 已用 ${used}%`}>
                 {used !== null && <span className={used >= 80 ? "hot" : undefined} style={{ width: `${Math.min(100, used)}%` }} />}
               </div>
             </div>
           );
         })}
-        {u.note && <span className="usage-note">{u.note}</span>}
+        {u.note && <span className="usage-note [&.error]:[color:var(--error-text)] text-[11px] [color:var(--text-faint)]">{u.note}</span>}
       </div>
     </div>
   );
@@ -295,11 +295,11 @@ export function UsageAccount({ usage: u, now, action }: { usage: AccountUsage; n
 function BalanceAccount({ link, profile }: { link: HostLink; profile: ModelProfile }) {
   const { balance, loading, refresh } = useBalance(link, profile);
   return (
-    <div className="usage-acct" data-testid="usage-balance">
-      <b className="usage-acct-name">{profile.label}</b>
-      <div className="usage-win-line">
-        <span className={balance && !balance.ok ? "usage-note" : undefined}>{loading && !balance ? "正在查询…" : balance ? balanceText(balance) : "—"}</span>
-        <button type="button" className="link-btn usage-query" onClick={refresh} disabled={loading}>
+    <div className="usage-acct grid [grid-template-columns:70px_minmax(0,1fr)] gap-x-2.5 items-start [padding:9px_0] [.usage-acct_+_&]:[border-top:1px_solid_var(--divider)] @max-[235px]:[grid-template-columns:minmax(0,1fr)] @max-[235px]:gap-y-1 [.remote-banner-usage_&]:[grid-template-columns:130px_minmax(0,1fr)]" data-testid="usage-balance">
+      <b className="usage-acct-name text-[12.5px] font-semibold [color:var(--text)] overflow-hidden text-ellipsis whitespace-nowrap leading-[18px] [.usage-acct.other_&]:font-medium [.usage-acct.other_&]:[color:var(--text-dim)]">{profile.label}</b>
+      <div className="usage-win-line [.usage-acct_&]:leading-[18px] flex items-center gap-2 [font-size:var(--fs-cap)] [color:var(--text-dim)]">
+        <span className={balance && !balance.ok ? "usage-note [&.error]:[color:var(--error-text)] text-[11px] [color:var(--text-faint)]" : undefined}>{loading && !balance ? "正在查询…" : balance ? balanceText(balance) : "—"}</span>
+        <button type="button" className="link-btn usage-query ml-auto" onClick={refresh} disabled={loading}>
           查询
         </button>
       </div>

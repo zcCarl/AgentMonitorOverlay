@@ -168,15 +168,15 @@ test("Focus: the robot dances until looked at; 「Focus 设置」 moves, locks, 
   await expect(bot).toBeVisible();
   await expect(bot).toContainText("1 件事");
   await expect(bot).not.toContainText("完成待审核");
-  await expect(bot).toHaveClass(/alert/);
-  await expect(focus.getByTestId("focus-panel")).toHaveClass(/alerting/);
+  await expect(bot).toHaveClass(/(^|\s)alert(\s|$)/);
+  await expect(focus.getByTestId("focus-panel")).toHaveClass(/(^|\s)alerting(\s|$)/);
   await screenshot(app, "stage-14", "S14-J-focus-robot", focus, "focus");
 
   // The robot opens what needs the person, and leaves: it has been seen (it still needs them).
   await bot.click();
   await expect(page.getByTestId("task-title")).toHaveText("机器人提醒");
   await expect(bot).toHaveCount(0);
-  await expect(focus.getByTestId("focus-panel")).not.toHaveClass(/alerting/);
+  await expect(focus.getByTestId("focus-panel")).not.toHaveClass(/(^|\s)alerting(\s|$)/);
   await expect(focus.getByTestId("focus-needs")).toHaveText("需要你 1");
 
   // The app's icon at the front brings the main window forward, where it is.
@@ -383,17 +383,17 @@ test("Focus: 「机器人动作测试」 plays the robot's moods; the angry one 
   await focus.getByTestId("focus-settings-toggle").click();
   await focus.getByTestId("focus-menu-bot").click();
   const bot = focus.getByTestId("focus-bot");
-  await expect(bot).toHaveClass(/alert/);
+  await expect(bot).toHaveClass(/(^|\s)alert(\s|$)/);
   await expect(bot).toContainText("1 件事（测试）");
   await screenshot(app, "stage-14", "bot-light", focus, "focus");
-  await expect(bot).toHaveClass(/calm/, { timeout: 5000 });
+  await expect(bot).toHaveClass(/(^|\s)calm(\s|$)/, { timeout: 5000 });
   // Angry: it leaves Focus and flies in a window of its own.
   const botWindow = app.waitForEvent("window");
   await expect(bot).toHaveCount(0, { timeout: 5000 });
   const flying = await botWindow;
   await expect.poll(flight).toEqual({ flying: true, message: "生气了！（测试，点我停下）" });
   const angry = flying.getByTestId("focus-bot");
-  await expect(angry).toHaveClass(/angry/);
+  await expect(angry).toHaveClass(/(^|\s)angry(\s|$)/);
   await expect(angry).toContainText("生气了！");
   await screenshot(app, "stage-14", "bot-angry", flying, "focus");
   // Caught: it lands and the test ends.
@@ -426,15 +426,15 @@ test("Focus 桌宠: the robot by default; 「看书的 Claude 娘」 picked in �
   await focus.getByTestId("focus-settings-toggle").click();
   await focus.getByTestId("focus-menu-bot").click();
   const bot = focus.getByTestId("focus-bot");
-  await expect(bot).toHaveClass(/skin-reader/);
+  await expect(bot).toHaveClass(/(^|\s)skin-reader(\s|$)/);
   await expect(bot.getByTestId("reader-art")).toBeVisible();
   await screenshot(app, "stage-14", "pet-reader-focus", focus, "focus");
   const flyingOpened = app.waitForEvent("window");
   await expect(bot).toHaveCount(0, { timeout: 8000 });
   const flying = await flyingOpened;
   const angry = flying.getByTestId("focus-bot");
-  await expect(angry).toHaveClass(/skin-reader/);
-  await expect(angry).toHaveClass(/angry/);
+  await expect(angry).toHaveClass(/(^|\s)skin-reader(\s|$)/);
+  await expect(angry).toHaveClass(/(^|\s)angry(\s|$)/);
   // 2026-10-16: she looked cut off while flying. The window's shape leaves room round her for the shake and her shadow.
   const slot = await angry.locator(".pixel-bot-slot").boundingBox();
   const zoom = await flying.evaluate(() => window.outerWidth / window.innerWidth);

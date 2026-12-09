@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
  */
 export function DeleteButton({ children, icon = "trash", title, onClick, testId }: { children: ReactNode; icon?: "trash" | "off"; title?: string; onClick(): void; testId?: string }) {
   return (
-    <button type="button" className="btn-ghost small with-icon soft-danger canvas-delete" title={title} onClick={onClick} data-testid={testId}>
+    <button type="button" className="btn-ghost [html_&]:gap-1.5 small with-icon inline-flex items-center gap-1.25 [&_svg]:[fill:none] [&_svg]:[stroke:currentColor] [&_svg]:[stroke-width:1.4] [&_svg]:[stroke-linecap:round] [&_svg]:[stroke-linejoin:round] [&_svg]:flex-none soft-danger canvas-delete" title={title} onClick={onClick} data-testid={testId}>
       {icon === "trash" ? <TrashIcon /> : <OffIcon />}
       {children}
     </button>

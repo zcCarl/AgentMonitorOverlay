@@ -32,12 +32,12 @@ export function ProjectMcp({ link, workspace }: { link: HostLink; workspace: Wor
   }
 
   return (
-    <div className="stack-field" data-testid="edit-project-mcp">
+    <div className="stack-field flex flex-col gap-1 text-[11px] [color:var(--text-dim)] [&_select]:[height:var(--ctl-s)] [&_select]:[padding:0_6px] [&_select]:[border-radius:var(--r-btn)] [&_select]:[border:1px_solid_var(--border-strong)] [&_select]:[background:var(--panel)] [&_select]:[color:var(--text)] [&_select]:[font-size:var(--fs-cap)] [.canvas-detail_&_select]:min-w-0 [.duty-form_&_.field]:w-full" data-testid="edit-project-mcp">
       <span>MCP</span>
-      <span className="settings-hint">这个项目的会话用哪些 MCP（全局的在 设置 → MCP）。点了立即保存；正在运行的会话从下一次调用工具或下一条消息起用上。</span>
-      <div className="edit-project-mcp mcp-list">
-        {!state && !error && <span className="settings-hint">正在读取…</span>}
-        {state && state.entries.length === 0 && <span className="settings-hint">没有可用的 MCP。在 设置 → MCP 里添加。</span>}
+      <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">这个项目的会话用哪些 MCP（全局的在 设置 → MCP）。点了立即保存；正在运行的会话从下一次调用工具或下一条消息起用上。</span>
+      <div className="edit-project-mcp flex flex-col gap-1.5 max-h-65 overflow-auto mcp-list flex flex-col gap-0.5">
+        {!state && !error && <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">正在读取…</span>}
+        {state && state.entries.length === 0 && <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">没有可用的 MCP。在 设置 → MCP 里添加。</span>}
         {state?.entries.map((e) => (
           <EntryLine key={e.name} entry={e}>
             <ChoiceChips entry={e} aboveLabel="全局" disabled={busy} onChange={(c) => void choose(e.name, c)} />

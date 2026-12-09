@@ -31,17 +31,17 @@ export function FeaturesSection({ link, disabled, teamAutoSend, shellHelp }: { l
 
   return (
     <>
-    <section className="settings-section" aria-label="功能">
-      <span className="settings-heading">功能</span>
-      <span className="settings-hint">不常用的功能可以关掉：页面和入口会隐藏，agent 也看不到它们的工具（之后新开的会话）。数据都保留，再打开就回来。</span>
+    <section className="settings-section flex flex-col gap-2 pt-3 [border-top:1px_solid_var(--border)] [.settings-page_>_&:first-child]:[border-top:none] [.settings-page_>_&:first-child]:pt-0 [.models-detail_>_&:first-of-type]:[border-top:none] [.models-detail_>_&:first-of-type]:pt-0 [.channel-page_>_&:first-child]:[border-top:none] [.channel-page_>_&:first-child]:pt-0 [&_>_.chips]:justify-start" aria-label="功能">
+      <span className="settings-heading [font-family:var(--font-display)] font-bold">功能</span>
+      <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">不常用的功能可以关掉：页面和入口会隐藏，agent 也看不到它们的工具（之后新开的会话）。数据都保留，再打开就回来。</span>
       {OPTIONAL_FEATURES.map((f) => {
         const on = !shown.includes(f.id);
         return (
-          <label key={f.id} className="settings-row feature-row">
+          <label key={f.id} className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5 feature-row items-start cursor-pointer [&_input]:mt-0.75 [&.off]:[opacity:0.55] [&.off]:cursor-default">
             <input type="checkbox" checked={on} disabled={busy} onChange={(e) => void toggle(f.id, e.target.checked)} data-testid={`feature-${f.id}`} />
-            <span className="feature-text">
-              <span className="settings-label">{f.label}</span>
-              <span className="settings-hint">{f.hint}</span>
+            <span className="feature-text flex flex-col gap-0.5 flex-1 min-w-0">
+              <span className="settings-label text-[13px] [color:var(--text-dim)] min-w-12 [.maintenance-cli_&]:min-w-22 [.maintenance-cli_&]:flex-none [.subsession-field_>_&]:flex-none [.subsession-field_>_&]:w-19 [.subsession-field_>_&]:pt-1.25">{f.label}</span>
+              <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">{f.hint}</span>
             </span>
           </label>
         );
@@ -84,13 +84,13 @@ function ShellHelp({ link, on }: { link: HostLink; on: boolean }) {
   }
 
   return (
-    <section className="settings-section" aria-label="命令行">
-      <span className="settings-heading">命令行</span>
-      <label className="settings-row feature-row">
+    <section className="settings-section flex flex-col gap-2 pt-3 [border-top:1px_solid_var(--border)] [.settings-page_>_&:first-child]:[border-top:none] [.settings-page_>_&:first-child]:pt-0 [.models-detail_>_&:first-of-type]:[border-top:none] [.models-detail_>_&:first-of-type]:pt-0 [.channel-page_>_&:first-child]:[border-top:none] [.channel-page_>_&:first-child]:pt-0 [&_>_.chips]:justify-start" aria-label="命令行">
+      <span className="settings-heading [font-family:var(--font-display)] font-bold">命令行</span>
+      <label className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5 feature-row items-start cursor-pointer [&_input]:mt-0.75 [&.off]:[opacity:0.55] [&.off]:cursor-default">
         <input type="checkbox" checked={shown} disabled={busy} onChange={(e) => void toggle(e.target.checked)} data-testid="shell-help" />
-        <span className="feature-text">
-          <span className="settings-label">命令行适配（Windows）</span>
-          <span className="settings-hint">让 agent 跑的 Python 按 UTF-8 输出中文（设置 PYTHONUTF8、PYTHONIOENCODING，你自己设过的以你的为准），并告诉 agent 几条 Windows 命令行的注意事项：Bash 里路径用正斜杠，带反斜杠和多层引号的脚本写成文件再跑，PowerShell 里不用 bash 写法、读写文件带 -Encoding utf8。之后新开的会话生效，Codex 下次启动后生效。默认开着。</span>
+        <span className="feature-text flex flex-col gap-0.5 flex-1 min-w-0">
+          <span className="settings-label text-[13px] [color:var(--text-dim)] min-w-12 [.maintenance-cli_&]:min-w-22 [.maintenance-cli_&]:flex-none [.subsession-field_>_&]:flex-none [.subsession-field_>_&]:w-19 [.subsession-field_>_&]:pt-1.25">命令行适配（Windows）</span>
+          <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">让 agent 跑的 Python 按 UTF-8 输出中文（设置 PYTHONUTF8、PYTHONIOENCODING，你自己设过的以你的为准），并告诉 agent 几条 Windows 命令行的注意事项：Bash 里路径用正斜杠，带反斜杠和多层引号的脚本写成文件再跑，PowerShell 里不用 bash 写法、读写文件带 -Encoding utf8。之后新开的会话生效，Codex 下次启动后生效。默认开着。</span>
         </span>
       </label>
       {error && (
@@ -127,13 +127,13 @@ function TeamAutoSend({ link, on }: { link: HostLink; on: boolean }) {
   }
 
   return (
-    <section className="settings-section" aria-label="中转">
-      <span className="settings-heading">中转</span>
-      <label className="settings-row feature-row">
+    <section className="settings-section flex flex-col gap-2 pt-3 [border-top:1px_solid_var(--border)] [.settings-page_>_&:first-child]:[border-top:none] [.settings-page_>_&:first-child]:pt-0 [.models-detail_>_&:first-of-type]:[border-top:none] [.models-detail_>_&:first-of-type]:pt-0 [.channel-page_>_&:first-child]:[border-top:none] [.channel-page_>_&:first-child]:pt-0 [&_>_.chips]:justify-start" aria-label="中转">
+      <span className="settings-heading [font-family:var(--font-display)] font-bold">中转</span>
+      <label className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5 feature-row items-start cursor-pointer [&_input]:mt-0.75 [&.off]:[opacity:0.55] [&.off]:cursor-default">
         <input type="checkbox" checked={shown} disabled={busy} onChange={(e) => void toggle(e.target.checked)} data-testid="team-auto-send" />
-        <span className="feature-text">
-          <span className="settings-label">AI 找人确认时直接发出，不用先问我</span>
-          <span className="settings-hint">会话通过 AMO 中转找团队里的人确认、追问时，不再等你点「发送」。发出去照样用你的账号、标着「AI 代发」，看板卡片上照样显示在等谁。对方是真人，开之前想清楚；默认关着，每次都先问你。</span>
+        <span className="feature-text flex flex-col gap-0.5 flex-1 min-w-0">
+          <span className="settings-label text-[13px] [color:var(--text-dim)] min-w-12 [.maintenance-cli_&]:min-w-22 [.maintenance-cli_&]:flex-none [.subsession-field_>_&]:flex-none [.subsession-field_>_&]:w-19 [.subsession-field_>_&]:pt-1.25">AI 找人确认时直接发出，不用先问我</span>
+          <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">会话通过 AMO 中转找团队里的人确认、追问时，不再等你点「发送」。发出去照样用你的账号、标着「AI 代发」，看板卡片上照样显示在等谁。对方是真人，开之前想清楚；默认关着，每次都先问你。</span>
         </span>
       </label>
       {error && (

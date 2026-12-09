@@ -189,7 +189,7 @@ test("全景: off by default, turned on in 测试功能, opened from the left co
   await expect(win).toBeVisible();
   await expect(win).toContainText("整理关卡数据");
   await expect(win).toContainText("第 1 轮");
-  await expect(win).not.toHaveClass(/need/);
+  await expect(win).not.toHaveClass(/(^|\s)need(\s|$)/);
   // Its second round started later, so it sits elsewhere along the trunk.
   expect(await page.evaluate(([x, y]: string[]) => { const p = (window as unknown as WithProbe).__panorama!; const [u, v] = [p.screenOf(x!)!, p.screenOf(y!)!]; return Math.hypot(u[0] - v[0], u[1] - v[1]); }, [b.session.id, b2.id])).toBeGreaterThan(4);
   await settle(page);

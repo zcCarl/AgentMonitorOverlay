@@ -1,7 +1,6 @@
-/* Studio's classic layout and its other windows keep their own appearance. The palette is on the root while the
-   workbench is on (App sets data-layout, 2026-12-08), so dialogs and menus portaled out of .app take it too. Orca's own
-   tokens are in orca/theme.css; the names both use (--border, --primary) are Orca's here, the rest of AMO's and this
-   file's --wb-* derive from Orca's. html:root:root:root outweighs base.css's :root:not(…):not(…) blocks. */
+/* AMO (2026-12-09, plans/orca-ui.md): this page's classes are Tailwind utilities on its elements now. Left here: what
+   utilities cannot say (theme variables, keyframes, element rules), and in the utilities layer the rules of classes that
+   are set outside className (on <body>, through props, from strings), so they still meet the utilities by specificity. */
 html:root:root:root[data-layout="workbench"] {
   --wb-base: var(--background); --wb-side: var(--worktree-sidebar); --wb-raised: var(--card);
   --wb-hover: var(--pill-hover-bg); --wb-selected: var(--worktree-sidebar-accent);
@@ -22,155 +21,10 @@ html:root:root:root[data-layout="workbench"] {
   --font-ui: var(--app-font-family);
   --font-display: var(--font-ui); --topbar-h: 36px; --fs-title: 13px; --r-btn: 6px; --r-l: 10px;
 }
-.wb-shell, .wb-frame, .wb-main, .wb-split, .wb-split-side, .wb-pane, .wb-pane-body, .wb-tab-panel, .wb-tab-content {
-  display: flex; flex: 1 1 auto; min-width: 0; min-height: 0;
-}
-.wb-shell, .wb-main, .wb-pane, .wb-tab-panel, .wb-tab-content { flex-direction: column; }
-.wb-shell { overflow: hidden; }
-.wb-frame, .wb-pane-body, .wb-split-side { overflow: hidden; }
-.wb-shell[hidden], .wb-tab-panel[hidden] { display: none !important; }
-.wb-split[data-direction="vertical"] { flex-direction: column; }
-.wb-split-side { flex-grow: 1; flex-shrink: 1; }
-.wb-splitter { flex: 0 0 5px; background: var(--wb-line); cursor: col-resize; touch-action: none; }
-.wb-split[data-direction="vertical"] > .wb-splitter { cursor: row-resize; }
-.wb-splitter:hover, .wb-splitter:focus-visible { background: var(--wb-focus); }
-.wb-shell button:focus-visible, .wb-shell input:focus-visible, .wb-shell summary:focus-visible {
-  outline: 2px solid var(--wb-focus); outline-offset: -2px;
-}
-.wb-shell button:disabled { opacity: 0.5; cursor: default; }
-.wb-icon-button, .wb-tool-btn, .wb-overview-row {
-  min-width: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer;
-}
-.wb-icon-button { display: inline-grid; place-items: center; width: 27px; height: 27px; flex: 0 0 auto; border-radius: 5px; color: var(--wb-muted); }
-.wb-icon-button:hover:not(:disabled), .wb-tool-btn:hover:not(:disabled) { background: var(--wb-hover); color: var(--wb-ink); }
-.wb-icon-button svg, .wb-tool-btn svg { flex: 0 0 auto; }
-/* The files pane's rows and an empty list's note (the sidebar's own rows are Orca's Tailwind classes, WorkbenchNav). */
-.wb-primary-row { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 30px; padding: 5px 8px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
-.wb-primary-row:hover, .wb-primary-row[aria-current] { background: var(--wb-hover); color: var(--wb-ink); }
-.wb-primary-row svg { flex: 0 0 auto; color: var(--wb-muted); }
-.wb-nav-empty { margin: 5px 6px; color: var(--wb-muted); font-size: 12px; }
-.wb-workspace-bar { display: flex; align-items: center; gap: 4px; min-width: 0; flex: 0 0 auto; border-bottom: 1px solid var(--wb-line); }
-
-.wb-empty-pane { display: grid; place-content: center; justify-items: center; width: 100%; padding: 15px; color: var(--wb-muted); text-align: center; }
-.wb-empty-pane > svg { width: 29px; height: 29px; }
-
-.wb-overview { width: 100%; max-width: 900px; margin: 0 auto; padding: 24px clamp(14px, 3vw, 35px); overflow: auto; }
-.wb-overview > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
-.wb-overview > header > button { display: flex; align-items: center; gap: 5px; flex: none; }
-.wb-overview h1, .wb-overview > header p { margin: 0; }
-.wb-overview > header p { color: var(--wb-muted); margin-top: 4px; font-size: 13px; }
-.wb-overview-section { margin-block: 12px 20px; }
-.wb-overview-section h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 4px; padding: 0 6px; font-size: 15px; }
-.wb-overview-section h2 > span { font-size: 11px; font-weight: 400; color: var(--wb-muted); }
-.wb-overview-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto auto; align-items: center; gap: 10px; width: 100%; min-height: 43px; padding: 5px 8px; border-radius: 6px; text-align: left; }
-.wb-overview-row:hover { background: var(--wb-hover); }
-.wb-overview-row strong, .wb-overview-row small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wb-overview-row time, .wb-overview-status, .wb-overview-row small { color: var(--wb-muted); font-size: 12px; }
-
-.wb-tab-panel .taskpage { min-width: 0; background: var(--wb-base); container-type: inline-size; }
-.wb-tab-panel .task-head {
-  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 8px; align-items: center;
-  background: var(--wb-base); padding: 6px 12px;
-}
-.wb-tab-panel .task-head-main { min-width: 0; }
-.wb-tab-panel .task-head .task-title, .wb-tab-panel .task-head .task-title-btn { font-size: 15px; font-family: var(--font-ui); }
-.wb-tab-panel .task-title { display: flex; align-items: center; min-width: 0; }
-.wb-tab-panel .task-title-btn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wb-tab-panel .task-copy-ref { flex: none; }
-.wb-tab-panel .task-head-actions { grid-column: 1 / -1; flex-wrap: wrap; justify-content: flex-start; gap: 3px; }
-.wb-tab-panel .task-head-actions .btn-ghost { padding-inline: 6px; }
-/* The task's own head as the 检查器's first section (2026-12-09): the name, 复制编号, then the meta line wrapping. */
-.wb-tab-panel .task-head-inspector { display: block; padding: 2px 2px 12px; margin-bottom: 4px; border-bottom: 1px solid var(--border); background: none; }
-.wb-tab-panel .task-head-inspector .task-title-row { flex-wrap: wrap; row-gap: 2px; }
-.wb-tab-panel .task-head-inspector .task-meta { padding-left: 0; margin-top: 4px; row-gap: 4px; }
-.wb-tab-panel .task-session-meta .meta-label { color: var(--muted-foreground); }
-/* A long session name (a first message) ends in … at the panel's edge; the whole name is on its tab's tooltip. */
-.wb-tab-panel .task-session-meta .thread-title { flex: 1 1 100%; min-width: 0; overflow: hidden; }
-.wb-tab-panel .task-session-meta .task-title-btn { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wb-tab-panel .thread-head { min-height: 36px; padding: 3px 12px; flex-wrap: wrap; gap: 3px 7px; }
-.wb-tab-panel .thread-title { flex: 1 1 auto; min-width: 110px; overflow: hidden; text-overflow: ellipsis; }
-.wb-tab-panel .composer-card { border-radius: 12px; background: var(--wb-raised); border-color: var(--wb-edge); }
-.wb-tab-panel .composer-card:focus-within { border-color: var(--wb-focus); }
-.wb-tab-panel .composer-dock { padding-inline: clamp(8px, 2.4vw, 28px); }
-.wb-tab-panel .thread-col, .wb-tab-panel .task-body { min-width: 0; position: relative; }
-.wb-tab-panel .chat-bar { flex-wrap: wrap; gap: 4px; }
-.wb-tab-panel .composer-stats { flex-wrap: wrap; gap: 3px 8px; }
-@container (max-width: 730px) {
-  .wb-tab-panel .task-body > .anno-panel {
-    position: absolute; inset: 0 0 0 auto; z-index: 2; width: min(335px, 94%); min-width: 0;
-    background: var(--wb-raised); box-shadow: -8px 0 20px var(--wb-shadow);
-    /* The conversation's floating head (z-index 6, top right) stays above it, with 侧栏 to close it: the panel's own
-       rows start below the head (2026-12-09: it lay over 待决策's 回答). */
-    padding-top: 52px;
-  }
-  .wb-tab-panel .task-body > .file-preview {
-    position: absolute; inset: 0 0 0 auto; z-index: 3; width: min(520px, 100%); min-width: 0;
-  }
-}
-.wb-files { height: 100%; display: flex; overflow: hidden; }
-.wb-files-list { flex: 1; min-width: 160px; overflow: auto; padding: 8px; }
-.wb-files-list > header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; }
-.wb-files-list input { width: 100%; }
-.wb-files > .file-preview { flex: 1 1 63%; min-width: 0; }
-.wb-file-tree { padding: 2px 0 2px 13px; margin: 0; list-style: none; }
-.wb-file-tree summary { display: flex; align-items: center; gap: 6px; cursor: pointer; color: var(--wb-muted); font-size: 13px; min-height: 26px; }
-.wb-file-tree button { width: 100%; padding-inline: 4px; }
-.wb-file-tree button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wb-project-dialog { display: flex; flex-direction: column; width: min(560px, 90vw); height: min(660px, 85vh); }
-.wb-project-dialog .scope-nav { flex: 1; width: 100%; padding: 4px 0; border-right: 0; }
-.wb-ssh-dialog { width: min(460px, 92vw); }
-.wb-ssh-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-block: 10px 16px; }
-.wb-ssh-fields label { display: grid; gap: 5px; min-width: 0; color: var(--text-dim); }
-.wb-ssh-fields label:first-child, .wb-ssh-fields label:last-child { grid-column: 1 / -1; }
-.wb-ssh-fields .field { width: 100%; }
-
-@media (max-width: 690px) {
-  .wb-overview-row { gap: 6px; }
-  .wb-overview-status { display: none; }
-  .wb-overview-row { grid-template-columns: 13px minmax(0, 1fr) auto; }
-}
-
-
-/* A conversation's tab has one head line (TaskPage docked): task state, names, model and project, then actions. */
-.wb-tab-panel .thread-head.docked { flex-wrap: nowrap; gap: 6px; min-height: 38px; padding: 4px 8px 4px 12px; border-bottom: 1px solid var(--wb-line); background: var(--wb-base); }
-/* The session's name keeps its room; the model shrinks first and the project (in the top bar already) is left out. */
-.wb-tab-panel .thread-head.docked .thread-title { flex: 0 0 auto; min-width: 0; max-width: 45%; font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.wb-tab-panel .thread-head.docked .thread-model { flex: 0 1 auto; min-width: 0; max-width: none; padding: 1px 8px; }
-.wb-tab-panel .thread-head.docked .thread-project { display: none; }
-.wb-tab-panel .thread-head.docked .spacer { flex: 1 1 0; min-width: 4px; }
-.wb-tab-panel .thread-head.docked .bar-label { display: none; }
-.wb-tab-panel .thread-head.docked .bar-btn { height: 28px; min-width: 28px; padding: 0 5px; }
-.wb-tab-panel .thread-head.docked .bar-btn svg { width: 16px; height: 16px; }
-/* 归档 keeps its deep red glyph among the quiet icons (2026-10-28, the user's 「B」; greyed here until 12-09). */
-.thread-task-state { display: inline-flex; align-items: center; gap: 5px; flex: none; height: 24px; padding: 0 7px 0 6px; border: 1px solid var(--wb-line); border-radius: 12px; background: none; color: var(--wb-muted); font: inherit; font-size: 12px; cursor: pointer; }
-.thread-task-state:hover:not(:disabled) { background: var(--wb-hover); color: var(--wb-ink); }
-.thread-task-state .meta-dot { width: 7px; height: 7px; border-radius: 50%; }
-.thread-task-name { flex: 0 1 auto; min-width: 0; max-width: 32%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--wb-muted); font-size: 13px; }
-.thread-crumb { flex: none; margin-left: -2px; color: var(--wb-soft); }
-.thread-task-actions { display: flex; align-items: center; flex: none; gap: 1px; padding-left: 5px; margin-left: 2px; border-left: 1px solid var(--wb-line); }
-.thread-task-actions .btn-ghost.small { display: inline-flex; align-items: center; gap: 3px; height: 28px; min-width: 28px; justify-content: center; padding: 0 5px; color: var(--wb-muted); }
-.thread-task-actions .btn-ghost.small:hover:not(:disabled) { color: var(--wb-ink); }
-.thread-task-actions .btn-ghost.small[aria-pressed="true"] { color: var(--wb-ink); background: var(--wb-hover); }
-.thread-task-actions .btn-label { display: none; }
-.thread-task-actions .head-sep { display: none; }
-.thread-task-actions .sidebar-count { margin-left: 1px; }
-@container (max-width: 520px) {
-  .wb-tab-panel .thread-head.docked .thread-model, .thread-task-name, .thread-crumb { display: none; }
-  .thread-task-state .btn-label { display: none; }
-}
-
-/* Git: the repository picker as the other controls, not the system's own drop-down; a note's edge in the focus colour. */
-.wbg-pane select { height: 28px; padding: 0 26px 0 9px; border: 1px solid var(--wb-line); border-radius: 6px; background: var(--wb-raised); color: var(--wb-ink); font: inherit; }
-.wbg-pane select:hover { border-color: var(--wb-edge); }
-.wb-tab-panel .gr-comment, .wb-tab-panel .gr-draft { border-color: color-mix(in srgb, var(--wb-focus) 35%, var(--wb-line)); }
-
-/* Controls inside the workbench and its dialogs (2026-12-08): one size and one look. The system's drop-down arrow and
-   the classic navy buttons stood out on the grey panes (智能体, 外部任务, Git). */
 :root[data-layout="workbench"] :is(.wb-shell, .modal) :is(.field, select) {
   height: 30px; border: 1px solid var(--wb-line); border-radius: 6px; background-color: var(--wb-raised); color: var(--wb-ink); font: inherit; font-size: 13px;
 }
 :root[data-layout="workbench"] :is(.wb-shell, .modal) textarea.field { height: auto; padding: 7px 9px; line-height: 1.5; }
-/* The chevron is Orca's, for every window's drop-downs (orca/pages.css). */
 :root[data-layout="workbench"] :is(.wb-shell, .modal) select { padding: 0 28px 0 9px; }
 :root[data-layout="workbench"] :is(.wb-shell, .modal) :is(.field, select):hover:not(:disabled) { border-color: var(--wb-edge); }
 :root[data-layout="workbench"] :is(.wb-shell, .modal) :is(.field, select):focus-visible { outline: 2px solid var(--wb-focus); outline-offset: -1px; border-color: transparent; }
@@ -178,48 +32,6 @@ html:root:root:root[data-layout="workbench"] {
 :root[data-layout="workbench"] :is(.wb-shell, .modal) :is(.btn-primary, .btn-ghost).small { height: 28px; padding: 0 10px; font-size: 12.5px; }
 :root[data-layout="workbench"] :is(.wb-shell, .modal) .btn-ghost { border-color: var(--wb-line); background: var(--wb-raised); color: var(--wb-ink); }
 :root[data-layout="workbench"] :is(.wb-shell, .modal) .btn-ghost:hover:not(:disabled) { background: var(--wb-hover); }
-/* The task head's ghost buttons stay borderless icons (the rules above are for forms and dialogs). */
-:root[data-layout="workbench"] .wb-shell .thread-task-actions .btn-ghost.small { height: 28px; min-width: 28px; padding: 0 5px; border-color: transparent; background: none; color: var(--wb-muted); }
-:root[data-layout="workbench"] .wb-shell .thread-task-actions .btn-ghost.small:hover:not(:disabled) { background: var(--wb-hover); color: var(--wb-ink); }
-:root[data-layout="workbench"] .wb-shell .thread-task-actions .btn-ghost.small[aria-pressed="true"] { background: var(--wb-hover); color: var(--wb-ink); }
-:root[data-layout="workbench"] .modal { background: var(--wb-raised); border-color: var(--wb-line); box-shadow: 0 16px 40px var(--wb-shadow); }
-
-/* 智能体 and 外部任务: lists as the nav's rows, forms with room to breathe. */
-.wb-bot-list { background: var(--wb-side); }
-.wb-bot-list-row { min-height: 40px; }
-.wb-bot-form { gap: 12px; }
-.wb-bot-form label { gap: 5px; color: var(--wb-muted); }
-.wb-bot-head h2 { font-size: 16px; }
-.wbs-pane { background: var(--wb-base); }
-.wbs-search-form, .wbs-linear, .wbs-list, .wbs-issue-actions { background: var(--wb-base); }
-.wbs-tabs button[aria-current="page"] { background: var(--wb-selected); color: var(--wb-ink); }
-.wbs-row { padding: 9px 12px; }
-.wbs-row-title strong { font-size: 13px; }
-.wbs-field > span { font-size: 12px; color: var(--wb-muted); }
-.wbs-field .field { min-height: 30px; }
-
-/* Split seams: a hairline, as Orca's split dividers between pane cards. */
-/* The usage line in Orca's status bar (StatusBarUsageArea): one 20px segment, the Host's dot and each account's
-   remaining share, the open list a popover above the bar (2026-12-09). */
-.wb-statusbar .nav-footer { position: static; flex-direction: row; min-width: 0; border: 0; background: none; }
-.wb-statusbar .usage-toggle { flex-wrap: nowrap; gap: 6px; width: auto; height: 20px; padding: 0 4px; border-radius: 4px; color: var(--muted-foreground); font-size: 12px; white-space: nowrap; }
-.wb-statusbar .usage-toggle:hover, .wb-statusbar .usage-toggle[aria-expanded="true"] { background: var(--accent); color: var(--foreground); }
-.wb-statusbar .usage-toggle .dot { width: 6px; height: 6px; }
-.wb-statusbar .usage-peaks { margin-left: 4px; gap: 6px; font-family: inherit; font-variant-numeric: tabular-nums; }
-.wb-statusbar .usage-list { position: absolute; bottom: calc(100% + 6px); left: 8px; z-index: 50; width: min(480px, calc(100vw - 24px)); max-height: min(480px, 65vh); padding: 8px 12px;
-  border: 1px solid var(--border); border-radius: 10px; background: var(--popover); color: var(--popover-foreground); box-shadow: 0 10px 30px rgb(0 0 0 / 14%);
-  animation: orca-pop-in 150ms cubic-bezier(0.16, 1, 0.3, 1) both; }
-/* The sidebar's resize grip lies wholly on the sidebar, left of the card's edge: never over a pane (a browser tab is a
-   native view there, which the grip would cover). */
-[data-app-left-column] + .col-resize-gap > .col-resize { left: -6px; }
-/* Above the panes beside it (positioned too, for their floating parts), so its 7px grip stays on top. */
-.wb-splitter { flex-basis: 1px; background: var(--border); position: relative; z-index: 4; transition: background-color 150ms ease; }
-.wb-splitter::after { content: ""; position: absolute; inset: 0 -3px; }
-.wb-split[data-direction="vertical"] > .wb-splitter::after { inset: -3px 0; }
-.wb-splitter:hover, .wb-splitter:focus-visible { background: var(--ring); }
-
-/* ── Orca's conversation (native-chat): AMO's transcript and composer, keeping all they do, drawn in Orca's colours
-   and shapes. The chat tokens AMO's chat.css reads point at Orca's chat tokens. ── */
 html:root:root:root[data-layout="workbench"] {
   --chat-label: var(--chat-foreground-strong); --chat-dim: var(--chat-foreground-faint); --chat-dim-hover: var(--chat-foreground);
   --chat-caption: var(--chat-hint); --chat-hover: var(--pill-hover-bg);
@@ -227,110 +39,27 @@ html:root:root:root[data-layout="workbench"] {
   --chat-input-bg: var(--chat-composer-surface); --chat-input-border: var(--chat-composer-border);
   --chat-elevation: 0 1px 2px rgb(0 0 0 / 5%); --chat-width: 760px;
 }
-.wb-tab-panel .taskpage, .wb-tab-panel .thread-col, .wb-tab-panel .task-body { background: var(--chat-canvas); }
-.wb-tab-panel .msg-user { padding: 10px 14px; border: 1px solid var(--chat-user-border); border-radius: 14px; background: var(--chat-user-surface); color: var(--chat-foreground-strong); font-size: 14px; line-height: 20px; max-width: 80%; }
-.wb-tab-panel .msg-agent { color: var(--chat-foreground); font-size: 14px; line-height: 20px; }
-.wb-tab-panel .turn-fold { color: var(--chat-foreground-faint); font-size: 14px; }
-.wb-tab-panel .turn-fold:hover { color: var(--chat-foreground); }
-
-/* The composer: Orca's rounded-xl card (p-1.5), the text, then one row — ＋, the permission, the rest of the options,
-   and at the end the model, the microphone and the round send. AMO's option bar is laid flat into that row
-   (display: contents) and ordered, so every option it has stays where Orca puts its own. */
-.wb-tab-panel .composer-dock { padding: 4px clamp(10px, 2.4vw, 24px) 14px; gap: 4px; }
-.wb-tab-panel .composer-card { position: relative; gap: 0; padding: 6px; border-radius: 14px; border-color: var(--chat-composer-border); background: var(--chat-composer-surface); box-shadow: var(--chat-elevation); }
-.wb-tab-panel .composer-card:focus-within { border-color: var(--chat-focus-ring); }
-.wb-tab-panel .chat-input textarea, .wb-tab-panel .mention-backdrop { padding: 6px 8px; font-size: 14px; line-height: 20px; }
-.wb-tab-panel .chat-input textarea { min-height: 40px; }
-.wb-tab-panel .chat-bar { gap: 2px; padding: 4px 0 0; flex-wrap: nowrap; }
-.wb-tab-panel .chat-bar .session-options, .wb-tab-panel .chat-bar .status-line { display: contents; }
-.wb-tab-panel .chat-bar > .attach { order: 0; }
-.wb-tab-panel .chat-bar [data-testid="switch-permission"] { order: 1; }
-.wb-tab-panel .chat-bar [data-testid="switch-mcp"] { order: 2; }
-.wb-tab-panel .chat-bar .preset-chip, .wb-tab-panel .chat-bar .applied, .wb-tab-panel .chat-bar .form-error { order: 3; }
-.wb-tab-panel .chat-bar > .composer-hint { order: 4; flex: 1 1 0; min-width: 0; padding: 0 6px; }
-.wb-tab-panel .chat-bar > .spacer { order: 5; flex: 0 0 0; }
-.wb-tab-panel .chat-bar [data-testid="switch-model"] { order: 6; }
-.wb-tab-panel .chat-bar .effort, .wb-tab-panel .chat-bar .fast-toggle { order: 7; }
-.wb-tab-panel .chat-bar > .workbench-dictation { order: 8; }
-.wb-tab-panel .chat-bar > .stop { order: 9; }
-.wb-tab-panel .chat-bar > .send { order: 10; }
-.wb-tab-panel .chat-bar .tray { z-index: 20; }
-.wb-tab-panel .chat-bar .seg-btn { height: 28px; padding: 0 8px; gap: 5px; border: 0; border-radius: 8px; background: none; color: var(--chat-foreground-faint); font-size: 13px; font-weight: 500; }
-.wb-tab-panel .chat-bar .seg-btn:hover:not(:disabled), .wb-tab-panel .chat-bar .seg-btn[aria-expanded="true"] { background: var(--pill-hover-bg); color: var(--chat-foreground); }
-.wb-tab-panel .chat-bar [data-testid="switch-model"]::after, .wb-tab-panel .chat-bar [data-testid="switch-permission"]::after {
-  content: ""; width: 5px; height: 5px; margin: -3px 0 0 2px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); opacity: 0.7; }
-.wb-tab-panel .chat-bar .round-btn.attach { width: 28px; height: 28px; border-radius: 8px; background: none; color: var(--chat-foreground-faint); }
-.wb-tab-panel .chat-bar .round-btn.attach:hover:not(:disabled) { background: var(--pill-hover-bg); color: var(--chat-foreground); }
-.wb-tab-panel .chat-bar .round-btn.send, .wb-tab-panel .chat-bar .round-btn.stop { width: 30px; height: 30px; }
-.wb-tab-panel .chat-bar .round-btn.send { background: var(--foreground); color: var(--background); }
-.wb-tab-panel .chat-bar .round-btn.send:disabled { background: color-mix(in srgb, var(--foreground) 35%, var(--chat-canvas)); color: var(--chat-canvas); }
-/* The turn's numbers (rounds, tokens, cache, context, 压缩) under the card: Orca shows none; here on hover or while typing. */
-.wb-tab-panel .composer-stats { min-height: 16px; opacity: 0; transition: opacity 120ms ease; color: var(--chat-hint); font-size: 11px; }
-.wb-tab-panel .composer-dock:hover .composer-stats, .wb-tab-panel .composer-dock:focus-within .composer-stats { opacity: 1; }
-
-/* No bar over the conversation (Orca has none): the session's and the task's actions float at its top right, quiet
-   until the conversation is pointed at. The tab says the name, the composer the model. */
-.wb-tab-panel .thread-col { position: relative; }
-.wb-tab-panel .thread-head.docked { position: absolute; top: 8px; right: 12px; z-index: 6; width: auto; min-height: 0; padding: 2px; gap: 1px;
-  border: 1px solid var(--border); border-radius: 10px; background: var(--popover); box-shadow: 0 4px 14px var(--wb-shadow); opacity: 0.45; transition: opacity 120ms ease; }
-.wb-tab-panel .thread-col:hover > .thread-head.docked, .wb-tab-panel .thread-head.docked:focus-within { opacity: 1; }
-.wb-tab-panel .thread-head.docked :is(.thread-task-state, .thread-task-name, .thread-crumb, .thread-title, .thread-model, .thread-project, .spacer) { display: none; }
-.wb-tab-panel .thread-head.docked .thread-task-actions { margin: 0; padding-left: 3px; }
-/* The reply jumps (↑ n / m ↓) sat under the floating actions, at the same corner: they go just below them. */
-.wb-tab-panel .thread-col:has(> .thread-head.docked) .reply-nav { top: 52px; right: 12px; }
-.wb-tab-panel .thread-head.docked .writer { padding: 0 6px; font-size: 11px; }
-
-/* Room above the first message for the floating actions (they otherwise sat on the person's first bubble). */
-.wb-tab-panel .thread-col .thread-inner { padding-top: 44px; }
-/* What sits under the bar before the messages (archived / handed to a terminal, 协作, 对话 | 白板) starts below the
-   floating actions too, so its buttons (立即收回, 恢复会话…) are not under them. */
-.wb-tab-panel .thread-head.docked + :is(.archived-banner, .handoff-banner, .cowork-bar, .tower-switch) { margin-top: 48px; }
-/* 待决策 heads the conversation's own wrap (2026-12-09: the floating head lay over its 回答). */
-.wb-tab-panel .thread-col:has(> .thread-head.docked) .thread-wrap > .thread-decisions:first-child { margin-top: 48px; }
-
-/* ── Every pane at every width (2026-12-08, the user: 分栏以后所有界面的适配要做好). Each pane is a size container;
-   what it shows narrows down before it runs out of room, in the steps Orca's composer takes (labels, then the least
-   used controls). Panes are never split below 280 × 220 (DockTree). ── */
-.wb-pane { container: pane / inline-size; }
-.wb-overview h1 { font-size: 22px; line-height: 28px; }
-.wb-files-list input { box-sizing: border-box; max-width: 100%; }
-@container pane (max-width: 560px) {
-  .wb-overview { padding: 16px 14px; }
-  .wb-overview > header { flex-direction: column; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
-  .wb-overview-row { grid-template-columns: 14px minmax(0, 1fr) auto; gap: 8px; }
-  .wb-overview-status { display: none; }
-  .wb-files { flex-direction: column; }
-  .wb-files-list { flex: 0 0 auto; max-height: 45%; min-width: 0; border-bottom: 1px solid var(--border); }
-  .wb-files > .file-preview { flex: 1 1 auto; }
-  .board { padding: 12px 12px 16px; grid-template-columns: repeat(4, minmax(200px, 1fr)); gap: 12px; }
-  /* The composer: the least used controls go first, the permission keeps only its shield. */
-  .wb-tab-panel .chat-bar [data-testid="switch-mcp"], .wb-tab-panel .chat-bar .effort, .wb-tab-panel .chat-bar .fast-toggle, .wb-tab-panel .chat-bar .preset-chip { display: none; }
-  .wb-tab-panel .chat-bar [data-testid="switch-permission"] > span:last-of-type { display: none; }
-  .wb-tab-panel .composer-dock { padding-inline: 10px; }
-  .wb-tab-panel .thread { padding: 12px 12px 8px; }
-  .wb-tab-panel .thread-inner { gap: 20px; }
-  .wb-tab-panel .composer-stats { display: none; }
-}
-@container pane (max-width: 380px) {
-  .wb-tab-panel .chat-bar [data-testid="switch-model"] > span:not(.mark) { display: none; }
-  .wb-tab-panel .chat-bar > .composer-hint { display: none; }
-  .wb-tab-panel .msg-user { max-width: 92%; }
-}
-/* The floating actions wrap to a second row in a narrow pane rather than run past its edge. */
-.wb-tab-panel .thread-head.docked { max-width: calc(100% - 24px); flex-wrap: wrap; justify-content: flex-end; }
-
 html:root:root:root[data-layout="workbench"] { --workspace-tab-row-height: 36px; }
-
-/* ── Orca's motion (2026-12-08, the user: 动态效果等也要一起复刻), from its main.css, text-shimmer.css and components. ── */
-
-/* Colour changes ease as Orca's (Tailwind's transition-colors: 150ms, cubic-bezier(0.4, 0, 0.2, 1)). */
-:is(.wb-icon-button, .seg-btn, .round-btn, .turn-fold) {
-  transition: color 150ms cubic-bezier(0.4, 0, 0.2, 1), background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), border-color 150ms cubic-bezier(0.4, 0, 0.2, 1), opacity 150ms cubic-bezier(0.4, 0, 0.2, 1);
-}
 @keyframes orca-reveal { from { opacity: 0; transform: translateY(-2px); } to { opacity: 1; transform: translateY(0); } }
-/* A finished turn's work opening. */
-.wb-tab-panel .turn-work { animation: orca-reveal 180ms cubic-bezier(0.16, 1, 0.3, 1) both; }
-/* Orca's text shimmer (shadcn's, MIT): a highlight a few characters wide sweeping the running text every 2s. */
+@keyframes orca-composer-glow { 0%, 50% { box-shadow: 0 0 0 1px var(--ring), 0 0 16px color-mix(in srgb, var(--chat-foreground) 35%, transparent); } }
+@keyframes orca-pop-in { from { opacity: 0; transform: translateY(4px) scale(0.985); } to { opacity: 1; transform: none; } }
+@layer utilities {
+.wb-frame, .wb-tab-content {
+  display: flex; flex: 1 1 auto; min-width: 0; min-height: 0;
+}
+.wb-tab-content { flex-direction: column; }
+.wb-frame { overflow: hidden; }
+.wb-tool-btn {
+  min-width: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer;
+}
+.wb-tool-btn:hover:not(:disabled) { background: var(--wb-hover); color: var(--wb-ink); }
+.wb-tool-btn svg { flex: 0 0 auto; }
+.wb-tab-panel .task-head .task-title, .wb-tab-panel .task-head .task-title-btn { font-size: 15px; font-family: var(--font-ui); }
+.wb-tab-panel .task-title { display: flex; align-items: center; min-width: 0; }
+.wb-tab-panel .task-title-btn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-tab-panel .task-session-meta .task-title-btn { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-tab-panel .chat-bar .tray { z-index: 20; }
+@container pane (max-width: 560px) { .board { padding: 12px 12px 16px; grid-template-columns: repeat(4, minmax(200px, 1fr)); gap: 12px; } }
 .wb-tab-panel .shimmer {
   --_spread: calc(3ch + 40px);
   --_highlight: color-mix(in oklch, currentColor 20%, transparent);
@@ -342,16 +71,5 @@ html:root:root:root[data-layout="workbench"] { --workspace-tab-row-height: 36px;
 }
 html[data-theme="dark"] .wb-tab-panel .shimmer { --_highlight: color-mix(in oklch, white 85%, currentColor); }
 @media (prefers-color-scheme: dark) { html:not([data-theme="light"]) .wb-tab-panel .shimmer { --_highlight: color-mix(in oklch, white 85%, currentColor); } }
-/* A quote handed to the composer: one bright ring and halo that hold for a second, then fade (native-chat-composer-glow). */
-.wb-tab-panel .composer-card.orca-glow { animation: orca-composer-glow 2s ease-out; }
-@keyframes orca-composer-glow { 0%, 50% { box-shadow: 0 0 0 1px var(--ring), 0 0 16px color-mix(in srgb, var(--chat-foreground) 35%, transparent); } }
-/* Dialogs open as Orca's popovers: a fade with a slight rise and scale (150ms). */
-:root[data-layout="workbench"] .modal { animation: orca-pop-in 150ms cubic-bezier(0.16, 1, 0.3, 1) both; }
-@keyframes orca-pop-in { from { opacity: 0; transform: translateY(4px) scale(0.985); } to { opacity: 1; transform: none; } }
-/* A finished turn's line: Orca's "Worked for …" row over a hairline that sets the reply apart. */
-.wb-tab-panel .turn-fold { align-self: stretch; justify-content: flex-start; height: auto; padding: 0 0 8px; border-bottom: 1px solid var(--chat-hairline); }
-.wb-tab-panel .turn-fold .turn-fold-chev { transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1); }
-@media (prefers-reduced-motion: reduce) {
-  .wb-tab-panel .shimmer, .wb-tab-panel .turn-work,
-  :root[data-layout="workbench"] .modal, .wb-tab-panel .composer-card.orca-glow { animation: none; }
+@media (prefers-reduced-motion: reduce) { .wb-tab-panel .shimmer { animation: none; } }
 }

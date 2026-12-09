@@ -82,8 +82,8 @@ function HighlightNotes({ notes }: { notes: readonly ViewMark[] | undefined }) {
   return (
     <>
       {notes?.map((h) => (
-        <div key={`${h.from}-${h.to}`} className="gr-hl-note" data-testid="highlight-note">
-          <span className="gr-hl-where">{h.from === h.to ? `第 ${h.from} 行` : `第 ${h.from}–${h.to} 行`}</span>
+        <div key={`${h.from}-${h.to}`} className="gr-hl-note [margin:2px_16px_6px_calc(var(--gr-no-w,44px)_+_44px)] [padding:6px_10px] [border-left:3px_solid_var(--gr-hl)] [border-radius:0_var(--r-btn)_var(--r-btn)_0] [background:var(--gr-hl-bg)] [color:var(--text)] [font-family:var(--font-ui)] [font-size:var(--fs-sm)] [line-height:1.55] whitespace-pre-wrap [.gr-split_&]:[margin-left:calc(50%_+_44px)]" data-testid="highlight-note">
+          <span className="gr-hl-where mr-2 [color:var(--gr-hl)] [font-size:var(--fs-cap)] font-semibold">{h.from === h.to ? `第 ${h.from} 行` : `第 ${h.from}–${h.to} 行`}</span>
           {h.note}
         </div>
       ))}
@@ -99,20 +99,20 @@ export function DiffView(props: DiffViewProps) {
   const visible = (list: readonly GitReviewComment[]) => list.filter((c) => showSent || c.state === "draft");
   const others = visible(elsewhere);
 
-  if (diff.binary) return <div className="gr-notice">二进制文件，没有文本差异。</div>;
-  if (diff.tooLarge) return <div className="gr-notice">文件太大（超过 2 万行或 4 MB），不在这里显示。</div>;
+  if (diff.binary) return <div className="gr-notice p-6 [color:var(--text-dim)] [font-size:var(--fs-sm)]">二进制文件，没有文本差异。</div>;
+  if (diff.tooLarge) return <div className="gr-notice p-6 [color:var(--text-dim)] [font-size:var(--fs-sm)]">文件太大（超过 2 万行或 4 MB），不在这里显示。</div>;
 
   return (
     <>
       {others.length > 0 && (
-        <div className="gr-elsewhere" data-testid="comments-elsewhere">
-          <div className="gr-elsewhere-head">不在当前视图里的批注 {others.length}</div>
+        <div className="gr-elsewhere [padding:10px_0_6px] [border-bottom:1px_solid_var(--border)] [background:var(--panel-raised)]" data-testid="comments-elsewhere">
+          <div className="gr-elsewhere-head [padding:0_16px_4px] [font-size:var(--fs-cap)] [color:var(--text-dim)]">不在当前视图里的批注 {others.length}</div>
           {others.map((c) => (
             <CommentCard key={c.id} comment={c} busy={busy} onEdit={onEdit} onDelete={onDelete} where={commentWhere(c)} onLocate={c.side === "new" ? () => onLocate(c) : undefined} />
           ))}
         </div>
       )}
-      {!rows.length && <div className="gr-notice">{diff.lines.length ? "没有文字改动。" : "空文件。"}</div>}
+      {!rows.length && <div className="gr-notice p-6 [color:var(--text-dim)] [font-size:var(--fs-sm)]">{diff.lines.length ? "没有文字改动。" : "空文件。"}</div>}
       {split ? <SplitLines {...props} visible={visible} /> : <UnifiedLines {...props} visible={visible} />}
     </>
   );
@@ -122,8 +122,8 @@ type LinesProps = DiffViewProps & { visible(list: readonly GitReviewComment[]): 
 
 function Hunk({ header, hidden }: { header: string; hidden: number }) {
   return (
-    <div className="gr-hunk" data-testid="diff-hunk">
-      {hidden > 0 && <span className="gr-hidden">⋯ {hidden} 行未改动</span>}
+    <div className="gr-hunk flex gap-3 [padding:4px_16px_4px_112px] [color:var(--chat-caption)] [background:var(--chat-code-banner)] [border-block:0.5px_solid_var(--chat-hairline)] first:[border-top:none] [.gr-split_&]:pl-16" data-testid="diff-hunk">
+      {hidden > 0 && <span className="gr-hidden [color:var(--text-faint)]">⋯ {hidden} 行未改动</span>}
       <span>{header}</span>
     </div>
   );
@@ -131,7 +131,7 @@ function Hunk({ header, hidden }: { header: string; hidden: number }) {
 
 function AddButton({ row, open, onDraft }: { row: LineRow; open: boolean; onDraft(key: string | null): void }) {
   return (
-    <button type="button" className="gr-add" aria-label={`给第 ${row.number} 行加批注`} title="加批注" onClick={() => onDraft(open ? null : row.key)} data-testid="add-comment">
+    <button type="button" className="gr-add w-4.5 h-4.5 mt-0.25 p-0 [border:1px_solid_var(--attention-border)] [border-radius:var(--r-s)] [background:var(--attention-bg)] [color:var(--attention)] text-[13px] leading-[14px] cursor-pointer opacity-0 [.gr-line:hover_&]:opacity-100 focus-visible:opacity-100 [.gr-cell:hover_&]:opacity-100" aria-label={`给第 ${row.number} 行加批注`} title="加批注" onClick={() => onDraft(open ? null : row.key)} data-testid="add-comment">
       +
     </button>
   );
@@ -205,7 +205,7 @@ function UnifiedLines(props: LinesProps) {
   const notesAt = useNotesAt(highlights);
   return (
     <div
-      className={plain ? "gr-lines gr-plain" : "gr-lines"}
+      className={plain ? "gr-lines [.gr-scroll-wrap_&]:pr-3 [min-width:max-content] [padding:4px_0_40px] [font-family:var(--font-code)] text-[12.5px] leading-[20px] [.vw-review_&]:text-[13px] [.vp-proposal-scroll_&]:text-[13px] gr-plain" : "gr-lines [.gr-scroll-wrap_&]:pr-3 [min-width:max-content] [padding:4px_0_40px] [font-family:var(--font-code)] text-[12.5px] leading-[20px] [.vw-review_&]:text-[13px] [.vp-proposal-scroll_&]:text-[13px]"}
       data-testid="diff-lines"
       style={{ minWidth: `calc(${gutter}px + ${columns}ch)`, ...(plain ? ({ "--gr-no-w": `${numberPx}px` } as CSSProperties) : {}) }}
     >
@@ -223,21 +223,21 @@ function UnifiedLines(props: LinesProps) {
           ) : (
             <Fragment key={r.key}>
               <div
-                className={`gr-line ${r.line.kind}${active === i ? " active" : ""}${mark(r.line.newLine)}`}
+                className={`gr-line grid [grid-template-columns:44px_44px_20px_18px_1fr] items-start hover:[background:var(--tint)] [&.add]:[background:var(--chat-diff-add-bg)] [&.del]:[background:var(--chat-diff-del-bg)] [&.active]:[box-shadow:inset_3px_0_0_var(--attention)] [.gr-plain_&]:[grid-template-columns:var(--gr-no-w,52px)_20px_1fr] [.gr-plain_&.context]:bg-none [.gr-plain_&:hover]:[background:var(--tint)] [&.marked]:[background:var(--attention-bg)] [&:not(amo-x)]:[.gr-plain_&.marked]:[background:var(--attention-bg)] [&.hl]:[box-shadow:inset_3px_0_0_var(--gr-hl),inset_0_0_0_1px_color-mix(in_srgb,var(--gr-hl)_45%,transparent)] [&:not(amo-x):not(amo-x)]:[&.hl.context]:[background-image:linear-gradient(var(--gr-hl-bg),var(--gr-hl-bg))] [&.hl.context]:[box-shadow:inset_3px_0_0_var(--gr-hl)] [&.hl-start]:relative [&.hl-start::before]:[content:''] [&.hl-start::before]:absolute [&.hl-start::before]:left-1.25 [&.hl-start::before]:[top:50%] [&.hl-start::before]:w-2.75 [&.hl-start::before]:h-2.75 [&.hl-start::before]:-mt-1.5 [&.hl-start::before]:[background:var(--gr-hl)] [&.hl-start::before]:pointer-events-none [&.hl-start::before]:[-webkit-mask:var(--gr-pen-mask)] [&.hl-start::before]:[mask:var(--gr-pen-mask)] ${r.line.kind}${active === i ? " active" : ""}${mark(r.line.newLine)}`}
                 data-row={i}
                 data-line={r.key}
                 data-testid="diff-line"
                 onClick={(e) => plainClick(e) && onActivate(i)}
               >
-                {!plain && <span className="gr-no">{r.line.oldLine ?? ""}</span>}
-                <span className="gr-no">{r.line.newLine ?? ""}</span>
+                {!plain && <span className="gr-no pr-2 text-right [color:var(--chat-caption)] select-none [.gr-plain_&]:[color:var(--text-faint)] [.gr-line.marked_&]:[color:var(--attention)] [.gr-line.marked_&]:[box-shadow:inset_2px_0_var(--attention)] [&:not(amo-x)]:[.gr-line.hl_&]:[color:var(--gr-hl)] [&:not(amo-x)]:[.gr-cell.hl_&]:[color:var(--gr-hl)]">{r.line.oldLine ?? ""}</span>}
+                <span className="gr-no pr-2 text-right [color:var(--chat-caption)] select-none [.gr-plain_&]:[color:var(--text-faint)] [.gr-line.marked_&]:[color:var(--attention)] [.gr-line.marked_&]:[box-shadow:inset_2px_0_var(--attention)] [&:not(amo-x)]:[.gr-line.hl_&]:[color:var(--gr-hl)] [&:not(amo-x)]:[.gr-cell.hl_&]:[color:var(--gr-hl)]">{r.line.newLine ?? ""}</span>
                 {props.readOnly ? <span /> : <AddButton row={r} open={draftAt === r.key} onDraft={onDraft} />}
                 {!plain && (
-                  <span className="gr-mark" aria-hidden="true">
+                  <span className="gr-mark text-center select-none [color:var(--chat-caption)] [.gr-line.add_&]:[color:var(--chat-diff-add-mark)] [.gr-line.del_&]:[color:var(--chat-diff-del-mark)] [&:not(amo-x)]:[.gr-cell.add_&]:[color:var(--chat-diff-add-mark)] [&:not(amo-x)]:[.gr-cell.del_&]:[color:var(--chat-diff-del-mark)]" aria-hidden="true">
                     {MARK[r.line.kind]}
                   </span>
                 )}
-                <span className="gr-text">
+                <span className="gr-text whitespace-pre pr-6 [color:var(--chat-label)] [.gr-cell_&]:whitespace-pre-wrap [.gr-cell_&]:wrap-anywhere [.gr-cell_&]:pr-3">
                   <CodeTokens tokens={tokensOf(tokens, r.line)} text={r.line.text} />
                 </span>
               </div>
@@ -270,7 +270,7 @@ function SplitLines(props: LinesProps) {
   const hasNotes = (cell: SideCell | null, side: "old" | "new") => owns(cell, side) && (draftAt === cell.row.key || visible(placed.get(cell.row.key) ?? []).length > 0);
   const notesAt = useNotesAt(props.highlights);
   return (
-    <div className="gr-lines gr-split" data-testid="diff-split">
+    <div className="gr-lines [.gr-scroll-wrap_&]:pr-3 [min-width:max-content] [padding:4px_0_40px] [font-family:var(--font-code)] text-[12.5px] leading-[20px] [.vw-review_&]:text-[13px] [.vp-proposal-scroll_&]:text-[13px] gr-split min-w-0" data-testid="diff-split">
       <LazyChunks
         items={pairs}
         size={CHUNK_ROWS}
@@ -284,13 +284,13 @@ function SplitLines(props: LinesProps) {
             <Hunk key={p.key} header={p.header} hidden={p.hidden} />
           ) : (
             <Fragment key={p.key}>
-              <div className={`gr-pair${active !== null && (p.left?.index === active || p.right?.index === active) ? " active" : ""}`} data-testid="diff-pair">
+              <div className={`gr-pair grid [grid-template-columns:minmax(0,1fr)_minmax(0,1fr)]${active !== null && (p.left?.index === active || p.right?.index === active) ? " active" : ""}`} data-testid="diff-pair">
                 <Cell cell={p.left} side="old" commentable={!props.readOnly && owns(p.left, "old")} props={props} />
                 <Cell cell={p.right} side="new" commentable={!props.readOnly && owns(p.right, "new")} props={props} />
               </div>
               {p.right?.row.line.newLine != null && <HighlightNotes notes={notesAt.get(p.right.row.line.newLine)} />}
               {(hasNotes(p.left, "old") || hasNotes(p.right, "new")) && (
-                <div className="gr-pair-notes">
+                <div className="gr-pair-notes grid [grid-template-columns:minmax(0,1fr)_minmax(0,1fr)] [&_>_div]:min-w-0">
                   <div>{owns(p.left, "old") && <Notes row={p.left.row} props={props} />}</div>
                   <div>{owns(p.right, "new") && <Notes row={p.right.row} props={props} />}</div>
                 </div>
@@ -304,23 +304,23 @@ function SplitLines(props: LinesProps) {
 }
 
 function Cell({ cell, side, commentable, props }: { cell: SideCell | null; side: "old" | "new"; commentable: boolean; props: LinesProps }) {
-  if (!cell) return <div className={`gr-cell blank ${side}`} aria-hidden="true" />;
+  if (!cell) return <div className={`gr-cell [&.hl]:[box-shadow:inset_3px_0_0_var(--gr-hl),inset_0_0_0_1px_color-mix(in_srgb,var(--gr-hl)_45%,transparent)] [&.hl.context]:[background-image:linear-gradient(var(--gr-hl-bg),var(--gr-hl-bg))] [&.hl.context]:[box-shadow:inset_3px_0_0_var(--gr-hl)] [&.hl-start]:relative [&.hl-start::before]:[content:''] [&.hl-start::before]:absolute [&.hl-start::before]:left-1.25 [&.hl-start::before]:[top:50%] [&.hl-start::before]:w-2.75 [&.hl-start::before]:h-2.75 [&.hl-start::before]:-mt-1.5 [&:not(amo-x)]:[&.hl-start::before]:[background:var(--gr-hl)] [&.hl-start::before]:pointer-events-none [&.hl-start::before]:[-webkit-mask:var(--gr-pen-mask)] [&.hl-start::before]:[mask:var(--gr-pen-mask)] [.gr-pair.active_>_&:first-child]:[box-shadow:inset_3px_0_0_var(--attention)] min-w-0 grid [grid-template-columns:44px_20px_18px_minmax(0,1fr)] items-start [&.old]:[border-right:0.5px_solid_var(--chat-hairline)] hover:[background:var(--tint)] [&.add]:[background:var(--chat-diff-add-bg)] [&.del]:[background:var(--chat-diff-del-bg)] [&:not(amo-x)]:[&.blank]:[background:repeating-linear-gradient(135deg,transparent_0_6px,var(--chat-hairline)_6px_7px),var(--chat-code-banner)] blank ${side}`} aria-hidden="true" />;
   const { row, index } = cell;
   const kind = row.line.kind === "context" ? "context" : row.line.kind;
   return (
     <div
-      className={`gr-cell ${side} ${kind}${side === "new" ? hlClass(props.highlights, row.line.newLine) : ""}`}
+      className={`gr-cell [&.hl]:[box-shadow:inset_3px_0_0_var(--gr-hl),inset_0_0_0_1px_color-mix(in_srgb,var(--gr-hl)_45%,transparent)] [&.hl.context]:[background-image:linear-gradient(var(--gr-hl-bg),var(--gr-hl-bg))] [&.hl.context]:[box-shadow:inset_3px_0_0_var(--gr-hl)] [&.hl-start]:relative [&.hl-start::before]:[content:''] [&.hl-start::before]:absolute [&.hl-start::before]:left-1.25 [&.hl-start::before]:[top:50%] [&.hl-start::before]:w-2.75 [&.hl-start::before]:h-2.75 [&.hl-start::before]:-mt-1.5 [&:not(amo-x)]:[&.hl-start::before]:[background:var(--gr-hl)] [&.hl-start::before]:pointer-events-none [&.hl-start::before]:[-webkit-mask:var(--gr-pen-mask)] [&.hl-start::before]:[mask:var(--gr-pen-mask)] [.gr-pair.active_>_&:first-child]:[box-shadow:inset_3px_0_0_var(--attention)] min-w-0 grid [grid-template-columns:44px_20px_18px_minmax(0,1fr)] items-start [&.old]:[border-right:0.5px_solid_var(--chat-hairline)] hover:[background:var(--tint)] [&.add]:[background:var(--chat-diff-add-bg)] [&.del]:[background:var(--chat-diff-del-bg)] [&:not(amo-x)]:[&.blank]:[background:repeating-linear-gradient(135deg,transparent_0_6px,var(--chat-hairline)_6px_7px),var(--chat-code-banner)] ${side} ${kind}${side === "new" ? hlClass(props.highlights, row.line.newLine) : ""}`}
       data-row={index}
       {...(commentable ? { "data-line": row.key } : {})}
       data-testid={`diff-cell-${side}`}
       onClick={(e) => plainClick(e) && props.onActivate(index)}
     >
-      <span className="gr-no">{(side === "old" ? row.line.oldLine : row.line.newLine) ?? ""}</span>
+      <span className="gr-no pr-2 text-right [color:var(--chat-caption)] select-none [.gr-plain_&]:[color:var(--text-faint)] [.gr-line.marked_&]:[color:var(--attention)] [.gr-line.marked_&]:[box-shadow:inset_2px_0_var(--attention)] [&:not(amo-x)]:[.gr-line.hl_&]:[color:var(--gr-hl)] [&:not(amo-x)]:[.gr-cell.hl_&]:[color:var(--gr-hl)]">{(side === "old" ? row.line.oldLine : row.line.newLine) ?? ""}</span>
       {commentable ? <AddButton row={row} open={props.draftAt === row.key} onDraft={props.onDraft} /> : <span />}
-      <span className="gr-mark" aria-hidden="true">
+      <span className="gr-mark text-center select-none [color:var(--chat-caption)] [.gr-line.add_&]:[color:var(--chat-diff-add-mark)] [.gr-line.del_&]:[color:var(--chat-diff-del-mark)] [&:not(amo-x)]:[.gr-cell.add_&]:[color:var(--chat-diff-add-mark)] [&:not(amo-x)]:[.gr-cell.del_&]:[color:var(--chat-diff-del-mark)]" aria-hidden="true">
         {MARK[kind]}
       </span>
-      <span className="gr-text">
+      <span className="gr-text whitespace-pre pr-6 [color:var(--chat-label)] [.gr-cell_&]:whitespace-pre-wrap [.gr-cell_&]:wrap-anywhere [.gr-cell_&]:pr-3">
         <CodeTokens tokens={tokensOf(props.tokens, row.line, side)} text={row.line.text} />
       </span>
     </div>
@@ -334,7 +334,7 @@ function Cell({ cell, side, commentable, props }: { cell: SideCell | null; side:
  */
 function FloatDraft({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="float-anchor">
+    <div className="float-anchor relative h-0 [&_>_.float-note]:top-0.5 [&_>_.float-note]:left-27 [.gr-plain_&_>_.float-note]:[left:calc(var(--gr-no-w,52px)_+_24px)] [.gr-split_&_>_.float-note]:left-16 [.gr-comment_>_&]:-mt-1.5 [.gr-comment_>_&_>_.float-note]:top-2.5 [&:not(amo-x)]:[.gr-comment_>_&_>_.float-note]:-left-3.25">
       <FloatBox className="gr-float" width={400} title={title} label={title} testId="comment-float">
         {children}
       </FloatBox>
@@ -373,7 +373,7 @@ export function CommentDraft({
   const save = () => note.trim() && onSave(note.trim());
   return (
     <form
-      className="gr-draft"
+      className="gr-draft [.wb-tab-panel_&]:[border-color:color-mix(in_srgb,var(--wb-focus)_35%,var(--wb-line))] [.gr-plain_&]:[margin-left:calc(var(--gr-no-w,52px)_+_24px)] [margin:4px_24px_6px_108px] max-w-160 [padding:8px_12px] [border-radius:var(--r-l)] [border:1px_solid_var(--selection)] [background:var(--tint)] [font-family:var(--font-ui)] [font-size:var(--fs-sm)] [line-height:var(--lh)] [color:var(--text)] flex flex-col gap-1.5 [&_textarea]:[padding:6px_8px] [&_textarea]:[border-radius:var(--r-m)] [&_textarea]:[border:1px_solid_var(--border-strong)] [&_textarea]:[background:var(--panel)] [&_textarea]:[color:var(--text)] [&_textarea]:[font-size:var(--fs-sm)] [&_textarea]:[resize:vertical] [&:not(amo-x)]:[.gr-pair-notes_&]:[margin:4px_16px_6px_64px] [&:not(amo-x):not(amo-x)]:[.float-note_>_&]:m-0 [.float-note_>_&]:p-0 [.float-note_>_&]:[max-width:none] [.float-note_>_&]:border-0 [.float-note_>_&]:[border-radius:0] [.float-note_>_&]:bg-none [.float-note_>_&_textarea]:[background:var(--bg)] [.float-note_>_&_textarea]:resize-none"
       data-testid="comment-draft"
       data-anchor={anchor}
       onSubmit={(e) => {
@@ -395,7 +395,7 @@ export function CommentDraft({
         placeholder={placeholder}
         aria-label={label}
       />
-      <div className="add-ws-actions">
+      <div className="add-ws-actions flex gap-1.5">
         <button type="submit" className="btn-primary small" disabled={busy || !note.trim()}>
           保存
         </button>
@@ -413,22 +413,22 @@ function CommentCard({ comment, busy, onEdit, onDelete, where, onLocate }: { com
   const editKey = editDraftKey(comment.id);
   const sent = comment.state === "sent";
   return (
-    <div className={sent ? "gr-comment sent" : "gr-comment"} data-testid="review-comment">
+    <div className={sent ? "gr-comment [.wb-tab-panel_&]:[border-color:color-mix(in_srgb,var(--wb-focus)_35%,var(--wb-line))] [.gr-plain_&]:[margin-left:calc(var(--gr-no-w,52px)_+_24px)] [margin:4px_24px_6px_108px] max-w-160 [padding:8px_12px] [border-radius:var(--r-l)] [border:1px_solid_var(--selection)] [background:var(--tint)] [font-family:var(--font-ui)] [font-size:var(--fs-sm)] [line-height:var(--lh)] [color:var(--text)] flex flex-col gap-1.5 [&.sent]:[opacity:0.7] [&.sent]:[background:var(--panel-raised)] [&:not(amo-x)]:[&.sent]:[border-color:var(--border)] [&:not(amo-x)]:[.gr-elsewhere_&]:ml-4 [&:not(amo-x)]:[.gr-pair-notes_&]:[margin:4px_16px_6px_64px] sent" : "gr-comment [.wb-tab-panel_&]:[border-color:color-mix(in_srgb,var(--wb-focus)_35%,var(--wb-line))] [.gr-plain_&]:[margin-left:calc(var(--gr-no-w,52px)_+_24px)] [margin:4px_24px_6px_108px] max-w-160 [padding:8px_12px] [border-radius:var(--r-l)] [border:1px_solid_var(--selection)] [background:var(--tint)] [font-family:var(--font-ui)] [font-size:var(--fs-sm)] [line-height:var(--lh)] [color:var(--text)] flex flex-col gap-1.5 [&.sent]:[opacity:0.7] [&.sent]:[background:var(--panel-raised)] [&:not(amo-x)]:[&.sent]:[border-color:var(--border)] [&:not(amo-x)]:[.gr-elsewhere_&]:ml-4 [&:not(amo-x)]:[.gr-pair-notes_&]:[margin:4px_16px_6px_64px]"} data-testid="review-comment">
       {where && (
-        <div className="gr-comment-where">
+        <div className="gr-comment-where flex flex-col gap-0.5 [font-size:var(--fs-cap)] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:whitespace-pre [&_code]:overflow-hidden [&_code]:text-ellipsis [&_code]:[color:var(--text)]">
           <span>{where}</span>
           <code>{comment.lineText.trim() || "（空行）"}</code>
         </div>
       )}
-      <span className="gr-comment-note">{comment.note}</span>
+      <span className="gr-comment-note whitespace-pre-wrap">{comment.note}</span>
       {editing && (
         <FloatDraft title="修改这条批注">
           <CommentDraft busy={busy} store={editKey} anchor={`${comment.side}:${comment.line}`} initial={comment.note} label="修改批注" onSave={(note) => onEdit(comment.id, note)} onCancel={() => dropDraft(editKey)} />
         </FloatDraft>
       )}
       {!editing && (
-        <div className="anno-actions">
-          {sent && <span className="gr-comment-sent">已发送</span>}
+        <div className="anno-actions flex gap-1 justify-end [.anno-card.sent_&]:mt-0.5 items-center">
+          {sent && <span className="gr-comment-sent mr-auto [font-size:var(--fs-cap)] [color:var(--text-faint)]">已发送</span>}
           {onLocate && (
             <button type="button" className="link-btn" onClick={onLocate}>
               定位

@@ -65,13 +65,13 @@ export function ResumePicker({ link, projects, projectId, onPick, onClose }: { l
   const preview = picked ? previews[picked.id] : undefined;
 
   return (
-    <Modal portal className="prompt-modal resume-modal" labelledBy="resume-title" testId="resume-dialog" onClose={onClose}>
+    <Modal portal className="prompt-modal w-205 gap-3 resume-modal" labelledBy="resume-title" testId="resume-dialog" onClose={onClose}>
       <span className="modal-title" id="resume-title">
         接续已有会话
       </span>
-      <span className="settings-hint">在终端或 Claude 桌面版里开的 Claude 会话。接过来的是一份副本：原会话不动，那边还开着也没关系。</span>
-      <div className="prompt-body">
-        <div className="prompt-side">
+      <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">在终端或 Claude 桌面版里开的 Claude 会话。接过来的是一份副本：原会话不动，那边还开着也没关系。</span>
+      <div className="prompt-body [.resume-modal_&]:h-105 flex gap-3 h-95 min-h-0">
+        <div className="prompt-side w-65 flex-none flex flex-col gap-1.5 min-h-0">
           <input
             ref={search}
             className="field"
@@ -92,14 +92,14 @@ export function ResumePicker({ link, projects, projectId, onPick, onClose }: { l
               }
             }}
           />
-          <div className="prompt-list" role="listbox" aria-label="会话">
+          <div className="prompt-list flex-1 min-h-0 overflow-auto flex flex-col gap-0.5" role="listbox" aria-label="会话">
             {groups.map((g) => (
-              <div key={g.id ?? "none"} className="resume-group" role="group" aria-label={g.name}>
-                <span className="resume-group-name">{g.name}</span>
+              <div key={g.id ?? "none"} className="resume-group flex flex-col gap-0.5 [.resume-group_+_&]:mt-2" role="group" aria-label={g.name}>
+                <span className="resume-group-name [padding:2px_8px] [font-size:var(--fs-cap)] [color:var(--text-faint)] [letter-spacing:0.04em]">{g.name}</span>
                 {g.sessions.map((s) => (
-                  <button key={s.id} type="button" role="option" aria-selected={s.id === picked?.id} className="prompt-item" onClick={() => setPickedId(s.id)} onDoubleClick={() => onPick(s)} data-testid="resume-item" data-id={s.id}>
-                    <span className="prompt-item-title">{s.title}</span>
-                    <span className="prompt-item-sub">
+                  <button key={s.id} type="button" role="option" aria-selected={s.id === picked?.id} className="prompt-item flex flex-col gap-0.5 [padding:6px_8px] [border:1px_solid_transparent] [border-radius:var(--r-m)] bg-transparent [color:var(--text)] [font:inherit] text-left cursor-pointer hover:[background:var(--tint)] aria-selected:[border-color:var(--primary)] aria-selected:[background:var(--tint)] disabled:cursor-default disabled:[opacity:0.6]" onClick={() => setPickedId(s.id)} onDoubleClick={() => onPick(s)} data-testid="resume-item" data-id={s.id}>
+                    <span className="prompt-item-title text-[13px] font-medium wrap-anywhere">{s.title}</span>
+                    <span className="prompt-item-sub text-[12px] [color:var(--text-dim)]">
                       {SOURCE_LABEL[s.source]} · {relativeTime(s.lastModified)}
                       {s.bytes !== undefined ? ` · ${formatBytes(s.bytes)}` : ""}
                     </span>
@@ -107,27 +107,27 @@ export function ResumePicker({ link, projects, projectId, onPick, onClose }: { l
                 ))}
               </div>
             ))}
-            {error && <span className="form-error prompt-empty">{error}</span>}
-            {list?.unavailable && <span className="settings-hint prompt-empty" data-testid="resume-unavailable">{list.unavailable}</span>}
+            {error && <span className="form-error prompt-empty [padding:6px_2px]">{error}</span>}
+            {list?.unavailable && <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0] prompt-empty [padding:6px_2px]" data-testid="resume-unavailable">{list.unavailable}</span>}
             {list && !list.unavailable && !flat.length && (
-              <span className="settings-hint prompt-empty" data-testid="resume-empty">
+              <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0] prompt-empty [padding:6px_2px]" data-testid="resume-empty">
                 {list.sessions.length ? "没有符合的会话。" : "没有可以接续的会话：终端和 Claude 桌面版里的 Claude 会话都已经在 Studio 里了，或者还没有。"}
               </span>
             )}
-            {!list && !error && <span className="settings-hint prompt-empty">正在读取…</span>}
+            {!list && !error && <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0] prompt-empty [padding:6px_2px]">正在读取…</span>}
           </div>
         </div>
-        <div className="prompt-main">
+        <div className="prompt-main flex-1 min-w-0 flex flex-col [border:1px_solid_var(--border)] [border-radius:var(--r-m)] [padding:10px_12px]">
           {picked ? (
-            <div className="prompt-preview" data-testid="resume-preview">
-              <div className="prompt-preview-head">
-                <span className="prompt-item-title">{picked.title}</span>
+            <div className="prompt-preview flex-1 min-h-0 flex flex-col gap-2" data-testid="resume-preview">
+              <div className="prompt-preview-head flex items-baseline gap-2.5 flex-wrap">
+                <span className="prompt-item-title text-[13px] font-medium wrap-anywhere">{picked.title}</span>
               </div>
-              <dl className="resume-facts">
+              <dl className="resume-facts grid [grid-template-columns:auto_1fr] [gap:2px_12px] m-0 [font-size:var(--fs-sm)] [&_dt]:[color:var(--text-faint)] [&_dd]:m-0 [&_dd]:min-w-0 [&_dd]:wrap-anywhere">
                 <dt>来自</dt>
                 <dd>{SOURCE_LABEL[picked.source]}</dd>
                 <dt>目录</dt>
-                <dd className="resume-path">{picked.cwd}</dd>
+                <dd className="resume-path [font-family:var(--font-code)] text-[12px]">{picked.cwd}</dd>
                 {picked.gitBranch && (
                   <>
                     <dt>分支</dt>
@@ -145,24 +145,24 @@ export function ResumePicker({ link, projects, projectId, onPick, onClose }: { l
                   </>
                 )}
               </dl>
-              <div className="resume-tail" data-testid="resume-tail">
-                {preview === undefined && <span className="settings-hint">正在读取最后几条…</span>}
+              <div className="resume-tail flex-1 min-h-0 overflow-auto flex flex-col gap-2 pt-2 [border-top:1px_solid_var(--border)]" data-testid="resume-tail">
+                {preview === undefined && <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">正在读取最后几条…</span>}
                 {typeof preview === "string" && <span className="form-error">{preview}</span>}
                 {typeof preview === "object" &&
                   preview.messages.map((m, i) => (
-                    <div key={i} className={`resume-msg ${m.role}`}>
-                      <span className="resume-role">{m.role === "user" ? "你" : "Claude"}</span>
-                      <span className="resume-text">{m.text}</span>
+                    <div key={i} className={`resume-msg flex flex-col gap-0.5 ${m.role}`}>
+                      <span className="resume-role [font-size:var(--fs-cap)] [color:var(--text-faint)]">{m.role === "user" ? "你" : "Claude"}</span>
+                      <span className="resume-text [.resume-msg.user_&]:[color:var(--text)] [.resume-msg.user_&]:font-medium text-[13px] [line-height:var(--lh)] whitespace-pre-wrap wrap-anywhere [color:var(--text-dim)]">{m.text}</span>
                     </div>
                   ))}
               </div>
             </div>
           ) : (
-            <span className="settings-hint prompt-empty">{list ? "选一个会话看它最后聊到哪。" : "正在读取…"}</span>
+            <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0] prompt-empty [padding:6px_2px]">{list ? "选一个会话看它最后聊到哪。" : "正在读取…"}</span>
           )}
         </div>
       </div>
-      <div className="settings-row end">
+      <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5 end">
         <button type="button" className="btn-ghost small" onClick={onClose}>
           取消
         </button>

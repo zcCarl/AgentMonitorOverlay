@@ -42,21 +42,21 @@ export function CanvasSidebar(props: CanvasSidebarProps) {
   const { tab, onTab, width, talkCount = 0 } = props;
   const tabs = sidebarTabs(props);
   return (
-    <aside className="canvas-side" aria-label="画布侧栏" style={{ flexBasis: width, width }} data-testid="canvas-side">
-      <div role="tablist" aria-label="侧栏" className="canvas-side-tabs">
+    <aside className="canvas-side [border-left:1px_solid_var(--border)] flex flex-col [background:var(--panel)] min-w-0 flex-none p-0 gap-0 overflow-hidden [container:canvas-side_/_inline-size]" aria-label="画布侧栏" style={{ flexBasis: width, width }} data-testid="canvas-side">
+      <div role="tablist" aria-label="侧栏" className="canvas-side-tabs flex-none flex items-stretch h-10 [padding:0_8px] [border-bottom:1px_solid_var(--border)] [background:var(--panel)]">
         {tabs.map(([id, label, short]) => (
-          <button key={id} type="button" role="tab" aria-selected={tab === id} aria-label={id === "talk" && talkCount ? `${label} ${talkCount}` : label} className="canvas-side-tab" onClick={() => onTab(id)} data-testid={`side-tab-${id}`} title={label}>
+          <button key={id} type="button" role="tab" aria-selected={tab === id} aria-label={id === "talk" && talkCount ? `${label} ${talkCount}` : label} className="canvas-side-tab flex-auto min-w-0 inline-flex items-center justify-center gap-1.25 [padding:0_6px] border-0 [border-radius:0] bg-transparent [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-sm)] whitespace-nowrap cursor-pointer [box-shadow:inset_0_-2px_0_transparent] hover:[color:var(--text)] aria-selected:[color:var(--text)] aria-selected:font-semibold aria-selected:[box-shadow:inset_0_-2px_0_var(--primary)] focus-visible:[outline:1px_solid_var(--primary)] focus-visible:[outline-offset:-3px] [&_.tab-short]:hidden @max-[300px]/canvas-side:[&:has(.tab-short)_.tab-full]:hidden @max-[300px]/canvas-side:[&_.tab-short]:inline" onClick={() => onTab(id)} data-testid={`side-tab-${id}`} title={label}>
             <span className="tab-full">{label}</span>
             {short !== label && <span className="tab-short">{short}</span>}
             {id === "talk" && talkCount > 0 && (
-              <span className="side-tab-count" data-testid="side-talk-count" title={`${talkCount} 个问题待你确认`}>
+              <span className="side-tab-count min-w-4 h-4 [padding:0_4px] box-border [border-radius:8px] [background:var(--attention)] [color:#fff] text-[10.5px] font-semibold inline-flex items-center justify-center" data-testid="side-talk-count" title={`${talkCount} 个问题待你确认`}>
                 {talkCount}
               </span>
             )}
           </button>
         ))}
       </div>
-      <div className="canvas-side-body" role="tabpanel" aria-label={tabs.find(([id]) => id === tab)?.[1]}>
+      <div className="canvas-side-body flex-1 min-h-0 overflow-y-auto overflow-x-hidden [padding:14px_16px] flex flex-col gap-3.5" role="tabpanel" aria-label={tabs.find(([id]) => id === tab)?.[1]}>
         {tab === "todo" && props.todoTab}
         {tab === "talk" && props.talkTab}
         {tab === "docs" && props.docsTab}

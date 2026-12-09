@@ -17,7 +17,7 @@ export function OptionsPicker({
   /** "stack" for narrow columns. */
   layout?: "row" | "stack";
 }) {
-  if (!choices) return <span className="options-loading">正在读取可选模型…</span>;
+  if (!choices) return <span className="options-loading text-[12px] [color:var(--text-dim)]">正在读取可选模型…</span>;
   const model = activeModel(choices, value);
   const fallback = defaultModel(choices);
   const efforts = model?.efforts ?? [];
@@ -37,8 +37,8 @@ export function OptionsPicker({
     onChange(next);
   };
   return (
-    <div className={`options-picker ${layout}`} data-testid="options-picker">
-      <label className="inline-field">
+    <div className={`options-picker flex flex-wrap [gap:8px_12px] items-center [&.stack]:flex-col [&.stack]:items-stretch [&.stack]:gap-1.5 [&_select]:max-w-55 [.new-session_&]:text-[12px] [.new-session_&_select]:max-w-32.5 ${layout}`} data-testid="options-picker">
+      <label className="inline-field flex items-center gap-1.5 text-[12px] [color:var(--text-dim)] [&_select]:[height:var(--ctl-s)] [&_select]:[padding:0_6px] [&_select]:[border-radius:var(--r-btn)] [&_select]:[border:1px_solid_var(--border-strong)] [&_select]:[background:var(--panel)] [&_select]:[color:var(--text)] [&_select]:[font-size:var(--fs-sm)] [.options-picker.stack_&]:justify-between [.gr-bar_&_select]:max-w-85">
         型号
         <select value={value.model ?? ""} disabled={disabled} onChange={(e) => set({ model: e.target.value })}>
           <option value="">默认{fallback ? `（${fallback.label}）` : ""}</option>
@@ -49,7 +49,7 @@ export function OptionsPicker({
           ))}
         </select>
       </label>
-      <label className="inline-field">
+      <label className="inline-field flex items-center gap-1.5 text-[12px] [color:var(--text-dim)] [&_select]:[height:var(--ctl-s)] [&_select]:[padding:0_6px] [&_select]:[border-radius:var(--r-btn)] [&_select]:[border:1px_solid_var(--border-strong)] [&_select]:[background:var(--panel)] [&_select]:[color:var(--text)] [&_select]:[font-size:var(--fs-sm)] [.options-picker.stack_&]:justify-between [.gr-bar_&_select]:max-w-85">
         思考强度
         <select value={value.effort ?? ""} disabled={disabled || efforts.length === 0} onChange={(e) => set({ effort: e.target.value })}>
           <option value="">默认{model?.defaultEffort ? `（${effortLabel(model.defaultEffort)}）` : ""}</option>
@@ -60,7 +60,7 @@ export function OptionsPicker({
           ))}
         </select>
       </label>
-      <label className="inline-field">
+      <label className="inline-field flex items-center gap-1.5 text-[12px] [color:var(--text-dim)] [&_select]:[height:var(--ctl-s)] [&_select]:[padding:0_6px] [&_select]:[border-radius:var(--r-btn)] [&_select]:[border:1px_solid_var(--border-strong)] [&_select]:[background:var(--panel)] [&_select]:[color:var(--text)] [&_select]:[font-size:var(--fs-sm)] [.options-picker.stack_&]:justify-between [.gr-bar_&_select]:max-w-85">
         权限
         <select value={value.permission ?? ""} disabled={disabled} onChange={(e) => set({ permission: e.target.value })}>
           <option value="">默认{permissionDefault ? `（${permissionDefault.label}）` : ""}</option>

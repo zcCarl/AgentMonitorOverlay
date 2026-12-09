@@ -40,13 +40,13 @@ export function ProposalsPanel({
 }) {
   if (!proposals.length) return null;
   return (
-    <section className="proposals" aria-label="调度提案">
-      <div className="anno-head">
-        <span className="anno-title">调度提案</span>
-        <span className="anno-count">{proposals.length}</span>
-        <span className="proposal-sub">批准后才会建任务并开始第一轮</span>
+    <section className="proposals [margin:14px_24px_0] [padding:12px_14px] [border-radius:var(--r-l)] [border:1px_solid_var(--attention-border)] [background:var(--attention-bg)] flex flex-col gap-2.5" aria-label="调度提案">
+      <div className="anno-head flex items-baseline gap-2">
+        <span className="anno-title font-semibold [font-size:var(--fs-sm)]">调度提案</span>
+        <span className="anno-count text-[12px] [color:var(--text-dim)]">{proposals.length}</span>
+        <span className="proposal-sub text-[12px] [color:var(--text-dim)] font-normal">批准后才会建任务并开始第一轮</span>
       </div>
-      <div className="proposal-list">
+      <div className="proposal-list grid [grid-template-columns:repeat(auto-fill,minmax(360px,1fr))] gap-2.5">
         {proposals.map((p) => (
           <ProposalCard
             key={p.id}
@@ -101,16 +101,16 @@ function ProposalCard({
     }
   }
   return (
-    <div className="proposal-card" data-testid="proposal-card">
-      <span className="proposal-title">{todo?.text ?? "（待办已不存在）"}</span>
-      <span className="proposal-sub">
+    <div className="proposal-card flex flex-col gap-1.5 [padding:10px_12px] [border-radius:8px] [border:1px_solid_var(--border)] [background:var(--panel)]" data-testid="proposal-card">
+      <span className="proposal-title text-[13px] font-medium">{todo?.text ?? "（待办已不存在）"}</span>
+      <span className="proposal-sub text-[12px] [color:var(--text-dim)] font-normal">
         在 {workspace?.name ?? "?"}
         {idle ? " · 现在空闲" : " · 现在忙碌"}
         {proposal.reason ? ` · ${proposal.reason}` : ""}
       </span>
-      <textarea className="proposal-text" value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={4} aria-label="提案提示词" />
-      <div className="composer-bar">
-        <label className="inline-field">
+      <textarea className="proposal-text w-full box-border [padding:8px_10px] [border-radius:8px] [border:1px_solid_var(--border)] [background:var(--bg,var(--panel-raised))] [color:var(--text)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] text-[13px] [resize:vertical]" value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={4} aria-label="提案提示词" />
+      <div className="composer-bar flex items-center gap-2.5 flex-wrap">
+        <label className="inline-field flex items-center gap-1.5 text-[12px] [color:var(--text-dim)] [&_select]:[height:var(--ctl-s)] [&_select]:[padding:0_6px] [&_select]:[border-radius:var(--r-btn)] [&_select]:[border:1px_solid_var(--border-strong)] [&_select]:[background:var(--panel)] [&_select]:[color:var(--text)] [&_select]:[font-size:var(--fs-sm)] [.options-picker.stack_&]:justify-between [.gr-bar_&_select]:max-w-85">
           模型
           <select value={profileId} onChange={(e) => setProfileId(e.target.value)} aria-label="提案模型">
             {pickable(profiles, profileId).map((p) => (
@@ -121,7 +121,7 @@ function ProposalCard({
           </select>
         </label>
         {error && <span className="form-error">{error}</span>}
-        <span className="spacer" />
+        <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
         <button type="button" className="btn-ghost small" onClick={() => void decide(false)} disabled={busy}>
           拒绝
         </button>

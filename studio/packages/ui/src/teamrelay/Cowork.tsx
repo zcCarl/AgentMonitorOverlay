@@ -54,21 +54,21 @@ export function CoworkBar({ link, session, joined, onError }: { link: HostLink; 
     }
   };
   return (
-    <div className="cowork-bar" data-testid="cowork-bar">
+    <div className="cowork-bar flex flex-col gap-0.5 [margin:0_0_6px]" data-testid="cowork-bar">
       {mine.map((j) => {
         const st = COWORK_STATE[j.state];
         return (
-          <span key={j.coworkId} className="cowork-line" data-testid="cowork-line" data-state={j.state}>
-            <span className="cowork-mark">协作</span>
-            <button type="button" className="cowork-text cowork-open" title={`在 AMO 中转里打开这个协作（这个会话在里面显示为「${j.name}」）`} onClick={() => void open(j)} data-testid="cowork-open">
+          <span key={j.coworkId} className="cowork-line flex items-center gap-2 [padding:2px_12px] [font-size:var(--fs-sm)] [color:var(--text-dim)] min-w-0 [&_.btn-ghost]:flex-none" data-testid="cowork-line" data-state={j.state}>
+            <span className="cowork-mark flex-none [padding:0_6px] [border-radius:var(--r-btn)] [border:1px_solid_var(--border)] [color:var(--text)] text-[11px] leading-[18px]">协作</span>
+            <button type="button" className="cowork-text [flex:0_1_auto] min-w-0 overflow-hidden text-ellipsis whitespace-nowrap cowork-open [padding:0_4px] [border:1px_solid_transparent] [border-radius:var(--r-btn)] bg-transparent [color:inherit] [font:inherit] text-left cursor-pointer hover:[border-color:var(--border)] hover:[background:var(--panel)] hover:[color:var(--text)]" title={`在 AMO 中转里打开这个协作（这个会话在里面显示为「${j.name}」）`} onClick={() => void open(j)} data-testid="cowork-open">
               「{j.coworkTitle}」{j.ended ? "（已结束）" : ""} · 这个会话的 AI：
-              <span className={`cowork-state ${j.state}`} title={st.hint} data-testid="cowork-state">
+              <span className={`cowork-state [color:var(--text)] [&.owner]:[color:var(--attention)] [&.owner]:font-semibold ${j.state}`} title={st.hint} data-testid="cowork-state">
                 {st.mark} {st.label}
               </span>
-              {j.queued > 0 && <span className="cowork-dim"> · 排队 {j.queued} 条</span>}
+              {j.queued > 0 && <span className="cowork-dim [color:var(--text-dim)] font-normal"> · 排队 {j.queued} 条</span>}
             </button>
             {j.drafts > 0 && (
-              <span className="cowork-drafts" title="「AI 发起 @ 和提问」关着：AI 想 @ 人或开子会话时先存成草稿，在中转里发出或不发" data-testid="cowork-drafts">
+              <span className="cowork-drafts flex-none [color:var(--attention)]" title="「AI 发起 @ 和提问」关着：AI 想 @ 人或开子会话时先存成草稿，在中转里发出或不发" data-testid="cowork-drafts">
                 {j.drafts} 条草稿等你确认
               </span>
             )}
@@ -116,25 +116,25 @@ export function CoworkJoinDialog({ link, session, taskTitle, joined, onClose, on
   };
   const chosen = list?.coworks.find((c) => c.id === pick);
   return (
-    <Modal className="cowork-dialog" label="拉进协作" testId="cowork-join-dialog" busy={busy} onClose={onClose}>
+    <Modal className="cowork-dialog [width:min(560px,92vw)] flex flex-col gap-2.5" label="拉进协作" testId="cowork-join-dialog" busy={busy} onClose={onClose}>
       <span className="modal-title">拉进协作</span>
-      <span className="settings-hint">把这个会话拉进你在 AMO 中转里参加的一个协作：它就能以你的 AI 的身份在里面回复、提问、写白板，不用每次再问你。只有有人 @ 它、或回复它发起的子会话时才会送进这个会话，而且等这一轮做完、你没在打字时才送。</span>
-      {!list && !error && <span className="settings-hint">正在读你的协作…</span>}
-      {list && !list.coworks.length && <span className="settings-hint" data-testid="cowork-none">你还没有参加协作：先在 AMO 中转里发起一个，或请别人把你拉进去。</span>}
+      <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">把这个会话拉进你在 AMO 中转里参加的一个协作：它就能以你的 AI 的身份在里面回复、提问、写白板，不用每次再问你。只有有人 @ 它、或回复它发起的子会话时才会送进这个会话，而且等这一轮做完、你没在打字时才送。</span>
+      {!list && !error && <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">正在读你的协作…</span>}
+      {list && !list.coworks.length && <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]" data-testid="cowork-none">你还没有参加协作：先在 AMO 中转里发起一个，或请别人把你拉进去。</span>}
       {list && list.coworks.length > 0 && (
-        <div className="cowork-choices" role="radiogroup" aria-label="协作">
+        <div className="cowork-choices flex flex-col gap-1.5 [max-height:46vh] overflow-auto" role="radiogroup" aria-label="协作">
           {list.coworks.map((c) => {
             const here = inIt.has(c.id);
             return (
-              <label key={c.id} className={`cowork-choice${pick === c.id ? " on" : ""}${c.ended || here ? " off" : ""}`} data-testid="cowork-choice">
+              <label key={c.id} className={`cowork-choice flex items-start gap-2 [padding:8px_10px] [border-radius:var(--r-l)] [border:1px_solid_var(--border)] cursor-pointer [&.on]:[border-color:var(--primary)] [&.off]:[opacity:0.6] [&.off]:cursor-default [&_input[type='radio']]:mt-0.75${pick === c.id ? " on" : ""}${c.ended || here ? " off" : ""}`} data-testid="cowork-choice">
                 <input type="radio" name="cowork" value={c.id} checked={pick === c.id} disabled={c.ended || here} onChange={() => setPick(c.id)} />
-                <span className="cowork-choice-text">
+                <span className="cowork-choice-text flex flex-col gap-1 min-w-0 flex-1 [font-size:var(--fs-sm)] [&_select]:max-w-full">
                   <b>{c.title}</b>
                   {c.ended ? "（已结束）" : here ? "（已经在里面）" : ""}
-                  <span className="cowork-dim">
+                  <span className="cowork-dim [color:var(--text-dim)] font-normal">
                     {[c.members.join("、"), c.agents.length ? `${c.agents.length} 个 AI` : "", c.repo && `${c.repo}${c.branch ? ` · ${c.branch}` : ""}`].filter(Boolean).join(" · ")}
                   </span>
-                  {c.goal.trim() && <span className="cowork-goal">{c.goal.trim()}</span>}
+                  {c.goal.trim() && <span className="cowork-goal [color:var(--text-dim)] text-[12px] [line-height:1.5] [display:-webkit-box] [-webkit-line-clamp:2] [-webkit-box-orient:vertical] overflow-hidden">{c.goal.trim()}</span>}
                 </span>
               </label>
             );
@@ -142,9 +142,9 @@ export function CoworkJoinDialog({ link, session, taskTitle, joined, onClose, on
         </div>
       )}
       {list && list.coworks.length > 0 && (
-        <label className="cowork-label">
+        <label className="cowork-label flex items-center gap-1.5 [font-size:var(--fs-sm)] [&_input]:flex-1 [&_input]:min-w-0">
           <span>在协作里叫</span>
-          <span className="cowork-name-preview">{list.me} 的 AI · </span>
+          <span className="cowork-name-preview [color:var(--text-dim)] whitespace-nowrap">{list.me} 的 AI · </span>
           <input value={label} maxLength={60} onChange={(e) => setLabel(e.target.value)} aria-label="会话名" data-testid="cowork-label" />
         </label>
       )}
@@ -153,9 +153,9 @@ export function CoworkJoinDialog({ link, session, taskTitle, joined, onClose, on
           {error}
         </span>
       )}
-      <div className="description-dialog-actions">
-        {chosen && <span className="settings-hint">别人看到的是「{list!.me} 的 AI · {label.trim() || "会话"}」</span>}
-        <span className="spacer" />
+      <div className="description-dialog-actions flex items-center gap-2">
+        {chosen && <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">别人看到的是「{list!.me} 的 AI · {label.trim() || "会话"}」</span>}
+        <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
         <button type="button" className="btn-ghost" onClick={onClose}>
           取消
         </button>
@@ -224,15 +224,15 @@ function HandoffDialog({ link, handoff: h, tasks, sessions, workspaces, profiles
   };
   const sessionText = (s: Session) => `${taskOf.get(s.taskId!)?.title || "未命名任务"} · ${s.title || "会话"}`;
   return (
-    <Modal className="cowork-dialog" label="转到我的会话" testId="cowork-handoff-dialog" busy={busy} onClose={() => void act("dismiss")}>
+    <Modal className="cowork-dialog [width:min(560px,92vw)] flex flex-col gap-2.5" label="转到我的会话" testId="cowork-handoff-dialog" busy={busy} onClose={() => void act("dismiss")}>
       <span className="modal-title">转到我的会话</span>
-      <span className="settings-hint">
+      <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">
         你在 AMO 中转里把协作「{h.coworkTitle}」的子会话「{h.title}」（{h.from} 问 {h.to}）转到了这里。选一个会话接手：它会被拉进这个协作，收到子会话的全文；你和它商量后，可以让它替你回复，也可以自己去回。
       </span>
-      <div className="cowork-choices" role="radiogroup" aria-label="接手的会话">
-        <label className={`cowork-choice${mode === "session" ? " on" : ""}${choices.length ? "" : " off"}`}>
+      <div className="cowork-choices flex flex-col gap-1.5 [max-height:46vh] overflow-auto" role="radiogroup" aria-label="接手的会话">
+        <label className={`cowork-choice flex items-start gap-2 [padding:8px_10px] [border-radius:var(--r-l)] [border:1px_solid_var(--border)] cursor-pointer [&.on]:[border-color:var(--primary)] [&.off]:[opacity:0.6] [&.off]:cursor-default [&_input[type='radio']]:mt-0.75${mode === "session" ? " on" : ""}${choices.length ? "" : " off"}`}>
           <input type="radio" name="handoff-mode" checked={mode === "session"} disabled={!choices.length} onChange={() => setMode("session")} data-testid="handoff-existing" />
-          <span className="cowork-choice-text">
+          <span className="cowork-choice-text flex flex-col gap-1 min-w-0 flex-1 [font-size:var(--fs-sm)] [&_select]:max-w-full">
             <b>已有的会话</b>
             <select value={sessionId} disabled={mode !== "session" || !choices.length} onChange={(e) => setSessionId(e.target.value)} aria-label="会话" data-testid="handoff-session">
               {choices.map((s) => (
@@ -243,11 +243,11 @@ function HandoffDialog({ link, handoff: h, tasks, sessions, workspaces, profiles
             </select>
           </span>
         </label>
-        <label className={`cowork-choice${mode === "new" ? " on" : ""}`}>
+        <label className={`cowork-choice flex items-start gap-2 [padding:8px_10px] [border-radius:var(--r-l)] [border:1px_solid_var(--border)] cursor-pointer [&.on]:[border-color:var(--primary)] [&.off]:[opacity:0.6] [&.off]:cursor-default [&_input[type='radio']]:mt-0.75${mode === "new" ? " on" : ""}`}>
           <input type="radio" name="handoff-mode" checked={mode === "new"} onChange={() => setMode("new")} data-testid="handoff-new" />
-          <span className="cowork-choice-text">
+          <span className="cowork-choice-text flex flex-col gap-1 min-w-0 flex-1 [font-size:var(--fs-sm)] [&_select]:max-w-full">
             <b>新开一个任务</b>
-            <span className="cowork-new-row">
+            <span className="cowork-new-row flex gap-1.5 flex-wrap">
               <select value={workspaceId} disabled={mode !== "new"} onChange={(e) => setWorkspaceId(e.target.value)} aria-label="项目" data-testid="handoff-workspace">
                 {live.map((w) => (
                   <option key={w.id} value={w.id}>
@@ -271,8 +271,8 @@ function HandoffDialog({ link, handoff: h, tasks, sessions, workspaces, profiles
           {error}
         </span>
       )}
-      <div className="description-dialog-actions">
-        <span className="spacer" />
+      <div className="description-dialog-actions flex items-center gap-2">
+        <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
         <button type="button" className="btn-ghost" disabled={busy} onClick={() => void act("dismiss")} data-testid="handoff-dismiss">
           不转了
         </button>

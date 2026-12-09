@@ -80,7 +80,7 @@ export function FrameFind({ active, frame }: { active: boolean; frame: RefObject
     setResult({ count: 0, current: -1 });
   };
   return (
-    <div className="find-bar" role="search" data-testid="find-bar">
+    <div className="find-bar [.thread-wrap_>_&]:top-11 [.thread-wrap_>_&]:right-3.5 absolute top-2 right-7 z-5 flex items-center gap-1 [padding:4px_6px] [border:1px_solid_var(--border-strong)] [border-radius:var(--r-l)] [background:var(--panel-raised)] [box-shadow:0_4px_16px_var(--shadow-soft)] [font-size:var(--fs-sm)] [&_.field]:w-55 [&_.field]:h-6.5 [&_.field]:[padding:2px_8px] [&_.icon-btn[aria-pressed='true']]:[color:var(--primary)] [&_.icon-btn[aria-pressed='true']]:[background:color-mix(in_srgb,var(--primary)_12%,transparent)] [&_.icon-btn]:w-6 [&_.icon-btn]:h-6 [&_.icon-btn]:text-[12px]" role="search" data-testid="find-bar">
       <input
         ref={input}
         className="field"
@@ -100,7 +100,7 @@ export function FrameFind({ active, frame }: { active: boolean; frame: RefObject
         aria-label="查找"
         data-testid="find-input"
       />
-      <span className="find-count" data-testid="find-count">
+      <span className="find-count min-w-21 [padding:0_4px] [color:var(--text-dim)] [font-size:var(--fs-cap)] tabular-nums whitespace-nowrap" data-testid="find-count">
         {query ? matchLabel(result.count, result.current) : ""}
       </span>
       <button type="button" className="icon-btn" aria-pressed={caseSensitive} title="区分大小写" onClick={() => setCaseSensitive((v) => !v)} data-testid="find-case">

@@ -112,7 +112,7 @@ export function useTurnStartHint(scroller: RefObject<HTMLDivElement | null>, ses
 
 export function TurnStartHint({ raised, onJump }: { raised: boolean; onJump(): void }) {
   return (
-    <button type="button" className={`turn-start-hint${raised ? " raised" : ""}`} data-turn-start-hint data-testid="turn-start-hint" onClick={onJump}>
+    <button type="button" className={`turn-start-hint absolute [left:50%] bottom-3 z-6 [transform:translateX(-50%)] inline-flex items-center gap-1.25 h-7.5 [padding:0_12px] [border-radius:15px] [border:0.5px_solid_var(--chat-input-border)] [background:var(--chat-panel)] [color:var(--chat-dim-hover)] [box-shadow:var(--chat-elevation)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] text-[12.5px] whitespace-nowrap cursor-pointer [animation:turn-start-hint-in_0.18s_ease-out] [&.raised]:bottom-13 hover:[color:var(--chat-label)] [&_kbd]:inline-flex [&_kbd]:items-center [&_kbd]:justify-center [&_kbd]:min-w-4.5 [&_kbd]:h-4.5 [&_kbd]:[padding:0_4px] [&_kbd]:[border-radius:4px] [&_kbd]:[border:1px_solid_var(--chat-input-border)] [&_kbd]:[background:var(--chat-input-bg)] [&_kbd]:[font-style:inherit] [&_kbd]:[font-variant:inherit] [&_kbd]:[font-weight:inherit] [&_kbd]:[line-height:inherit] [&_kbd]:[font-family:inherit] [&_kbd]:text-[11.5px] motion-reduce:[animation:none]${raised ? " raised" : ""}`} data-turn-start-hint data-testid="turn-start-hint" onClick={onJump}>
       按 <kbd>↑</kbd> 回到本轮回复开始
     </button>
   );

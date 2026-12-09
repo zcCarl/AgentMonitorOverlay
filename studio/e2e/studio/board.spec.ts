@@ -151,7 +151,7 @@ test("归档 on the 完成 column's head archives every finished task, the one o
   await expect(page.getByTestId("done-menu")).toHaveCount(0);
   const all = done.getByTestId("archive-done-all");
   await expect(all).toHaveText("全部归档");
-  await expect(all).toHaveClass(/soft-danger/);
+  await expect(all).toHaveClass(/(^|\s)soft-danger(\s|$)/);
   await expect(page.getByTestId("column-doing").getByTestId("archive-done-all")).toHaveCount(0);
   // A topic group's own 归档 shows with the pointer on the group.
   const group = done.locator('[data-testid="topic-group"][data-topic="掉落表重构"]');

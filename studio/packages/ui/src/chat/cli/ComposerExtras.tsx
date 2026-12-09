@@ -43,20 +43,20 @@ export function BackgroundTasks({ link, sessionId, items, readOnly, onError }: {
       return !v;
     });
   return (
-    <div className={`bg-tasks${folded ? " folded" : ""}`} data-testid="background-tasks" aria-label="后台运行">
-      <button type="button" className="bg-tasks-head" aria-expanded={!folded} title={folded ? "展开后台运行" : "折叠后台运行"} onClick={toggle} data-testid="background-tasks-toggle">
-        <span className="bg-tasks-chevron" aria-hidden="true">{folded ? <IconChevronRight /> : <IconChevronDown />}</span>
+    <div className={`bg-tasks w-full [max-width:var(--chat-width)] flex flex-col gap-0.5 [padding:6px_10px] [border:1px_solid_var(--chat-hairline)] [border-radius:var(--r-l)] [background:var(--chat-panel)]${folded ? " folded" : ""}`} data-testid="background-tasks" aria-label="后台运行">
+      <button type="button" className="bg-tasks-head flex items-center gap-1.5 w-full m-0 p-0 border-0 bg-none [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] text-[12px] [color:var(--chat-dim)] text-left cursor-pointer hover:[color:var(--chat-dim-hover)]" aria-expanded={!folded} title={folded ? "展开后台运行" : "折叠后台运行"} onClick={toggle} data-testid="background-tasks-toggle">
+        <span className="bg-tasks-chevron inline-flex flex-none [color:var(--chat-caption)]" aria-hidden="true">{folded ? <IconChevronRight /> : <IconChevronDown />}</span>
         <IconTerminal />
         <span>后台运行</span>
-        {running && !folded && <span className="bg-tasks-count">{runningCount}</span>}
+        {running && !folded && <span className="bg-tasks-count [padding:0_6px] [border-radius:999px] [background:var(--chat-hover)] text-[11px] leading-[17px] tabular-nums">{runningCount}</span>}
         {folded && (
-          <span className="bg-tasks-summary">
+          <span className="bg-tasks-summary min-w-0 overflow-hidden text-ellipsis whitespace-nowrap [color:var(--chat-caption)] tabular-nums">
             {[runningCount ? `${runningCount} 个在跑` : "", endedCount ? `${endedCount} 个已结束` : ""].filter(Boolean).join(" · ")}
           </span>
         )}
       </button>
       {!folded && (
-        <div className="bg-tasks-list">
+        <div className="bg-tasks-list flex flex-col gap-0.5 [max-height:min(34vh,300px)] overflow-y-auto">
           {list.map((b) => (
             <BackgroundRow
               key={b.id}
@@ -113,13 +113,13 @@ function BackgroundRow({
     }
   }
   return (
-    <div className="bg-task" data-testid="background-task" data-state={item.state}>
-      <div className="bg-task-row">
-        <span className={`bg-dot ${item.state}`} aria-hidden="true" />
-        <code className="bg-task-cmd" title={item.command}>
+    <div className="bg-task flex flex-col min-w-0" data-testid="background-task" data-state={item.state}>
+      <div className="bg-task-row flex items-center gap-2 min-w-0 h-6.5 [&_.link-btn]:flex-none [&_.link-btn]:whitespace-nowrap [&_.link-btn.danger]:[color:var(--chat-error)] [&_.icon-btn.small]:w-5.5 [&_.icon-btn.small]:h-5.5">
+        <span className={`bg-dot flex-none w-1.5 h-1.5 [border-radius:50%] [background:var(--chat-caption)] [&.running]:[background:var(--chat-success)] [&.running]:[animation:bg-pulse_1.6s_ease-in-out_infinite] [&:not(amo-x)]:[&.failed]:[background:var(--chat-error)] [&:not(amo-x)]:[&.stopped]:[background:var(--chat-warn)] ${item.state}`} aria-hidden="true" />
+        <code className="bg-task-cmd min-w-0 flex-auto overflow-hidden text-ellipsis whitespace-nowrap [font-family:var(--font-code)] text-[12px] [color:var(--chat-label)]" title={item.command}>
           {item.command}
         </code>
-        <span className="bg-task-meta">
+        <span className="bg-task-meta flex-none text-[12px] [color:var(--chat-caption)] tabular-nums">
           {running ? elapsed : `${STATE_LABEL[item.state]} · ${elapsed}`}
         </span>
         <button type="button" className="link-btn small" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
@@ -136,7 +136,7 @@ function BackgroundRow({
           </button>
         )}
       </div>
-      {item.summary && !running && <div className="bg-task-summary">{item.summary}</div>}
+      {item.summary && !running && <div className="bg-task-summary ml-3.5 text-[12px] [color:var(--chat-dim)]">{item.summary}</div>}
       {open && <BackgroundOutputView link={link} sessionId={sessionId} taskId={item.taskId} running={running} />}
     </div>
   );
@@ -162,10 +162,10 @@ function BackgroundOutputView({ link, sessionId, taskId, running }: { link: Host
   useLayoutEffect(() => {
     if (pre.current) pre.current.scrollTop = pre.current.scrollHeight;
   }, [out?.text]);
-  if (!out) return <div className="bg-task-out empty">读取中…</div>;
-  if (out.missing || !out.text.trim()) return <div className="bg-task-out empty">（还没有输出）</div>;
+  if (!out) return <div className="bg-task-out [margin:2px_0_4px_14px] [padding:8px_10px] max-h-33 overflow-auto [border-radius:var(--r-s)] [background:var(--chat-code-bg)] [font-family:var(--font-code)] text-[11.5px] leading-[18px] [color:var(--chat-dim-hover)] whitespace-pre-wrap break-all [&.empty]:[font-family:inherit] [&.empty]:[color:var(--chat-caption)] empty">读取中…</div>;
+  if (out.missing || !out.text.trim()) return <div className="bg-task-out [margin:2px_0_4px_14px] [padding:8px_10px] max-h-33 overflow-auto [border-radius:var(--r-s)] [background:var(--chat-code-bg)] [font-family:var(--font-code)] text-[11.5px] leading-[18px] [color:var(--chat-dim-hover)] whitespace-pre-wrap break-all [&.empty]:[font-family:inherit] [&.empty]:[color:var(--chat-caption)] empty">（还没有输出）</div>;
   return (
-    <pre className="bg-task-out" ref={pre} data-testid="background-output">
+    <pre className="bg-task-out [margin:2px_0_4px_14px] [padding:8px_10px] max-h-33 overflow-auto [border-radius:var(--r-s)] [background:var(--chat-code-bg)] [font-family:var(--font-code)] text-[11.5px] leading-[18px] [color:var(--chat-dim-hover)] whitespace-pre-wrap break-all [&.empty]:[font-family:inherit] [&.empty]:[color:var(--chat-caption)]" ref={pre} data-testid="background-output">
       {out.truncated ? "…\n" : ""}
       {out.text.replace(/\r\n/g, "\n").replace(/\n$/, "")}
     </pre>
@@ -184,9 +184,9 @@ export function latestSuggestion(items: readonly SessionItem[]): string | null {
 
 export function SuggestionChips({ text, onPick }: { text: string; onPick(text: string): void }) {
   return (
-    <div className="suggestions" data-testid="suggestions" aria-label="建议的下一句">
-      <span className="suggestions-label">建议</span>
-      <button type="button" className="suggestion-chip" title="填进输入框（可以先改再发）" onClick={() => onPick(text)}>
+    <div className="suggestions w-full [max-width:var(--chat-width)] flex items-center gap-2 min-w-0" data-testid="suggestions" aria-label="建议的下一句">
+      <span className="suggestions-label flex-none text-[11.5px] [color:var(--chat-caption)]">建议</span>
+      <button type="button" className="suggestion-chip min-w-0 max-w-full h-7 [padding:0_12px] overflow-hidden text-ellipsis whitespace-nowrap [border:1px_solid_var(--chat-input-border)] [border-radius:999px] [background:var(--chat-input-bg)] [color:var(--chat-dim-hover)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] text-[12.5px] cursor-pointer hover:[color:var(--chat-label)] hover:[border-color:color-mix(in_srgb,var(--chat-brand)_45%,var(--chat-input-border))]" title="填进输入框（可以先改再发）" onClick={() => onPick(text)}>
         {text}
       </button>
     </div>

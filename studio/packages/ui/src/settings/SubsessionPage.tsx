@@ -113,7 +113,7 @@ export function SubsessionPage({ link, settings }: { link: HostLink; settings: S
     return n.model ? models.find((m) => m.id === n.model) : (models.find((m) => m.isDefault) ?? models[0]);
   };
 
-  if (!profiles) return <span className="settings-hint">正在读取渠道…</span>;
+  if (!profiles) return <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">正在读取渠道…</span>;
   const chipsOf = (p: ModelProfile) => {
     const models = choices.get(p.id)?.models ?? [];
     // The default model's own note is the channel's (a pick of the default is stored without a model).
@@ -123,23 +123,23 @@ export function SubsessionPage({ link, settings }: { link: HostLink; settings: S
     ];
   };
   return (
-    <section ref={page} className="settings-section" aria-label="子会话">
-      <span className="settings-heading">子会话</span>
-      <span className="settings-hint">
+    <section ref={page} className="settings-section flex flex-col gap-2 pt-3 [border-top:1px_solid_var(--border)] [.settings-page_>_&:first-child]:[border-top:none] [.settings-page_>_&:first-child]:pt-0 [.models-detail_>_&:first-of-type]:[border-top:none] [.models-detail_>_&:first-of-type]:pt-0 [.channel-page_>_&:first-child]:[border-top:none] [.channel-page_>_&:first-child]:pt-0 [&_>_.chips]:justify-start" aria-label="子会话">
+      <span className="settings-heading [font-family:var(--font-display)] font-bold">子会话</span>
+      <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">
         每个型号作为子会话时的默认选项和用法。默认选项（思考强度、Fast、权限）是 @ 开子会话… 的初始值，主模型自己开子会话没写这几项时也用它们。用法写给主模型看：适合做什么、不适合做什么、怎么交代任务；它在 AMO 的身份说明（amo_whoami）里读到，用 @ 开子会话… 选了这个型号时消息里也会带上。点渠道下面的型号来设；「整个渠道」的用法、Fast 和权限对它的所有型号都适用（思考强度只管默认型号），某个型号另设了就用那个。用法每段最多{" "}
         {SUBSESSION_NOTE_MAX} 字，离开输入框时保存；选项改了马上保存。
       </span>
-      <ul className="subsession-channels" data-testid="subsession-channels">
+      <ul className="subsession-channels list-none m-0 p-0 flex flex-col gap-3" data-testid="subsession-channels">
         {channels.map((p) => {
           const notes = rows.filter((r) => r.profileId === p.id);
           return (
-            <li key={p.id} className="subsession-channel" data-testid="subsession-channel" data-profile={p.id}>
-              <div className="settings-row">
+            <li key={p.id} className="subsession-channel flex flex-col gap-2 pb-3 [border-bottom:1px_solid_var(--border)] last:[border-bottom:0]" data-testid="subsession-channel" data-profile={p.id}>
+              <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5">
                 <Mark profile={p} small />
-                <b className="subsession-channel-name">{p.label}</b>
-                {p.hidden && <span className="settings-hint">（已隐藏）</span>}
+                <b className="subsession-channel-name [font-size:var(--fs-sm)]">{p.label}</b>
+                {p.hidden && <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">（已隐藏）</span>}
               </div>
-              <div className="settings-row subsession-chips" role="group" aria-label={`${p.label} 的型号`}>
+              <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5 subsession-chips flex-wrap [&:not(amo-x)]:gap-1.5 [&_.chip[aria-pressed='false']]:[color:var(--text-faint)]" role="group" aria-label={`${p.label} 的型号`}>
                 {chipsOf(p).map((c) => {
                   const has = notes.some((n) => (n.model ?? null) === c.model && saved.some((s) => keyOf(s) === keyOf(n)));
                   return (
@@ -159,16 +159,16 @@ export function SubsessionPage({ link, settings }: { link: HostLink; settings: S
                 })}
               </div>
               {notes.map((n) => (
-                <div key={keyOf(n)} className="subsession-note" data-testid="subsession-note" data-model={n.model ?? ""}>
-                  <div className="settings-row">
-                    <span className="settings-label">{nameOf(n)}</span>
+                <div key={keyOf(n)} className="subsession-note flex flex-col gap-1 pl-6.5" data-testid="subsession-note" data-model={n.model ?? ""}>
+                  <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5">
+                    <span className="settings-label text-[13px] [color:var(--text-dim)] min-w-12 [.maintenance-cli_&]:min-w-22 [.maintenance-cli_&]:flex-none [.subsession-field_>_&]:flex-none [.subsession-field_>_&]:w-19 [.subsession-field_>_&]:pt-1.25">{nameOf(n)}</span>
                     <button type="button" className="quick-btn" aria-label={`删除 ${p.label} ${nameOf(n)} 的设置`} title="删除" onClick={() => void remove(n)} data-testid="subsession-note-remove">
                       ✕
                     </button>
                   </div>
                   <NoteDefaults note={n} model={modelOf(p, n)} onChange={(patch) => void setDefaults(n, patch)} />
                   <textarea
-                    className="side-textarea"
+                    className="side-textarea [padding:8px_10px] [border-radius:8px] [border:1px_solid_var(--border)] [background:var(--panel)] [color:var(--text)] text-[13px] [resize:vertical]"
                     rows={textOf(n).split("\n").length > 3 ? 8 : 3}
                     maxLength={SUBSESSION_NOTE_MAX}
                     aria-label={`${p.label} ${nameOf(n)} 作为子会话的说明`}
@@ -198,9 +198,9 @@ export function SubsessionPage({ link, settings }: { link: HostLink; settings: S
 function NoteDefaults({ note, model, onChange }: { note: SubsessionNote; model: ModelOption | undefined; onChange(patch: Partial<Pick<SubsessionNote, "effort" | "fast" | "permission">>): void }) {
   const account = note.model === null;
   return (
-    <div className="subsession-defaults" data-testid="subsession-defaults">
-      <div className="settings-row">
-        <span className="subsession-defaults-label">思考强度{account ? "（默认型号）" : ""}</span>
+    <div className="subsession-defaults flex flex-col gap-1.5 [padding:6px_0_4px]" data-testid="subsession-defaults">
+      <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5">
+        <span className="subsession-defaults-label flex-none w-35 text-[13px] [color:var(--text-dim)]">思考强度{account ? "（默认型号）" : ""}</span>
         {model && model.efforts.length > 0 ? (
           <>
             <EffortBars efforts={model.efforts} value={note.effort && model.efforts.includes(note.effort) ? note.effort : null} fallback={model.defaultEffort} onChange={(effort) => onChange({ effort })} small />
@@ -211,18 +211,18 @@ function NoteDefaults({ note, model, onChange }: { note: SubsessionNote; model: 
             )}
           </>
         ) : (
-          <span className="settings-hint">{model ? "这个型号没有思考强度可选" : "正在读取…"}</span>
+          <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">{model ? "这个型号没有思考强度可选" : "正在读取…"}</span>
         )}
       </div>
       {model?.fast && (
-        <label className="settings-row">
-          <span className="subsession-defaults-label">Fast</span>
+        <label className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5">
+          <span className="subsession-defaults-label flex-none w-35 text-[13px] [color:var(--text-dim)]">Fast</span>
           <input type="checkbox" checked={note.fast === true} onChange={(e) => onChange({ fast: e.currentTarget.checked ? true : undefined })} data-testid="subsession-default-fast" />
-          <span className="settings-hint">{model.fast.description ?? "更快的响应速度"}</span>
+          <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">{model.fast.description ?? "更快的响应速度"}</span>
         </label>
       )}
-      <div className="settings-row" role="group" aria-label={`${account ? "整个渠道" : (model?.label ?? "")} 的默认权限`}>
-        <span className="subsession-defaults-label">权限</span>
+      <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5" role="group" aria-label={`${account ? "整个渠道" : (model?.label ?? "")} 的默认权限`}>
+        <span className="subsession-defaults-label flex-none w-35 text-[13px] [color:var(--text-dim)]">权限</span>
         {LEVELS.map((l) => (
           <button key={l.label} type="button" className="chip small" title={l.hint} aria-pressed={(note.permission ?? null) === l.id} onClick={() => onChange({ permission: l.id ?? undefined })} data-testid="subsession-default-permission">
             {l.label}

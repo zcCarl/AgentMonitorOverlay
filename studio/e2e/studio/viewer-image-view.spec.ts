@@ -79,7 +79,7 @@ test("a picture in the viewer opens fitted whole, zooms with the wheel, drags on
   await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth), { timeout: 30_000 }).toBe(1200);
   const view = viewer.getByTestId("image-view");
   await expect(view).toHaveAttribute("data-fitted", "true");
-  await expect(view).toHaveClass(/pannable/);
+  await expect(view).toHaveClass(/(^|\s)pannable(\s|$)/);
   const lp = (await view.boundingBox())!;
   const li = (await img.boundingBox())!;
   expect(li.width).toBeGreaterThan(lp.width - 40);

@@ -191,26 +191,26 @@ export function PanoramaPage({
           <div className="pn-map" ref={mapRef} data-testid="panorama-map" />
           <div className="pn-fx" />
           <div className="pn-fx2" />
-          <div className="pn-hud pn-title">
-            <span className="pn-k">{data.topics.length > 1 ? `全景 · ${data.topics.length} 个专题` : "全景 · 专题"}</span>
-            <span className="pn-ttl" title={data.topics.map((t) => t.title).join("\n")}>
+          <div className="pn-hud absolute z-5 box-border pn-title [background:var(--pn-panel)] [border:1px_solid_var(--pn-ln)] [border-radius:3px] [backdrop-filter:blur(18px)_saturate(1.25)] [-webkit-backdrop-filter:blur(18px)_saturate(1.25)] [box-shadow:0_18px_50px_rgba(0,0,0,.22),inset_0_1px_0_rgba(255,255,255,.07)] left-4 top-3.5 flex flex-col [padding:10px_14px] max-w-80 pointer-events-none">
+            <span className="pn-k text-[9.5px] [letter-spacing:.42em] [color:var(--pn-tx3)]">{data.topics.length > 1 ? `全景 · ${data.topics.length} 个专题` : "全景 · 专题"}</span>
+            <span className="pn-ttl [font-weight:200] text-[22px] [letter-spacing:.16em] [color:#fff] [line-height:1.3] whitespace-nowrap overflow-hidden text-ellipsis" title={data.topics.map((t) => t.title).join("\n")}>
               {data.topics.length > 1 ? "全部专题" : (data.topics[0]?.title ?? data.context.title)}
             </span>
-            <span className="pn-row">
+            <span className="pn-row text-[11.5px] [color:var(--pn-tx2)]">
               {data.lanes.length} 个任务 · {nSessions} 个会话
               {data.projects.length > data.topics.length ? ` · ${data.projects.length} 个项目` : ""}
             </span>
           </div>
-          <div className="pn-hud pn-readout" ref={readoutRef} aria-hidden="true" />
-          <div className="pn-hud pn-tr">
-            <button type="button" className={`pn-need${need.length ? "" : " none"}`} onClick={nextNeed} data-testid="panorama-need">
+          <div className="pn-hud absolute z-5 box-border pn-readout left-4 bottom-3.5 text-[10.5px] [letter-spacing:.22em] [color:var(--pn-tx3)] whitespace-pre pointer-events-none tabular-nums [&:empty]:hidden" ref={readoutRef} aria-hidden="true" />
+          <div className="pn-hud absolute z-5 box-border pn-tr right-4 top-3.5">
+            <button type="button" className={`pn-need [border-radius:3px] [backdrop-filter:blur(18px)_saturate(1.25)] [-webkit-backdrop-filter:blur(18px)_saturate(1.25)] [box-shadow:0_18px_50px_rgba(0,0,0,.22),inset_0_1px_0_rgba(255,255,255,.07)] relative flex flex-col items-end gap-0.25 text-right [padding:9px_16px_8px] [background:var(--pn-need-bg)] [border-width:1px] [border-style:solid] [border-color:var(--pn-need-soft)] [color:var(--pn-need)] [&::after]:[content:''] [&::after]:absolute [&::after]:-left-0.25 [&::after]:-top-0.25 [&::after]:w-3.5 [&::after]:h-0.25 [&::after]:[background:var(--pn-need)] [&_.big]:[font-weight:300] [&_.big]:text-[19px] [&_.big]:[letter-spacing:.16em] [&_.big]:whitespace-nowrap [&_.sub]:text-[11px] [&_.sub]:[letter-spacing:.06em] [&_.sub]:[color:var(--pn-need-tx)] [&_.sub]:max-w-60 [&_.sub]:whitespace-nowrap [&_.sub]:overflow-hidden [&_.sub]:text-ellipsis [&.none]:[border-color:var(--pn-ln2)] [&.none]:[color:var(--pn-tx)] [&.none]:[background:var(--pn-panel)] [&.none]:cursor-default [&.none::after]:[background:var(--pn-ln2)] [&.none_.sub]:[color:var(--pn-tx3)] [&:not(.none):hover]:[border-color:var(--pn-need)]${need.length ? "" : " none"}`} onClick={nextNeed} data-testid="panorama-need">
               <span className="big">{need.length ? `! ${need.length} 件等你` : "✓ 没有等你的事"}</span>
               <span className="sub">{need.length ? (curNeed >= 0 ? `第 ${curNeed + 1}/${need.length} 件 · 再点下一件` : `先看：${need[0]!.short}`) : "会话都不在等你"}</span>
             </button>
           </div>
-          <div className="pn-hud pn-br">
+          <div className="pn-hud absolute z-5 box-border pn-br [&_button]:[background:var(--pn-panel)] [&_button]:[border:1px_solid_var(--pn-ln)] [&_button]:[backdrop-filter:blur(18px)_saturate(1.25)] [&_button]:[-webkit-backdrop-filter:blur(18px)_saturate(1.25)] [&_button]:[box-shadow:0_18px_50px_rgba(0,0,0,.22),inset_0_1px_0_rgba(255,255,255,.07)] right-4 bottom-3.5 flex gap-1.5 [&_button]:min-w-7.5 [&_button]:h-7 [&_button]:[padding:0_10px] [&_button]:text-[12.5px] [&_button]:[color:var(--pn-tx2)] [&_button]:[letter-spacing:.12em] [&_button]:[border-radius:2px] [&_button:hover]:[border-color:var(--pn-ln2)] [&_button:hover]:[color:#fff]">
             {looks && onLook && looks.length > 1 && (
-              <span className="pn-looks" role="group" aria-label="样式">
+              <span className="pn-looks flex mr-2 [&_button]:[border-radius:0] [&_button_+_button]:[border-left:none] [&_button:first-child]:[border-radius:2px_0_0_2px] [&_button:last-child]:[border-radius:0_2px_2px_0] [&_button[aria-pressed='true']]:[color:#fff] [&_button[aria-pressed='true']]:[border-color:var(--pn-ln2)] [&_button[aria-pressed='true']]:[background:rgba(175,200,220,.16)]" role="group" aria-label="样式">
                 {looks.map((l) => (
                   <button key={l.id} type="button" aria-pressed={l.id === theme.id} onClick={() => onLook(l.id)} title={`换成${l.label}样式（记在本机）`}>
                     {l.label}
@@ -228,8 +228,8 @@ export function PanoramaPage({
               重置视角
             </button>
           </div>
-          {mode === "loading" && <div className="pn-loading">正在画全景…</div>}
-          {!data.lanes.length && <div className="pn-loading">{data.topics.length > 1 ? "这些专题还没有任务。" : "这个专题还没有任务。"}</div>}
+          {mode === "loading" && <div className="pn-loading absolute [left:50%] [top:50%] [transform:translate(-50%,-50%)] z-4 [color:var(--pn-tx3)] [letter-spacing:.3em] text-[12px] pointer-events-none">正在画全景…</div>}
+          {!data.lanes.length && <div className="pn-loading absolute [left:50%] [top:50%] [transform:translate(-50%,-50%)] z-4 [color:var(--pn-tx3)] [letter-spacing:.3em] text-[12px] pointer-events-none">{data.topics.length > 1 ? "这些专题还没有任务。" : "这个专题还没有任务。"}</div>}
           {item && item.type === "session" && (lane || !item.lane) && (
             <PanoramaWindow
               item={item}
@@ -263,19 +263,19 @@ function PanoramaWindow({ item, from, laneTitle, next, onOpenTask, onClose }: { 
   const forkRound = item.forkFrom ? (from?.round ?? 0) : undefined;
   const need = item.status === "needs_you";
   return (
-    <div className={`pn-win${need ? " need" : ""}`} role="dialog" aria-label={`#${item.num} ${item.title}`} data-testid="panorama-window" style={{ width: WIN_W }}>
-      <div className="pn-bar">
+    <div className={`pn-win [border:1px_solid_var(--pn-ln)] [border-radius:3px] [box-shadow:0_18px_50px_rgba(0,0,0,.22),inset_0_1px_0_rgba(255,255,255,.07)] absolute right-4 top-24 z-7 [max-height:calc(100%_-_150px)] overflow-auto box-border [background:var(--pn-win)] [backdrop-filter:blur(26px)_saturate(1.3)] [-webkit-backdrop-filter:blur(26px)_saturate(1.3)] text-[13.5px] [line-height:1.7] [scrollbar-width:thin] [animation:pnUnroll_.5s_cubic-bezier(.22,.8,.2,1)_both] [&.need]:[border-color:rgba(255,198,135,.42)]${need ? " need" : ""}`} role="dialog" aria-label={`#${item.num} ${item.title}`} data-testid="panorama-window" style={{ width: WIN_W }}>
+      <div className="pn-bar sticky top-0 flex items-center gap-2.5 [padding:8px_10px_7px_14px] text-[12px] [letter-spacing:.1em] [color:var(--pn-tx2)] [background:var(--pn-bar)] [border-bottom:1px_solid_var(--pn-ln)]">
         <span>#{item.num} · {item.round !== null ? `第 ${item.round} 轮` : item.ref.how === "fork" ? "分支会话" : "分支"}</span>
-        <span className="pn-st">
+        <span className="pn-st [padding:0_8px] [border:1px_solid_currentColor] text-[11.5px] whitespace-nowrap [color:var(--pn-set)] [letter-spacing:.04em] [.pn-win.need_&]:[color:var(--pn-need)]">
           {SYM[item.status]} {item.ref.statusLabel}
         </span>
-        <button type="button" className="pn-x" onClick={onClose} title="Esc">
+        <button type="button" className="pn-x [all:unset] ml-auto cursor-pointer text-[12px] [padding:2px_6px] whitespace-nowrap [color:var(--pn-tx3)] hover:[color:#fff]" onClick={onClose} title="Esc">
           ✕ 关闭
         </button>
       </div>
-      <div className="pn-in">
+      <div className="pn-in [padding:12px_16px_16px] [&_h2]:[margin:0_0_8px] [&_h2]:[font-weight:300] [&_h2]:text-[19px] [&_h2]:[line-height:1.45] [&_h2]:[letter-spacing:.03em] [&_h2]:[color:#fff] [&_h2]:wrap-anywhere">
         <h2>{item.title}</h2>
-        <div className="pn-meta">
+        <div className="pn-meta grid [grid-template-columns:44px_1fr] [gap:2px_10px] text-[12.5px] [color:var(--pn-tx2)] [&_span:nth-child(odd)]:[color:var(--pn-tx3)] [&_span]:wrap-anywhere">
           <span>{item.lane ? "任务" : "专题"}</span>
           <span>{laneTitle}</span>
           {forkRound !== undefined && (
@@ -295,14 +295,14 @@ function PanoramaWindow({ item, from, laneTitle, next, onOpenTask, onClose }: { 
           <span>开始</span>
           <span>{timeText(item.at)}</span>
         </div>
-        <div className="pn-acts">
+        <div className="pn-acts flex gap-2 flex-wrap mt-3.5">
           {onOpenTask && (
-            <button type="button" className="pn-btn primary" onClick={onOpenTask} data-testid="panorama-open-task">
+            <button type="button" className="pn-btn [padding:4px_14px] text-[12.5px] bg-transparent [border:1px_solid_var(--pn-ln2)] [border-radius:2px] [color:var(--pn-tx)] [letter-spacing:.08em] hover:[border-color:#fff] hover:[color:#fff] [&.primary]:[background:rgba(236,246,252,.92)] [&.primary]:[color:#0f161c] [&.primary]:[border-color:transparent] [&.primary:hover]:[background:#fff] [&.primary:hover]:[color:#0f161c] [&.nx]:ml-auto [&:not(amo-x)]:[&.nx]:[border-color:rgba(255,198,135,.5)] [&:not(amo-x)]:[&.nx]:[color:#ffd8ad] primary" onClick={onOpenTask} data-testid="panorama-open-task">
               打开任务
             </button>
           )}
           {next && (
-            <button type="button" className="pn-btn nx" onClick={next}>
+            <button type="button" className="pn-btn [padding:4px_14px] text-[12.5px] bg-transparent [border:1px_solid_var(--pn-ln2)] [border-radius:2px] [color:var(--pn-tx)] [letter-spacing:.08em] hover:[border-color:#fff] hover:[color:#fff] [&.primary]:[background:rgba(236,246,252,.92)] [&.primary]:[color:#0f161c] [&.primary]:[border-color:transparent] [&.primary:hover]:[background:#fff] [&.primary:hover]:[color:#0f161c] [&.nx]:ml-auto [&:not(amo-x)]:[&.nx]:[border-color:rgba(255,198,135,.5)] [&:not(amo-x)]:[&.nx]:[color:#ffd8ad] nx" onClick={next}>
               下一件等你的 →
             </button>
           )}
@@ -316,20 +316,20 @@ function PanoramaWindow({ item, from, laneTitle, next, onOpenTask, onClose }: { 
 function PointWindow({ item, of, where, next, onOpenTask, onClose }: { item: PanoramaItem; of: PanoramaItem | undefined; where: string; next: (() => void) | null; onOpenTask: (() => void) | null; onClose(): void }) {
   const need = item.status === "needs_you";
   return (
-    <div className={`pn-win${need ? " need" : ""}`} role="dialog" aria-label={`${ITEM_LABEL[item.type]} ${item.title}`} data-testid="panorama-point" style={{ width: WIN_W }}>
-      <div className="pn-bar">
+    <div className={`pn-win [border:1px_solid_var(--pn-ln)] [border-radius:3px] [box-shadow:0_18px_50px_rgba(0,0,0,.22),inset_0_1px_0_rgba(255,255,255,.07)] absolute right-4 top-24 z-7 [max-height:calc(100%_-_150px)] overflow-auto box-border [background:var(--pn-win)] [backdrop-filter:blur(26px)_saturate(1.3)] [-webkit-backdrop-filter:blur(26px)_saturate(1.3)] text-[13.5px] [line-height:1.7] [scrollbar-width:thin] [animation:pnUnroll_.5s_cubic-bezier(.22,.8,.2,1)_both] [&.need]:[border-color:rgba(255,198,135,.42)]${need ? " need" : ""}`} role="dialog" aria-label={`${ITEM_LABEL[item.type]} ${item.title}`} data-testid="panorama-point" style={{ width: WIN_W }}>
+      <div className="pn-bar sticky top-0 flex items-center gap-2.5 [padding:8px_10px_7px_14px] text-[12px] [letter-spacing:.1em] [color:var(--pn-tx2)] [background:var(--pn-bar)] [border-bottom:1px_solid_var(--pn-ln)]">
         <span>{ITEM_LABEL[item.type]}</span>
-        <span className="pn-st">
+        <span className="pn-st [padding:0_8px] [border:1px_solid_currentColor] text-[11.5px] whitespace-nowrap [color:var(--pn-set)] [letter-spacing:.04em] [.pn-win.need_&]:[color:var(--pn-need)]">
           {SYM[item.status]} {need ? "等你" : item.summary}
         </span>
-        <button type="button" className="pn-x" onClick={onClose} title="Esc">
+        <button type="button" className="pn-x [all:unset] ml-auto cursor-pointer text-[12px] [padding:2px_6px] whitespace-nowrap [color:var(--pn-tx3)] hover:[color:#fff]" onClick={onClose} title="Esc">
           ✕ 关闭
         </button>
       </div>
-      <div className="pn-in">
+      <div className="pn-in [padding:12px_16px_16px] [&_h2]:[margin:0_0_8px] [&_h2]:[font-weight:300] [&_h2]:text-[19px] [&_h2]:[line-height:1.45] [&_h2]:[letter-spacing:.03em] [&_h2]:[color:#fff] [&_h2]:wrap-anywhere">
         <h2>{item.title}</h2>
-        {item.body && <p className="pn-body">{item.body}</p>}
-        <div className="pn-meta">
+        {item.body && <p className="pn-body [margin:0_0_10px] text-[13px] [line-height:1.6] [color:var(--pn-tx)] whitespace-pre-wrap">{item.body}</p>}
+        <div className="pn-meta grid [grid-template-columns:44px_1fr] [gap:2px_10px] text-[12.5px] [color:var(--pn-tx2)] [&_span:nth-child(odd)]:[color:var(--pn-tx3)] [&_span]:wrap-anywhere">
           <span>在</span>
           <span>{where}</span>
           {of && (
@@ -341,14 +341,14 @@ function PointWindow({ item, of, where, next, onOpenTask, onClose }: { item: Pan
           <span>时间</span>
           <span>{timeText(item.at)}</span>
         </div>
-        <div className="pn-acts">
+        <div className="pn-acts flex gap-2 flex-wrap mt-3.5">
           {onOpenTask && (
-            <button type="button" className="pn-btn primary" onClick={onOpenTask}>
+            <button type="button" className="pn-btn [padding:4px_14px] text-[12.5px] bg-transparent [border:1px_solid_var(--pn-ln2)] [border-radius:2px] [color:var(--pn-tx)] [letter-spacing:.08em] hover:[border-color:#fff] hover:[color:#fff] [&.primary]:[background:rgba(236,246,252,.92)] [&.primary]:[color:#0f161c] [&.primary]:[border-color:transparent] [&.primary:hover]:[background:#fff] [&.primary:hover]:[color:#0f161c] [&.nx]:ml-auto [&:not(amo-x)]:[&.nx]:[border-color:rgba(255,198,135,.5)] [&:not(amo-x)]:[&.nx]:[color:#ffd8ad] primary" onClick={onOpenTask}>
               打开会话
             </button>
           )}
           {next && (
-            <button type="button" className="pn-btn nx" onClick={next}>
+            <button type="button" className="pn-btn [padding:4px_14px] text-[12.5px] bg-transparent [border:1px_solid_var(--pn-ln2)] [border-radius:2px] [color:var(--pn-tx)] [letter-spacing:.08em] hover:[border-color:#fff] hover:[color:#fff] [&.primary]:[background:rgba(236,246,252,.92)] [&.primary]:[color:#0f161c] [&.primary]:[border-color:transparent] [&.primary:hover]:[background:#fff] [&.primary:hover]:[color:#0f161c] [&.nx]:ml-auto [&:not(amo-x)]:[&.nx]:[border-color:rgba(255,198,135,.5)] [&:not(amo-x)]:[&.nx]:[color:#ffd8ad] nx" onClick={next}>
               下一件等你的 →
             </button>
           )}
@@ -361,18 +361,18 @@ function PointWindow({ item, of, where, next, onOpenTask, onClose }: { item: Pan
 /** 0.3: the popup of a document on a topic's shelf: its first lines (the preview has no way to open it in full yet). */
 function DocWindow({ doc, topic, projects, onClose }: { doc: PanoramaDoc; topic: string; projects: string[]; onClose(): void }) {
   return (
-    <div className="pn-win" role="dialog" aria-label={doc.title} data-testid="panorama-doc" style={{ width: WIN_W }}>
-      <div className="pn-bar">
+    <div className="pn-win [border:1px_solid_var(--pn-ln)] [border-radius:3px] [box-shadow:0_18px_50px_rgba(0,0,0,.22),inset_0_1px_0_rgba(255,255,255,.07)] absolute right-4 top-24 z-7 [max-height:calc(100%_-_150px)] overflow-auto box-border [background:var(--pn-win)] [backdrop-filter:blur(26px)_saturate(1.3)] [-webkit-backdrop-filter:blur(26px)_saturate(1.3)] text-[13.5px] [line-height:1.7] [scrollbar-width:thin] [animation:pnUnroll_.5s_cubic-bezier(.22,.8,.2,1)_both] [&.need]:[border-color:rgba(255,198,135,.42)]" role="dialog" aria-label={doc.title} data-testid="panorama-doc" style={{ width: WIN_W }}>
+      <div className="pn-bar sticky top-0 flex items-center gap-2.5 [padding:8px_10px_7px_14px] text-[12px] [letter-spacing:.1em] [color:var(--pn-tx2)] [background:var(--pn-bar)] [border-bottom:1px_solid_var(--pn-ln)]">
         <span>{doc.kind === "spec" ? "专题规范" : "专题文档"}</span>
-        <span className="pn-st">更新 {timeText(doc.updatedAt)}</span>
-        <button type="button" className="pn-x" onClick={onClose} title="Esc">
+        <span className="pn-st [padding:0_8px] [border:1px_solid_currentColor] text-[11.5px] whitespace-nowrap [color:var(--pn-set)] [letter-spacing:.04em] [.pn-win.need_&]:[color:var(--pn-need)]">更新 {timeText(doc.updatedAt)}</span>
+        <button type="button" className="pn-x [all:unset] ml-auto cursor-pointer text-[12px] [padding:2px_6px] whitespace-nowrap [color:var(--pn-tx3)] hover:[color:#fff]" onClick={onClose} title="Esc">
           ✕ 关闭
         </button>
       </div>
-      <div className="pn-in">
+      <div className="pn-in [padding:12px_16px_16px] [&_h2]:[margin:0_0_8px] [&_h2]:[font-weight:300] [&_h2]:text-[19px] [&_h2]:[line-height:1.45] [&_h2]:[letter-spacing:.03em] [&_h2]:[color:#fff] [&_h2]:wrap-anywhere">
         <h2>{doc.title}</h2>
-        <p className="pn-body">{doc.summary || "快照里没带正文，只有标题。"}</p>
-        <div className="pn-meta">
+        <p className="pn-body [margin:0_0_10px] text-[13px] [line-height:1.6] [color:var(--pn-tx)] whitespace-pre-wrap">{doc.summary || "快照里没带正文，只有标题。"}</p>
+        <div className="pn-meta grid [grid-template-columns:44px_1fr] [gap:2px_10px] text-[12.5px] [color:var(--pn-tx2)] [&_span:nth-child(odd)]:[color:var(--pn-tx3)] [&_span]:wrap-anywhere">
           <span>专题</span>
           <span>{topic}</span>
           {doc.kind === "spec" && projects.length > 0 && (
@@ -391,13 +391,13 @@ function DocWindow({ doc, topic, projects, onClose }: { doc: PanoramaDoc; topic:
 function PanoramaList({ data, onOpenTask }: { data: PanoramaData; onOpenTask(taskId: string, sessionId?: string): void }) {
   const need = needsYou(data);
   return (
-    <div className="pn-list" data-testid="panorama-list">
-      <p className="pn-list-note">这台电脑上画不了全景（WebGL 没有启动），先用列表看。</p>
+    <div className="pn-list absolute inset-0 overflow-auto [padding:18px_22px] [background:var(--pn-bg)] [&_section]:mb-3.5 [&:not(amo-x)]:[&_h3]:[margin:0_0_4px] [&_h3]:font-normal [&_h3]:text-[14px] [&_h3]:[letter-spacing:.08em] [&_h3]:[color:var(--pn-tx)]" data-testid="panorama-list">
+      <p className="pn-list-note [margin:0_0_12px] [color:var(--pn-tx3)] text-[12.5px]">这台电脑上画不了全景（WebGL 没有启动），先用列表看。</p>
       {need.length > 0 && (
         <section>
           <h3>! {need.length} 件等你</h3>
           {need.map((i) => (
-            <button key={i.id} type="button" className="pn-li need" onClick={() => onOpenTask(i.ref.taskId, i.ref.sessionId)}>
+            <button key={i.id} type="button" className="pn-li [all:unset] cursor-pointer block [padding:3px_8px] text-[13px] [color:var(--pn-tx2)] [border-left:1px_solid_var(--pn-ln)] hover:[color:#fff] hover:[border-left-color:var(--pn-ln2)] [&.need]:[color:var(--pn-need)] [&.need]:[border-left-color:var(--pn-need-soft)] [&.lane]:border-0 [&.lane]:p-0 [&.lane]:text-[14px] [&:not(amo-x)]:[&.lane]:[color:var(--pn-tx)] [&:not(amo-x):not(amo-x)]:[&_.dim]:[color:var(--pn-tx3)] need" onClick={() => onOpenTask(i.ref.taskId, i.ref.sessionId)}>
               <span>! {i.summary}</span> {i.title} <span className="dim">· {data.lanes.find((l) => l.id === i.lane)?.title}</span>
             </button>
           ))}
@@ -406,20 +406,20 @@ function PanoramaList({ data, onOpenTask }: { data: PanoramaData; onOpenTask(tas
       {data.lanes.map((l) => (
         <section key={l.id}>
           <h3>
-            <button type="button" className="pn-li lane" onClick={() => onOpenTask(l.ref.taskId)}>
+            <button type="button" className="pn-li [all:unset] cursor-pointer block [padding:3px_8px] text-[13px] [color:var(--pn-tx2)] [border-left:1px_solid_var(--pn-ln)] hover:[color:#fff] hover:[border-left-color:var(--pn-ln2)] [&.need]:[color:var(--pn-need)] [&.need]:[border-left-color:var(--pn-need-soft)] [&.lane]:border-0 [&.lane]:p-0 [&.lane]:text-[14px] [&:not(amo-x)]:[&.lane]:[color:var(--pn-tx)] [&:not(amo-x):not(amo-x)]:[&_.dim]:[color:var(--pn-tx3)] lane" onClick={() => onOpenTask(l.ref.taskId)}>
               {l.title}
             </button>
           </h3>
           {data.items
             .filter((i) => i.lane === l.id)
             .map((i) => (
-              <button key={i.id} type="button" className={`pn-li${i.status === "needs_you" ? " need" : ""}`} onClick={() => onOpenTask(i.ref.taskId, i.ref.sessionId)}>
+              <button key={i.id} type="button" className={`pn-li [all:unset] cursor-pointer block [padding:3px_8px] text-[13px] [color:var(--pn-tx2)] [border-left:1px_solid_var(--pn-ln)] hover:[color:#fff] hover:[border-left-color:var(--pn-ln2)] [&.need]:[color:var(--pn-need)] [&.need]:[border-left-color:var(--pn-need-soft)] [&.lane]:border-0 [&.lane]:p-0 [&.lane]:text-[14px] [&:not(amo-x)]:[&.lane]:[color:var(--pn-tx)] [&:not(amo-x):not(amo-x)]:[&_.dim]:[color:var(--pn-tx3)]${i.status === "needs_you" ? " need" : ""}`} onClick={() => onOpenTask(i.ref.taskId, i.ref.sessionId)}>
                 <span>{SYM[i.status]}</span> {i.title} <span className="dim">· {i.summary}</span>
               </button>
             ))}
         </section>
       ))}
-      {!data.lanes.length && <p className="pn-list-note">这个专题还没有任务。</p>}
+      {!data.lanes.length && <p className="pn-list-note [margin:0_0_12px] [color:var(--pn-tx3)] text-[12.5px]">这个专题还没有任务。</p>}
     </div>
   );
 }

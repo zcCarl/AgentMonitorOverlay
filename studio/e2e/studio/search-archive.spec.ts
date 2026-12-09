@@ -113,7 +113,7 @@ test("归档任务: a box says what was archived and returns to the canvas or bo
   await screenshot(studio.app, "stage-14", "S14-C-archive-dialog", page);
   await box.getByRole("button", { name: "返回画布" }).click();
   // The archived task keeps its card, greyed and marked 已归档 (2026-10-22).
-  await expect(page.getByTestId("canvas-card").filter({ hasText: "掉落表调整" })).toHaveClass(/is-archived/);
+  await expect(page.getByTestId("canvas-card").filter({ hasText: "掉落表调整" })).toHaveClass(/(^|\s)is-archived(\s|$)/);
 
   // Found again (archived): the page says so, and 恢复任务 brings it back.
   await page.keyboard.press("Control+K");

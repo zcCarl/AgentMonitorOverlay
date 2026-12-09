@@ -54,7 +54,7 @@ export function CanvasDetail({ anchor, avoid, area, hidden, onClose, ...props }:
   return (
     <div
       ref={box}
-      className="canvas-detail"
+      className="canvas-detail [&_.canvas-delete]:justify-center absolute z-6 box-border flex flex-col [padding:12px_14px_14px] overflow-y-auto overflow-x-hidden [border:1px_solid_var(--border-strong)] [border-radius:var(--r-l)] [background:var(--panel-float)] [color:var(--text)] [box-shadow:0_10px_28px_var(--shadow)] cursor-default"
       role="region"
       aria-label="详情框"
       data-side={place?.side}
@@ -67,7 +67,7 @@ export function CanvasDetail({ anchor, avoid, area, hidden, onClose, ...props }:
       onDoubleClick={(e) => e.stopPropagation()}
       onContextMenu={(e) => e.stopPropagation()}
     >
-      <button type="button" className="canvas-detail-x" aria-label="关闭详情" title="关闭（Esc）" onClick={onClose} data-testid="canvas-detail-close">
+      <button type="button" className="canvas-detail-x sticky top-0 z-1 self-end flex-none w-6 h-6 [margin:-4px_-6px_-20px_0] p-0 border-0 [border-radius:var(--r-btn)] bg-transparent [color:var(--text-dim)] text-[17px] [line-height:1] cursor-pointer hover:[background:var(--chip)] hover:[color:var(--text)]" aria-label="关闭详情" title="关闭（Esc）" onClick={onClose} data-testid="canvas-detail-close">
         ×
       </button>
       <DetailContent {...props} />
@@ -80,9 +80,9 @@ function DetailContent({ doc, selection, tasks, allTasks = tasks, topics = [], s
     const group = doc.groups.find((g) => g.id === selection.id);
     if (!group) return null;
     return (
-      <div className="side-section" role="group" aria-label="分组设置">
-        <span className="side-heading">分组</span>
-        <label className="stack-field">
+      <div className="side-section flex flex-col gap-2.5 [.canvas-detail_&]:gap-2.25" role="group" aria-label="分组设置">
+        <span className="side-heading [font-family:var(--font-display)] font-bold [font-size:var(--fs-title)] wrap-anywhere [.canvas-detail_&]:pr-6.5 [.canvas-detail_&]:text-[15px] [.canvas-detail_&]:[line-height:1.4]">分组</span>
+        <label className="stack-field flex flex-col gap-1 text-[11px] [color:var(--text-dim)] [&_select]:[height:var(--ctl-s)] [&_select]:[padding:0_6px] [&_select]:[border-radius:var(--r-btn)] [&_select]:[border:1px_solid_var(--border-strong)] [&_select]:[background:var(--panel)] [&_select]:[color:var(--text)] [&_select]:[font-size:var(--fs-cap)] [.canvas-detail_&_select]:min-w-0 [.duty-form_&_.field]:w-full">
           名称
           <KeptInput
             key={group.id + group.title}
@@ -94,7 +94,7 @@ function DetailContent({ doc, selection, tasks, allTasks = tasks, topics = [], s
             }}
           />
         </label>
-        <label className="stack-field">
+        <label className="stack-field flex flex-col gap-1 text-[11px] [color:var(--text-dim)] [&_select]:[height:var(--ctl-s)] [&_select]:[padding:0_6px] [&_select]:[border-radius:var(--r-btn)] [&_select]:[border:1px_solid_var(--border-strong)] [&_select]:[background:var(--panel)] [&_select]:[color:var(--text)] [&_select]:[font-size:var(--fs-cap)] [.canvas-detail_&_select]:min-w-0 [.duty-form_&_.field]:w-full">
           绑定项目
           <select value={group.workspaceId ?? ""} onChange={(e) => onChange(updateGroup(doc, group.id, { workspaceId: e.target.value || null }))}>
             <option value="">不绑定</option>
@@ -105,7 +105,7 @@ function DetailContent({ doc, selection, tasks, allTasks = tasks, topics = [], s
             ))}
           </select>
         </label>
-        <span className="side-note">{doc.nodes.filter((n) => n.groupId === group.id).length} 张卡片在组内</span>
+        <span className="side-note text-[12px] [color:var(--text-dim)]">{doc.nodes.filter((n) => n.groupId === group.id).length} 张卡片在组内</span>
         <DeleteButton title="删除分组：可以选卡片留下还是一起删" onClick={() => onDeleteGroup(group.id)} testId="side-delete-group">
           删除分组…
         </DeleteButton>
@@ -118,8 +118,8 @@ function DetailContent({ doc, selection, tasks, allTasks = tasks, topics = [], s
 
   if (node.kind === "note") {
     return (
-      <div className="side-section" role="group" aria-label="便签">
-        <span className="side-heading">便签</span>
+      <div className="side-section flex flex-col gap-2.5 [.canvas-detail_&]:gap-2.25" role="group" aria-label="便签">
+        <span className="side-heading [font-family:var(--font-display)] font-bold [font-size:var(--fs-title)] wrap-anywhere [.canvas-detail_&]:pr-6.5 [.canvas-detail_&]:text-[15px] [.canvas-detail_&]:[line-height:1.4]">便签</span>
         <KeptInput
           key={node.id}
           multiline
@@ -146,17 +146,17 @@ function DetailContent({ doc, selection, tasks, allTasks = tasks, topics = [], s
     const refStatus = target && !target.archivedAt ? taskStatus(taskSessions(target, sessions)) : null;
     const refLook = refStatus ? SESSION_LOOK[refStatus] : null;
     return (
-      <div className="side-section" role="group" aria-label="引用卡片">
-        <span className="side-heading">{target ? target.title || "未命名任务" : "任务不存在"}</span>
+      <div className="side-section flex flex-col gap-2.5 [.canvas-detail_&]:gap-2.25" role="group" aria-label="引用卡片">
+        <span className="side-heading [font-family:var(--font-display)] font-bold [font-size:var(--fs-title)] wrap-anywhere [.canvas-detail_&]:pr-6.5 [.canvas-detail_&]:text-[15px] [.canvas-detail_&]:[line-height:1.4]">{target ? target.title || "未命名任务" : "任务不存在"}</span>
         {target ? (
-          <span className="side-note">
+          <span className="side-note text-[12px] [color:var(--text-dim)]">
             引用 · {target.archivedAt ? "任务已归档" : <span style={{ color: refLook?.text }}>{refLook?.label ?? "未开始"}</span>} · 专题{" "}
             {topics.find((t) => t.id === target.topicId)?.title ?? "（无）"} · {taskWhere(target, workspaces)}
           </span>
         ) : (
-          <span className="side-note">引用的任务已经不在了。</span>
+          <span className="side-note text-[12px] [color:var(--text-dim)]">引用的任务已经不在了。</span>
         )}
-        <span className="side-note">引用卡片只是指向任务：任务的项目和专题不变，删掉卡片也不影响任务。</span>
+        <span className="side-note text-[12px] [color:var(--text-dim)]">引用卡片只是指向任务：任务的项目和专题不变，删掉卡片也不影响任务。</span>
         {target && !target.archivedAt && <TaskDescription task={target} onDescribe={onDescribe} />}
         {target && (
           <button type="button" className="btn-ghost small" onClick={() => onOpenTask(target.id)}>
@@ -181,10 +181,10 @@ function DetailContent({ doc, selection, tasks, allTasks = tasks, topics = [], s
   const archived = task ? undefined : allTasks.find((t) => t.id === node.taskId && t.archivedAt);
   if (archived) {
     return (
-      <div className="side-section" role="group" aria-label="任务详情">
-        <span className="side-heading">{archived.title || "未命名任务"}</span>
-        <span className="side-note">已归档 · 只读 · {taskWhere(archived, workspaces)}</span>
-        {archived.description && <p className="side-desc-text">{archived.description}</p>}
+      <div className="side-section flex flex-col gap-2.5 [.canvas-detail_&]:gap-2.25" role="group" aria-label="任务详情">
+        <span className="side-heading [font-family:var(--font-display)] font-bold [font-size:var(--fs-title)] wrap-anywhere [.canvas-detail_&]:pr-6.5 [.canvas-detail_&]:text-[15px] [.canvas-detail_&]:[line-height:1.4]">{archived.title || "未命名任务"}</span>
+        <span className="side-note text-[12px] [color:var(--text-dim)]">已归档 · 只读 · {taskWhere(archived, workspaces)}</span>
+        {archived.description && <p className="side-desc-text m-0 text-[12.5px] [line-height:1.55] whitespace-pre-wrap [color:var(--text)]">{archived.description}</p>}
         <button type="button" className="btn-ghost small" onClick={() => onOpenTask(archived.id)}>
           打开任务（只读）
         </button>
@@ -209,9 +209,9 @@ function DetailContent({ doc, selection, tasks, allTasks = tasks, topics = [], s
   const candidates = tasks.filter((t) => t.id !== task.id && !before.some((e) => e.from === t.id) && !wouldCycle(doc.edges, t.id, task.id));
 
   return (
-    <div className="side-section" role="group" aria-label="任务详情">
-      <span className="side-heading">{task.title || "未命名任务"}</span>
-      <span className="side-note">
+    <div className="side-section flex flex-col gap-2.5 [.canvas-detail_&]:gap-2.25" role="group" aria-label="任务详情">
+      <span className="side-heading [font-family:var(--font-display)] font-bold [font-size:var(--fs-title)] wrap-anywhere [.canvas-detail_&]:pr-6.5 [.canvas-detail_&]:text-[15px] [.canvas-detail_&]:[line-height:1.4]">{task.title || "未命名任务"}</span>
+      <span className="side-note text-[12px] [color:var(--text-dim)]">
         {COLUMN_NAMES[task.column]} · <span style={{ color: look?.text }}>{look?.label ?? "未开始"}</span> ·{" "}
         {taskWhere(task, workspaces)}
       </span>
@@ -229,10 +229,10 @@ function DetailContent({ doc, selection, tasks, allTasks = tasks, topics = [], s
       >
         从画布上拿掉（任务不变）
       </DeleteButton>
-      <span className="side-subheading">前置任务</span>
-      {before.length === 0 && <span className="side-note">没有前置任务。</span>}
+      <span className="side-subheading text-[12px] [color:var(--text-dim)] mt-1.5">前置任务</span>
+      {before.length === 0 && <span className="side-note text-[12px] [color:var(--text-dim)]">没有前置任务。</span>}
       {before.map((e) => (
-        <div key={e.id} className="dep-row" data-testid="dependency">
+        <div key={e.id} className="dep-row flex items-center gap-2 [padding:6px_10px] [border-radius:8px] [background:var(--panel)] [border:1px_solid_var(--border)] text-[13px] [&_.name]:flex-1 [&_.name]:min-w-0 [&_.name]:whitespace-nowrap [&_.name]:overflow-hidden [&_.name]:text-ellipsis" data-testid="dependency">
           <span className="name">{title(e.from)}</span>
           <button type="button" className="link-btn" aria-label={`移除前置任务 ${title(e.from)}`} onClick={() => onChange({ ...doc, edges: doc.edges.filter((x) => x.id !== e.id) })}>
             移除
@@ -253,8 +253,8 @@ function DetailContent({ doc, selection, tasks, allTasks = tasks, topics = [], s
 /** The task's description, and the way to write it. */
 function TaskDescription({ task, onDescribe }: { task: Task; onDescribe?: ((taskId: Id) => void) | undefined }) {
   return (
-    <div className="side-desc" data-testid="side-description">
-      {task.description ? <p className="side-desc-text">{task.description}</p> : <span className="side-note">还没有说明。</span>}
+    <div className="side-desc flex flex-col items-start gap-1" data-testid="side-description">
+      {task.description ? <p className="side-desc-text m-0 text-[12.5px] [line-height:1.55] whitespace-pre-wrap [color:var(--text)]">{task.description}</p> : <span className="side-note text-[12px] [color:var(--text-dim)]">还没有说明。</span>}
       {onDescribe && (
         <button type="button" className="link-btn" onClick={() => onDescribe(task.id)}>
           {task.description ? "编辑说明" : "添加说明"}
@@ -266,9 +266,9 @@ function TaskDescription({ task, onDescribe }: { task: Task; onDescribe?: ((task
 
 function AddDependency({ candidates, onAdd }: { candidates: readonly Task[]; onAdd(taskId: Id): void }) {
   const [value, setValue] = useState("");
-  if (!candidates.length) return <span className="side-note">没有可以设为前置的任务（会成环的已排除）。</span>;
+  if (!candidates.length) return <span className="side-note text-[12px] [color:var(--text-dim)]">没有可以设为前置的任务（会成环的已排除）。</span>;
   return (
-    <div className="dep-add">
+    <div className="dep-add flex gap-1.5 [&_select]:flex-1 [&_select]:min-w-0 [&_select]:h-7 [&_select]:[border-radius:6px] [&_select]:[border:1px_solid_var(--border)] [&_select]:[background:var(--bg)] [&_select]:[color:var(--text)] [&_select]:text-[12.5px]">
       <select value={value} onChange={(e) => setValue(e.target.value)} aria-label="添加前置任务">
         <option value="">选择前置任务…</option>
         {candidates.map((t) => (
@@ -318,7 +318,7 @@ function KeptInput({ value, label, multiline, onKeep }: { value: string; label: 
     if (multiline) timer.current = window.setTimeout(() => flushRef.current(), 500);
   };
   return multiline ? (
-    <textarea className="side-textarea" aria-label={label} defaultValue={value} rows={6} onChange={(e) => change(e.target.value)} onBlur={flush} />
+    <textarea className="side-textarea [padding:8px_10px] [border-radius:8px] [border:1px_solid_var(--border)] [background:var(--panel)] [color:var(--text)] text-[13px] [resize:vertical]" aria-label={label} defaultValue={value} rows={6} onChange={(e) => change(e.target.value)} onBlur={flush} />
   ) : (
     <input className="field" aria-label={label} defaultValue={value} onChange={(e) => change(e.target.value)} onBlur={flush} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} />
   );

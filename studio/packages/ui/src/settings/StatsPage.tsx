@@ -41,7 +41,7 @@ function useWidth(): [(el: HTMLElement | null) => void, number, { current: HTMLE
 
 function Seg<T extends string>({ items, value: current, onChange, label, disabled }: { items: Array<{ id: T; label: string }>; value: T; onChange(v: T): void; label: string; disabled?: boolean }) {
   return (
-    <span className="stats-seg" role="group" aria-label={label}>
+    <span className="stats-seg inline-flex [border:1px_solid_var(--border)] [border-radius:var(--r-btn)] overflow-hidden [&_button]:[height:var(--ctl-s)] [&_button]:[padding:0_10px] [&_button]:[border-width:medium] [&_button]:[border-style:none] [&_button]:[border-color:currentcolor] [&_button]:[border-left-width:1px] [&_button]:[border-left-style:solid] [&_button]:[border-left-color:var(--border)] [&_button]:[background:var(--panel)] [&_button]:[color:var(--text-dim)] [&_button]:[font-style:inherit] [&_button]:[font-variant:inherit] [&_button]:[font-weight:inherit] [&_button]:[line-height:inherit] [&_button]:[font-family:inherit] [&_button]:[font-size:var(--fs-cap)] [&_button]:cursor-pointer [&_button:first-child]:[border-left:none] [&_button:hover:not(:disabled)]:[background:var(--panel-raised)] [&_button:hover:not(:disabled)]:[color:var(--text)] [&_button[aria-pressed='true']]:[background:var(--selected)] [&_button[aria-pressed='true']]:[color:var(--text)] [&_button[aria-pressed='true']]:font-semibold [&_button:disabled]:[opacity:0.45] [&_button:disabled]:cursor-default" role="group" aria-label={label}>
       {items.map((it) => (
         <button key={it.id} type="button" aria-pressed={current === it.id} disabled={disabled} onClick={() => onChange(it.id)}>
           {it.label}
@@ -98,14 +98,14 @@ export function StatsPage({ link }: { link: HostLink }) {
   const cols = useMemo(() => (grain === "total" ? [] : columns(data, grain, today)), [data, grain, today]);
 
   const head = (
-    <div className="stats-top">
-      <span className="settings-heading">Token 用量</span>
+    <div className="stats-top flex items-baseline gap-3 flex-wrap">
+      <span className="settings-heading [font-family:var(--font-display)] font-bold">Token 用量</span>
       {stats && (
-        <span className="stats-note" data-testid="stats-counted">
+        <span className="stats-note [font-size:var(--fs-cap)] [color:var(--text-faint)] tabular-nums" data-testid="stats-counted">
           打开时已重新统计 · {new Date(stats.generatedAt).toLocaleTimeString("zh-CN", { hour12: false })} · {stats.turns.toLocaleString("en")} 轮 · 用时 {(stats.ms / 1000).toFixed(1)} 秒
         </span>
       )}
-      <span className="spacer" />
+      <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
       <button type="button" className="btn-ghost small" disabled={busy} onClick={() => void load()}>
         {busy ? "统计中…" : "重新统计"}
       </button>
@@ -113,14 +113,14 @@ export function StatsPage({ link }: { link: HostLink }) {
   );
   if (!stats || !models.length) {
     return (
-      <section className="settings-section stats" aria-label="统计">
+      <section className="settings-section flex flex-col gap-2 pt-3 [border-top:1px_solid_var(--border)] [.settings-page_>_&:first-child]:[border-top:none] [.settings-page_>_&:first-child]:pt-0 [.models-detail_>_&:first-of-type]:[border-top:none] [.models-detail_>_&:first-of-type]:pt-0 [.channel-page_>_&:first-child]:[border-top:none] [.channel-page_>_&:first-child]:pt-0 [&_>_.chips]:justify-start stats" aria-label="统计">
         {head}
         {error ? (
           <span className="form-error" role="alert">
             {error}
           </span>
         ) : (
-          <span className="settings-hint">{stats ? "还没有记到用量：会话跑完一轮之后这里就有数。" : "正在统计…"}</span>
+          <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">{stats ? "还没有记到用量：会话跑完一轮之后这里就有数。" : "正在统计…"}</span>
         )}
       </section>
     );
@@ -135,7 +135,7 @@ export function StatsPage({ link }: { link: HostLink }) {
   const metricLabel = METRICS.find((m) => m.id === metric)!.label;
 
   return (
-    <section className="settings-section stats" aria-label="统计">
+    <section className="settings-section flex flex-col gap-2 pt-3 [border-top:1px_solid_var(--border)] [.settings-page_>_&:first-child]:[border-top:none] [.settings-page_>_&:first-child]:pt-0 [.models-detail_>_&:first-of-type]:[border-top:none] [.models-detail_>_&:first-of-type]:pt-0 [.channel-page_>_&:first-child]:[border-top:none] [.channel-page_>_&:first-child]:pt-0 [&_>_.chips]:justify-start stats" aria-label="统计">
       {head}
       {error && (
         <span className="form-error" role="alert">
@@ -143,53 +143,53 @@ export function StatsPage({ link }: { link: HostLink }) {
         </span>
       )}
       <Tiles data={data} ids={ids} today={today} metric={metric} grain={grain} onGrain={setGrain} />
-      <div className="stats-filters">
-        <span className="stats-fgroup">
-          <span className="stats-flabel">粒度</span>
+      <div className="stats-filters flex items-center [gap:10px_16px] flex-wrap">
+        <span className="stats-fgroup inline-flex items-center">
+          <span className="stats-flabel [font-size:var(--fs-cap)] [color:var(--text-faint)] mr-1.5">粒度</span>
           <Seg<Grain> items={GRAINS} value={grain} onChange={setGrain} label="粒度" />
         </span>
-        <span className="stats-fgroup">
-          <span className="stats-flabel">指标</span>
+        <span className="stats-fgroup inline-flex items-center">
+          <span className="stats-flabel [font-size:var(--fs-cap)] [color:var(--text-faint)] mr-1.5">指标</span>
           <Seg<Metric> items={METRICS} value={metric} onChange={setMetric} label="指标" />
         </span>
-        <span className="stats-fgroup">
-          <span className="stats-flabel">样式</span>
+        <span className="stats-fgroup inline-flex items-center">
+          <span className="stats-flabel [font-size:var(--fs-cap)] [color:var(--text-faint)] mr-1.5">样式</span>
           <Seg<Style> items={STYLES} value={style} onChange={setStyle} label="样式" disabled={grain === "total"} />
         </span>
       </div>
-      <div className="stats-legend" role="group" aria-label="模型">
-        <button type="button" className="stats-chip all" onClick={() => setHidden(new Set())}>
+      <div className="stats-legend flex flex-wrap gap-1.5" role="group" aria-label="模型">
+        <button type="button" className="stats-chip inline-flex items-center gap-1.5 h-6 [padding:0_9px] [border:1px_solid_var(--border)] [border-radius:12px] [background:var(--panel)] [color:var(--text)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-cap)] cursor-pointer hover:[background:var(--panel-raised)] [&.all]:[color:var(--text-dim)] [&[aria-pressed='false']]:[color:var(--text-faint)] all" onClick={() => setHidden(new Set())}>
           {hidden.size ? "全部显示" : "全部模型"}
         </button>
         {active.map((m) => (
           <button
             key={m.id}
             type="button"
-            className="stats-chip"
+            className="stats-chip inline-flex items-center gap-1.5 h-6 [padding:0_9px] [border:1px_solid_var(--border)] [border-radius:12px] [background:var(--panel)] [color:var(--text)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-cap)] cursor-pointer hover:[background:var(--panel-raised)] [&.all]:[color:var(--text-dim)] [&[aria-pressed='false']]:[color:var(--text-faint)]"
             aria-pressed={shown.includes(m)}
             title={`${m.sub}：点一下${shown.includes(m) ? "隐藏" : "显示"}`}
             data-testid="stats-model"
             onClick={() => toggle(m.id)}
           >
-            <span className="stats-sw" style={{ background: m.color }} />
+            <span className="stats-sw [.stats-chip[aria-pressed='false']_&]:bg-transparent! [.stats-chip[aria-pressed='false']_&]:[outline:1.5px_solid_var(--stat-axis)] [.stats-chip[aria-pressed='false']_&]:[outline-offset:-1.5px] flex-none w-2.5 h-2.5 [border-radius:2px] [.stats-tip-row_&]:w-2 [.stats-tip-row_&]:h-2" style={{ background: m.color }} />
             {m.label}
-            <span className="stats-chip-v">{fmtTokens(value(inRange[m.id], metric))}</span>
+            <span className="stats-chip-v [color:var(--text-faint)] tabular-nums">{fmtTokens(value(inRange[m.id], metric))}</span>
           </button>
         ))}
       </div>
 
       {!active.length ? (
-        <span className="settings-hint" data-testid="stats-none">{RANGE[grain]}没有用量。</span>
+        <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]" data-testid="stats-none">{RANGE[grain]}没有用量。</span>
       ) : (
         <>
-      <div className="stats-card">
-        <div className="stats-card-head">
-          <span className="stats-card-title">{grain === "total" ? "各模型合计" : `每${{ day: "天", week: "周", month: "月" }[grain]}用量`}</span>
-          <span className="stats-card-sub">
+      <div className="stats-card [border:1px_solid_var(--border)] [border-radius:var(--r-l)] [padding:12px_14px] [background:var(--panel)] min-w-0">
+        <div className="stats-card-head flex items-baseline gap-2.5 mb-1.5 flex-wrap">
+          <span className="stats-card-title [font-size:var(--fs-sm)] font-semibold">{grain === "total" ? "各模型合计" : `每${{ day: "天", week: "周", month: "月" }[grain]}用量`}</span>
+          <span className="stats-card-sub [font-size:var(--fs-cap)] [color:var(--text-faint)]">
             {RANGE[grain]} · {metricLabel}
             {grain !== "total" && style === "line" && shown.length > 1 ? " · 黑线是所选模型的合计" : ""}
           </span>
-          <span className="spacer" />
+          <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
           <Seg<View> items={VIEWS} value={view} onChange={setView} label="图或表" />
         </div>
         {grain === "total" ? (
@@ -201,22 +201,22 @@ export function StatsPage({ link }: { link: HostLink }) {
         )}
       </div>
 
-      <div className="stats-card">
-        <div className="stats-card-head">
-          <span className="stats-card-title">按模型分开看</span>
-          <span className="stats-card-sub">{RANGE[grain === "total" ? "month" : grain]} · 每张图各自的刻度</span>
+      <div className="stats-card [border:1px_solid_var(--border)] [border-radius:var(--r-l)] [padding:12px_14px] [background:var(--panel)] min-w-0">
+        <div className="stats-card-head flex items-baseline gap-2.5 mb-1.5 flex-wrap">
+          <span className="stats-card-title [font-size:var(--fs-sm)] font-semibold">按模型分开看</span>
+          <span className="stats-card-sub [font-size:var(--fs-cap)] [color:var(--text-faint)]">{RANGE[grain === "total" ? "month" : grain]} · 每张图各自的刻度</span>
         </div>
-        <div className="stats-multiples">
+        <div className="stats-multiples grid [grid-template-columns:repeat(auto-fill,minmax(200px,1fr))] gap-2.5">
           {shown.map((m) => (
             <Mini key={m.id} model={m} cols={grain === "total" ? columns(data, "month", today) : cols} metric={metric} />
           ))}
         </div>
       </div>
 
-      <div className="stats-card">
-        <div className="stats-card-head">
-          <span className="stats-card-title">明细</span>
-          <span className="stats-card-sub">{RANGE[grain]} · 按模型</span>
+      <div className="stats-card [border:1px_solid_var(--border)] [border-radius:var(--r-l)] [padding:12px_14px] [background:var(--panel)] min-w-0">
+        <div className="stats-card-head flex items-baseline gap-2.5 mb-1.5 flex-wrap">
+          <span className="stats-card-title [font-size:var(--fs-sm)] font-semibold">明细</span>
+          <span className="stats-card-sub [font-size:var(--fs-cap)] [color:var(--text-faint)]">{RANGE[grain]} · 按模型</span>
         </div>
         <Detail data={data} models={shown} from={rangeStart(grain, today, data)} to={ymd(today)} />
       </div>
@@ -224,7 +224,7 @@ export function StatsPage({ link }: { link: HostLink }) {
       )}
       <RangeCard link={link} models={models} />
 
-      <span className="settings-hint">
+      <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">
         按每一轮开始的那天算（本机时间）。输入不含缓存命中；子 agent 和委派会话算在它们自己用的模型下。只算 Studio 记下用量的轮次：Studio 开始记之前的、和中途被打断没回报用量的不在里面。
       </span>
     </section>
@@ -246,21 +246,21 @@ function Tiles({ data, ids, today, metric, grain, onGrain }: { data: ByDate; ids
     { g: "total", label: "总计", cur: sum("0000-00-00", "9999-99-99"), prev: null, cmp: start ? `自 ${start} 起` : "" },
   ];
   return (
-    <div className="stats-tiles">
+    <div className="stats-tiles grid [grid-template-columns:repeat(4,minmax(0,1fr))] gap-2.5 @max-[620px]:[grid-template-columns:repeat(2,minmax(0,1fr))]">
       {tiles.map((t) => {
         const v = value(t.cur, metric);
         const p = t.prev ? value(t.prev, metric) : null;
         const [num, unit] = split(v);
         const change = p === null ? t.cmp : !p ? `${t.cmp}没有用量` : `比${t.cmp} ${v >= p ? "↑" : "↓"} ${Math.abs(Math.round(((v - p) / p) * 100))}%`;
         return (
-          <button key={t.g} type="button" className="stats-tile" aria-pressed={grain === t.g} data-testid="stats-tile" title={`点一下：下面按${{ day: "天", week: "周", month: "月", total: "模型合计" }[t.g]}看`} onClick={() => onGrain(t.g)}>
-            <span className="stats-tile-k">{t.label}</span>
-            <span className="stats-tile-v">
+          <button key={t.g} type="button" className="stats-tile flex flex-col items-start gap-0.25 [padding:10px_12px] [border:1px_solid_var(--border)] [border-radius:var(--r-l)] [background:var(--panel)] [color:var(--text)] [font:inherit] text-left cursor-pointer min-w-0 hover:[background:var(--panel-raised)] aria-pressed:[border-color:var(--primary)] aria-pressed:[background:var(--tint)]" aria-pressed={grain === t.g} data-testid="stats-tile" title={`点一下：下面按${{ day: "天", week: "周", month: "月", total: "模型合计" }[t.g]}看`} onClick={() => onGrain(t.g)}>
+            <span className="stats-tile-k [font-size:var(--fs-cap)] [color:var(--text-dim)] [letter-spacing:0.05em]">{t.label}</span>
+            <span className="stats-tile-v text-[22px] font-semibold [line-height:1.25] tabular-nums [&_small]:[font-size:var(--fs-sm)] [&_small]:font-medium [&_small]:[color:var(--text-dim)] [&_small]:ml-0.5">
               {num}
               <small>{unit}</small>
             </span>
-            {metric === "all" && <span className="stats-tile-d">不含缓存 {fmtTokens(t.cur.input + t.cur.output)}</span>}
-            <span className="stats-tile-d">
+            {metric === "all" && <span className="stats-tile-d [font-size:var(--fs-cap)] [color:var(--text-faint)] tabular-nums">不含缓存 {fmtTokens(t.cur.input + t.cur.output)}</span>}
+            <span className="stats-tile-d [font-size:var(--fs-cap)] [color:var(--text-faint)] tabular-nums">
               {change} · {t.cur.turns.toLocaleString("en")} 轮
             </span>
           </button>
@@ -305,7 +305,7 @@ function UsageChart({ cols, models, metric, style, grain }: { cols: Column[]; mo
     if (withTotal) line("total", totals, "var(--text)", 2.25);
     const lv = withTotal ? totals[n - 1]! : series[0]?.vals[n - 1] ?? 0;
     out.push(
-      <text key="lv" x={x(n - 1) + 8} y={y(lv) + 4} className="stats-axis-strong">
+      <text key="lv" x={x(n - 1) + 8} y={y(lv) + 4} className="stats-axis-strong text-[11px] font-semibold [fill:var(--text)] [font-family:var(--font-ui)]">
         {fmtTokens(lv)}
       </text>,
     );
@@ -347,7 +347,7 @@ function UsageChart({ cols, models, metric, style, grain }: { cols: Column[]; mo
   const hv = hover?.i;
 
   return (
-    <div className="stats-chart" ref={ref} onMouseLeave={() => setHover(null)}>
+    <div className="stats-chart relative w-full min-w-0 [&_svg]:block [&_svg]:overflow-visible" ref={ref} onMouseLeave={() => setHover(null)}>
       {width > 0 && (
         <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="用量图" data-testid="stats-chart">
           <defs>
@@ -363,8 +363,8 @@ function UsageChart({ cols, models, metric, style, grain }: { cols: Column[]; mo
             const v = (maxV / 4) * k;
             return (
               <g key={k}>
-                <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} className={k === 0 ? "stats-axis-line" : "stats-grid-line"} />
-                <text x={L - 8} y={y(v) + 4} textAnchor="end" className="stats-axis-text">
+                <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} className={k === 0 ? "stats-axis-line [stroke:var(--stat-axis)] [stroke-width:1]" : "stats-grid-line [stroke:var(--stat-grid)] [stroke-width:1]"} />
+                <text x={L - 8} y={y(v) + 4} textAnchor="end" className="stats-axis-text text-[11px] [fill:var(--text-faint)] [font-family:var(--font-ui)]">
                   {k === 0 ? "0" : fmtTokens(v)}
                 </text>
               </g>
@@ -372,7 +372,7 @@ function UsageChart({ cols, models, metric, style, grain }: { cols: Column[]; mo
           })}
           {cols.map((c, i) =>
             i % labelEvery === 0 || i === n - 1 ? (
-              <text key={c.key} x={x(i)} y={H - 8} textAnchor="middle" className={c.partial ? "stats-axis-strong" : "stats-axis-text"}>
+              <text key={c.key} x={x(i)} y={H - 8} textAnchor="middle" className={c.partial ? "stats-axis-strong text-[11px] font-semibold [fill:var(--text)] [font-family:var(--font-ui)]" : "stats-axis-text text-[11px] [fill:var(--text-faint)] [font-family:var(--font-ui)]"}>
                 {c.partial ? NOW_WORD[grain] : c.label}
               </text>
             ) : null,
@@ -381,7 +381,7 @@ function UsageChart({ cols, models, metric, style, grain }: { cols: Column[]; mo
           {style === "line" ? lines() : style === "area" ? areas() : bars()}
           {hv !== undefined && style !== "bar" && (
             <g>
-              <line x1={x(hv)} x2={x(hv)} y1={T} y2={T + ih} className="stats-cross" />
+              <line x1={x(hv)} x2={x(hv)} y1={T} y2={T + ih} className="stats-cross [stroke:var(--stat-axis)] [stroke-width:1] [stroke-dasharray:3_3] pointer-events-none" />
               {(() => {
                 let acc = 0;
                 return series.map((s) => {
@@ -411,7 +411,7 @@ function UsageChart({ cols, models, metric, style, grain }: { cols: Column[]; mo
       {hover && cols[hover.i] && (
         <Tip col={cols[hover.i]!} models={models} metric={metric} total={totals[hover.i]!} left={hover.x + 220 > W ? hover.x - 214 : hover.x + 14} top={Math.max(0, hover.y - 10)} />
       )}
-      {hint && <span className="stats-hint">{hint}</span>}
+      {hint && <span className="stats-hint block [font-size:var(--fs-cap)] [color:var(--text-faint)] mt-1">{hint}</span>}
     </div>
   );
 }
@@ -425,8 +425,8 @@ function topRounded(x: number, y: number, w: number, h: number, r: number): stri
 function Tip({ col, models, metric, total, left, top }: { col: Column; models: StatModel[]; metric: Metric; total: number; left: number; top: number }) {
   const turns = models.reduce((s, m) => s + (col.values[m.id]?.turns ?? 0), 0);
   return (
-    <div className="stats-tip" style={{ left, top }} role="tooltip" data-testid="stats-tip">
-      <div className="stats-tip-t">
+    <div className="stats-tip absolute z-5 pointer-events-none min-w-45 [padding:8px_10px] [border:1px_solid_var(--border)] [border-radius:var(--r-l)] [background:var(--panel)] [box-shadow:0_6px_20px_var(--shadow-soft)] [font-size:var(--fs-cap)] tabular-nums" style={{ left, top }} role="tooltip" data-testid="stats-tip">
+      <div className="stats-tip-t font-semibold mb-1">
         {col.full}
         {col.partial ? "（进行中）" : ""}
       </div>
@@ -434,14 +434,14 @@ function Tip({ col, models, metric, total, left, top }: { col: Column; models: S
         const v = value(col.values[m.id], metric);
         if (!v) return null;
         return (
-          <div key={m.id} className="stats-tip-row">
-            <span className="stats-sw" style={{ background: m.color }} />
-            <span className="stats-tip-n">{m.label}</span>
+          <div key={m.id} className="stats-tip-row flex items-center gap-1.5">
+            <span className="stats-sw [.stats-chip[aria-pressed='false']_&]:bg-transparent! [.stats-chip[aria-pressed='false']_&]:[outline:1.5px_solid_var(--stat-axis)] [.stats-chip[aria-pressed='false']_&]:[outline-offset:-1.5px] flex-none w-2.5 h-2.5 [border-radius:2px] [.stats-tip-row_&]:w-2 [.stats-tip-row_&]:h-2" style={{ background: m.color }} />
+            <span className="stats-tip-n flex-1 [color:var(--text-dim)]">{m.label}</span>
             <span>{v ? fmtTokens(v) : "—"}</span>
           </div>
         );
       })}
-      <div className="stats-tip-sum">
+      <div className="stats-tip-sum flex justify-between gap-3 mt-1 pt-1 [border-top:1px_solid_var(--divider)] font-semibold">
         <span>合计</span>
         <span>
           {fmtTokens(total)} · {turns} 轮
@@ -459,8 +459,8 @@ function TotalChart({ data, models, metric, metricLabel, table }: { data: ByDate
   const pct = (v: number) => (sum ? Math.round((v / sum) * 100) : 0);
   if (table) {
     return (
-      <div className="stats-table-wrap">
-        <table className="stats-table">
+      <div className="stats-table-wrap max-h-75 overflow-auto">
+        <table className="stats-table w-full [border-collapse:collapse] [font-size:var(--fs-cap)] tabular-nums [&_th]:[padding:5px_8px] [&_th]:text-right [&_th]:[border-bottom:1px_solid_var(--divider)] [&_th]:whitespace-nowrap [&_td]:[padding:5px_8px] [&_td]:text-right [&_td]:[border-bottom:1px_solid_var(--divider)] [&_td]:whitespace-nowrap [&_th]:[color:var(--text-faint)] [&_th]:font-medium [&_th:first-child]:text-left [&_td:first-child]:text-left [&_.stats-total_td]:font-semibold [&_.stats-total_td]:[border-top:1px_solid_var(--border)]">
           <thead>
             <tr>
               <th>模型</th>
@@ -491,25 +491,25 @@ function TotalChart({ data, models, metric, metricLabel, table }: { data: ByDate
   const W = Math.max(320, width), rowH = 30, L = 84, R = 120, H = rows.length * rowH + 8;
   const max = niceMax(rows[0]?.v ?? 1), iw = W - L - R;
   return (
-    <div className="stats-chart" ref={ref}>
+    <div className="stats-chart relative w-full min-w-0 [&_svg]:block [&_svg]:overflow-visible" ref={ref}>
       {width > 0 && (
         <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="各模型合计" data-testid="stats-chart">
           {rows.map((r, i) => {
             const yy = 4 + i * rowH, w = Math.max(2, (r.v / max) * iw);
             return (
               <g key={r.m.id}>
-                <text x={L - 10} y={yy + 17} textAnchor="end" className="stats-axis-strong" style={{ fontWeight: 400 }}>
+                <text x={L - 10} y={yy + 17} textAnchor="end" className="stats-axis-strong text-[11px] font-semibold [fill:var(--text)] [font-family:var(--font-ui)]" style={{ fontWeight: 400 }}>
                   {r.m.label}
                 </text>
                 <path d={`M${L},${yy + 5}H${L + w - 4}Q${L + w},${yy + 5} ${L + w},${yy + 9}V${yy + 19}Q${L + w},${yy + 23} ${L + w - 4},${yy + 23}H${L}Z`} style={{ fill: r.m.color }} />
-                <text x={L + w + 8} y={yy + 18} className="stats-axis-strong">
+                <text x={L + w + 8} y={yy + 18} className="stats-axis-strong text-[11px] font-semibold [fill:var(--text)] [font-family:var(--font-ui)]">
                   {fmtTokens(r.v)}
-                  <tspan className="stats-axis-text"> · {pct(r.v)}%</tspan>
+                  <tspan className="stats-axis-text text-[11px] [fill:var(--text-faint)] [font-family:var(--font-ui)]"> · {pct(r.v)}%</tspan>
                 </text>
               </g>
             );
           })}
-          <line x1={L} x2={L} y1={2} y2={H - 2} className="stats-axis-line" />
+          <line x1={L} x2={L} y1={2} y2={H - 2} className="stats-axis-line [stroke:var(--stat-axis)] [stroke-width:1]" />
         </svg>
       )}
     </div>
@@ -518,8 +518,8 @@ function TotalChart({ data, models, metric, metricLabel, table }: { data: ByDate
 
 function ChartTable({ cols, models, metric, grain }: { cols: Column[]; models: StatModel[]; metric: Metric; grain: Exclude<Grain, "total"> }) {
   return (
-    <div className="stats-table-wrap">
-      <table className="stats-table">
+    <div className="stats-table-wrap max-h-75 overflow-auto">
+      <table className="stats-table w-full [border-collapse:collapse] [font-size:var(--fs-cap)] tabular-nums [&_th]:[padding:5px_8px] [&_th]:text-right [&_th]:[border-bottom:1px_solid_var(--divider)] [&_th]:whitespace-nowrap [&_td]:[padding:5px_8px] [&_td]:text-right [&_td]:[border-bottom:1px_solid_var(--divider)] [&_td]:whitespace-nowrap [&_th]:[color:var(--text-faint)] [&_th]:font-medium [&_th:first-child]:text-left [&_td:first-child]:text-left [&_.stats-total_td]:font-semibold [&_.stats-total_td]:[border-top:1px_solid_var(--border)]">
         <thead>
           <tr>
             <th>{{ day: "日期", week: "周（周一起）", month: "月份" }[grain]}</th>
@@ -557,8 +557,8 @@ function ChartTable({ cols, models, metric, grain }: { cols: Column[]; models: S
 
 function ModelName({ m, sub }: { m: StatModel; sub?: boolean }) {
   return (
-    <span className="stats-mname">
-      <span className="stats-sw" style={{ background: m.color }} />
+    <span className="stats-mname inline-flex items-center gap-1.5 [&_small]:[color:var(--text-faint)]">
+      <span className="stats-sw [.stats-chip[aria-pressed='false']_&]:bg-transparent! [.stats-chip[aria-pressed='false']_&]:[outline:1.5px_solid_var(--stat-axis)] [.stats-chip[aria-pressed='false']_&]:[outline-offset:-1.5px] flex-none w-2.5 h-2.5 [border-radius:2px] [.stats-tip-row_&]:w-2 [.stats-tip-row_&]:h-2" style={{ background: m.color }} />
       {m.label}
       {sub && m.sub && <small>{m.sub}</small>}
     </span>
@@ -577,13 +577,13 @@ function Mini({ model, cols, metric }: { model: StatModel; cols: Column[]; metri
   const partial = cols[n - 1]?.partial ?? false;
   const done = partial ? pts.slice(0, -1) : pts;
   return (
-    <div className="stats-mini" data-testid="stats-mini">
-      <div className="stats-mini-head">
-        <span className="stats-sw" style={{ background: model.color }} />
-        <span className="stats-mini-n">{model.label}</span>
-        <span className="stats-mini-v">{fmtTokens(total)}</span>
+    <div className="stats-mini [border:1px_solid_var(--divider)] [border-radius:var(--r-l)] [padding:8px_10px_6px] min-w-0 [&_svg]:block [&_svg]:mt-1" data-testid="stats-mini">
+      <div className="stats-mini-head flex items-center gap-1.5 [font-size:var(--fs-cap)]">
+        <span className="stats-sw [.stats-chip[aria-pressed='false']_&]:bg-transparent! [.stats-chip[aria-pressed='false']_&]:[outline:1.5px_solid_var(--stat-axis)] [.stats-chip[aria-pressed='false']_&]:[outline-offset:-1.5px] flex-none w-2.5 h-2.5 [border-radius:2px] [.stats-tip-row_&]:w-2 [.stats-tip-row_&]:h-2" style={{ background: model.color }} />
+        <span className="stats-mini-n font-semibold">{model.label}</span>
+        <span className="stats-mini-v ml-auto [color:var(--text-dim)] tabular-nums">{fmtTokens(total)}</span>
       </div>
-      <div className="stats-mini-peak">
+      <div className="stats-mini-peak text-[11px] [color:var(--text-faint)] overflow-hidden text-ellipsis whitespace-nowrap">
         {model.sub}
         {total > 0 && ` · 最多 ${cols[pi]?.label}（${fmtTokens(vs[pi] ?? 0)}）`}
       </div>
@@ -673,24 +673,24 @@ function RangeCard({ link, models }: { link: HostLink; models: StatModel[] }) {
   const used = models.filter((m) => per[m.id]);
   const span = result ? `${fmtTime(result.from)} – ${to ? fmtTime(result.to) : "现在"}` : "";
   return (
-    <div className="stats-card" data-testid="stats-range">
-      <div className="stats-card-head">
-        <span className="stats-card-title">按时间段查</span>
-        <span className="stats-card-sub">{span ? `${span} · ${result!.turns.toLocaleString("en")} 轮` : "选一段时间，按模型列出用量"}</span>
+    <div className="stats-card [border:1px_solid_var(--border)] [border-radius:var(--r-l)] [padding:12px_14px] [background:var(--panel)] min-w-0" data-testid="stats-range">
+      <div className="stats-card-head flex items-baseline gap-2.5 mb-1.5 flex-wrap">
+        <span className="stats-card-title [font-size:var(--fs-sm)] font-semibold">按时间段查</span>
+        <span className="stats-card-sub [font-size:var(--fs-cap)] [color:var(--text-faint)]">{span ? `${span} · ${result!.turns.toLocaleString("en")} 轮` : "选一段时间，按模型列出用量"}</span>
       </div>
-      <div className="stats-range-bar">
-        <label className="stats-range-field">
-          <span className="stats-flabel">从</span>
+      <div className="stats-range-bar flex items-center flex-wrap [gap:8px_12px] [margin:8px_0_10px]">
+        <label className="stats-range-field inline-flex items-center [&_input]:[height:var(--ctl-s)] [&_input]:[padding:0_6px] [&_input]:[border:1px_solid_var(--border)] [&_input]:[border-radius:var(--r-btn)] [&_input]:[background:var(--bg)] [&_input]:[color:var(--text)] [&_input]:[font-style:inherit] [&_input]:[font-variant:inherit] [&_input]:[font-weight:inherit] [&_input]:[line-height:inherit] [&_input]:[font-family:inherit] [&_input]:[font-size:var(--fs-cap)] [&_input]:tabular-nums [&_input]:[color-scheme:light_dark]">
+          <span className="stats-flabel [font-size:var(--fs-cap)] [color:var(--text-faint)] mr-1.5">从</span>
           <input type="datetime-local" value={from} onChange={(e) => setFrom(e.target.value)} data-testid="stats-range-from" />
         </label>
-        <label className="stats-range-field">
-          <span className="stats-flabel">到</span>
+        <label className="stats-range-field inline-flex items-center [&_input]:[height:var(--ctl-s)] [&_input]:[padding:0_6px] [&_input]:[border:1px_solid_var(--border)] [&_input]:[border-radius:var(--r-btn)] [&_input]:[background:var(--bg)] [&_input]:[color:var(--text)] [&_input]:[font-style:inherit] [&_input]:[font-variant:inherit] [&_input]:[font-weight:inherit] [&_input]:[line-height:inherit] [&_input]:[font-family:inherit] [&_input]:[font-size:var(--fs-cap)] [&_input]:tabular-nums [&_input]:[color-scheme:light_dark]">
+          <span className="stats-flabel [font-size:var(--fs-cap)] [color:var(--text-faint)] mr-1.5">到</span>
           <input type="datetime-local" value={to} onChange={(e) => setTo(e.target.value)} data-testid="stats-range-to" title="不填就是到现在" />
         </label>
         <button type="button" className="btn-ghost small" disabled={busy} onClick={() => void run(from, to)} data-testid="stats-range-run">
           {busy ? "统计中…" : "查询"}
         </button>
-        <span className="stats-seg" role="group" aria-label="常用时间段">
+        <span className="stats-seg inline-flex [border:1px_solid_var(--border)] [border-radius:var(--r-btn)] overflow-hidden [&_button]:[height:var(--ctl-s)] [&_button]:[padding:0_10px] [&_button]:[border-width:medium] [&_button]:[border-style:none] [&_button]:[border-color:currentcolor] [&_button]:[border-left-width:1px] [&_button]:[border-left-style:solid] [&_button]:[border-left-color:var(--border)] [&_button]:[background:var(--panel)] [&_button]:[color:var(--text-dim)] [&_button]:[font-style:inherit] [&_button]:[font-variant:inherit] [&_button]:[font-weight:inherit] [&_button]:[line-height:inherit] [&_button]:[font-family:inherit] [&_button]:[font-size:var(--fs-cap)] [&_button]:cursor-pointer [&_button:first-child]:[border-left:none] [&_button:hover:not(:disabled)]:[background:var(--panel-raised)] [&_button:hover:not(:disabled)]:[color:var(--text)] [&_button[aria-pressed='true']]:[background:var(--selected)] [&_button[aria-pressed='true']]:[color:var(--text)] [&_button[aria-pressed='true']]:font-semibold [&_button:disabled]:[opacity:0.45] [&_button:disabled]:cursor-default" role="group" aria-label="常用时间段">
           {PRESETS.map((p) => (
             <button key={p.id} type="button" disabled={busy} onClick={() => preset(p)}>
               {p.label}
@@ -703,7 +703,7 @@ function RangeCard({ link, models }: { link: HostLink; models: StatModel[] }) {
           {error}
         </span>
       ) : result && !used.length ? (
-        <span className="settings-hint" data-testid="stats-range-none">这段时间没有用量。</span>
+        <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]" data-testid="stats-range-none">这段时间没有用量。</span>
       ) : result ? (
         <DetailTable models={used} per={per} total={total} testId="stats-range-table" />
       ) : null}
@@ -732,8 +732,8 @@ function DetailTable({ models, per, total, testId = "stats-detail" }: { models: 
     </>
   );
   return (
-    <div className="stats-table-wrap">
-      <table className="stats-table" data-testid={testId}>
+    <div className="stats-table-wrap max-h-75 overflow-auto">
+      <table className="stats-table w-full [border-collapse:collapse] [font-size:var(--fs-cap)] tabular-nums [&_th]:[padding:5px_8px] [&_th]:text-right [&_th]:[border-bottom:1px_solid_var(--divider)] [&_th]:whitespace-nowrap [&_td]:[padding:5px_8px] [&_td]:text-right [&_td]:[border-bottom:1px_solid_var(--divider)] [&_td]:whitespace-nowrap [&_th]:[color:var(--text-faint)] [&_th]:font-medium [&_th:first-child]:text-left [&_td:first-child]:text-left [&_.stats-total_td]:font-semibold [&_.stats-total_td]:[border-top:1px_solid_var(--border)]" data-testid={testId}>
         <thead>
           <tr>
             <th>模型</th>
@@ -753,7 +753,7 @@ function DetailTable({ models, per, total, testId = "stats-detail" }: { models: 
               </td>
               {cells(r.u)}
               <td>
-                <span className="stats-share">
+                <span className="stats-share inline-block w-15 h-1.5 mr-1.5 [vertical-align:middle] [border-radius:3px] [background:var(--chip)] overflow-hidden [&_i]:block [&_i]:h-full [&_i]:[border-radius:3px] [&_i]:[background:var(--text-faint)]">
                   <i style={{ width: `${pct(all(r.u))}%` }} />
                 </span>
                 {pct(all(r.u))}%

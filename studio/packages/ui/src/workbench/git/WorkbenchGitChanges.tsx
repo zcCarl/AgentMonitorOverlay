@@ -24,13 +24,13 @@ function FileRow({ file, selected, onOpen, action, onAction, disabled }: {
   file: GitChangedFile; selected: boolean; onOpen(): void; action?: string; onAction?(): void; disabled: boolean;
 }) {
   return (
-    <li className="wbg-file-row">
-      <button type="button" className="wbg-file" aria-current={selected} onClick={onOpen} title={(file.oldPath ? file.oldPath + " → " : "") + file.path}>
-        <span className={"wbg-file-status " + file.status} aria-label={STATUS_NAME[file.status]}>{STATUS_GLYPH[file.status]}</span>
+    <li className="wbg-file-row flex items-center">
+      <button type="button" className="wbg-file flex items-center gap-1.75 w-full min-w-0 [padding:0_8px] [color:var(--text)] bg-transparent border-0 [text-align:start] [font:inherit] cursor-pointer hover:[background:var(--selected)] [&[aria-current='true']]:[background:var(--selected)] min-h-7 [&_>_span:nth-child(2)]:min-w-0 [&_>_span:nth-child(2)]:flex-1 [&_>_span:nth-child(2)]:whitespace-nowrap [&_>_span:nth-child(2)]:overflow-hidden [&_>_span:nth-child(2)]:text-ellipsis [&_small]:flex-none [&_small]:[color:var(--wbg-dim)]" aria-current={selected} onClick={onOpen} title={(file.oldPath ? file.oldPath + " → " : "") + file.path}>
+        <span className={"wbg-file-status flex-none [font:600_12px_var(--font-code)] [color:var(--gr-st-modified)] [&.added]:[color:var(--gr-st-added)] [&.deleted]:[color:var(--gr-st-deleted)] [&.renamed]:[color:var(--gr-st-renamed)] " + file.status} aria-label={STATUS_NAME[file.status]}>{STATUS_GLYPH[file.status]}</span>
         <span>{file.path}</span>
         {!file.binary && <small>+{file.additions} / −{file.deletions}</small>}
       </button>
-      {action && <button type="button" className="wbg-compact" title={action + " " + file.path} aria-label={action + " " + file.path} onClick={onAction} disabled={disabled}>{action}</button>}
+      {action && <button type="button" className="wbg-compact [border:1px_solid_transparent] bg-transparent [border-radius:5px] cursor-pointer min-h-6 [padding:2px_6px] whitespace-nowrap [color:var(--wbg-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] text-[12px] enabled:hover:[background:var(--chip)] enabled:hover:[color:var(--text)] [.wbg-file-row_>_&]:[margin-inline-end:4px]" title={action + " " + file.path} aria-label={action + " " + file.path} onClick={onAction} disabled={disabled}>{action}</button>}
     </li>
   );
 }
@@ -121,35 +121,35 @@ export function WorkbenchGitChanges({ link, workspaceId, sessionId, refresh, com
 
   const writableRange = !commit && canWrite && range !== "branch" ? range === "staged" ? "取消暂存" : "暂存" : undefined;
   return (
-    <section className="wbg-changes" aria-label={commit ? "提交改动" : "工作区改动"}>
-      <div className="wbg-change-head">
+    <section className="wbg-changes flex flex-col min-h-0 min-w-0 flex-1" aria-label={commit ? "提交改动" : "工作区改动"}>
+      <div className="wbg-change-head flex items-center gap-2.5 flex-wrap [padding:8px_12px] [border-bottom:1px_solid_var(--wbg-border)] justify-between">
         {commit ? <strong>提交 <code>{commit.slice(0, 12)}</code></strong> : (
-          <div className="wbg-segments" role="group" aria-label="改动范围">
+          <div className="wbg-segments [&_button]:[border:1px_solid_transparent] [&_button]:bg-transparent [&_button]:[border-radius:5px] [&_button]:cursor-pointer [&_button:hover]:[background:var(--chip)] [&_button:hover]:[color:var(--text)] flex flex-wrap gap-0.5 [&_button]:[padding:3px_7px] [&_button]:[color:var(--wbg-dim)] [&_button]:[font-style:inherit] [&_button]:[font-variant:inherit] [&_button]:[font-weight:inherit] [&_button]:[line-height:inherit] [&_button]:[font-family:inherit] [&_button]:text-[12px] [&_button]:whitespace-nowrap [&_[aria-pressed='true']]:[background:var(--selected)] [&_[aria-pressed='true']]:[color:var(--text)]" role="group" aria-label="改动范围">
             {GIT_RANGES.map((option) => <button type="button" key={option.id} title={option.hint} aria-pressed={range === option.id} onClick={() => setRange(option.id)}>{option.label}</button>)}
           </div>
         )}
-        <div className="wbg-segments" role="group" aria-label="差异显示">
+        <div className="wbg-segments [&_button]:[border:1px_solid_transparent] [&_button]:bg-transparent [&_button]:[border-radius:5px] [&_button]:cursor-pointer [&_button:hover]:[background:var(--chip)] [&_button:hover]:[color:var(--text)] flex flex-wrap gap-0.5 [&_button]:[padding:3px_7px] [&_button]:[color:var(--wbg-dim)] [&_button]:[font-style:inherit] [&_button]:[font-variant:inherit] [&_button]:[font-weight:inherit] [&_button]:[line-height:inherit] [&_button]:[font-family:inherit] [&_button]:text-[12px] [&_button]:whitespace-nowrap [&_[aria-pressed='true']]:[background:var(--selected)] [&_[aria-pressed='true']]:[color:var(--text)]" role="group" aria-label="差异显示">
           <button type="button" aria-pressed={mode === "full"} onClick={() => setMode(mode === "full" ? "changes" : "full")}>完整文件</button>
           <button type="button" aria-pressed={split} onClick={() => setSplit(!split)}>左右对照</button>
         </div>
       </div>
-      {listError && <p role="alert" className="wbg-error">{listError}</p>}
-      {diffError && <p role="alert" className="wbg-error">{diffError}</p>}
-      {commentError && <p role="alert" className="wbg-error">{commentError}</p>}
-      {!listing && !listError && <p className="wbg-muted">正在读取文件改动…</p>}
-      {listing && !files.length && <p className="wbg-muted">这个范围没有改动。</p>}
-      {listing?.truncated && <p className="wbg-muted">仅显示前 {files.length} 个改动文件。</p>}
+      {listError && <p role="alert" className="wbg-error [padding:7px_12px] m-0 wrap-anywhere [color:var(--error-text)] [background:var(--error-bg)] whitespace-pre-wrap">{listError}</p>}
+      {diffError && <p role="alert" className="wbg-error [padding:7px_12px] m-0 wrap-anywhere [color:var(--error-text)] [background:var(--error-bg)] whitespace-pre-wrap">{diffError}</p>}
+      {commentError && <p role="alert" className="wbg-error [padding:7px_12px] m-0 wrap-anywhere [color:var(--error-text)] [background:var(--error-bg)] whitespace-pre-wrap">{commentError}</p>}
+      {!listing && !listError && <p className="wbg-muted [padding:7px_12px] m-0 [color:var(--wbg-dim)] wrap-anywhere [.wbg-command-group_&]:p-0">正在读取文件改动…</p>}
+      {listing && !files.length && <p className="wbg-muted [padding:7px_12px] m-0 [color:var(--wbg-dim)] wrap-anywhere [.wbg-command-group_&]:p-0">这个范围没有改动。</p>}
+      {listing?.truncated && <p className="wbg-muted [padding:7px_12px] m-0 [color:var(--wbg-dim)] wrap-anywhere [.wbg-command-group_&]:p-0">仅显示前 {files.length} 个改动文件。</p>}
       {!!files.length && (
-        <div className="wbg-diff-body">
-          <ul className="wbg-file-list" aria-label="改动文件">
+        <div className="wbg-diff-body grid [grid-template-columns:minmax(105px,34%)_minmax(0,1fr)] min-h-0 flex-1 @max-[540px]/workbench-git:[grid-template-columns:minmax(0,1fr)] @max-[540px]/workbench-git:[grid-template-rows:minmax(50px,27%)_minmax(0,1fr)]">
+          <ul className="wbg-file-list list-none p-0 m-0 overflow-auto [background:var(--wbg-subtle)] [border-inline-end:1px_solid_var(--wbg-border)] @max-[540px]/workbench-git:[border-inline-end:0] @max-[540px]/workbench-git:[border-bottom-width:1px] @max-[540px]/workbench-git:[border-bottom-style:solid] @max-[540px]/workbench-git:[border-bottom-color:var(--wbg-border)]" aria-label="改动文件">
             {files.map((entry) => <FileRow key={entry.path} file={entry} selected={entry.path === file?.path} onOpen={() => setSelected(entry.path)} action={writableRange}
               onAction={() => void onAction({ kind: range === "staged" ? "unstage" : "stage", paths: entry.oldPath ? [entry.oldPath, entry.path] : [entry.path] })} disabled={busy} />)}
           </ul>
-          <div className="wbg-diff" aria-label="文件差异">
-            {file && <div className="wbg-diff-file"><span title={file.path}>{file.path}</span><button type="button" className="wbg-compact" onClick={() => openReview({ workspaceId, file: file.path, ...(commit ? { commit } : {}), ...(sessionId ? { sessionId } : {}) })}>在 Reviewer 中打开</button></div>}
-            {!visibleDiff && !diffError && <p className="wbg-muted">正在读取差异…</p>}
+          <div className="wbg-diff flex flex-col min-w-0 min-h-0" aria-label="文件差异">
+            {file && <div className="wbg-diff-file [&_>_span]:min-w-0 [&_>_span]:flex-1 [&_>_span]:whitespace-nowrap [&_>_span]:overflow-hidden [&_>_span]:text-ellipsis flex items-center gap-1.5 min-h-8 flex-none [padding:4px_8px] [border-bottom:1px_solid_var(--wbg-border)] [&_>_span]:[font:12px_var(--font-code)] [&_>_span]:[color:var(--wbg-dim)]"><span title={file.path}>{file.path}</span><button type="button" className="wbg-compact [border:1px_solid_transparent] bg-transparent [border-radius:5px] cursor-pointer min-h-6 [padding:2px_6px] whitespace-nowrap [color:var(--wbg-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] text-[12px] enabled:hover:[background:var(--chip)] enabled:hover:[color:var(--text)] [.wbg-file-row_>_&]:[margin-inline-end:4px]" onClick={() => openReview({ workspaceId, file: file.path, ...(commit ? { commit } : {}), ...(sessionId ? { sessionId } : {}) })}>在 Reviewer 中打开</button></div>}
+            {!visibleDiff && !diffError && <p className="wbg-muted [padding:7px_12px] m-0 [color:var(--wbg-dim)] wrap-anywhere [.wbg-command-group_&]:p-0">正在读取差异…</p>}
             {file && visibleDiff && (
-              <div className="wbg-diff-scroll" ref={scroller}>
+              <div className="wbg-diff-scroll overflow-auto flex-1 min-h-0" ref={scroller}>
                 <DiffView diff={visibleDiff} rows={rows} split={split} tokens={null} placed={placed} elsewhere={elsewhere}
                   showSent={showSent} draftAt={draftAt} active={activeRow} busy={commenting} readOnly={!!commit}
                   draftKey={(key) => newDraftKey(workspaceId, file.path, key)} onDraft={setDraftAt} onActivate={setActiveRow}
@@ -183,12 +183,12 @@ export function WorkbenchGitChanges({ link, workspaceId, sessionId, refresh, com
         </div>
       )}
       {!commit && (draftIds.length > 0 || comments.some((item) => item.state === "sent") || commentStatus) && (
-        <footer className="wbg-comment-bar">
+        <footer className="wbg-comment-bar flex items-center flex-wrap [padding:8px_12px] flex-none [border-top-width:1px] [border-top-style:solid] [border-top-color:var(--wbg-border)] [border-bottom-width:0] [border-bottom-style:none] [border-bottom-color:currentcolor] [gap:6px_12px] [color:var(--wbg-dim)]">
           {draftIds.length > 0 && <span>{draftIds.length} 条待发送批注</span>}
-          {sessionId && draftIds.length > 0 && <button type="button" className="wbg-button" disabled={commenting} onClick={() => void commentAction(async () => {
+          {sessionId && draftIds.length > 0 && <button type="button" className="wbg-button [border-radius:5px] [color:var(--text)] [font:inherit] cursor-pointer min-h-7 [padding:3px_9px] [border-width:1px] [border-style:solid] [border-color:var(--wbg-border)] [background:var(--wbg-subtle)] whitespace-nowrap enabled:hover:[background:var(--chip)] enabled:hover:[color:var(--text)] [.wbg-commit-form_&]:[justify-self:end]" disabled={commenting} onClick={() => void commentAction(async () => {
             await call(link, "POST /api/workspaces/:id/review-comments/send", { id: workspaceId }, { sessionId, ids: draftIds });
           }, "已发给当前会话")}>发给当前会话</button>}
-          {!sessionId && draftIds.length > 0 && <button type="button" className="wbg-compact" onClick={() => openReview({ workspaceId })}>选择接收会话</button>}
+          {!sessionId && draftIds.length > 0 && <button type="button" className="wbg-compact [border:1px_solid_transparent] bg-transparent [border-radius:5px] cursor-pointer min-h-6 [padding:2px_6px] whitespace-nowrap [color:var(--wbg-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] text-[12px] enabled:hover:[background:var(--chip)] enabled:hover:[color:var(--text)] [.wbg-file-row_>_&]:[margin-inline-end:4px]" onClick={() => openReview({ workspaceId })}>选择接收会话</button>}
           {comments.some((item) => item.state === "sent") && <label><input type="checkbox" checked={showSent} onChange={(event) => setShowSent(event.currentTarget.checked)} /> 已发送</label>}
           {commentStatus && <span role="status">{commentStatus}</span>}
         </footer>

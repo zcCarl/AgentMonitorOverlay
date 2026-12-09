@@ -74,7 +74,7 @@ test("a third-party Codex channel: added in 设置 with its balance, runs a sess
   await dialog.getByRole("tab", { name: "模型" }).click();
   await nav.click();
   await card.getByTestId("channel-hidden").check();
-  await expect(nav).toHaveClass(/is-hidden/);
+  await expect(nav).toHaveClass(/(^|\s)is-hidden(\s|$)/);
   await expect(nav).toContainText("已隐藏");
   const state = await studio.api<StateSnapshot>("GET", "/api/state");
   expect(state.profiles.find((p: ModelProfile) => p.id === channel!.id)!.hidden).toBe(true);

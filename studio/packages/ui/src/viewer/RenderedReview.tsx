@@ -432,15 +432,15 @@ export function RenderedReview({ link, workspace, file, kind, active, remote, se
   const projectDrafts = comments.filter((c) => c.state === "draft");
 
   return (
-    <div className="vw-rendered" data-testid="viewer-rendered" data-kind={kind}>
-      <div className="vw-rendered-main">
-        <div className="vw-rendered-doc" ref={pane}>
+    <div className="vw-rendered flex-1 min-h-0 flex flex-col [&_.md-img]:[cursor:zoom-in]" data-testid="viewer-rendered" data-kind={kind}>
+      <div className="vw-rendered-main flex-1 min-h-0 flex">
+        <div className="vw-rendered-doc flex-1 min-w-0 relative flex flex-col" ref={pane}>
           {kind === "markdown" ? (
             <>
               <FindBar active={active} container={doc} />
-              <div className="vw-content">
+              <div className="vw-content flex-1 min-h-0 flex flex-col">
                 <div
-                  className="fp-md"
+                  className="fp-md flex-1 min-h-0 overflow-auto [padding:14px_18px_24px] [background:var(--panel)] [font-size:var(--fs-sm)] [line-height:var(--lh)] [&_.md-link]:[color:var(--shiki-token-link)] [&_.md-link]:[text-decoration-line:underline] [&_.md-link]:[text-decoration-thickness:auto] [&_.md-link]:[text-decoration-style:solid] [&_.md-link]:[text-underline-offset:3px] [&_.md-link]:[text-decoration-color:color-mix(in_srgb,currentColor_45%,transparent)] [&_.md-link:hover]:[text-decoration-color:currentColor] [&_strong]:[color:var(--shiki-token-constant)] [&:not(amo-x)]:[&_em]:[color:var(--shiki-token-parameter)] [&_.md-list_li::marker]:[color:var(--shiki-token-string)] [&_.md-table_th]:[color:var(--shiki-token-function)] [.vw-content_>_&]:[padding:22px_max(28px,calc((100%_-_860px)_/_2))_40px] [.vw-content_>_&]:[font-size:var(--fs-body,14px)] [&_.md-img]:block [&_.md-img]:max-w-full [&_.md-img]:h-auto [&_.md-img]:[margin:6px_0] [&_.md-img]:[border-radius:4px]"
                   ref={doc}
                   onMouseUp={onMdMouseUp}
                   onScroll={() => setPick(null)}
@@ -467,7 +467,7 @@ export function RenderedReview({ link, workspace, file, kind, active, remote, se
             <FrameFind active={active} frame={frame} />
             <iframe
               ref={frame}
-              className="vw-frame"
+              className="vw-frame flex-1 min-h-0 w-full border-0 [background:#fff]"
               title={file.path}
               // Its scripts run, without this window's origin: it reaches nothing here but by messages.
               sandbox="allow-scripts"
@@ -489,7 +489,7 @@ export function RenderedReview({ link, workspace, file, kind, active, remote, se
           {pick && ws && (
             <button
               type="button"
-              className="btn-primary small vw-pick"
+              className="btn-primary [html_&:focus-visible]:[box-shadow:0_0_0_3px_color-mix(in_srgb,var(--ring)_50%,transparent)] small vw-pick absolute z-5 [box-shadow:0_2px_10px_var(--shadow-soft)]"
               style={{ left: Math.max(8, Math.min(pick.x - 20, width - 70)), top: pick.y + 6 }}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => {
@@ -536,22 +536,22 @@ export function RenderedReview({ link, workspace, file, kind, active, remote, se
             setDraft(null);
           }} />}
         </div>
-        <aside className="vw-notes" aria-label="批注" data-testid="passage-notes">
-          <div className="vw-notes-head">
+        <aside className="vw-notes flex-none w-75 min-h-0 flex flex-col [border-left:1px_solid_var(--border)] [background:var(--panel)]" aria-label="批注" data-testid="passage-notes">
+          <div className="vw-notes-head flex-none flex items-baseline gap-2.5 [padding:8px_12px] [border-bottom:1px_solid_var(--divider)] [font-size:var(--fs-sm)] font-semibold">
             <span>批注{mine.length ? ` ${mine.length}` : ""}</span>
             {kind === "html" && ws && (
-              <span className="vw-notes-source" title={source ? `批注里会写明：改 ${source}，再重新生成这份 HTML` : "没找到同名或页脚里写的 .md 文件：批注指向这份 HTML"} data-testid="passage-source">
+              <span className="vw-notes-source min-w-0 ml-auto overflow-hidden text-ellipsis whitespace-nowrap font-normal [font-size:var(--fs-cap)] [color:var(--text-dim)]" title={source ? `批注里会写明：改 ${source}，再重新生成这份 HTML` : "没找到同名或页脚里写的 .md 文件：批注指向这份 HTML"} data-testid="passage-source">
                 {source ? `源文件 ${source}` : "没有找到源 Markdown"}
               </span>
             )}
           </div>
-          <div className="vw-notes-list" ref={list}>
-            {!ws && <p className="vw-notes-empty">{remote ? "这个文件不在任务文件夹里（对话里的附件），不能批注。" : "这个文件不在任何项目里，不能批注。"}</p>}
+          <div className="vw-notes-list flex-1 min-h-0 overflow-auto [padding:10px_0]" ref={list}>
+            {!ws && <p className="vw-notes-empty [margin:4px_14px] [color:var(--text-faint)] [font-size:var(--fs-cap)] [line-height:1.6]">{remote ? "这个文件不在任务文件夹里（对话里的附件），不能批注。" : "这个文件不在任何项目里，不能批注。"}</p>}
             {mine.map((c) => (
               <NoteCard key={c.id} comment={c} n={placeNo.get(c.id)} busy={busy} hot={hot === c.id} lost={!!c.passage && found !== null && !found.has(c.id)} onGo={() => c.passage && goTo(c.id, true)} onEdit={edit} onDelete={remove} />
             ))}
             {ws && !draft && !mine.length && (
-              <p className="vw-notes-empty">
+              <p className="vw-notes-empty [margin:4px_14px] [color:var(--text-faint)] [font-size:var(--fs-cap)] [line-height:1.6]">
                 选中文字，点「批注」写意见{kind === "html" ? "；在页面任意位置右键「在这里批注」，给那个位置写意见" : ""}。和「源码」里按行写的批注是同一批，用下面的按钮一起复制。
               </p>
             )}
@@ -597,7 +597,7 @@ function DraftFloat({
   const title = draft.point ? "在这里批注" : "批注这段话";
   return (
     <FloatBox className="vw-float" style={style} width={FLOAT_W} fromBottom={above} bounds={{ left, inner }} title={title} label={title} testId="passage-draft">
-      {draft.point ? <PlaceLabel n="+" where={draft.point.where} /> : <blockquote className="vw-note-quote">{draft.quote}</blockquote>}
+      {draft.point ? <PlaceLabel n="+" where={draft.point.where} /> : <blockquote className="vw-note-quote [display:-webkit-box] [-webkit-line-clamp:3] [-webkit-box-orient:vertical] overflow-hidden m-0 [padding:0_0_0_8px] [border-width:0] [border-style:none] [border-color:currentcolor] [border-left-width:3px] [border-left-style:solid] [border-left-color:color-mix(in_srgb,var(--primary)_55%,transparent)] bg-none [color:var(--text-dim)] [font:inherit] text-left [button&]:cursor-pointer [button&:hover]:[color:var(--text)] [.vw-note[data-lost]_&]:[border-left-color:var(--border-strong)] [.vw-note[data-lost]_&]:[opacity:0.75]">{draft.quote}</blockquote>}
       <CommentDraft busy={busy} store={store} anchor="passage" placeholder={draft.point ? "对这个位置的意见或问题（Ctrl+Enter 保存）" : "对这段话的意见或问题（Ctrl+Enter 保存）"} onSave={onSave} onCancel={onCancel} />
     </FloatBox>
   );
@@ -606,9 +606,9 @@ function DraftFloat({
 /** A place's pin label and where it is, in words. */
 function PlaceLabel({ n, where }: { n: string; where: string }) {
   return (
-    <span className="vw-place">
-      <span className="vw-place-pin">{n}</span>
-      <span className="vw-place-where">{where}</span>
+    <span className="vw-place flex items-start gap-1.5">
+      <span className="vw-place-pin flex-none min-w-4.5 h-4.5 [padding:0_4px] box-border [border-radius:9px] [background:#d97757] [color:#fff] text-[11px] font-semibold leading-[18px] text-center">{n}</span>
+      <span className="vw-place-where min-w-0 wrap-anywhere">{where}</span>
     </span>
   );
 }
@@ -645,29 +645,29 @@ function NoteCard({
     setAt({ position: "fixed", left: Math.max(8, box.left - FLOAT_W - 10), top: Math.max(8, Math.min(box.top, window.innerHeight - 240)) });
   }, [editing]);
   return (
-    <div ref={card} className="gr-comment vw-note" data-id={comment.id} data-hot={hot ? "" : undefined} data-lost={lost ? "" : undefined} data-testid="passage-note">
+    <div ref={card} className="gr-comment [.wb-tab-panel_&]:[border-color:color-mix(in_srgb,var(--wb-focus)_35%,var(--wb-line))] [.gr-plain_&]:[margin-left:calc(var(--gr-no-w,52px)_+_24px)] [margin:4px_24px_6px_108px] max-w-160 [padding:8px_12px] [border-radius:var(--r-l)] [border:1px_solid_var(--selection)] [background:var(--tint)] [font-family:var(--font-ui)] [font-size:var(--fs-sm)] [line-height:var(--lh)] [color:var(--text)] flex flex-col gap-1.5 [&.sent]:[opacity:0.7] [&.sent]:[background:var(--panel-raised)] [&:not(amo-x)]:[&.sent]:[border-color:var(--border)] [&:not(amo-x)]:[.gr-elsewhere_&]:ml-4 [&:not(amo-x)]:[.gr-pair-notes_&]:[margin:4px_16px_6px_64px] vw-note [&:not(amo-x)]:[.vw-notes-list_&]:[margin:0_10px_8px] [.vw-notes-list_&]:[max-width:none] [&:not(amo-x):not(amo-x)]:data-[hot]:[border-color:var(--primary)]" data-id={comment.id} data-hot={hot ? "" : undefined} data-lost={lost ? "" : undefined} data-testid="passage-note">
       {p?.point ? (
-        <button type="button" className="vw-note-quote vw-note-place" title={lost ? "页面上找不到这个位置了（可能已改写）" : `在页面上找到这个位置（源码第 ${comment.line} 行）`} onClick={onGo}>
+        <button type="button" className="vw-note-quote [display:-webkit-box] [-webkit-line-clamp:3] [-webkit-box-orient:vertical] overflow-hidden m-0 [padding:0_0_0_8px] [border-width:0] [border-style:none] [border-color:currentcolor] [border-left-width:3px] [border-left-style:solid] [border-left-color:color-mix(in_srgb,var(--primary)_55%,transparent)] bg-none [color:var(--text-dim)] [font:inherit] text-left [button&]:cursor-pointer [button&:hover]:[color:var(--text)] [.vw-note[data-lost]_&]:[border-left-color:var(--border-strong)] [.vw-note[data-lost]_&]:[opacity:0.75] vw-note-place [border-left:0] pl-0" title={lost ? "页面上找不到这个位置了（可能已改写）" : `在页面上找到这个位置（源码第 ${comment.line} 行）`} onClick={onGo}>
           <PlaceLabel n={n ?? ""} where={p.point.where} />
         </button>
       ) : p ? (
-        <button type="button" className="vw-note-quote" title={lost ? "文件里找不到这段话了（可能已改写）" : "在文中找到这段话"} onClick={onGo}>
+        <button type="button" className="vw-note-quote [display:-webkit-box] [-webkit-line-clamp:3] [-webkit-box-orient:vertical] overflow-hidden m-0 [padding:0_0_0_8px] [border-width:0] [border-style:none] [border-color:currentcolor] [border-left-width:3px] [border-left-style:solid] [border-left-color:color-mix(in_srgb,var(--primary)_55%,transparent)] bg-none [color:var(--text-dim)] [font:inherit] text-left [button&]:cursor-pointer [button&:hover]:[color:var(--text)] [.vw-note[data-lost]_&]:[border-left-color:var(--border-strong)] [.vw-note[data-lost]_&]:[opacity:0.75]" title={lost ? "文件里找不到这段话了（可能已改写）" : "在文中找到这段话"} onClick={onGo}>
           {p.quote}
         </button>
       ) : (
-        <div className="vw-note-line" title="在「源码」里按行写的批注">
+        <div className="vw-note-line overflow-hidden text-ellipsis whitespace-nowrap [font-size:var(--fs-cap)] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:[color:var(--text)]" title="在「源码」里按行写的批注">
           源码第 {comment.line} 行 · <code>{comment.lineText.trim() || "（空行）"}</code>
         </div>
       )}
-      {lost && <span className="vw-note-lost">{p?.point ? "位置找不到了" : "原文找不到了"}</span>}
-      <span className="gr-comment-note">{comment.note}</span>
+      {lost && <span className="vw-note-lost self-start [padding:0_6px] [border-radius:var(--r-btn)] [background:var(--attention-bg)] [color:var(--attention)] [font-size:var(--fs-cap)]">{p?.point ? "位置找不到了" : "原文找不到了"}</span>}
+      <span className="gr-comment-note whitespace-pre-wrap">{comment.note}</span>
       {editing && at && (
         <FloatBox className="vw-float" style={at} width={FLOAT_W} title="修改这条批注" label="修改这条批注" testId="passage-edit">
           <CommentDraft busy={busy} store={editKey} anchor={`passage:${comment.id}`} initial={comment.note} label="修改批注" placeholder="对这段话的意见或问题（Ctrl+Enter 保存）" onSave={(note) => onEdit(comment.id, note)} onCancel={() => dropDraft(editKey)} />
         </FloatBox>
       )}
       {!editing && (
-        <div className="anno-actions">
+        <div className="anno-actions flex gap-1 justify-end [.anno-card.sent_&]:mt-0.5 items-center">
           <button type="button" className="link-btn" onClick={() => setDraftText(editKey, comment.note)}>
             编辑
           </button>

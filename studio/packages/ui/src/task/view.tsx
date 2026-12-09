@@ -6,7 +6,7 @@ export const taskView: ViewDef<"task"> = {
   kind: "task",
   render: (view, { link, state, data, dock, setView }) => {
     const task = state.tasks.find((t) => t.id === view.taskId);
-    if (!task) return <div className="placeholder">任务不存在或已被删除。</div>;
+    if (!task) return <div className="placeholder [padding:32px_24px] [color:var(--text-dim)] flex flex-col gap-3 items-start [.remote-modal_>_&]:flex-1 [.remote-modal_>_&]:min-h-0 [.remote-modal_>_&]:overflow-y-auto [.remote-modal_>_&]:pr-1">任务不存在或已被删除。</div>;
     const back = backTo(view.back);
     return (
       <TaskPage

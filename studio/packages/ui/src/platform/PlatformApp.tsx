@@ -55,8 +55,8 @@ export function PlatformApp() {
     }
   }, [loggedIn]);
 
-  if (!bridge()) return <div className="pf-empty">这个页面要在 AMO 平台里打开。</div>;
-  if (!view) return <div className="pf-empty">正在读取…</div>;
+  if (!bridge()) return <div className="pf-empty p-10 [color:var(--text-dim)]">这个页面要在 AMO 平台里打开。</div>;
+  if (!view) return <div className="pf-empty p-10 [color:var(--text-dim)]">正在读取…</div>;
 
   const needStudioDir = (message: string) => {
     setLog(null);
@@ -70,23 +70,23 @@ export function PlatformApp() {
   const openLog = (tool: string) => setLog({ tool, back: page });
 
   return (
-    <div className="pf-root">
+    <div className="pf-root h-full flex flex-col [border:1px_solid_var(--border-strong)] box-border">
       <TitleBar view={view} onSelf={() => go("settings")} />
       {view.account ? (
-        <div className="pf-main">
-          <nav className="pf-nav" aria-label="页面">
+        <div className="pf-main flex-auto flex min-h-0">
+          <nav className="pf-nav w-47 flex-none flex flex-col gap-0.5 [padding:12px_8px] [background:var(--bg-nav)] [border-right:1px_solid_var(--border)] box-border" aria-label="页面">
             {PAGES.map(([id, label]) => (
-              <button key={id} type="button" className="pf-nav-item" aria-current={page === id ? "page" : undefined} onClick={() => go(id)}>
+              <button key={id} type="button" className="pf-nav-item h-8.5 [padding:0_10px] border-0 [border-radius:var(--r-m)] bg-transparent [color:var(--text-dim)] [font:inherit] text-left cursor-pointer hover:[background:var(--panel-raised)] hover:[color:var(--text)] aria-[current=page]:[background:var(--selected)] aria-[current=page]:[color:var(--text)] aria-[current=page]:font-semibold" aria-current={page === id ? "page" : undefined} onClick={() => go(id)}>
                 {label}
               </button>
             ))}
-            <span className="pf-spacer" />
+            <span className="pf-spacer flex-auto" />
             <NavAccount view={view} current={page === "account"} onOpen={() => go("account")} />
-            <div className="pf-nav-foot">
+            <div className="pf-nav-foot [padding:0_10px] [font-size:var(--fs-cap)] [color:var(--text-faint)]">
               平台 {view.version} · {view.channel === "test" ? "测试通道" : "稳定通道"}
             </div>
           </nav>
-          <main className="pf-content">
+          <main className="pf-content flex-auto min-w-0 overflow-auto [padding:22px_28px_28px] [background:var(--panel)]">
             {log ? (
               <ChangelogPage key={log.tool} tool={log.tool} view={view} backLabel={PAGES.find(([id]) => id === log.back)?.[1] ?? ""} onBack={() => setLog(null)} />
             ) : (
@@ -130,22 +130,22 @@ function TitleBar({ view, onSelf }: { view: PlatformView; onSelf: () => void }) 
           ? { cls: "dim", mark: "◐", text: `正在连接 · ${server}` }
           : { cls: "warn", mark: "!", text: `连不上服务器 · ${server}` };
   return (
-    <header className="pf-titlebar">
-      <img className="pf-logo" src="./icon.svg" alt="" aria-hidden="true" />
-      <span className="pf-title">AMO 平台</span>
+    <header className="pf-titlebar h-12.5 flex-none flex items-center gap-2.5 pl-4 [background:var(--bg-header)] [border-bottom:1px_solid_var(--border)] [-webkit-app-region:drag] select-none [&_button]:[-webkit-app-region:no-drag]">
+      <img className="pf-logo w-6 h-6" src="./icon.svg" alt="" aria-hidden="true" />
+      <span className="pf-title [font-family:var(--font-display)] font-semibold [font-size:var(--fs-title)]">AMO 平台</span>
       {status && (
-        <span className={`pf-conn ${status.cls}`} title={c.message ?? undefined} data-testid="pf-connection">
+        <span className={`pf-conn ml-2 [font-size:var(--fs-cap)] whitespace-nowrap [&.ok]:[color:var(--running-text)] [&:not(amo-x)]:[&.dim]:[color:var(--text-faint)] [&:not(amo-x)]:[&.warn]:[color:var(--attention)] [&.warn]:font-semibold ${status.cls}`} title={c.message ?? undefined} data-testid="pf-connection">
           <span aria-hidden="true">{status.mark}</span> {status.text}
         </span>
       )}
-      {view.testMode && <span className="pf-tag">测试模式</span>}
-      <span className="pf-spacer" />
+      {view.testMode && <span className="pf-tag [font-size:var(--fs-cap)] [padding:0_6px] [border:1px_solid_var(--attention-border)] [background:var(--attention-bg)] [color:var(--attention)] [border-radius:var(--r-s)]">测试模式</span>}
+      <span className="pf-spacer flex-auto" />
       {hint && (
-        <button type="button" className="pf-self-hint" onClick={onSelf} title="在「设置 → 平台更新」里看" data-testid="pf-self-hint">
+        <button type="button" className="pf-self-hint h-6.5 mr-1.5 [padding:0_10px] [border:1px_solid_var(--attention-border)] [border-radius:var(--r-m)] [background:var(--attention-bg)] [color:var(--attention)] [font-style:inherit] [font-variant:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-cap)] font-semibold whitespace-nowrap cursor-pointer hover:[filter:brightness(0.97)]" onClick={onSelf} title="在「设置 → 平台更新」里看" data-testid="pf-self-hint">
           <span aria-hidden="true">{view.self.task ? "◐" : "!"}</span> {hint}
         </button>
       )}
-      <div className="pf-winbtns">
+      <div className="pf-winbtns flex self-stretch [&_button]:w-11.5 [&_button]:border-0 [&_button]:bg-transparent [&_button]:[color:var(--text-faint)] [&_button]:cursor-pointer [&_button:hover]:[background:var(--panel-raised)] [&_button:hover]:[color:var(--text)] [&_button:last-child:hover]:[background:#c42b1c] [&_button:last-child:hover]:[color:#fff]">
         <button type="button" aria-label="最小化" title="最小化" onClick={() => bridge()?.windowAction("minimize")}>
           <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
             <path d="M0.5 5.5H9.5" stroke="currentColor" fill="none" />
@@ -167,11 +167,11 @@ function NavAccount({ view, current, onOpen }: { view: PlatformView; current: bo
   const profile = view.profile.data;
   const nick = profile?.nick ?? "";
   return (
-    <button type="button" className="pf-nav-item pf-nav-me" aria-current={current ? "page" : undefined} onClick={onOpen} title="账号：昵称、头像、负责什么，退出登录" data-testid="pf-nav-account">
+    <button type="button" className="pf-nav-item h-8.5 [padding:0_10px] border-0 [border-radius:var(--r-m)] bg-transparent [color:var(--text-dim)] [font:inherit] text-left cursor-pointer hover:[background:var(--panel-raised)] hover:[color:var(--text)] aria-[current=page]:[background:var(--selected)] aria-[current=page]:[color:var(--text)] aria-[current=page]:font-semibold pf-nav-me h-auto min-h-11 flex items-center gap-2.25 mb-1.5 [padding:6px_10px]" aria-current={current ? "page" : undefined} onClick={onOpen} title="账号：昵称、头像、负责什么，退出登录" data-testid="pf-nav-account">
       <Face name={name} nick={nick} avatar={profile?.avatar ?? null} size="small" />
-      <span className="pf-nav-me-text">
-        <span className="pf-nav-me-name">{nick || name}</span>
-        <span className="pf-nav-me-sub">账号</span>
+      <span className="pf-nav-me-text min-w-0 flex flex-col [line-height:1.25]">
+        <span className="pf-nav-me-name overflow-hidden text-ellipsis whitespace-nowrap [color:var(--text)]">{nick || name}</span>
+        <span className="pf-nav-me-sub [font-size:var(--fs-cap)] [color:var(--text-faint)] font-normal">账号</span>
       </span>
     </button>
   );
@@ -249,23 +249,23 @@ function LoginPage({ view }: { view: PlatformView }) {
   };
 
   return (
-    <div className="pf-login">
-      <form className="pf-login-card" onSubmit={submit} aria-label={registerMode ? "注册" : "登录"}>
-        <h1 className="pf-h1">{registerMode ? "注册账号" : "登录 AMO 平台"}</h1>
-        <p className="pf-hint">
+    <div className="pf-login flex-auto flex overflow-auto p-6 [background:var(--bg)] min-h-0">
+      <form className="pf-login-card w-100 max-w-full m-auto flex-none flex flex-col gap-3 [padding:26px_28px] [border:1px_solid_var(--border)] [border-radius:var(--r-l)] [background:var(--panel)] box-border" onSubmit={submit} aria-label={registerMode ? "注册" : "登录"}>
+        <h1 className="pf-h1 m-0 [font-family:var(--font-display)] [font-size:var(--fs-h2)] font-semibold">{registerMode ? "注册账号" : "登录 AMO 平台"}</h1>
+        <p className="pf-hint m-0 [font-size:var(--fs-sm)] [color:var(--text-dim)] [&.pf-warn-text]:[color:var(--attention)]">
           {registerMode
             ? "账号建在团队服务器（AMO 中转）上，和中转里用的是同一个账号。注册好就直接登录平台。"
             : "用团队服务器（AMO 中转）的账号登录。登录以后才能安装和更新工具；登录只存在这台电脑上，按你的 Windows 用户加密。"}
         </p>
-        <label className="pf-label">
+        <label className="pf-label [.pf-pair_&]:min-w-0 flex flex-col gap-1 [font-size:var(--fs-sm)] [color:var(--text-dim)] [&_.field]:[height:var(--ctl-l)] [&_.field]:[font-size:var(--fs-body)]">
           服务器地址
           <input className="field" value={server} onChange={(e) => setServer(e.target.value)} placeholder="例如 172.16.8.85:47120" autoFocus={!server} spellCheck={false} />
         </label>
         {view.servers.length > 0 && (
-          <div className="pf-recent" role="group" aria-label="最近用过的服务器">
-            <span className="pf-hint">最近用过：</span>
+          <div className="pf-recent flex items-center gap-1.5 flex-wrap -mt-1" role="group" aria-label="最近用过的服务器">
+            <span className="pf-hint m-0 [font-size:var(--fs-sm)] [color:var(--text-dim)] [&.pf-warn-text]:[color:var(--attention)]">最近用过：</span>
             {view.servers.map((s) => (
-              <button key={s} type="button" className="pf-chip" aria-pressed={serverLabel(s) === server.trim()} onClick={() => setServer(serverLabel(s))}>
+              <button key={s} type="button" className="pf-chip h-6 [padding:0_8px] [border:1px_solid_var(--border)] [border-radius:var(--r-m)] [background:var(--panel)] [color:var(--text)] [font-family:var(--font-code)] [font-size:var(--fs-cap)] cursor-pointer aria-pressed:[border-color:var(--primary)] aria-pressed:[color:var(--primary)]" aria-pressed={serverLabel(s) === server.trim()} onClick={() => setServer(serverLabel(s))}>
                 {serverLabel(s)}
               </button>
             ))}
@@ -274,30 +274,30 @@ function LoginPage({ view }: { view: PlatformView }) {
         {registerMode && server.trim() && <ServerCheckLine check={check} />}
         {registerMode ? (
           <>
-            <label className="pf-label">
+            <label className="pf-label [.pf-pair_&]:min-w-0 flex flex-col gap-1 [font-size:var(--fs-sm)] [color:var(--text-dim)] [&_.field]:[height:var(--ctl-l)] [&_.field]:[font-size:var(--fs-body)]">
               名字
               <input className="field" value={name} onChange={(e) => setName(e.target.value)} placeholder="团队里大家认得的名字" maxLength={32} autoComplete="username" spellCheck={false} />
             </label>
-            <div className="pf-pair">
-              <label className="pf-label">
+            <div className="pf-pair grid [grid-template-columns:minmax(0,1fr)_minmax(0,1fr)] gap-2.5 [&_.field]:w-full [&_.field]:min-w-0 [&_.field]:box-border">
+              <label className="pf-label [.pf-pair_&]:min-w-0 flex flex-col gap-1 [font-size:var(--fs-sm)] [color:var(--text-dim)] [&_.field]:[height:var(--ctl-l)] [&_.field]:[font-size:var(--fs-body)]">
                 密码
                 <input className="field" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="至少 4 位" autoComplete="new-password" />
               </label>
-              <label className="pf-label">
+              <label className="pf-label [.pf-pair_&]:min-w-0 flex flex-col gap-1 [font-size:var(--fs-sm)] [color:var(--text-dim)] [&_.field]:[height:var(--ctl-l)] [&_.field]:[font-size:var(--fs-body)]">
                 再输一次密码
                 <input className="field" type="password" value={password2} onChange={(e) => setPassword2(e.target.value)} autoComplete="new-password" />
               </label>
             </div>
-            <label className="pf-label">
+            <label className="pf-label [.pf-pair_&]:min-w-0 flex flex-col gap-1 [font-size:var(--fs-sm)] [color:var(--text-dim)] [&_.field]:[height:var(--ctl-l)] [&_.field]:[font-size:var(--fs-body)]">
               <span>
-                负责什么 <span className="pf-faint">（可不填，AI 会看这个来决定问谁）</span>
+                负责什么 <span className="pf-faint [color:var(--text-faint)] [font-size:var(--fs-cap)]">（可不填，AI 会看这个来决定问谁）</span>
               </span>
               <input className="field" value={role} onChange={(e) => setRole(e.target.value)} placeholder="比如：程序 · 战斗" maxLength={60} spellCheck={false} />
             </label>
             {invite && (
-              <label className="pf-label">
+              <label className="pf-label [.pf-pair_&]:min-w-0 flex flex-col gap-1 [font-size:var(--fs-sm)] [color:var(--text-dim)] [&_.field]:[height:var(--ctl-l)] [&_.field]:[font-size:var(--fs-body)]">
                 <span>
-                  邀请口令 <span className="pf-faint">（这台服务器设了口令，问管服务器的人要）</span>
+                  邀请口令 <span className="pf-faint [color:var(--text-faint)] [font-size:var(--fs-cap)]">（这台服务器设了口令，问管服务器的人要）</span>
                 </span>
                 <input className="field" value={passphrase} onChange={(e) => setPassphrase(e.target.value)} spellCheck={false} />
               </label>
@@ -307,17 +307,17 @@ function LoginPage({ view }: { view: PlatformView }) {
                 {registerError}
               </p>
             )}
-            <button type="submit" className="btn-primary pf-login-btn" disabled={busy || !server.trim() || !name.trim() || !password || check === null}>
+            <button type="submit" className="btn-primary [&.small]:[height:var(--ctl-s)] [&.small]:[font-size:var(--fs-cap)] [html_&]:text-[13px] pf-login-btn [height:var(--ctl-l)] mt-1 [font-size:var(--fs-body)]" disabled={busy || !server.trim() || !name.trim() || !password || check === null}>
               {registering ? "正在注册…" : "注册并登录"}
             </button>
           </>
         ) : (
           <>
-            <label className="pf-label">
+            <label className="pf-label [.pf-pair_&]:min-w-0 flex flex-col gap-1 [font-size:var(--fs-sm)] [color:var(--text-dim)] [&_.field]:[height:var(--ctl-l)] [&_.field]:[font-size:var(--fs-body)]">
               名字
               <input className="field" value={name} onChange={(e) => setName(e.target.value)} autoFocus={!!server && !name} spellCheck={false} />
             </label>
-            <label className="pf-label">
+            <label className="pf-label [.pf-pair_&]:min-w-0 flex flex-col gap-1 [font-size:var(--fs-sm)] [color:var(--text-dim)] [&_.field]:[height:var(--ctl-l)] [&_.field]:[font-size:var(--fs-body)]">
               密码
               <input className="field" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoFocus={!!server && !!name} />
             </label>
@@ -326,18 +326,18 @@ function LoginPage({ view }: { view: PlatformView }) {
                 {view.loginError}
               </p>
             )}
-            <button type="submit" className="btn-primary pf-login-btn" disabled={busy || !server.trim() || !name.trim()}>
+            <button type="submit" className="btn-primary [&.small]:[height:var(--ctl-s)] [&.small]:[font-size:var(--fs-cap)] [html_&]:text-[13px] pf-login-btn [height:var(--ctl-l)] mt-1 [font-size:var(--fs-body)]" disabled={busy || !server.trim() || !name.trim()}>
               {view.loggingIn ? "正在登录…" : "登录"}
             </button>
           </>
         )}
-        <div className="pf-login-foot">
+        <div className="pf-login-foot flex justify-center -mt-1">
           {registerMode ? (
-            <button type="button" className="pf-link" onClick={() => switchMode("login")} disabled={busy}>
+            <button type="button" className="pf-link h-6.5 [padding:0_8px] border-0 [border-radius:var(--r-m)] bg-transparent [color:var(--primary)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-sm)] cursor-pointer whitespace-nowrap enabled:hover:[background:var(--tint)] disabled:[color:var(--text-faint)] disabled:cursor-default [.pf-face-acts_&]:h-6 [.pf-face-acts_&]:[font-size:var(--fs-cap)]" onClick={() => switchMode("login")} disabled={busy}>
               已有账号，去登录
             </button>
           ) : (
-            <button type="button" className="pf-link" onClick={() => switchMode("register")} disabled={busy}>
+            <button type="button" className="pf-link h-6.5 [padding:0_8px] border-0 [border-radius:var(--r-m)] bg-transparent [color:var(--primary)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-sm)] cursor-pointer whitespace-nowrap enabled:hover:[background:var(--tint)] disabled:[color:var(--text-faint)] disabled:cursor-default [.pf-face-acts_&]:h-6 [.pf-face-acts_&]:[font-size:var(--fs-cap)]" onClick={() => switchMode("register")} disabled={busy}>
               没有账号？注册一个
             </button>
           )}
@@ -351,18 +351,18 @@ function LoginPage({ view }: { view: PlatformView }) {
 function ServerCheckLine({ check }: { check: ServerCheck | null }) {
   if (!check)
     return (
-      <p className="pf-server-check dim" role="status">
+      <p className="pf-server-check [margin:-4px_0_0] [font-size:var(--fs-cap)] [&.ok]:[color:var(--running-text)] [&:not(amo-x)]:[&.dim]:[color:var(--text-faint)] [&:not(amo-x)]:[&.warn]:[color:var(--attention)] [&.warn]:wrap-anywhere dim" role="status">
         ◐ 正在问服务器…
       </p>
     );
   if (!check.ok)
     return (
-      <p className="pf-server-check warn" role="status">
+      <p className="pf-server-check [margin:-4px_0_0] [font-size:var(--fs-cap)] [&.ok]:[color:var(--running-text)] [&:not(amo-x)]:[&.dim]:[color:var(--text-faint)] [&:not(amo-x)]:[&.warn]:[color:var(--attention)] [&.warn]:wrap-anywhere warn" role="status">
         ! {check.message}
       </p>
     );
   return (
-    <p className="pf-server-check ok" role="status" data-testid="pf-server-check">
+    <p className="pf-server-check [margin:-4px_0_0] [font-size:var(--fs-cap)] [&.ok]:[color:var(--running-text)] [&:not(amo-x)]:[&.dim]:[color:var(--text-faint)] [&:not(amo-x)]:[&.warn]:[color:var(--attention)] [&.warn]:wrap-anywhere ok" role="status" data-testid="pf-server-check">
       ✓ 服务器在线{check.name ? ` · ${check.name}` : ""}
       {check.invite ? " · 注册要邀请口令" : ""}
     </p>
@@ -374,21 +374,21 @@ function ServerCheckLine({ check }: { check: ServerCheck | null }) {
 function ToolsPage({ view, onNeedStudioDir, onChangelog }: { view: PlatformView; onNeedStudioDir: (message: string) => void; onChangelog: (tool: string) => void }) {
   const offline = view.connection.state === "offline";
   return (
-    <div className="pf-page">
+    <div className="pf-page flex flex-col gap-3.5 max-w-215">
       <div>
-        <h1 className="pf-h1">工具</h1>
-        <p className="pf-hint">团队服务器上{view.channel === "test" ? "测试通道" : "稳定通道"}里的工具，各自安装、各自更新。更新不会关掉正在用的工具，下次打开就是新版。</p>
+        <h1 className="pf-h1 m-0 [font-family:var(--font-display)] [font-size:var(--fs-h2)] font-semibold">工具</h1>
+        <p className="pf-hint m-0 [font-size:var(--fs-sm)] [color:var(--text-dim)] [&.pf-warn-text]:[color:var(--attention)]">团队服务器上{view.channel === "test" ? "测试通道" : "稳定通道"}里的工具，各自安装、各自更新。更新不会关掉正在用的工具，下次打开就是新版。</p>
       </div>
       <RootBanner view={view} />
       {offline && (
-        <div className="pf-banner warn" role="status">
+        <div className="pf-banner flex items-center gap-3 [padding:10px_14px] [border-radius:var(--r-l)] [font-size:var(--fs-sm)] [&.warn]:[border:1px_solid_var(--attention-border)] [&.warn]:[background:var(--attention-bg)] [&.warn]:[color:var(--text)] [&_span]:flex-auto [&:not(amo-x)]:[&.ok]:[border:1px_solid_var(--border)] [&:not(amo-x)]:[&.ok]:[background:var(--tint)] [&.ok]:[color:var(--text)] [&:not(amo-x):not(amo-x)]:[&.error]:[border:1px_solid_var(--error-border)] [&:not(amo-x):not(amo-x)]:[&.error]:[background:var(--error-bg)] [&:not(amo-x)]:[&.error]:[color:var(--error-text)] [&.error]:font-semibold warn" role="status">
           <span>! 连不上服务器：{view.connection.message}。已经装好的工具照样能打开，「⋯」里的回到上个版本、卸载也能用。</span>
-          <button type="button" className="btn-ghost pf-small" onClick={() => void call("refresh")}>
+          <button type="button" className="btn-ghost pf-small [.btn-ghost&]:[height:var(--ctl-s)] [.btn-ghost&]:[padding:0_10px] [.btn-ghost&]:[font-size:var(--fs-cap)]" onClick={() => void call("refresh")}>
             重试
           </button>
         </div>
       )}
-      {view.tools.length === 0 && <p className="pf-hint">{view.connection.state === "checking" ? "正在读取服务器上的工具…" : "服务器上还没有发布工具。"}</p>}
+      {view.tools.length === 0 && <p className="pf-hint m-0 [font-size:var(--fs-sm)] [color:var(--text-dim)] [&.pf-warn-text]:[color:var(--attention)]">{view.connection.state === "checking" ? "正在读取服务器上的工具…" : "服务器上还没有发布工具。"}</p>}
       {view.tools.map((t) => (
         <ToolRow key={t.id} tool={t} connection={view.connection.state} writable={view.root.writable} onNeedStudioDir={onNeedStudioDir} onChangelog={() => onChangelog(t.id)} />
       ))}
@@ -404,25 +404,25 @@ function RootBanner({ view }: { view: PlatformView }) {
   const r = view.root;
   if (!r.writable)
     return (
-      <div className="pf-banner error" role="alert" data-testid="pf-root-issue">
+      <div className="pf-banner flex items-center gap-3 [padding:10px_14px] [border-radius:var(--r-l)] [font-size:var(--fs-sm)] [&.warn]:[border:1px_solid_var(--attention-border)] [&.warn]:[background:var(--attention-bg)] [&.warn]:[color:var(--text)] [&_span]:flex-auto [&:not(amo-x)]:[&.ok]:[border:1px_solid_var(--border)] [&:not(amo-x)]:[&.ok]:[background:var(--tint)] [&.ok]:[color:var(--text)] [&:not(amo-x):not(amo-x)]:[&.error]:[border:1px_solid_var(--error-border)] [&:not(amo-x):not(amo-x)]:[&.error]:[background:var(--error-bg)] [&:not(amo-x)]:[&.error]:[color:var(--error-text)] [&.error]:font-semibold error" role="alert" data-testid="pf-root-issue">
         <span>
-          ! 这个文件夹不能写入（<code className="pf-path is-inline">{r.path}</code>），平台装不了工具也更新不了。把整个文件夹移到能写的位置（比如 D:\TOOLS）再打开。
+          ! 这个文件夹不能写入（<code className="pf-path [.pf-env-command_&]:[user-select:all] [.pf-banner_&]:inline-block [.pf-banner_&]:mt-1 [.pf-banner_&.is-inline]:inline [.pf-banner_&.is-inline]:m-0 [.pf-banner_&.is-inline]:[padding:1px_4px] [.pf-banner_&.is-inline]:font-normal [font-family:var(--font-code)] [font-size:var(--fs-sm)] [background:var(--panel-raised)] [padding:4px_8px] [border-radius:var(--r-s)] wrap-anywhere [&.unset]:[color:var(--attention)] [&.unset]:[font-family:var(--font-ui)] [&.unset]:font-semibold is-inline">{r.path}</code>），平台装不了工具也更新不了。把整个文件夹移到能写的位置（比如 D:\TOOLS）再打开。
         </span>
       </div>
     );
   if (r.drive === "network")
     return (
-      <div className="pf-banner warn" role="status" data-testid="pf-root-issue">
+      <div className="pf-banner flex items-center gap-3 [padding:10px_14px] [border-radius:var(--r-l)] [font-size:var(--fs-sm)] [&.warn]:[border:1px_solid_var(--attention-border)] [&.warn]:[background:var(--attention-bg)] [&.warn]:[color:var(--text)] [&_span]:flex-auto [&:not(amo-x)]:[&.ok]:[border:1px_solid_var(--border)] [&:not(amo-x)]:[&.ok]:[background:var(--tint)] [&.ok]:[color:var(--text)] [&:not(amo-x):not(amo-x)]:[&.error]:[border:1px_solid_var(--error-border)] [&:not(amo-x):not(amo-x)]:[&.error]:[background:var(--error-bg)] [&:not(amo-x)]:[&.error]:[color:var(--error-text)] [&.error]:font-semibold warn" role="status" data-testid="pf-root-issue">
         <span>
-          ! 平台在网络盘上（<code className="pf-path is-inline">{r.path}</code>）：工具共用的文件在这里多半没法硬链接，每个工具会各复制一份；网络断了平台和工具都打不开。建议把整个文件夹移到本机硬盘（比如 D:\TOOLS）。
+          ! 平台在网络盘上（<code className="pf-path [.pf-env-command_&]:[user-select:all] [.pf-banner_&]:inline-block [.pf-banner_&]:mt-1 [.pf-banner_&.is-inline]:inline [.pf-banner_&.is-inline]:m-0 [.pf-banner_&.is-inline]:[padding:1px_4px] [.pf-banner_&.is-inline]:font-normal [font-family:var(--font-code)] [font-size:var(--fs-sm)] [background:var(--panel-raised)] [padding:4px_8px] [border-radius:var(--r-s)] wrap-anywhere [&.unset]:[color:var(--attention)] [&.unset]:[font-family:var(--font-ui)] [&.unset]:font-semibold is-inline">{r.path}</code>）：工具共用的文件在这里多半没法硬链接，每个工具会各复制一份；网络断了平台和工具都打不开。建议把整个文件夹移到本机硬盘（比如 D:\TOOLS）。
         </span>
       </div>
     );
   if (r.drive === "removable")
     return (
-      <div className="pf-banner warn" role="status" data-testid="pf-root-issue">
+      <div className="pf-banner flex items-center gap-3 [padding:10px_14px] [border-radius:var(--r-l)] [font-size:var(--fs-sm)] [&.warn]:[border:1px_solid_var(--attention-border)] [&.warn]:[background:var(--attention-bg)] [&.warn]:[color:var(--text)] [&_span]:flex-auto [&:not(amo-x)]:[&.ok]:[border:1px_solid_var(--border)] [&:not(amo-x)]:[&.ok]:[background:var(--tint)] [&.ok]:[color:var(--text)] [&:not(amo-x):not(amo-x)]:[&.error]:[border:1px_solid_var(--error-border)] [&:not(amo-x):not(amo-x)]:[&.error]:[background:var(--error-bg)] [&:not(amo-x)]:[&.error]:[color:var(--error-text)] [&.error]:font-semibold warn" role="status" data-testid="pf-root-issue">
         <span>
-          ! 平台在可移动盘上（<code className="pf-path is-inline">{r.path}</code>）：盘拔掉后平台和工具都打不开；有的盘不支持硬链接，工具共用的文件会各复制一份。建议把整个文件夹移到本机硬盘（比如 D:\TOOLS）。
+          ! 平台在可移动盘上（<code className="pf-path [.pf-env-command_&]:[user-select:all] [.pf-banner_&]:inline-block [.pf-banner_&]:mt-1 [.pf-banner_&.is-inline]:inline [.pf-banner_&.is-inline]:m-0 [.pf-banner_&.is-inline]:[padding:1px_4px] [.pf-banner_&.is-inline]:font-normal [font-family:var(--font-code)] [font-size:var(--fs-sm)] [background:var(--panel-raised)] [padding:4px_8px] [border-radius:var(--r-s)] wrap-anywhere [&.unset]:[color:var(--attention)] [&.unset]:[font-family:var(--font-ui)] [&.unset]:font-semibold is-inline">{r.path}</code>）：盘拔掉后平台和工具都打不开；有的盘不支持硬链接，工具共用的文件会各复制一份。建议把整个文件夹移到本机硬盘（比如 D:\TOOLS）。
         </span>
       </div>
     );
@@ -482,8 +482,8 @@ function studioRestartLine(t: ToolView): string | null {
 // switching. The sliding block only for what has no amount at all (uninstalling, going back to a kept version).
 function BarFill({ task }: { task: TaskView }) {
   const fraction = task.phase === "manifest" || task.phase === "linking" ? 0 : task.phase === "downloading" || task.phase === "package" ? (task.totalBytes > 0 ? Math.min(1, task.doneBytes / task.totalBytes) : task.phase === "package" ? 0 : 1) : task.phase === "unpacking" ? null : task.kind === "install" || task.kind === "update" ? 1 : null;
-  if (fraction === null) return <div className="pf-bar-fill busy" />;
-  return <div className="pf-bar-fill" style={{ width: `${(100 * fraction).toFixed(1)}%` }} />;
+  if (fraction === null) return <div className="pf-bar-fill h-full [background:var(--primary)] [border-radius:2px] [transition:width_120ms_linear] [&.busy]:[width:35%] [&.busy]:[animation:pf-busy_1.1s_ease-in-out_infinite] busy" />;
+  return <div className="pf-bar-fill h-full [background:var(--primary)] [border-radius:2px] [transition:width_120ms_linear] [&.busy]:[width:35%] [&.busy]:[animation:pf-busy_1.1s_ease-in-out_infinite]" style={{ width: `${(100 * fraction).toFixed(1)}%` }} />;
 }
 
 function taskLine(task: TaskView): string {
@@ -567,36 +567,36 @@ function ToolRow({ tool: t, connection, writable, onNeedStudioDir, onChangelog }
   const showNotes = !!t.notes && (t.standing === "update" || t.standing === "not-installed");
 
   return (
-    <section className="pf-tool" aria-label={t.name} data-testid={`tool-${t.id}`}>
-      <div className="pf-tool-head">
-        <div className="pf-mark" aria-hidden="true">
+    <section className="pf-tool flex flex-col gap-2.5 [padding:14px_16px] [border:1px_solid_var(--border)] [border-radius:var(--r-l)] [background:var(--panel)]" aria-label={t.name} data-testid={`tool-${t.id}`}>
+      <div className="pf-tool-head flex items-start gap-4">
+        <div className="pf-mark w-9 h-9 flex-none [border-radius:var(--r-l)] [background:var(--chip)] [color:var(--primary)] flex items-center justify-center font-semibold" aria-hidden="true">
           {t.id === "notes" ? "便" : t.name.replace(/^AMO\s*/, "").slice(0, 1).toUpperCase()}
         </div>
-        <div className="pf-tool-text">
-          <div className="pf-tool-name">{t.name}</div>
-          {t.desc && <div className="pf-hint">{t.desc}</div>}
-          <div className="pf-status-row">
-            <div className={`pf-status ${status.tone}`} data-testid={`tool-${t.id}-status`}>
+        <div className="pf-tool-text flex-auto min-w-0 flex flex-col gap-0.25">
+          <div className="pf-tool-name font-semibold">{t.name}</div>
+          {t.desc && <div className="pf-hint m-0 [font-size:var(--fs-sm)] [color:var(--text-dim)] [&.pf-warn-text]:[color:var(--attention)]">{t.desc}</div>}
+          <div className="pf-status-row flex items-center [gap:4px_10px] flex-wrap">
+            <div className={`pf-status mt-0.5 [font-size:var(--fs-cap)] font-medium [&.ok]:[color:var(--running-text)] [&.warn]:[color:var(--attention)] [&:not(amo-x)]:[&.idle]:[color:var(--text-faint)] [&:not(amo-x):not(amo-x)]:[&.error]:[color:var(--error-text)] [.pf-status-row_&]:mt-0 ${status.tone}`} data-testid={`tool-${t.id}-status`}>
               {status.text}
             </div>
             {/* 更新记录 (2026-11-06): always there, unlike the notes below, which go once it is updated. */}
-            <button type="button" className="pf-link pf-log-link" onClick={onChangelog} data-testid={`tool-${t.id}-changelog`}>
+            <button type="button" className="pf-link h-6.5 [padding:0_8px] border-0 [border-radius:var(--r-m)] bg-transparent [color:var(--primary)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-sm)] cursor-pointer whitespace-nowrap enabled:hover:[background:var(--tint)] disabled:[color:var(--text-faint)] disabled:cursor-default [.pf-face-acts_&]:h-6 [.pf-face-acts_&]:[font-size:var(--fs-cap)] pf-log-link [&:not(amo-x)]:h-5.5 [&:not(amo-x)]:[padding:0_6px] [&:not(amo-x)]:[font-size:var(--fs-cap)]" onClick={onChangelog} data-testid={`tool-${t.id}-changelog`}>
               更新记录
             </button>
           </div>
           {studio && (
-            <div className="pf-hint" data-testid="tool-studio-host">
+            <div className="pf-hint m-0 [font-size:var(--fs-sm)] [color:var(--text-dim)] [&.pf-warn-text]:[color:var(--attention)]" data-testid="tool-studio-host">
               {studio}
             </div>
           )}
           {studioRestart && (
-            <div className={`pf-hint${t.studio?.restart === "unsupported" ? "" : " pf-warn-text"}`} data-testid="tool-studio-restart">
+            <div className={`pf-hint m-0 [font-size:var(--fs-sm)] [color:var(--text-dim)] [&.pf-warn-text]:[color:var(--attention)]${t.studio?.restart === "unsupported" ? "" : " pf-warn-text"}`} data-testid="tool-studio-restart">
               {studioRestart}
             </div>
           )}
-          {t.hint && <div className="pf-hint">{t.hint}</div>}
+          {t.hint && <div className="pf-hint m-0 [font-size:var(--fs-sm)] [color:var(--text-dim)] [&.pf-warn-text]:[color:var(--attention)]">{t.hint}</div>}
         </div>
-        <div className="pf-actions">
+        <div className="pf-actions flex gap-2 flex-none self-center">
           {actions.map((a) => (
             <button key={a.label} type="button" className={a.kind === "primary" ? "btn-primary" : "btn-ghost"} disabled={busy || a.disabled} title={a.title} onClick={a.run}>
               {a.label}
@@ -607,42 +607,42 @@ function ToolRow({ tool: t, connection, writable, onNeedStudioDir, onChangelog }
       </div>
 
       {t.task && (
-        <div className="pf-progress" role="status" aria-label={`${short} 进度`}>
-          <div className="pf-bar" aria-hidden="true">
+        <div className="pf-progress flex flex-col gap-1" role="status" aria-label={`${short} 进度`}>
+          <div className="pf-bar h-1 [border-radius:2px] [background:var(--chip)] overflow-hidden" aria-hidden="true">
             <BarFill task={t.task} />
           </div>
-          <span className="pf-hint">{taskLine(t.task)}</span>
+          <span className="pf-hint m-0 [font-size:var(--fs-sm)] [color:var(--text-dim)] [&.pf-warn-text]:[color:var(--attention)]">{taskLine(t.task)}</span>
         </div>
       )}
 
       {t.result && (
-        <div className={`pf-result ${t.result.tone}`} role={t.result.tone === "error" ? "alert" : "status"} data-testid={`tool-${t.id}-result`}>
+        <div className={`pf-result flex items-center gap-2 [padding:6px_10px] [border-radius:var(--r-m)] [font-size:var(--fs-sm)] [&_span]:flex-auto [&.ok]:[background:var(--tint)] [&.ok]:[color:var(--text)] [&.busy]:[background:var(--tint)] [&:not(amo-x)]:[&.busy]:[color:var(--text-dim,var(--text))] [&.warn]:[border:1px_solid_var(--attention-border)] [&.warn]:[background:var(--attention-bg)] [&:not(amo-x)]:[&.warn]:[color:var(--text)] [&:not(amo-x)]:[&.error]:[border:1px_solid_var(--error-border)] [&:not(amo-x)]:[&.error]:[background:var(--error-bg)] [&:not(amo-x):not(amo-x)]:[&.error]:[color:var(--error-text)] ${t.result.tone}`} role={t.result.tone === "error" ? "alert" : "status"} data-testid={`tool-${t.id}-result`}>
           <span>
             {t.result.tone === "ok" ? "✓ " : t.result.tone === "busy" ? "◐ " : "! "}
             {t.result.text}
           </span>
           {t.result.tone !== "busy" && (
-            <button type="button" className="pf-x" aria-label="知道了" title="知道了" onClick={() => void call("dismiss", t.id)}>
+            <button type="button" className="pf-x w-5.5 h-5.5 border-0 bg-transparent [color:var(--text-dim)] text-[15px] [line-height:1] cursor-pointer [border-radius:var(--r-s)] hover:[background:var(--panel-raised)] hover:[color:var(--text)]" aria-label="知道了" title="知道了" onClick={() => void call("dismiss", t.id)}>
               ×
             </button>
           )}
         </div>
       )}
       {openError && (
-        <div className="pf-result error" role="alert">
+        <div className="pf-result flex items-center gap-2 [padding:6px_10px] [border-radius:var(--r-m)] [font-size:var(--fs-sm)] [&_span]:flex-auto [&.ok]:[background:var(--tint)] [&.ok]:[color:var(--text)] [&.busy]:[background:var(--tint)] [&:not(amo-x)]:[&.busy]:[color:var(--text-dim,var(--text))] [&.warn]:[border:1px_solid_var(--attention-border)] [&.warn]:[background:var(--attention-bg)] [&:not(amo-x)]:[&.warn]:[color:var(--text)] [&:not(amo-x)]:[&.error]:[border:1px_solid_var(--error-border)] [&:not(amo-x)]:[&.error]:[background:var(--error-bg)] [&:not(amo-x):not(amo-x)]:[&.error]:[color:var(--error-text)] error" role="alert">
           <span>! {openError}</span>
         </div>
       )}
 
       {confirmUninstall && (
-        <div className="pf-confirm" role="group" aria-label={`卸载 ${short}`}>
+        <div className="pf-confirm flex items-center gap-2 flex-wrap [padding:8px_10px] [border:1px_solid_var(--error-border)] [background:var(--error-bg)] [border-radius:var(--r-m)] [font-size:var(--fs-sm)] [&_span]:[flex:1_1_260px]" role="group" aria-label={`卸载 ${short}`}>
           <span>
             卸载 {short}？{t.installed}
             {t.rollbackTo ? ` 和留着的 ${t.rollbackTo}` : ""} 都会删掉，数据和设置不受影响。
           </span>
           <button
             type="button"
-            className="pf-danger"
+            className="pf-danger [height:var(--ctl-s)] [padding:0_10px] [border:1px_solid_var(--danger)] [border-radius:var(--r-btn)] [background:var(--danger)] [color:var(--on-danger)] [font-size:var(--fs-cap)] font-semibold cursor-pointer hover:[background:var(--danger-hover)]"
             onClick={() => {
               setConfirmUninstall(false);
               void call("uninstall", t.id);
@@ -650,17 +650,17 @@ function ToolRow({ tool: t, connection, writable, onNeedStudioDir, onChangelog }
           >
             卸载
           </button>
-          <button type="button" className="btn-ghost pf-small" onClick={() => setConfirmUninstall(false)}>
+          <button type="button" className="btn-ghost pf-small [.btn-ghost&]:[height:var(--ctl-s)] [.btn-ghost&]:[padding:0_10px] [.btn-ghost&]:[font-size:var(--fs-cap)]" onClick={() => setConfirmUninstall(false)}>
             取消
           </button>
         </div>
       )}
 
       {showNotes && (
-        <div className="pf-tool-foot">
-          <details className="pf-notes" open={t.standing === "update"}>
+        <div className="pf-tool-foot flex items-start gap-3 pt-2 [border-top:1px_solid_var(--divider)]">
+          <details className="pf-notes flex-auto min-w-0 [font-size:var(--fs-sm)] [&_summary]:cursor-pointer [&_summary]:[color:var(--text-dim)] [&_summary:hover]:[color:var(--text)]" open={t.standing === "update"}>
             <summary>{t.available} 改了什么</summary>
-            <div className="pf-notes-text">{t.notes}</div>
+            <div className="pf-notes-text mt-1.5 whitespace-pre-wrap wrap-anywhere [color:var(--text)] max-h-45 overflow-auto">{t.notes}</div>
           </details>
         </div>
       )}
@@ -685,8 +685,8 @@ function MoreMenu({ items, label, disabled }: { items: MenuItem[]; label: string
     if (disabled) setOpen(false);
   }, [disabled]);
   return (
-    <div className="pf-menu-wrap" ref={wrap}>
-      <button type="button" className="btn-ghost pf-more-btn" aria-label={`${label} 的更多操作`} title={`更多：${items.map((i) => i.label.replace(/…$/, "")).join("、")}`} aria-haspopup="menu" aria-expanded={open} disabled={disabled} onClick={() => setOpen((o) => !o)}>
+    <div className="pf-menu-wrap relative" ref={wrap}>
+      <button type="button" className="btn-ghost [&.small]:[padding:0_9px] [&.small]:[font-size:var(--fs-cap)] [&.soft-danger:hover:not(:disabled)]:[background:var(--danger-soft-bg)] [html_&]:text-[13px] [html_&:hover:not(:disabled)]:[background:var(--accent)] [html.dark_&]:[background:color-mix(in_srgb,var(--input)_30%,transparent)] [html.dark_&:hover:not(:disabled)]:[background:color-mix(in_srgb,var(--input)_50%,transparent)] pf-more-btn [width:var(--ctl)] p-0 text-[16px] [line-height:1] [letter-spacing:1px] aria-expanded:[background:var(--panel-raised)]" aria-label={`${label} 的更多操作`} title={`更多：${items.map((i) => i.label.replace(/…$/, "")).join("、")}`} aria-haspopup="menu" aria-expanded={open} disabled={disabled} onClick={() => setOpen((o) => !o)}>
         ⋯
       </button>
       {open && (
@@ -696,15 +696,15 @@ function MoreMenu({ items, label, disabled }: { items: MenuItem[]; label: string
               key={i.label}
               type="button"
               role="menuitem"
-              className={`pf-menu-item${i.danger ? " danger" : ""}`}
+              className={`pf-menu-item flex flex-col items-start gap-0.25 [padding:7px_10px] border-0 [border-radius:var(--r-m)] bg-transparent [color:var(--text)] [font:inherit] text-left cursor-pointer enabled:hover:[background:var(--panel-raised)] enabled:hover:outline-none focus-visible:[background:var(--panel-raised)] focus-visible:outline-none disabled:cursor-default disabled:[opacity:0.55]${i.danger ? " danger" : ""}`}
               disabled={i.disabled}
               onClick={() => {
                 setOpen(false);
                 i.run();
               }}
             >
-              <span className="pf-menu-label">{i.label}</span>
-              {i.note && <span className="pf-menu-note">{i.note}</span>}
+              <span className="pf-menu-label [.pf-menu-item.danger_&]:[color:var(--error-text)] [font-size:var(--fs-sm)] font-medium">{i.label}</span>
+              {i.note && <span className="pf-menu-note [font-size:var(--fs-cap)] [color:var(--text-dim)]">{i.note}</span>}
             </button>
           ))}
         </MoreMenuList>
@@ -717,7 +717,7 @@ function MoreMenu({ items, label, disabled }: { items: MenuItem[]; label: string
 function MoreMenuList({ wrap, label, onClose, children }: { wrap: RefObject<HTMLDivElement | null>; label: string; onClose(): void; children: ReactNode }) {
   useMenuDismiss(wrap, onClose);
   return (
-    <div className="pf-menu" role="menu" aria-label={`${label} 的更多操作`}>
+    <div className="pf-menu absolute [top:calc(100%_+_4px)] right-0 z-30 w-65 flex flex-col p-1 [border:1px_solid_var(--border-strong)] [border-radius:var(--r-l)] [background:var(--panel)] [box-shadow:0_12px_32px_var(--shadow)]" role="menu" aria-label={`${label} 的更多操作`}>
       {children}
     </div>
   );
@@ -731,49 +731,49 @@ function DirsPage({ view, notice, onNoticeDone }: { view: PlatformView; notice: 
     if (notice && view.dirs.studioData) onNoticeDone();
   }, [notice, view.dirs.studioData, onNoticeDone]);
   return (
-    <div className="pf-page">
+    <div className="pf-page flex flex-col gap-3.5 max-w-215">
       <div>
-        <h1 className="pf-h1">目录</h1>
-        <p className="pf-hint">改了以后，下次打开对应的工具时生效。Reviewer 和便签放在哪，平台自己知道，不用设。</p>
+        <h1 className="pf-h1 m-0 [font-family:var(--font-display)] [font-size:var(--fs-h2)] font-semibold">目录</h1>
+        <p className="pf-hint m-0 [font-size:var(--fs-sm)] [color:var(--text-dim)] [&.pf-warn-text]:[color:var(--attention)]">改了以后，下次打开对应的工具时生效。Reviewer 和便签放在哪，平台自己知道，不用设。</p>
       </div>
-      <section className="pf-dir" aria-label="工具装在哪">
-        <div className="pf-dir-head">
-          <span className="pf-tool-name">工具装在哪</span>
-          <span className="pf-spacer" />
-          <button type="button" className="pf-link" onClick={() => void call("openPath", "root")}>
+      <section className="pf-dir flex flex-col gap-1.5 [padding:12px_16px] [border:1px_solid_var(--border)] [border-radius:var(--r-l)] [&.attention]:[border-color:var(--attention-border)] [&.attention]:[box-shadow:0_0_0_2px_var(--attention-bg)]" aria-label="工具装在哪">
+        <div className="pf-dir-head flex items-center gap-2.5">
+          <span className="pf-tool-name font-semibold">工具装在哪</span>
+          <span className="pf-spacer flex-auto" />
+          <button type="button" className="pf-link h-6.5 [padding:0_8px] border-0 [border-radius:var(--r-m)] bg-transparent [color:var(--primary)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-sm)] cursor-pointer whitespace-nowrap enabled:hover:[background:var(--tint)] disabled:[color:var(--text-faint)] disabled:cursor-default [.pf-face-acts_&]:h-6 [.pf-face-acts_&]:[font-size:var(--fs-cap)]" onClick={() => void call("openPath", "root")}>
             打开
           </button>
         </div>
-        <code className="pf-path" data-testid="pf-root">
+        <code className="pf-path [.pf-env-command_&]:[user-select:all] [.pf-banner_&]:inline-block [.pf-banner_&]:mt-1 [.pf-banner_&.is-inline]:inline [.pf-banner_&.is-inline]:m-0 [.pf-banner_&.is-inline]:[padding:1px_4px] [.pf-banner_&.is-inline]:font-normal [font-family:var(--font-code)] [font-size:var(--fs-sm)] [background:var(--panel-raised)] [padding:4px_8px] [border-radius:var(--r-s)] wrap-anywhere [&.unset]:[color:var(--attention)] [&.unset]:[font-family:var(--font-ui)] [&.unset]:font-semibold" data-testid="pf-root">
           {view.dirs.root}
         </code>
-        <p className="pf-hint">工具装在平台所在的文件夹里；要换位置，把整个文件夹移过去（先退出平台和从它打开的工具），再打开里面的 AMO Platform.exe。</p>
-        <p className="pf-hint">
+        <p className="pf-hint m-0 [font-size:var(--fs-sm)] [color:var(--text-dim)] [&.pf-warn-text]:[color:var(--attention)]">工具装在平台所在的文件夹里；要换位置，把整个文件夹移过去（先退出平台和从它打开的工具），再打开里面的 AMO Platform.exe。</p>
+        <p className="pf-hint m-0 [font-size:var(--fs-sm)] [color:var(--text-dim)] [&.pf-warn-text]:[color:var(--attention)]">
           里面的 apps 放着每个工具的每个版本，current 指向正在用的那个；更新是装一个新版本再把 current 指过去，留着上一版方便回滚。平台自己的新版也装在 apps\platform 里，外面的 AMO Platform.exe 会跟着换成新版。
         </p>
       </section>
-      <section className={`pf-dir${notice && !view.dirs.studioData ? " attention" : ""}`} aria-label="Studio 数据目录">
+      <section className={`pf-dir flex flex-col gap-1.5 [padding:12px_16px] [border:1px_solid_var(--border)] [border-radius:var(--r-l)] [&.attention]:[border-color:var(--attention-border)] [&.attention]:[box-shadow:0_0_0_2px_var(--attention-bg)]${notice && !view.dirs.studioData ? " attention" : ""}`} aria-label="Studio 数据目录">
         {notice && !view.dirs.studioData && (
-          <p className="pf-dir-notice" role="alert">
+          <p className="pf-dir-notice m-0 [padding:6px_10px] [border-radius:var(--r-m)] [background:var(--attention-bg)] [color:var(--attention)] font-semibold [font-size:var(--fs-sm)]" role="alert">
             ! {notice}
           </p>
         )}
-        <div className="pf-dir-head">
-          <span className="pf-tool-name">Studio 数据目录</span>
-          <span className="pf-spacer" />
-          <button type="button" className="btn-ghost pf-small" onClick={() => void call("pickStudioDataDir")}>
+        <div className="pf-dir-head flex items-center gap-2.5">
+          <span className="pf-tool-name font-semibold">Studio 数据目录</span>
+          <span className="pf-spacer flex-auto" />
+          <button type="button" className="btn-ghost pf-small [.btn-ghost&]:[height:var(--ctl-s)] [.btn-ghost&]:[padding:0_10px] [.btn-ghost&]:[font-size:var(--fs-cap)]" onClick={() => void call("pickStudioDataDir")}>
             {view.dirs.studioData ? "更改…" : "选择文件夹…"}
           </button>
           {view.dirs.studioData && (
-            <button type="button" className="pf-link" onClick={() => void call("openPath", "studioData")}>
+            <button type="button" className="pf-link h-6.5 [padding:0_8px] border-0 [border-radius:var(--r-m)] bg-transparent [color:var(--primary)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-sm)] cursor-pointer whitespace-nowrap enabled:hover:[background:var(--tint)] disabled:[color:var(--text-faint)] disabled:cursor-default [.pf-face-acts_&]:h-6 [.pf-face-acts_&]:[font-size:var(--fs-cap)]" onClick={() => void call("openPath", "studioData")}>
               打开
             </button>
           )}
         </div>
-        <code className={`pf-path${view.dirs.studioData ? "" : " unset"}`} data-testid="pf-studio-data">
+        <code className={`pf-path [.pf-env-command_&]:[user-select:all] [.pf-banner_&]:inline-block [.pf-banner_&]:mt-1 [.pf-banner_&.is-inline]:inline [.pf-banner_&.is-inline]:m-0 [.pf-banner_&.is-inline]:[padding:1px_4px] [.pf-banner_&.is-inline]:font-normal [font-family:var(--font-code)] [font-size:var(--fs-sm)] [background:var(--panel-raised)] [padding:4px_8px] [border-radius:var(--r-s)] wrap-anywhere [&.unset]:[color:var(--attention)] [&.unset]:[font-family:var(--font-ui)] [&.unset]:font-semibold${view.dirs.studioData ? "" : " unset"}`} data-testid="pf-studio-data">
           {view.dirs.studioData ?? "还没设"}
         </code>
-        <p className="pf-hint">会话、项目、设置都存在这里，升级不会碰它。第一次从平台打开 Studio 之前要先设；选你现在用的数据目录（源码启动时是 studio\.data），就能接着用原来的会话和项目。同一时间只开一份 Studio。</p>
+        <p className="pf-hint m-0 [font-size:var(--fs-sm)] [color:var(--text-dim)] [&.pf-warn-text]:[color:var(--attention)]">会话、项目、设置都存在这里，升级不会碰它。第一次从平台打开 Studio 之前要先设；选你现在用的数据目录（源码启动时是 studio\.data），就能接着用原来的会话和项目。同一时间只开一份 Studio。</p>
         {studioError?.tone === "error" && (
           <p className="form-error" role="alert">
             {studioError.text}
@@ -839,19 +839,19 @@ function SelfSection({ view, onChangelog }: { view: PlatformView; onChangelog: (
   const online = view.connection.state === "online";
   const busy = s.task !== null || view.tools.some((t) => t.task !== null);
   return (
-    <section className="pf-section" aria-label="平台更新" data-testid="pf-self">
-      <h2 className="pf-h2">平台更新</h2>
-      <div className="pf-row">
+    <section className="pf-section pb-4 [border-bottom:1px_solid_var(--divider)] [&.last]:[border-bottom:none]" aria-label="平台更新" data-testid="pf-self">
+      <h2 className="pf-h2 [margin:0_0_6px] [font-size:var(--fs-body)] font-semibold">平台更新</h2>
+      <div className="pf-row flex items-center gap-3 flex-wrap">
         <span>当前版本 {view.version}</span>
         {status && (
-          <span className={`pf-status ${status.tone}`} data-testid="pf-self-status">
+          <span className={`pf-status mt-0.5 [font-size:var(--fs-cap)] font-medium [&.ok]:[color:var(--running-text)] [&.warn]:[color:var(--attention)] [&:not(amo-x)]:[&.idle]:[color:var(--text-faint)] [&:not(amo-x):not(amo-x)]:[&.error]:[color:var(--error-text)] [.pf-status-row_&]:mt-0 ${status.tone}`} data-testid="pf-self-status">
             {status.text}
           </span>
         )}
-        <button type="button" className="pf-link pf-log-link" onClick={() => onChangelog("platform")} data-testid="pf-self-changelog">
+        <button type="button" className="pf-link h-6.5 [padding:0_8px] border-0 [border-radius:var(--r-m)] bg-transparent [color:var(--primary)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-sm)] cursor-pointer whitespace-nowrap enabled:hover:[background:var(--tint)] disabled:[color:var(--text-faint)] disabled:cursor-default [.pf-face-acts_&]:h-6 [.pf-face-acts_&]:[font-size:var(--fs-cap)] pf-log-link [&:not(amo-x)]:h-5.5 [&:not(amo-x)]:[padding:0_6px] [&:not(amo-x)]:[font-size:var(--fs-cap)]" onClick={() => onChangelog("platform")} data-testid="pf-self-changelog">
           更新记录
         </button>
-        <span className="pf-spacer" />
+        <span className="pf-spacer flex-auto" />
         {s.standing === "update" && (
           <button type="button" className="btn-primary" disabled={busy || !online || !view.root.writable} title={!view.root.writable ? "这个文件夹不能写入，见「工具」页上的提示" : online ? undefined : view.connection.state === "checking" ? "正在连接服务器…" : "现在连不上服务器"} onClick={() => void call("updateSelf")}>
             更新平台
@@ -868,43 +868,43 @@ function SelfSection({ view, onChangelog }: { view: PlatformView; onChangelog: (
           </button>
         )}
       </div>
-      <p className="pf-hint" data-testid="pf-self-place">
+      <p className="pf-hint m-0 [font-size:var(--fs-sm)] [color:var(--text-dim)] [&.pf-warn-text]:[color:var(--attention)]" data-testid="pf-self-place">
         {selfPlaceLine(view)}
       </p>
-      {(s.standing === "restart" || s.standing === "newer-here") && <p className="pf-hint">重启只换平台自己：从平台打开的工具不会关，登录和设置照旧。</p>}
+      {(s.standing === "restart" || s.standing === "newer-here") && <p className="pf-hint m-0 [font-size:var(--fs-sm)] [color:var(--text-dim)] [&.pf-warn-text]:[color:var(--attention)]">重启只换平台自己：从平台打开的工具不会关，登录和设置照旧。</p>}
       {s.task && (
-        <div className="pf-progress" role="status" aria-label="平台更新进度">
-          <div className="pf-bar" aria-hidden="true">
+        <div className="pf-progress flex flex-col gap-1" role="status" aria-label="平台更新进度">
+          <div className="pf-bar h-1 [border-radius:2px] [background:var(--chip)] overflow-hidden" aria-hidden="true">
             <BarFill task={s.task} />
           </div>
-          <span className="pf-hint">{taskLine(s.task)}</span>
+          <span className="pf-hint m-0 [font-size:var(--fs-sm)] [color:var(--text-dim)] [&.pf-warn-text]:[color:var(--attention)]">{taskLine(s.task)}</span>
         </div>
       )}
       {s.result && (
-        <div className={`pf-result ${s.result.tone}`} role={s.result.tone === "error" ? "alert" : "status"} data-testid="pf-self-result">
+        <div className={`pf-result flex items-center gap-2 [padding:6px_10px] [border-radius:var(--r-m)] [font-size:var(--fs-sm)] [&_span]:flex-auto [&.ok]:[background:var(--tint)] [&.ok]:[color:var(--text)] [&.busy]:[background:var(--tint)] [&:not(amo-x)]:[&.busy]:[color:var(--text-dim,var(--text))] [&.warn]:[border:1px_solid_var(--attention-border)] [&.warn]:[background:var(--attention-bg)] [&:not(amo-x)]:[&.warn]:[color:var(--text)] [&:not(amo-x)]:[&.error]:[border:1px_solid_var(--error-border)] [&:not(amo-x)]:[&.error]:[background:var(--error-bg)] [&:not(amo-x):not(amo-x)]:[&.error]:[color:var(--error-text)] ${s.result.tone}`} role={s.result.tone === "error" ? "alert" : "status"} data-testid="pf-self-result">
           <span>
             {s.result.tone === "ok" ? "✓ " : "! "}
             {s.result.text}
           </span>
-          <button type="button" className="pf-x" aria-label="知道了" title="知道了" onClick={() => void call("dismissSelf", "result")}>
+          <button type="button" className="pf-x w-5.5 h-5.5 border-0 bg-transparent [color:var(--text-dim)] text-[15px] [line-height:1] cursor-pointer [border-radius:var(--r-s)] hover:[background:var(--panel-raised)] hover:[color:var(--text)]" aria-label="知道了" title="知道了" onClick={() => void call("dismissSelf", "result")}>
             ×
           </button>
         </div>
       )}
       {/* 2026-11-03, the user: when 更新平台 gets stuck, a way out from here — the whole package, another download. */}
       {s.standing === "update" && !s.task && (
-        <p className="pf-hint" data-testid="pf-self-full">
+        <p className="pf-hint m-0 [font-size:var(--fs-sm)] [color:var(--text-dim)] [&.pf-warn-text]:[color:var(--attention)]" data-testid="pf-self-full">
           {s.result?.tone === "error" ? "更新不了？可以" : "「更新平台」卡住时可以"}
-          <button type="button" className="pf-link" disabled={busy || !online || !view.root.writable} onClick={() => void call("updateSelfFull")} data-testid="pf-self-full-button">
+          <button type="button" className="pf-link h-6.5 [padding:0_8px] border-0 [border-radius:var(--r-m)] bg-transparent [color:var(--primary)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-sm)] cursor-pointer whitespace-nowrap enabled:hover:[background:var(--tint)] disabled:[color:var(--text-faint)] disabled:cursor-default [.pf-face-acts_&]:h-6 [.pf-face-acts_&]:[font-size:var(--fs-cap)]" disabled={busy || !online || !view.root.writable} onClick={() => void call("updateSelfFull")} data-testid="pf-self-full-button">
             用完整包更新
           </button>
           ：一次下载整个平台，换一条下载路，断了再点会接着下。
         </p>
       )}
       {s.notes && (s.standing === "update" || s.standing === "restart") && (
-        <details className="pf-notes pf-self-notes" open={s.standing === "update"}>
+        <details className="pf-notes flex-auto min-w-0 [font-size:var(--fs-sm)] [&_summary]:cursor-pointer [&_summary]:[color:var(--text-dim)] [&_summary:hover]:[color:var(--text)] pf-self-notes mt-2" open={s.standing === "update"}>
           <summary>{s.available} 改了什么</summary>
-          <div className="pf-notes-text">{s.notes}</div>
+          <div className="pf-notes-text mt-1.5 whitespace-pre-wrap wrap-anywhere [color:var(--text)] max-h-45 overflow-auto">{s.notes}</div>
         </details>
       )}
       {!view.root.writable && s.standing === "update" && (
@@ -940,59 +940,59 @@ function SettingsPage({ view, onChangelog }: { view: PlatformView; onChangelog: 
   };
   // The team server and 退出登录 are on 账号 (2026-10-28).
   return (
-    <div className="pf-page">
-      <h1 className="pf-h1">设置</h1>
+    <div className="pf-page flex flex-col gap-3.5 max-w-215">
+      <h1 className="pf-h1 m-0 [font-family:var(--font-display)] [font-size:var(--fs-h2)] font-semibold">设置</h1>
 
       <SelfSection view={view} onChangelog={onChangelog} />
 
-      <section className="pf-section" aria-label="更新通道">
-        <h2 className="pf-h2">更新通道</h2>
-        <div className="pf-row">
-          <div role="radiogroup" aria-label="更新通道" className="pf-seg">
+      <section className="pf-section pb-4 [border-bottom:1px_solid_var(--divider)] [&.last]:[border-bottom:none]" aria-label="更新通道">
+        <h2 className="pf-h2 [margin:0_0_6px] [font-size:var(--fs-body)] font-semibold">更新通道</h2>
+        <div className="pf-row flex items-center gap-3 flex-wrap">
+          <div role="radiogroup" aria-label="更新通道" className="pf-seg flex [&_button]:h-7 [&_button]:[padding:0_14px] [&_button]:[border:1px_solid_var(--border)] [&_button]:bg-transparent [&_button]:[color:var(--text-dim)] [&_button]:[font-style:inherit] [&_button]:[font-variant:inherit] [&_button]:[font-weight:inherit] [&_button]:[line-height:inherit] [&_button]:[font-family:inherit] [&_button]:[font-size:var(--fs-sm)] [&_button]:cursor-pointer [&_button:first-child]:[border-radius:var(--r-m)_0_0_var(--r-m)] [&_button:last-child]:[border-radius:0_var(--r-m)_var(--r-m)_0] [&_button_+_button]:-ml-0.25 [&_button[aria-checked='true']]:relative [&_button[aria-checked='true']]:[border-color:var(--primary)] [&_button[aria-checked='true']]:[background:var(--primary)] [&_button[aria-checked='true']]:[color:var(--on-primary)] [&_button[aria-checked='true']]:font-semibold [&_button:disabled]:cursor-default [&_button:disabled]:[opacity:0.7]">
             {CHANNELS.map(([id, label]) => (
               <button key={id} type="button" role="radio" aria-checked={view.channel === id} disabled={view.channelFromArgs} onClick={() => view.channel !== id && void call("setChannel", id)}>
                 {label}
               </button>
             ))}
           </div>
-          <span className="pf-hint">{CHANNELS.find(([id]) => id === view.channel)![2]}</span>
+          <span className="pf-hint m-0 [font-size:var(--fs-sm)] [color:var(--text-dim)] [&.pf-warn-text]:[color:var(--attention)]">{CHANNELS.find(([id]) => id === view.channel)![2]}</span>
         </div>
-        {view.channelFromArgs && <p className="pf-hint">这次是用启动参数 --channel {view.channel} 打开的，以它为准；不带参数打开时才按这里的选择。</p>}
+        {view.channelFromArgs && <p className="pf-hint m-0 [font-size:var(--fs-sm)] [color:var(--text-dim)] [&.pf-warn-text]:[color:var(--attention)]">这次是用启动参数 --channel {view.channel} 打开的，以它为准；不带参数打开时才按这里的选择。</p>}
       </section>
 
-      <section className="pf-section" aria-label="主题">
-        <h2 className="pf-h2">主题</h2>
-        <div className="pf-row">
-          <div role="radiogroup" aria-label="主题" className="pf-seg">
+      <section className="pf-section pb-4 [border-bottom:1px_solid_var(--divider)] [&.last]:[border-bottom:none]" aria-label="主题">
+        <h2 className="pf-h2 [margin:0_0_6px] [font-size:var(--fs-body)] font-semibold">主题</h2>
+        <div className="pf-row flex items-center gap-3 flex-wrap">
+          <div role="radiogroup" aria-label="主题" className="pf-seg flex [&_button]:h-7 [&_button]:[padding:0_14px] [&_button]:[border:1px_solid_var(--border)] [&_button]:bg-transparent [&_button]:[color:var(--text-dim)] [&_button]:[font-style:inherit] [&_button]:[font-variant:inherit] [&_button]:[font-weight:inherit] [&_button]:[line-height:inherit] [&_button]:[font-family:inherit] [&_button]:[font-size:var(--fs-sm)] [&_button]:cursor-pointer [&_button:first-child]:[border-radius:var(--r-m)_0_0_var(--r-m)] [&_button:last-child]:[border-radius:0_var(--r-m)_var(--r-m)_0] [&_button_+_button]:-ml-0.25 [&_button[aria-checked='true']]:relative [&_button[aria-checked='true']]:[border-color:var(--primary)] [&_button[aria-checked='true']]:[background:var(--primary)] [&_button[aria-checked='true']]:[color:var(--on-primary)] [&_button[aria-checked='true']]:font-semibold [&_button:disabled]:cursor-default [&_button:disabled]:[opacity:0.7]">
             {THEMES.map(([id, label]) => (
               <button key={id} type="button" role="radio" aria-checked={view.theme === id} onClick={() => view.theme !== id && void call("setTheme", id)}>
                 {label}
               </button>
             ))}
           </div>
-          <span className="pf-hint">平台的窗口和托盘菜单都跟着变。</span>
+          <span className="pf-hint m-0 [font-size:var(--fs-sm)] [color:var(--text-dim)] [&.pf-warn-text]:[color:var(--attention)]">平台的窗口和托盘菜单都跟着变。</span>
         </div>
       </section>
 
-      <section className="pf-section" aria-label="启动">
-        <h2 className="pf-h2">启动</h2>
-        <label className="pf-check">
+      <section className="pf-section pb-4 [border-bottom:1px_solid_var(--divider)] [&.last]:[border-bottom:none]" aria-label="启动">
+        <h2 className="pf-h2 [margin:0_0_6px] [font-size:var(--fs-body)] font-semibold">启动</h2>
+        <label className="pf-check flex items-center gap-2 cursor-pointer [&_input]:w-3.75 [&_input]:h-3.75 [&_input]:m-0 [&_input]:[accent-color:var(--primary)]">
           <input type="checkbox" checked={loginStart ?? view.openAtLogin} onChange={(e) => setLogin(e.target.checked)} data-testid="pf-login-start" />
           开机时启动平台（只在托盘里，不弹窗口）
         </label>
-        <p className="pf-hint">关掉窗口后平台留在托盘里。从平台打开的工具不再各放一个托盘图标，都在平台的托盘菜单里（右键）：打开、关闭、显示便签；单击托盘图标打开便签或 Studio，在菜单最下面选。</p>
+        <p className="pf-hint m-0 [font-size:var(--fs-sm)] [color:var(--text-dim)] [&.pf-warn-text]:[color:var(--attention)]">关掉窗口后平台留在托盘里。从平台打开的工具不再各放一个托盘图标，都在平台的托盘菜单里（右键）：打开、关闭、显示便签；单击托盘图标打开便签或 Studio，在菜单最下面选。</p>
       </section>
 
-      <section className="pf-section last" aria-label="关于">
-        <h2 className="pf-h2">关于</h2>
-        <div className="pf-row">
+      <section className="pf-section pb-4 [border-bottom:1px_solid_var(--divider)] [&.last]:[border-bottom:none] last" aria-label="关于">
+        <h2 className="pf-h2 [margin:0_0_6px] [font-size:var(--fs-body)] font-semibold">关于</h2>
+        <div className="pf-row flex items-center gap-3 flex-wrap">
           <span>AMO 平台 {view.version}</span>
-          <span className="pf-spacer" />
-          <button type="button" className="pf-link" onClick={() => void call("openPath", "settings")}>
+          <span className="pf-spacer flex-auto" />
+          <button type="button" className="pf-link h-6.5 [padding:0_8px] border-0 [border-radius:var(--r-m)] bg-transparent [color:var(--primary)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-sm)] cursor-pointer whitespace-nowrap enabled:hover:[background:var(--tint)] disabled:[color:var(--text-faint)] disabled:cursor-default [.pf-face-acts_&]:h-6 [.pf-face-acts_&]:[font-size:var(--fs-cap)]" onClick={() => void call("openPath", "settings")}>
             打开设置文件夹
           </button>
         </div>
-        <p className="pf-hint">登录和设置存在 {view.dirs.settings}（account.json、platform.json、programs.json）。</p>
+        <p className="pf-hint m-0 [font-size:var(--fs-sm)] [color:var(--text-dim)] [&.pf-warn-text]:[color:var(--attention)]">登录和设置存在 {view.dirs.settings}（account.json、platform.json、programs.json）。</p>
       </section>
     </div>
   );

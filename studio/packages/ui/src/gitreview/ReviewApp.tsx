@@ -568,7 +568,7 @@ export function ReviewPage({
   const findTexts = useMemo(() => rows.map((r) => (r.kind === "line" ? r.line.text : "")), [rows]);
 
   return (
-    <div className="gr-app">
+    <div className="gr-app h-full flex flex-col [background:var(--bg)] [.vw-changes_>_&]:flex-1 [.vw-changes_>_&]:min-h-0 [.vw-changes_>_&]:h-auto [.vp-item_>_.vw-changes_>_&]:flex-1 [.vp-item_>_.vw-changes_>_&]:min-h-0 [.vp-item_>_.vw-changes_>_&]:h-auto">
       <ReviewHead
         workspaceName={workspace.name}
         commit={commit}
@@ -588,16 +588,16 @@ export function ReviewPage({
       {remote && !embedded && <RemoteStaleBar taskId={remote.taskId} />}
 
       {status && !status.repo ? (
-        <div className="placeholder" data-testid="review-not-git">
+        <div className="placeholder [padding:32px_24px] [color:var(--text-dim)] flex flex-col gap-3 items-start [.remote-modal_>_&]:flex-1 [.remote-modal_>_&]:min-h-0 [.remote-modal_>_&]:overflow-y-auto [.remote-modal_>_&]:pr-1" data-testid="review-not-git">
           {status.reason ?? "不是 git 仓库"}：{workspace.path} 不在 git 管理之下，没有可以 Review 的改动。
         </div>
       ) : (
-        <div className="gr-body">
-          <nav className="gr-files" aria-label="改动的文件" style={{ width: prefs.listWidth }}>
-            <div className="gr-files-head">
+        <div className="gr-body flex-1 min-h-0 flex">
+          <nav className="gr-files flex-none min-w-0 [max-width:70vw] overflow-y-auto [border-right:1px_solid_var(--border)] [background:var(--bg-nav)] [padding:8px_8px_16px]" aria-label="改动的文件" style={{ width: prefs.listWidth }}>
+            <div className="gr-files-head flex items-center gap-2 [padding:0_2px_4px_6px] [font-size:var(--fs-cap)] [color:var(--text-dim)]">
               <span>{listed ? `${listed.files.length} 个文件` : commitError ? "" : "正在读取…"}</span>
-              <span className="spacer" />
-              <div className="gr-seg small" role="group" aria-label="列表方式">
+              <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
+              <div className="gr-seg [.gr-head_>_&]:flex-none inline-flex [border:1px_solid_var(--border-strong)] [border-radius:var(--r-btn)] overflow-hidden [&_button]:[height:var(--ctl-s)] [&_button]:[padding:0_10px] [&_button]:border-0 [&_button]:[background:var(--panel)] [&_button]:[color:var(--text-dim)] [&_button]:[font-size:var(--fs-cap)] [&_button]:cursor-pointer [&_button_+_button]:[border-left:1px_solid_var(--border)] [&_button:hover]:[color:var(--text)] [&_button:hover]:[background:var(--panel-raised)] [&_button[aria-pressed='true']]:[background:var(--selected)] [&_button[aria-pressed='true']]:[color:var(--text)] [&_button[aria-pressed='true']]:font-semibold [&.small_button]:h-5.5 [&.small_button]:[padding:0_8px] [&.small_button]:text-[11.5px] [.vw-head_>_&]:flex-none small" role="group" aria-label="列表方式">
                 {LIST_LAYOUTS.map((l) => (
                   <button key={l.id} type="button" aria-pressed={prefs.layout === l.id} onClick={() => pref("layout", l.id)}>
                     {l.label}
@@ -605,34 +605,34 @@ export function ReviewPage({
                 ))}
               </div>
             </div>
-            <div className="gr-files-hint gr-dim" data-testid="review-keys">{fileKeys === "ctrl" ? "Ctrl+J / K" : "J / K"} 切换文件，L / ;（或 N / P）跳到改动，Tab 跳到批注，W / S 上下翻页，A 只看改动，D 完整文件，E 单栏 / 左右对照，Q 切换范围，R 刷新，H 历史，Ctrl+A 全选这个文件的改动</div>
+            <div className="gr-files-hint [padding:0_6px_8px] gr-dim [color:var(--text-faint)] [font-size:var(--fs-cap)] [.gr-group-head_&]:font-normal" data-testid="review-keys">{fileKeys === "ctrl" ? "Ctrl+J / K" : "J / K"} 切换文件，L / ;（或 N / P）跳到改动，Tab 跳到批注，W / S 上下翻页，A 只看改动，D 完整文件，E 单栏 / 左右对照，Q 切换范围，R 刷新，H 历史，Ctrl+A 全选这个文件的改动</div>
             {commitError && (
-              <div className="gr-empty" data-testid="review-commit-error">
+              <div className="gr-empty [padding:8px_6px] [font-size:var(--fs-cap)] [color:var(--text-faint)]" data-testid="review-commit-error">
                 读不到这个提交：{commitError}
               </div>
             )}
             {unchanged.length > 0 && (
-              <div className="gr-empty" data-testid="review-unchanged" title={unchanged.join("\n")}>
+              <div className="gr-empty [padding:8px_6px] [font-size:var(--fs-cap)] [color:var(--text-faint)]" data-testid="review-unchanged" title={unchanged.join("\n")}>
                 {unchanged.length === only?.length ? "这几个文件" : unchanged.map((p) => p.split("/").pop()).join("、")}在这个范围里没有改动
               </div>
             )}
-            {listed && !listed.files.length && !unchanged.length && <div className="gr-empty">{commit ? "这个提交没有改动这个项目里的文件。" : "这个范围没有改动。"}</div>}
-            {listed?.truncated && <div className="gr-empty">改动的文件太多，只列出前 {listed.files.length} 个。</div>}
+            {listed && !listed.files.length && !unchanged.length && <div className="gr-empty [padding:8px_6px] [font-size:var(--fs-cap)] [color:var(--text-faint)]">{commit ? "这个提交没有改动这个项目里的文件。" : "这个范围没有改动。"}</div>}
+            {listed?.truncated && <div className="gr-empty [padding:8px_6px] [font-size:var(--fs-cap)] [color:var(--text-faint)]">改动的文件太多，只列出前 {listed.files.length} 个。</div>}
             {listed &&
               (groups ? (
                 <>
                   {groups.focus.length > 0 && (
                     <>
-                      <div className="gr-group-head focus" data-testid="review-group" data-group="focus">
-                        重点文件 <span className="gr-dim">{groups.focus.length}</span>
+                      <div className="gr-group-head flex items-center gap-1.5 [padding:8px_10px_4px] [font-size:var(--fs-cap)] font-semibold [color:var(--text-dim)] [&.focus]:[color:var(--gr-hl)] focus" data-testid="review-group" data-group="focus">
+                        重点文件 <span className="gr-dim [color:var(--text-faint)] [font-size:var(--fs-cap)] [.gr-group-head_&]:font-normal">{groups.focus.length}</span>
                       </div>
                       <FileList group="focus" files={groups.focus} {...listProps} />
                     </>
                   )}
                   {groups.rest.length > 0 && (
                     <>
-                      <div className="gr-group-head" data-testid="review-group" data-group="rest">
-                        其他改动 <span className="gr-dim">{groups.rest.length}</span>
+                      <div className="gr-group-head flex items-center gap-1.5 [padding:8px_10px_4px] [font-size:var(--fs-cap)] font-semibold [color:var(--text-dim)] [&.focus]:[color:var(--gr-hl)]" data-testid="review-group" data-group="rest">
+                        其他改动 <span className="gr-dim [color:var(--text-faint)] [font-size:var(--fs-cap)] [.gr-group-head_&]:font-normal">{groups.rest.length}</span>
                       </div>
                       <FileList group="rest" files={groups.rest} {...listProps} />
                     </>
@@ -644,9 +644,9 @@ export function ReviewPage({
           </nav>
           <Splitter width={prefs.listWidth} onChange={(w) => pref("listWidth", w)} />
 
-          <section className="gr-diff" aria-label="文件改动">
+          <section className="gr-diff flex-1 min-w-0 flex flex-col [background:var(--panel)]" aria-label="文件改动">
             {file && <FileHead link={link} workspaceId={workspace.id} file={file} vscode={vscode} openLine={openLine} lineChosen={active !== null} onOpen={(app, line) => openFile(file, app, line)} />}
-            <div className="gr-scroll-wrap">
+            <div className="gr-scroll-wrap flex-1 min-h-0 relative flex">
               {file && shown && (
                 <FindBar
                   active={!inactive}
@@ -662,9 +662,9 @@ export function ReviewPage({
                 />
               )}
               {/* With the overview ruler, the ruler is the vertical scrollbar (B2). */}
-              <div className={file && shown && rows.length > 0 ? "gr-scroll ruled" : "gr-scroll"} ref={scroller}>
-                {!file && listed && <div className="gr-notice">选择左侧的文件查看改动。</div>}
-                {file && !shown && <div className="gr-notice gr-loading">正在读取…</div>}
+              <div className={file && shown && rows.length > 0 ? "gr-scroll flex-1 min-w-0 min-h-0 overflow-auto [background:var(--chat-code-bg)] [&.ruled::-webkit-scrollbar]:w-0 [&.ruled::-webkit-scrollbar]:h-2.5 [&.ruled::-webkit-scrollbar-track]:bg-transparent [&.ruled::-webkit-scrollbar-thumb]:[border:2px_solid_transparent] [&.ruled::-webkit-scrollbar-thumb]:[border-radius:6px] [&:not(amo-x)]:[&.ruled::-webkit-scrollbar-thumb]:[background:color-mix(in_srgb,var(--text)_22%,transparent)_padding-box] [&.ruled::-webkit-scrollbar-thumb:hover]:[background-color:color-mix(in_srgb,var(--text)_38%,transparent)] [&:not(amo-x):not(amo-x)]:[&.ruled::-webkit-scrollbar-corner]:bg-transparent [html_&]:[background:var(--editor-surface)] ruled" : "gr-scroll flex-1 min-w-0 min-h-0 overflow-auto [background:var(--chat-code-bg)] [&.ruled::-webkit-scrollbar]:w-0 [&.ruled::-webkit-scrollbar]:h-2.5 [&.ruled::-webkit-scrollbar-track]:bg-transparent [&.ruled::-webkit-scrollbar-thumb]:[border:2px_solid_transparent] [&.ruled::-webkit-scrollbar-thumb]:[border-radius:6px] [&:not(amo-x)]:[&.ruled::-webkit-scrollbar-thumb]:[background:color-mix(in_srgb,var(--text)_22%,transparent)_padding-box] [&.ruled::-webkit-scrollbar-thumb:hover]:[background-color:color-mix(in_srgb,var(--text)_38%,transparent)] [&:not(amo-x):not(amo-x)]:[&.ruled::-webkit-scrollbar-corner]:bg-transparent [html_&]:[background:var(--editor-surface)]"} ref={scroller}>
+                {!file && listed && <div className="gr-notice p-6 [color:var(--text-dim)] [font-size:var(--fs-sm)]">选择左侧的文件查看改动。</div>}
+                {file && !shown && <div className="gr-notice p-6 [color:var(--text-dim)] [font-size:var(--fs-sm)] gr-loading [animation:gr-appear_0s_linear_0.3s_both]">正在读取…</div>}
                 {file && shown && (
                   <DiffView
                     diff={shown}
@@ -720,13 +720,13 @@ export function ReviewPage({
       {menu && <FileMenu at={menu} vscode={vscode} onOpen={(app) => openFile(menu.file, app)} onClose={closeMenu} />}
 
       {commit ? (
-        <footer className="gr-bar gr-dim" data-testid="review-commit-footer">
+        <footer className="gr-bar flex items-center gap-3.5 [padding:8px_18px] [border-top:1px_solid_var(--border)] [background:var(--bg-header)] [font-size:var(--fs-sm)] gr-dim [color:var(--text-faint)] [font-size:var(--fs-cap)] [.gr-group-head_&]:font-normal" data-testid="review-commit-footer">
           只读：{given ? `对比 ${short(given.sha)} 的改动` : `这个提交的改动，对比它的${shownCommit?.commit.parents.length ? "第一个父提交" : "空仓库"}`}。批注请在工作区改动里写。
         </footer>
       ) : (
         <SendBar link={link} workspace={workspace} comments={comments} busy={busy} run={run} sessionId={sessionId ?? null}>
           {sentCount > 0 && (
-            <label className="gr-check">
+            <label className="gr-check inline-flex items-center gap-1 [color:var(--text-dim)] [font-size:var(--fs-cap)] cursor-pointer">
               <input type="checkbox" checked={showSent} onChange={(e) => setShowSent(e.target.checked)} />
               显示已发送（{sentCount}）
             </label>

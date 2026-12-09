@@ -255,7 +255,7 @@ export function App() {
       <div className="app flex h-dvh flex-col bg-shell-frame text-foreground" data-orca="">
         <div className="app-shell-frame flex min-h-0 flex-1 flex-row overflow-hidden" data-shell-card="">
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-            <div className="titlebar"><div className="titlebar-left w-[244px]"><TitlebarLeft mark={mascot?.src ?? "./icon.svg"} sidebarOpen onToggleSidebar={() => undefined} /></div></div>
+            <div className="titlebar [-webkit-app-region:drag] select-none [&_:is(button,input,select,textarea,a,label,[title],[role='button'],[contenteditable])]:[-webkit-app-region:no-drag] [&:has(_>_.win-controls)]:pt-0 [&:has(_>_.win-controls)]:pb-0 [&:has(_>_.win-controls)]:pr-0 [&:has(_>_.win-controls)]:[min-height:var(--titlebar-h,44px)] [.mk-head&:has(_>_.win-controls)]:min-h-0"><div className="titlebar-left w-[244px]"><TitlebarLeft mark={mascot?.src ?? "./icon.svg"} sidebarOpen onToggleSidebar={() => undefined} /></div></div>
             <div className="flex min-h-0 flex-1">
               <div className="flex flex-1 items-center justify-center" data-workspace-shell-content="" data-shell-card-inset-left="">
                 <div className="flex items-center gap-2 text-[13px] text-muted-foreground" data-testid="host-status">

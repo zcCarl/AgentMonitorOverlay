@@ -53,34 +53,34 @@ function Pixels({ cells, className }: { cells: Cell[]; className: string }) {
 export function BotArt({ mood }: { mood: BotMood }) {
   const angry = mood === "angry";
   return (
-    <svg className="pixel-bot-art" width={12 * PX + 4} height={14 * PX + 4} viewBox={`-2 -2 ${12 * PX + 4} ${14 * PX + 4}`} shapeRendering="crispEdges" aria-hidden="true">
-      <g className="bot-outline">
-        <g className="bot-bob">
-          <Pixels cells={BULB} className="bot-bulb" />
-          <Pixels cells={ANTENNA} className="bot-metal" />
-          <Pixels cells={HEAD} className="bot-shell" />
-          <Pixels cells={EYES} className="bot-eye" />
+    <svg className="pixel-bot-art overflow-visible [filter:drop-shadow(0_3px_4px_rgba(0,0,0,0.28))] [.pixel-bot:hover_&]:[transform:scale(1.08)] [.pixel-bot.angry_&]:[animation:bot-shake_0.18s_steps(2)_infinite] motion-reduce:[.pixel-bot.angry_&]:[animation:none] [.settings-pet-preview_&]:h-13 [.settings-pet-preview_&]:w-auto [.settings-pet-preview_&]:[animation:none]" width={12 * PX + 4} height={14 * PX + 4} viewBox={`-2 -2 ${12 * PX + 4} ${14 * PX + 4}`} shapeRendering="crispEdges" aria-hidden="true">
+      <g className="bot-outline [filter:drop-shadow(1.5px_0_0_#1d232b)_drop-shadow(-1.5px_0_0_#1d232b)_drop-shadow(0_1.5px_0_#1d232b)_drop-shadow(0_-1.5px_0_#1d232b)]">
+        <g className="bot-bob [animation:bot-bob_0.6s_steps(1)_infinite] motion-reduce:[animation:none]">
+          <Pixels cells={BULB} className="bot-bulb [fill:var(--focus-alert)] [animation:bot-blink_0.6s_steps(1)_infinite] motion-reduce:[animation:none]" />
+          <Pixels cells={ANTENNA} className="bot-metal [fill:#c3cad2]" />
+          <Pixels cells={HEAD} className="bot-shell [fill:#f7f4ec] [.pixel-bot.angry_&]:[fill:#ffd8d0]" />
+          <Pixels cells={EYES} className="bot-eye [fill:#1d232b]" />
           {angry ? (
             <>
               {/* Brows slanting down to the middle. */}
-              <polygon className="bot-eye" points={`${3 * PX},${3 * PX} ${5 * PX},${3.5 * PX} ${5 * PX},${4 * PX} ${3 * PX},${3.5 * PX}`} />
-              <polygon className="bot-eye" points={`${9 * PX},${3 * PX} ${7 * PX},${3.5 * PX} ${7 * PX},${4 * PX} ${9 * PX},${3.5 * PX}`} />
-              <Pixels cells={SHOUT} className="bot-eye" />
-              <Pixels cells={VEIN} className="bot-vein" />
+              <polygon className="bot-eye [fill:#1d232b]" points={`${3 * PX},${3 * PX} ${5 * PX},${3.5 * PX} ${5 * PX},${4 * PX} ${3 * PX},${3.5 * PX}`} />
+              <polygon className="bot-eye [fill:#1d232b]" points={`${9 * PX},${3 * PX} ${7 * PX},${3.5 * PX} ${7 * PX},${4 * PX} ${9 * PX},${3.5 * PX}`} />
+              <Pixels cells={SHOUT} className="bot-eye [fill:#1d232b]" />
+              <Pixels cells={VEIN} className="bot-vein [fill:#e5484d]" />
             </>
           ) : (
-            <Pixels cells={MOUTH} className="bot-eye" />
+            <Pixels cells={MOUTH} className="bot-eye [fill:#1d232b]" />
           )}
-          <Pixels cells={BODY} className="bot-shell" />
-          <Pixels cells={CHEST} className="bot-bulb" />
+          <Pixels cells={BODY} className="bot-shell [fill:#f7f4ec] [.pixel-bot.angry_&]:[fill:#ffd8d0]" />
+          <Pixels cells={CHEST} className="bot-bulb [fill:var(--focus-alert)] [animation:bot-blink_0.6s_steps(1)_infinite] motion-reduce:[animation:none]" />
           {/* Pose A: left arm up, right arm down; pose B the other way round. */}
-          <Pixels cells={ARM_L_UP} className="bot-metal pose-a" />
-          <Pixels cells={ARM_R_DOWN} className="bot-metal pose-a" />
-          <Pixels cells={ARM_L_DOWN} className="bot-metal pose-b" />
-          <Pixels cells={ARM_R_UP} className="bot-metal pose-b" />
+          <Pixels cells={ARM_L_UP} className="bot-metal [fill:#c3cad2] pose-a [animation:bot-pose-a_0.6s_steps(1)_infinite] motion-reduce:[animation:none] motion-reduce:opacity-100" />
+          <Pixels cells={ARM_R_DOWN} className="bot-metal [fill:#c3cad2] pose-a [animation:bot-pose-a_0.6s_steps(1)_infinite] motion-reduce:[animation:none] motion-reduce:opacity-100" />
+          <Pixels cells={ARM_L_DOWN} className="bot-metal [fill:#c3cad2] pose-b [animation:bot-pose-b_0.6s_steps(1)_infinite] motion-reduce:[animation:none] motion-reduce:opacity-0" />
+          <Pixels cells={ARM_R_UP} className="bot-metal [fill:#c3cad2] pose-b [animation:bot-pose-b_0.6s_steps(1)_infinite] motion-reduce:[animation:none] motion-reduce:opacity-0" />
         </g>
-        <Pixels cells={LEG_L} className="bot-metal leg-l" />
-        <Pixels cells={LEG_R} className="bot-metal leg-r" />
+        <Pixels cells={LEG_L} className="bot-metal [fill:#c3cad2] leg-l [animation:bot-leg_0.6s_steps(1)_infinite] motion-reduce:[animation:none]" />
+        <Pixels cells={LEG_R} className="bot-metal [fill:#c3cad2] leg-r [animation:bot-leg_0.6s_steps(1)_infinite_reverse] motion-reduce:[animation:none]" />
       </g>
     </svg>
   );
@@ -110,20 +110,20 @@ export function ReaderArt({ mood }: { mood: BotMood }) {
     const timer = setInterval(() => paint(list[(i = (i + 1) % list.length)]!), ms);
     return () => clearInterval(timer);
   }, [mood]);
-  return <canvas ref={canvas} className="pixel-bot-art reader-art" width={READER_W} height={READER_H} aria-hidden="true" data-testid="reader-art" />;
+  return <canvas ref={canvas} className="pixel-bot-art overflow-visible [filter:drop-shadow(0_3px_4px_rgba(0,0,0,0.28))] [.pixel-bot:hover_&]:[transform:scale(1.08)] [.pixel-bot.angry_&]:[animation:bot-shake_0.18s_steps(2)_infinite] motion-reduce:[.pixel-bot.angry_&]:[animation:none] [.settings-pet-preview_&]:h-13 [.settings-pet-preview_&]:w-auto [.settings-pet-preview_&]:[animation:none] reader-art w-22 h-27 [image-rendering:pixelated] [&:not(amo-x)]:[filter:drop-shadow(0_3px_4px_rgba(0,0,0,0.25))] [.pixel-bot.skin-reader.alert_&]:[animation:bot-hop_0.6s_steps(2)_infinite]" width={READER_W} height={READER_H} aria-hidden="true" data-testid="reader-art" />;
 }
 
 /** 「AMO 娘」 (2026-10-26): her face for the mood (mascot.ts). */
 export function MascotArt({ mood }: { mood: BotMood }) {
-  return <img className="pixel-bot-art mascot-art" src={mascotSrc(PET_FACE[mood])} alt="" aria-hidden="true" draggable={false} data-testid="mascot-art" />;
+  return <img className="pixel-bot-art overflow-visible [filter:drop-shadow(0_3px_4px_rgba(0,0,0,0.28))] [.pixel-bot:hover_&]:[transform:scale(1.08)] [.pixel-bot.angry_&]:[animation:bot-shake_0.18s_steps(2)_infinite] motion-reduce:[.pixel-bot.angry_&]:[animation:none] [.settings-pet-preview_&]:h-13 [.settings-pet-preview_&]:w-auto [.settings-pet-preview_&]:[animation:none] mascot-art w-23 h-23 [&:not(amo-x)]:[filter:drop-shadow(0_3px_4px_rgba(0,0,0,0.25))] [.pixel-bot.skin-mascot.alert_&]:[animation:bot-hop_0.6s_steps(2)_infinite]" src={mascotSrc(PET_FACE[mood])} alt="" aria-hidden="true" draggable={false} data-testid="mascot-art" />;
 }
 
 /** `artRef`: the pet's slot, which keeps still while the pet in it shakes (the flying window measures it). */
 export function PixelBot({ mood = "alert", skin = "robot", message, onClick, artRef }: { mood?: BotMood; skin?: PetSkin; message: string; onClick(): void; artRef?: Ref<HTMLSpanElement> }) {
   return (
-    <button type="button" className={`pixel-bot ${mood} skin-${skin}`} onClick={onClick} title={`${message}（点一下去处理）`} aria-label={`${message}，点一下去处理`} data-testid="focus-bot">
-      <span className="pixel-bot-say">{message}</span>
-      <span className="pixel-bot-slot" ref={artRef}>
+    <button type="button" className={`pixel-bot inline-flex items-end gap-1.5 border-0 bg-transparent p-0 cursor-pointer [color:var(--text)] [animation:bot-pop_0.25s_ease-out] [&.angry]:[--focus-alert:#e5484d] motion-reduce:[animation:none] [.bot-root_&]:[animation:none] ${mood} skin-${skin}`} onClick={onClick} title={`${message}（点一下去处理）`} aria-label={`${message}，点一下去处理`} data-testid="focus-bot">
+      <span className="pixel-bot-say relative mb-8.5 [padding:4px_9px] [border-radius:3px] text-[12.5px] font-semibold whitespace-nowrap [background:var(--overlay-strong)] [border:1px_solid_var(--focus-alert)] [color:var(--focus-alert)] [box-shadow:0_2px_6px_var(--shadow)] [&::after]:[content:''] [&::after]:absolute [&::after]:-right-1.5 [&::after]:bottom-2 [&::after]:[border-width:6px] [&::after]:[border-style:solid] [&::after]:[border-color:transparent] [&::after]:[border-left-color:var(--focus-alert)] [&::after]:[border-right-width:0] [&::after]:[border-right-style:none] [&::after]:[border-right-color:currentcolor] [.pixel-bot.angry_&]:[background:#fff1ee] [.pixel-bot.angry_&]:[color:#c62f33] [.pixel-bot.skin-reader_&]:mb-16 [.bot-root_.pixel-bot.skin-reader_&]:mb-14.5 [&:not(amo-x)]:[.pixel-bot.skin-mascot_&]:mb-13 [&:not(amo-x)]:[.bot-root_.pixel-bot.skin-mascot_&]:mb-12 [.bot-root_&]:mb-7.5">{message}</span>
+      <span className="pixel-bot-slot flex" ref={artRef}>
         {skin === "reader" ? <ReaderArt mood={mood} /> : skin === "mascot" ? <MascotArt mood={mood} /> : <BotArt mood={mood} />}
       </span>
     </button>

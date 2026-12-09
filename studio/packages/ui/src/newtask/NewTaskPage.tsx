@@ -215,24 +215,24 @@ export function NewTaskPage({ link, workspaces, topics, tasks, sessions = [], pr
   }, [profiles, draft, model, update, remoteMode]);
 
   return (
-    <section className="draft-page" aria-label="新任务">
-      <div className="page-head">
+    <section className="draft-page flex-1 flex flex-col min-h-0 relative" aria-label="新任务">
+      <div className="page-head flex items-center gap-3 [padding:10px_24px] [border-bottom:1px_solid_var(--border)] [background:var(--bg-header)] flex-wrap">
         <BackButton label={backLabel} onClick={onBack} />
-        <span className="page-crumb">/ 新任务</span>
-        <span className="spacer" />
-        <span className="page-crumb">草稿自动保存，离开也不会丢</span>
+        <span className="page-crumb [font-size:var(--fs-sm)] [color:var(--text-faint)]">/ 新任务</span>
+        <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
+        <span className="page-crumb [font-size:var(--fs-sm)] [color:var(--text-faint)]">草稿自动保存，离开也不会丢</span>
       </div>
-      <div className="draft-wrap">
+      <div className="draft-wrap flex-1 overflow-y-auto flex justify-center [padding:40px_24px_32px]">
         <div className="draft">
-          <div className="draft-ask-row">
-            <h1 className="draft-ask">要推进什么？</h1>
+          <div className="draft-ask-row flex items-center [gap:12px_16px] flex-wrap">
+            <h1 className="draft-ask m-0 [font-family:var(--font-display)] font-bold text-[30px] [line-height:1.25] [letter-spacing:0.01em]">要推进什么？</h1>
             {!remoteMode && subscription && (
-              <button type="button" className="btn-ghost small draft-resume-btn" onClick={() => setPickingResume(true)} title="把终端或 Claude 桌面版里开的 Claude 会话接过来，在这里接着做" data-testid="draft-resume-open">
+              <button type="button" className="btn-ghost small draft-resume-btn ml-auto [.draft-side_+_&]:ml-0" onClick={() => setPickingResume(true)} title="把终端或 Claude 桌面版里开的 Claude 会话接过来，在这里接着做" data-testid="draft-resume-open">
                 接续已有会话…
               </button>
             )}
             {remoteShown && (
-              <span className="perm draft-side" role="group" aria-label="在哪台电脑上" data-testid="draft-side">
+              <span className="perm inline-flex [height:var(--ctl)] [border:1px_solid_var(--border)] [border-radius:var(--r-btn)] [background:var(--panel)] overflow-hidden [&_button]:[border-width:medium] [&_button]:[border-style:none] [&_button]:[border-color:currentcolor] [&_button]:[border-right-width:1px] [&_button]:[border-right-style:solid] [&_button]:[border-right-color:var(--border)] [&_button]:bg-transparent [&_button]:[padding:0_10px] [&_button]:[font-size:var(--fs-cap)] [&_button]:[color:var(--text-dim)] [&_button]:cursor-pointer [&_button]:whitespace-nowrap [&_button:last-child]:[border-right:none] [&_button:hover:not(:disabled)]:[color:var(--text)] [&_button[aria-pressed='true']]:[background:var(--tint)] [&_button[aria-pressed='true']]:[color:var(--primary)] [&_button[aria-pressed='true']]:font-semibold [&_button.risky[aria-pressed='true']]:[background:var(--error-bg)] [&:not(amo-x)]:[&_button.risky[aria-pressed='true']]:[color:var(--error-text)] [&:not(amo-x)]:[&_button.more]:[color:var(--text-faint)] [&_button:disabled]:[opacity:0.45] [&_button:disabled]:cursor-default [html_&_button[aria-pressed='true']]:[background:var(--accent)] [html_&_button[aria-pressed='true']]:[color:var(--foreground)] [html_&_button[aria-pressed='true']]:font-medium draft-side ml-auto [.draft-resume-btn_+_&]:ml-0" role="group" aria-label="在哪台电脑上" data-testid="draft-side">
                 <button type="button" aria-pressed={!remoteMode} onClick={() => setSide("here")}>
                   在这台电脑上
                 </button>
@@ -242,7 +242,7 @@ export function NewTaskPage({ link, workspaces, topics, tasks, sessions = [], pr
               </span>
             )}
           </div>
-          <p className="draft-lede">
+          <p className="draft-lede [margin:-8px_0_0] [color:var(--text-dim)]">
             {remoteMode ? "任务建在你的另一台电脑上，会话在那边跑、用那边的模型账号；能选什么、要不要那边点同意，由它的「远程设置」定。" : "写下第一句话就能开始。项目、模型和思考强度都在下面，点一下就换。"}
           </p>
 
@@ -259,11 +259,11 @@ export function NewTaskPage({ link, workspaces, topics, tasks, sessions = [], pr
             />
           ) : (
           <>
-          <div className="draft-where">
-            <label className="pick-row">
-              <span className="pick-lab">名称</span>
+          <div className="draft-where flex flex-col gap-2 [padding:12px_0] [border-top-width:1px] [border-top-style:solid] [border-top-color:var(--border)] [border-bottom-width:1px] [border-bottom-style:solid] [border-bottom-color:var(--border)]">
+            <label className="pick-row flex items-center gap-1.5 flex-wrap">
+              <span className="pick-lab w-11 flex-none [font-size:var(--fs-cap)] [color:var(--text-faint)] [letter-spacing:0.06em]">名称</span>
               <input
-                className="draft-title"
+                className="draft-title flex-1 min-w-0 [height:var(--ctl)] [padding:0_10px] [border:1px_solid_var(--border)] [border-radius:var(--r-btn)] [background:var(--panel)] [color:var(--text)] [font-family:var(--font-display)] [font-size:var(--fs-title)] font-semibold placeholder:[font-family:var(--font-ui)] placeholder:[font-size:var(--fs-sm)] placeholder:font-normal placeholder:[color:var(--text-faint)] focus:outline-none focus:[border-color:var(--border-strong)]"
                 value={draft.title}
                 onChange={(e) => update({ title: e.target.value })}
                 placeholder="可不填，用第一句话当名字；之后随时可以改"
@@ -281,27 +281,27 @@ export function NewTaskPage({ link, workspaces, topics, tasks, sessions = [], pr
               )}
             </ChoiceRow>
             {topic && (
-              <label className="pick-row draft-oncanvas" title="在专题的画布上显示这个任务的卡片；之后在任务页随时可以改">
-                <span className="pick-lab" />
+              <label className="pick-row flex items-center gap-1.5 flex-wrap draft-oncanvas [font-size:var(--fs-sm)] [color:var(--text-dim)] cursor-pointer" title="在专题的画布上显示这个任务的卡片；之后在任务页随时可以改">
+                <span className="pick-lab w-11 flex-none [font-size:var(--fs-cap)] [color:var(--text-faint)] [letter-spacing:0.06em]" />
                 <input type="checkbox" checked={onCanvas} disabled={fromCanvas} onChange={(e) => setShowOnCanvas(e.target.checked)} data-testid="draft-on-canvas" />
                 显示在画布上
-                {fromCanvas && <span className="drawer-note">从画布新建，总在画布上</span>}
+                {fromCanvas && <span className="drawer-note [font-size:var(--fs-cap)] [color:var(--text-faint)]">从画布新建，总在画布上</span>}
               </label>
             )}
-            <label className="pick-row draft-oncanvas" title="主控负责协调它的专题（不在专题里时是它的项目）：拆任务、排画布、写专题文档；具体的活由各任务的会话做。之后在任务页随时可以改">
-              <span className="pick-lab" />
+            <label className="pick-row flex items-center gap-1.5 flex-wrap draft-oncanvas [font-size:var(--fs-sm)] [color:var(--text-dim)] cursor-pointer" title="主控负责协调它的专题（不在专题里时是它的项目）：拆任务、排画布、写专题文档；具体的活由各任务的会话做。之后在任务页随时可以改">
+              <span className="pick-lab w-11 flex-none [font-size:var(--fs-cap)] [color:var(--text-faint)] [letter-spacing:0.06em]" />
               <input type="checkbox" checked={!!draft.lead} onChange={(e) => update({ lead: e.target.checked })} data-testid="draft-lead" />
               设为主控
-              <span className="drawer-note">协调{topic ? "这个专题" : "这个项目"}的任务</span>
+              <span className="drawer-note [font-size:var(--fs-cap)] [color:var(--text-faint)]">协调{topic ? "这个专题" : "这个项目"}的任务</span>
             </label>
           </div>
 
           {resume && (
-            <div className="draft-resume" data-testid="draft-resume">
-              <div className="draft-resume-head">
-                <span className="pick-lab">接续</span>
-                <span className="draft-resume-title">{resume.title}</span>
-                <span className="draft-resume-sub">
+            <div className="draft-resume flex flex-col gap-1 [padding:10px_12px] [border-width:1px] [border-style:solid] [border-color:var(--border-strong)] [border-left-width:3px] [border-left-style:solid] [border-left-color:var(--primary)] [border-radius:var(--r-m)] [background:var(--tint)]" data-testid="draft-resume">
+              <div className="draft-resume-head flex items-baseline gap-2 flex-wrap [&_.link-btn:first-of-type]:ml-auto">
+                <span className="pick-lab w-11 flex-none [font-size:var(--fs-cap)] [color:var(--text-faint)] [letter-spacing:0.06em]">接续</span>
+                <span className="draft-resume-title font-semibold wrap-anywhere">{resume.title}</span>
+                <span className="draft-resume-sub [font-size:var(--fs-sm)] [color:var(--text-dim)]">
                   {SOURCE_LABEL[resume.source]} · {relativeTime(resume.lastModified)}
                 </span>
                 <button type="button" className="link-btn" onClick={() => setPickingResume(true)}>
@@ -315,7 +315,7 @@ export function NewTaskPage({ link, workspaces, topics, tasks, sessions = [], pr
                 const project = projects.find((w) => w.id === draft.projectId);
                 if (project && sameDir(project.path, resume.cwd)) return null;
                 return (
-                  <span className="draft-resume-note" data-testid="draft-resume-where">
+                  <span className="draft-resume-note [font-size:var(--fs-sm)] [color:var(--text-dim)] wrap-anywhere [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px]" data-testid="draft-resume-where">
                     原来在 <code>{resume.cwd}</code> 里工作，接过来后在{project ? <>项目目录 <code>{project.path}</code></> : "公共目录"}里继续。
                     {!resume.workspaceId && (
                       <>
@@ -328,12 +328,12 @@ export function NewTaskPage({ link, workspaces, topics, tasks, sessions = [], pr
                   </span>
                 );
               })()}
-              <span className="draft-resume-note">接过来的是一份副本，原会话不动。第一句话可以不写：不写就只接过来，等你发消息。</span>
+              <span className="draft-resume-note [font-size:var(--fs-sm)] [color:var(--text-dim)] wrap-anywhere [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px]">接过来的是一份副本，原会话不动。第一句话可以不写：不写就只接过来，等你发消息。</span>
             </div>
           )}
 
           <div
-            className={dragging ? "draft-composer dropping" : "draft-composer"}
+            className={dragging ? "draft-composer relative [border:1px_solid_var(--border-strong)] [border-radius:var(--r-l)] [background:var(--panel)] [box-shadow:0_1px_0_var(--shadow-soft)] focus-within:[box-shadow:0_0_0_3px_var(--tint)] [&.dropping]:[border-style:dashed] [&.dropping]:[border-color:var(--attention-border)] [&.dropping]:[background:color-mix(in_srgb,var(--selection)_40%,var(--panel))] [&_textarea]:block [&_textarea]:w-full [&_textarea]:box-border [&_textarea]:min-h-24 [&_textarea]:[padding:14px_16px_6px] [&_textarea]:border-0 [&_textarea]:outline-none [&_textarea]:resize-none [&_textarea]:bg-transparent [&_textarea]:[color:var(--text)] [&_textarea]:[font-style:inherit] [&_textarea]:[font-variant:inherit] [&_textarea]:[font-weight:inherit] [&_textarea]:[font-family:inherit] [&_textarea]:text-[15px] [&_textarea]:[line-height:1.7] [&_textarea]:[field-sizing:content] [&_textarea]:max-h-80 [&_textarea::placeholder]:[color:var(--text-faint)] dropping" : "draft-composer relative [border:1px_solid_var(--border-strong)] [border-radius:var(--r-l)] [background:var(--panel)] [box-shadow:0_1px_0_var(--shadow-soft)] focus-within:[box-shadow:0_0_0_3px_var(--tint)] [&.dropping]:[border-style:dashed] [&.dropping]:[border-color:var(--attention-border)] [&.dropping]:[background:color-mix(in_srgb,var(--selection)_40%,var(--panel))] [&_textarea]:block [&_textarea]:w-full [&_textarea]:box-border [&_textarea]:min-h-24 [&_textarea]:[padding:14px_16px_6px] [&_textarea]:border-0 [&_textarea]:outline-none [&_textarea]:resize-none [&_textarea]:bg-transparent [&_textarea]:[color:var(--text)] [&_textarea]:[font-style:inherit] [&_textarea]:[font-variant:inherit] [&_textarea]:[font-weight:inherit] [&_textarea]:[font-family:inherit] [&_textarea]:text-[15px] [&_textarea]:[line-height:1.7] [&_textarea]:[field-sizing:content] [&_textarea]:max-h-80 [&_textarea::placeholder]:[color:var(--text-faint)]"}
             onDragOver={(e) => {
               if (attach.onDragOver(e)) setDragging(true);
             }}
@@ -367,8 +367,8 @@ export function NewTaskPage({ link, workspaces, topics, tasks, sessions = [], pr
               }}
             />
             <MentionList mentions={mentions} />
-            <div className="cbar">
-              <button type="button" className="round-btn attach" aria-label="添加图片或文件" title="添加图片或文件（也可以粘贴或拖进来）" onClick={() => picker.current?.click()}>
+            <div className="cbar flex items-center gap-2 flex-wrap [padding:8px_10px] [border-top:1px_solid_var(--border)] [&.presets]:pt-1.5 [&.presets]:pb-2 [.new-session-dialog_.new-session-model_&]:flex [.new-session-dialog_.new-session-model_&]:flex-wrap [.new-session-dialog_.new-session-model_&]:items-center [.new-session-dialog_.new-session-model_&]:gap-2">
+              <button type="button" className="round-btn [.wb-tab-panel_.chat-bar_&.attach]:w-7 [.wb-tab-panel_.chat-bar_&.attach]:h-7 [.wb-tab-panel_.chat-bar_&.attach]:[border-radius:8px] [.wb-tab-panel_.chat-bar_&.attach]:bg-none [.wb-tab-panel_.chat-bar_&.attach]:[color:var(--chat-foreground-faint)] [.wb-tab-panel_.chat-bar_&.attach:hover:not(:disabled)]:[background:var(--pill-hover-bg)] [.wb-tab-panel_.chat-bar_&.attach:hover:not(:disabled)]:[color:var(--chat-foreground)] [.wb-tab-panel_.chat-bar_&.send]:w-7.5 [.wb-tab-panel_.chat-bar_&.send]:h-7.5 [.wb-tab-panel_.chat-bar_&.stop]:w-7.5 [.wb-tab-panel_.chat-bar_&.stop]:h-7.5 [.wb-tab-panel_.chat-bar_&.send]:[background:var(--foreground)] [.wb-tab-panel_.chat-bar_&.send]:[color:var(--background)] [.wb-tab-panel_.chat-bar_&.send:disabled]:[background:color-mix(in_srgb,var(--foreground)_35%,var(--chat-canvas))] [.wb-tab-panel_.chat-bar_&.send:disabled]:[color:var(--chat-canvas)] [transition:color_150ms_cubic-bezier(0.4,0,0.2,1),background-color_150ms_cubic-bezier(0.4,0,0.2,1),border-color_150ms_cubic-bezier(0.4,0,0.2,1),opacity_150ms_cubic-bezier(0.4,0,0.2,1)] flex-none w-8 h-8 inline-flex items-center justify-center border-0 [border-radius:50%] cursor-pointer [&.send]:[background:var(--primary)] [&.send]:[color:var(--on-primary)] [&.send:disabled]:[background:var(--chat-hover)] [&.send:disabled]:[color:var(--chat-caption)] [&.send:disabled]:cursor-default [&.stop]:[background:var(--chat-hover)] [&.stop]:[color:var(--chat-label)] [&.stop:hover]:[background:color-mix(in_srgb,var(--chat-label)_18%,transparent)] [&:not(amo-x)]:[&.stop.stopping]:[background:var(--chat-hover)] [&.stop.stopping]:cursor-default [&.stop.stopping]:[color:var(--chat-caption)] [&.stop.stopping]:[animation:msg-delivery-pulse_1.4s_ease-in-out_infinite] [&:not(amo-x)]:[&.stop.stopping:hover]:[background:var(--chat-hover)] [&.stop.stopping:hover]:cursor-default [&:not(amo-x)]:[&.stop.stopping:hover]:[color:var(--chat-caption)] [&.stop.stopping:hover]:[animation:msg-delivery-pulse_1.4s_ease-in-out_infinite] [&:not(amo-x)]:[&.attach]:bg-transparent [&:not(amo-x)]:[&.attach]:[color:var(--chat-dim)] [&:not(amo-x)]:[&.attach:hover:not(:disabled)]:[background:var(--chat-hover)] [&:not(amo-x):not(amo-x)]:[&.attach:hover:not(:disabled)]:[color:var(--chat-label)] [&.attach:disabled]:cursor-default [&.attach:disabled]:[opacity:0.5] attach" aria-label="添加图片或文件" title="添加图片或文件（也可以粘贴或拖进来）" onClick={() => picker.current?.click()}>
                 <IconPaperclip />
               </button>
               <input
@@ -384,7 +384,7 @@ export function NewTaskPage({ link, workspaces, topics, tasks, sessions = [], pr
               />
               <ModelRow link={link} profiles={profiles} pick={draft.pick} onPick={(pick) => update({ pick })} drawer={drawer} onToggleDrawer={() => setDrawer((v) => !v)} />
             </div>
-            <div className="cbar">
+            <div className="cbar flex items-center gap-2 flex-wrap [padding:8px_10px] [border-top:1px_solid_var(--border)] [&.presets]:pt-1.5 [&.presets]:pb-2 [.new-session-dialog_.new-session-model_&]:flex [.new-session-dialog_.new-session-model_&]:flex-wrap [.new-session-dialog_.new-session-model_&]:items-center [.new-session-dialog_.new-session-model_&]:gap-2">
               {model && model.efforts.length > 0 && (
                 <EffortBars efforts={model.efforts} value={draft.options.effort ?? null} fallback={model.defaultEffort} onChange={(effort) => update({ options: { ...draft.options, effort } })} />
               )}
@@ -398,9 +398,9 @@ export function NewTaskPage({ link, workspaces, topics, tasks, sessions = [], pr
                   onExpand={() => setMorePerms(true)}
                 />
               ) : (
-                <span className="drawer-note">正在读取这个模型的选项…</span>
+                <span className="drawer-note [font-size:var(--fs-cap)] [color:var(--text-faint)]">正在读取这个模型的选项…</span>
               )}
-              <span className="spacer" />
+              <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
               <button type="button" className="btn-ghost" onClick={() => void submit(true)} disabled={busy || !!resume} title={resume ? "接续的会话不能放进待办" : "只建任务，放进待办，不开会话"}>
                 放进待办 <kbd>Ctrl ↵</kbd>
               </button>
@@ -415,14 +415,14 @@ export function NewTaskPage({ link, workspaces, topics, tasks, sessions = [], pr
               active={profiles.find((p) => p.id === draft.pick.profileId)?.runtime === "dsh" && !!choices && (draft.options.permission ?? choices.defaultPermission) === "workspace-write"}
               onUseFull={() => update({ options: { ...draft.options, permission: DSH_FULL_ACCESS } })}
             />
-            <div className="cbar draft-mcp" data-testid="draft-mcp">
-              <span className="pick-lab">MCP</span>
+            <div className="cbar flex items-center gap-2 flex-wrap [padding:8px_10px] [border-top:1px_solid_var(--border)] [&.presets]:pt-1.5 [&.presets]:pb-2 [.new-session-dialog_.new-session-model_&]:flex [.new-session-dialog_.new-session-model_&]:flex-wrap [.new-session-dialog_.new-session-model_&]:items-center [.new-session-dialog_.new-session-model_&]:gap-2 draft-mcp" data-testid="draft-mcp">
+              <span className="pick-lab w-11 flex-none [font-size:var(--fs-cap)] [color:var(--text-faint)] [letter-spacing:0.06em]">MCP</span>
               <McpPick state={mcpOffer} want={draft.options.mcp ?? {}} onWant={(mcp) => update({ options: { ...draft.options, mcp } })} disabled={busy} />
             </div>
             <PresetChips presets={presets} profiles={profiles} pick={draft.pick} options={draft.options} onPick={(pick, options) => update({ pick, options })} />
           </div>
 
-          <div className="foot-hints">
+          <div className="foot-hints flex items-center gap-3.5 flex-wrap [font-size:var(--fs-cap)] [color:var(--text-faint)] [&_>_span]:inline-flex [&_>_span]:items-center [&_>_span]:gap-1.25">
             <span>
               <kbd>@</kbd>引用项目、任务、文件
             </span>
@@ -432,7 +432,7 @@ export function NewTaskPage({ link, workspaces, topics, tasks, sessions = [], pr
             <span>
               <kbd>Alt E</kbd>思考强度加一档
             </span>
-            <span className="foot-where" data-testid="scope-hint">
+            <span className="foot-where ml-auto [color:var(--text-dim)]" data-testid="scope-hint">
               {where}
             </span>
           </div>

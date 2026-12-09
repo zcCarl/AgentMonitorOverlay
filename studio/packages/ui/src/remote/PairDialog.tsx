@@ -65,22 +65,22 @@ export function PairDialog({ link, remote, onClose }: { link: HostLink; remote: 
       testId="remote-pair-dialog"
       busy={busy}
       onClose={onClose}
-      className="remote-pair-modal"
+      className="remote-pair-modal w-135"
       head={
         <button type="button" className="btn-ghost small" disabled={loading || busy} onClick={() => void load()} data-testid="remote-pair-refresh">
           {loading ? "刷新中…" : "刷新"}
         </button>
       }
     >
-      <span className="settings-hint remote-warning" data-testid="remote-own-only">
+      <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0] remote-warning [&:not(amo-x)]:[color:var(--attention)]" data-testid="remote-own-only">
         只配对你自己的其他设备：远程会话用的是这台电脑上的模型账号，个人订阅不能给别人用。
       </span>
-      {supported && <span className="settings-hint">下面是你的账号（{me}）下现在在线的其他设备。选一台发起配对，在那台电脑上点「允许」后，两边就配好了。</span>}
-      {devices === null && loading && <span className="settings-hint">正在问团队服务器…</span>}
+      {supported && <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">下面是你的账号（{me}）下现在在线的其他设备。选一台发起配对，在那台电脑上点「允许」后，两边就配好了。</span>}
+      {devices === null && loading && <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">正在问团队服务器…</span>}
       {supported && devices && (
-        <div className="remote-pair-list" role="list">
+        <div className="remote-pair-list flex flex-col [border:1px_solid_var(--border)] [border-radius:var(--r-m)] [padding:2px_10px] max-h-70 overflow-y-auto" role="list">
           {devices.length === 0 && (
-            <span className="settings-hint" data-testid="remote-online-empty">
+            <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]" data-testid="remote-online-empty">
               你的账号下现在没有别的设备在线。在另一台电脑上打开 Studio（AMO 平台登录同一个账号）后点「刷新」。
             </span>
           )}
@@ -88,18 +88,18 @@ export function PairDialog({ link, remote, onClose }: { link: HostLink; remote: 
             const waiting = waitingFor(d);
             const done = paired(d);
             return (
-              <div key={d.device} className="remote-row remote-pair-item" role="listitem" data-testid="remote-online-device" data-name={d.name}>
-                <span className="remote-row-main">
-                  <span className="remote-card-title">{d.name}</span>
-                  <span className="settings-hint">{relativeTime(d.since) === "刚刚" ? "刚刚上线" : `${relativeTime(d.since)}上线`}</span>
+              <div key={d.device} className="remote-row flex items-center gap-2 [padding:5px_0] [border-top:1px_solid_var(--border)] [font-size:var(--fs-sm)] [.remote-group-title_+_&]:[border-top:none] first:[border-top:none] [.remote-section_>_&]:[padding:6px_2px] [.remote-list_>_&]:flex-none [.remote-list_>_&]:[height:var(--remote-row-h)] remote-pair-item" role="listitem" data-testid="remote-online-device" data-name={d.name}>
+                <span className="remote-row-main flex-1 min-w-0 flex items-baseline flex-wrap [gap:2px_10px] wrap-anywhere">
+                  <span className="remote-card-title [font-size:var(--fs-sm)] font-semibold">{d.name}</span>
+                  <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">{relativeTime(d.since) === "刚刚" ? "刚刚上线" : `${relativeTime(d.since)}上线`}</span>
                 </span>
                 {done ? (
-                  <span className="settings-hint" data-testid="remote-online-paired">
+                  <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]" data-testid="remote-online-paired">
                     已配对
                   </span>
                 ) : waiting ? (
                   <>
-                    <span className={waiting.state === "refused" ? "settings-hint remote-ask-refused" : "settings-hint"} data-testid="remote-pair-waiting" data-state={waiting.state}>
+                    <span className={waiting.state === "refused" ? "settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0] remote-ask-refused [&:not(amo-x)]:[color:var(--attention)]" : "settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]"} data-testid="remote-pair-waiting" data-state={waiting.state}>
                       {waiting.state === "pending" ? `等 ${d.name} 允许` : `${d.name} 拒绝了`}
                     </span>
                     <button type="button" className="btn-ghost small" disabled={busy} onClick={() => withdraw(waiting)} data-testid="remote-pair-withdraw">
@@ -116,31 +116,31 @@ export function PairDialog({ link, remote, onClose }: { link: HostLink; remote: 
           })}
         </div>
       )}
-      {supported && devices && devices.some((d) => waitingFor(d)?.state === "pending") && <span className="settings-hint">那台电脑会在 Focus 和它的「远程」里看到请求。不在线的话请求保留 7 天。</span>}
+      {supported && devices && devices.some((d) => waitingFor(d)?.state === "pending") && <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">那台电脑会在 Focus 和它的「远程」里看到请求。不在线的话请求保留 7 天。</span>}
       {!supported && (
-        <span className="settings-hint" data-testid="remote-online-unsupported">
+        <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]" data-testid="remote-online-unsupported">
           团队服务器上的中转服务还不能列出在线的设备（要更新），先用下面的账号名配对。
         </span>
       )}
 
-      <button type="button" className="remote-fold-btn" aria-expanded={byAccount} onClick={() => setByAccount((v) => !v)} data-testid="remote-pair-by-account">
-        <span className="remote-fold-mark" aria-hidden="true">
+      <button type="button" className="remote-fold-btn inline-flex items-center gap-1.5 self-start [padding:2px_0] border-0 bg-none [color:inherit] [font:inherit] cursor-pointer [&:not(.remote-heading)]:text-[12.5px] [&:not(.remote-heading)]:[color:var(--text-dim)] [&:not(amo-x)]:hover:[color:var(--text)]" aria-expanded={byAccount} onClick={() => setByAccount((v) => !v)} data-testid="remote-pair-by-account">
+        <span className="remote-fold-mark w-3 [color:var(--text-faint)] text-[11px]" aria-hidden="true">
           {byAccount ? "▾" : "▸"}
         </span>
         对方用的是别的账号？输入账号名
       </button>
       {byAccount && (
-        <div className="remote-pair-account">
-          <div className="settings-row">
+        <div className="remote-pair-account flex flex-col gap-1.5">
+          <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5">
             <input className="field" value={account} onChange={(e) => setAccount(e.target.value)} onKeyDown={(e) => e.key === "Enter" && account.trim() && sendByAccount()} placeholder="对方电脑登录的 AMO 账号名" aria-label="对方的账号名" data-testid="remote-pair-account" />
             <button type="button" className="btn-primary small" disabled={busy || !account.trim()} onClick={sendByAccount} data-testid="remote-pair-send">
               发送配对请求
             </button>
           </div>
-          <span className="settings-hint">那个账号登录着的电脑都会收到请求（不在线的话保留 7 天），其中一台点「允许」后就配好了。</span>
+          <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">那个账号登录着的电脑都会收到请求（不在线的话保留 7 天），其中一台点「允许」后就配好了。</span>
           {byName.map((r) => (
-            <div key={r.id} className="remote-row" data-testid="remote-pair-outgoing" data-state={r.state}>
-              <span className="remote-row-main settings-hint">{r.state === "pending" ? `等 ${r.to} 允许（${relativeTime(r.createdAt)}发出）` : `${r.to}${r.answeredBy ? `（${r.answeredBy}）` : ""} 拒绝了配对`}</span>
+            <div key={r.id} className="remote-row flex items-center gap-2 [padding:5px_0] [border-top:1px_solid_var(--border)] [font-size:var(--fs-sm)] [.remote-group-title_+_&]:[border-top:none] first:[border-top:none] [.remote-section_>_&]:[padding:6px_2px] [.remote-list_>_&]:flex-none [.remote-list_>_&]:[height:var(--remote-row-h)]" data-testid="remote-pair-outgoing" data-state={r.state}>
+              <span className="remote-row-main flex-1 min-w-0 flex items-baseline flex-wrap [gap:2px_10px] wrap-anywhere settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">{r.state === "pending" ? `等 ${r.to} 允许（${relativeTime(r.createdAt)}发出）` : `${r.to}${r.answeredBy ? `（${r.answeredBy}）` : ""} 拒绝了配对`}</span>
               <button type="button" className="btn-ghost small" disabled={busy} onClick={() => withdraw(r)}>
                 {r.state === "pending" ? "撤回" : "知道了"}
               </button>
@@ -149,7 +149,7 @@ export function PairDialog({ link, remote, onClose }: { link: HostLink; remote: 
         </div>
       )}
       {note && (
-        <span className="settings-hint" role="status" data-testid="remote-pair-note">
+        <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]" role="status" data-testid="remote-pair-note">
           {note}
         </span>
       )}
@@ -158,7 +158,7 @@ export function PairDialog({ link, remote, onClose }: { link: HostLink; remote: 
           {error}
         </span>
       )}
-      <div className="settings-row end">
+      <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5 end">
         <button type="button" className="btn-ghost small" onClick={onClose} disabled={busy} data-testid="remote-pair-close">
           关闭
         </button>

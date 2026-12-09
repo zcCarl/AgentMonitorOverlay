@@ -42,7 +42,7 @@ export function ModelRow({
   const profile = (id: string) => profiles.find((p) => p.id === id);
   return (
     <>
-      <div className="model-row" role="group" aria-label="模型">
+      <div className="model-row [.session-list_.new-session_&]:gap-1 flex items-center gap-1.5 flex-wrap min-w-0 [.subsession-field_>_&]:flex-1 [.subsession-field_>_&]:min-w-0" role="group" aria-label="模型">
         {tiles.map((t, i) => (
           <ModelTile
             key={`${t.profileId}/${t.model ?? ""}`}
@@ -59,7 +59,7 @@ export function ModelRow({
           />
         ))}
         {onToggleDrawer && (
-          <button type="button" className="more-models" aria-expanded={drawer} onClick={onToggleDrawer} data-testid="all-models">
+          <button type="button" className="more-models border-0 bg-none [padding:0_4px] [color:var(--text-faint)] [font-size:var(--fs-cap)] cursor-pointer [text-underline-offset:3px] [text-decoration-line:underline] [text-decoration-style:solid] [text-decoration-thickness:auto] [text-decoration-color:var(--border)] hover:[color:var(--text)]" aria-expanded={drawer} onClick={onToggleDrawer} data-testid="all-models">
             {drawer ? "收起" : "全部型号"}
           </button>
         )}
@@ -79,16 +79,16 @@ export function ModelRow({
         />
       )}
       {drawer && (
-        <div className="model-drawer" data-testid="model-drawer">
+        <div className="model-drawer flex flex-col gap-2 [padding:10px_12px_12px] [border-top:1px_solid_var(--border)] [background:var(--panel-raised)] [.subsession-field_>_&]:flex-1 [.subsession-field_>_&]:min-w-0 [.subsession-field_>_&]:[flex-basis:100%]" data-testid="model-drawer">
           {pickable(profiles, pick.profileId).map((p) => {
             const c = choices.get(p.id);
             return (
-              <div className="drawer-row" key={p.id} role="group" aria-label={p.label}>
-                <span className="drawer-acct">
+              <div className="drawer-row flex items-center gap-1.5 flex-wrap" key={p.id} role="group" aria-label={p.label}>
+                <span className="drawer-acct w-26 flex-none flex items-center gap-1.5 [font-size:var(--fs-cap)] [color:var(--text-dim)]">
                   <Mark profile={p} small />
                   {p.label}
                 </span>
-                {c === undefined && <span className="drawer-note">正在读取…</span>}
+                {c === undefined && <span className="drawer-note [font-size:var(--fs-cap)] [color:var(--text-faint)]">正在读取…</span>}
                 {c === null && (
                   <button type="button" className="chip small" aria-pressed={samePick(pick, { profileId: p.id, model: null })} onClick={() => onPick({ profileId: p.id, model: null })}>
                     默认
@@ -105,7 +105,7 @@ export function ModelRow({
               </div>
             );
           })}
-          <span className="drawer-note">常用的四个按最近用过的排在最前；在 设置 → 常用预设 里可以存下整套组合。</span>
+          <span className="drawer-note [font-size:var(--fs-cap)] [color:var(--text-faint)]">常用的四个按最近用过的排在最前；在 设置 → 常用预设 里可以存下整套组合。</span>
         </div>
       )}
     </>

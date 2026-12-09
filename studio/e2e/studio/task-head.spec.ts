@@ -124,7 +124,7 @@ test("status, topic and project from the line under the title; the right column 
   // 归档 keeps its red glyph on a plain face (2026-10-28, 「B」); in the workbench (2026-12-09) the bar is a row of
   // small icon buttons floating over the conversation, so no longer 30px tall.
   const archive = bar.getByTestId("session-archive");
-  await expect(archive).toHaveClass(/soft-danger/);
+  await expect(archive).toHaveClass(/(^|\s)soft-danger(\s|$)/);
   const glyph = (el: Element) => getComputedStyle(el.querySelector("svg")!).color;
   expect(await archive.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
   expect(await archive.evaluate(glyph)).not.toBe(await bar.getByTestId("session-track").evaluate(glyph));

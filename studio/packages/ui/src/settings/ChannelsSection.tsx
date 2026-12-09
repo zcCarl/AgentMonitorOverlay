@@ -42,16 +42,16 @@ export function ChannelNavItem({ profile, channel, selected, onSelect }: { profi
     <button
       type="button"
       aria-current={selected ? "page" : undefined}
-      className={`models-nav-item${profile.hidden || profile.unavailable ? " is-hidden" : ""}`}
+      className={`models-nav-item flex items-center gap-2 min-w-0 [padding:5px_6px] border-0 [border-radius:var(--r-btn)] bg-transparent [color:var(--text)] [font:inherit] text-left cursor-pointer hover:[background:var(--tint)] aria-[current=page]:[background:var(--chip)] [&.plain]:[padding:6px_8px] [&.plain]:text-[13px]${profile.hidden || profile.unavailable ? " is-hidden" : ""}`}
       onClick={onSelect}
       title={profile.unavailable ? `${profile.label}（${profile.unavailable}）` : profile.hidden ? `${profile.label}（已隐藏）` : profile.label}
       data-testid="channel-nav"
       data-id={profile.id}
     >
       <Mark profile={profile} />
-      <span className="models-nav-text">
-        <span className="models-nav-name">{profile.label}</span>
-        <span className="models-nav-sub">
+      <span className="models-nav-text flex flex-col min-w-0">
+        <span className="models-nav-name [.models-nav-item.is-hidden_&]:[opacity:0.55] text-[13px] overflow-hidden text-ellipsis whitespace-nowrap">{profile.label}</span>
+        <span className="models-nav-sub text-[11px] [color:var(--text-dim)] overflow-hidden text-ellipsis whitespace-nowrap">
           {note}
           {profile.unavailable ? " · 不可用" : profile.hidden ? " · 已隐藏" : ""}
         </span>
@@ -90,34 +90,34 @@ function EndpointRow({ link, profileId }: { link: HostLink; profileId: string })
   }, [profileId]);
   if (!endpoint && !error) return null;
   return (
-    <div className="channel-endpoint" data-testid="channel-endpoint">
-      <span className="channel-endpoint-lab">请求地址</span>
-      <span className="channel-endpoint-val">
-        <span className="channel-endpoint-line">
-          <span className="channel-endpoint-url" data-testid="channel-endpoint-url">
+    <div className="channel-endpoint grid [grid-template-columns:auto_1fr] gap-x-3 gap-y-1.5 items-baseline pl-8.5 [@media(max-width:_560px)]:pl-0" data-testid="channel-endpoint">
+      <span className="channel-endpoint-lab text-[12.5px] [color:var(--text-dim)] whitespace-nowrap">请求地址</span>
+      <span className="channel-endpoint-val flex flex-col gap-0.5 min-w-0">
+        <span className="channel-endpoint-line flex items-center gap-2 min-w-0">
+          <span className="channel-endpoint-url [font-family:var(--font-code)] text-[12.5px] wrap-anywhere" data-testid="channel-endpoint-url">
             {endpoint ? endpoint.url || "（没有）" : "—"}
           </span>
           <button type="button" className="btn-ghost small" disabled={loading} onClick={() => setTick((t) => t + 1)} title="改过配置（比如用 ccswitch 切换过）后再读一次" data-testid="channel-endpoint-reload">
             {loading ? "读取中…" : "重新读取"}
           </button>
         </span>
-        {endpoint && <span className="settings-hint">{endpoint.from ? `来自 ${endpoint.from}` : "没有另设，用官方默认地址"}</span>}
+        {endpoint && <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">{endpoint.from ? `来自 ${endpoint.from}` : "没有另设，用官方默认地址"}</span>}
         {endpoint?.problem && <span className="form-error">{endpoint.problem}</span>}
         {error && <span className="form-error">读不到请求地址：{error}</span>}
       </span>
       {endpoint?.model && (
         <>
-          <span className="channel-endpoint-lab">配置的模型</span>
-          <span className="channel-endpoint-val">
-            <span className="channel-endpoint-url">{endpoint.model}</span>
-            <span className="settings-hint">{endpoint.modelFrom ? `来自 ${endpoint.modelFrom}；` : ""}会话里另选了模型的以选的为准</span>
+          <span className="channel-endpoint-lab text-[12.5px] [color:var(--text-dim)] whitespace-nowrap">配置的模型</span>
+          <span className="channel-endpoint-val flex flex-col gap-0.5 min-w-0">
+            <span className="channel-endpoint-url [font-family:var(--font-code)] text-[12.5px] wrap-anywhere">{endpoint.model}</span>
+            <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">{endpoint.modelFrom ? `来自 ${endpoint.modelFrom}；` : ""}会话里另选了模型的以选的为准</span>
           </span>
         </>
       )}
       {endpoint && (
         <>
           <span />
-          <span className="settings-hint">{endpoint.note}</span>
+          <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">{endpoint.note}</span>
         </>
       )}
     </div>
@@ -192,33 +192,33 @@ export function ChannelPage({
   }
 
   return (
-    <div className="channel-page" data-testid="channel-page" data-id={profile.id}>
-      <section className="settings-section" aria-label="连接">
-        <div className="channel-head">
+    <div className="channel-page flex flex-col gap-4" data-testid="channel-page" data-id={profile.id}>
+      <section className="settings-section flex flex-col gap-2 pt-3 [border-top:1px_solid_var(--border)] [.settings-page_>_&:first-child]:[border-top:none] [.settings-page_>_&:first-child]:pt-0 [.models-detail_>_&:first-of-type]:[border-top:none] [.models-detail_>_&:first-of-type]:pt-0 [.channel-page_>_&:first-child]:[border-top:none] [.channel-page_>_&:first-child]:pt-0 [&_>_.chips]:justify-start" aria-label="连接">
+        <div className="channel-head flex items-center gap-2.5 min-w-0">
           <Mark profile={profile} />
-          <span className="channel-name">
+          <span className="channel-name flex flex-col min-w-0 flex-1 [&_b]:font-semibold">
             <b data-testid="channel-title">{profile.label}</b>
-            <span className="channel-sub" title={channel?.baseUrl}>
+            <span className="channel-sub text-[12px] [color:var(--text-dim)] overflow-hidden text-ellipsis whitespace-nowrap" title={channel?.baseUrl}>
               {subOf(profile, channel)}
             </span>
           </span>
-          <label className="channel-hide" title="在新建任务、新会话等处的模型选择里不列出这个渠道；已经在用它的会话照常">
+          <label className="channel-hide inline-flex items-center gap-1.25 text-[12.5px] [color:var(--text-dim)] cursor-pointer whitespace-nowrap [&_input]:m-0 [&_input]:[accent-color:var(--primary)]" title="在新建任务、新会话等处的模型选择里不列出这个渠道；已经在用它的会话照常">
             <input type="checkbox" checked={hidden} onChange={(e) => void toggleHidden(e.target.checked)} aria-label={`在模型选择里隐藏 ${profile.label}`} data-testid="channel-hidden" />
             在模型选择里隐藏
           </label>
         </div>
         {(keyState || channel || profile.balance) && (
-          <div className="channel-meta">
-            {channel && <span className="scheme-chip">{SCHEME[channel.kind]}</span>}
-            {keyState && <span className={`credential-state${keyOk ? " saved" : ""}`}>{keyState}</span>}
-            {channel?.model && <span className="channel-model mono">{channel.model}</span>}
-            {!!channel?.models?.length && <span className="channel-model mono" title={channel.models.join("\n")}>{channel.models.length > 1 ? `${channel.models[0]} 等 ${channel.models.length} 个` : channel.models[0]}</span>}
+          <div className="channel-meta flex items-center gap-2.5 flex-wrap pl-8.5 [@media(max-width:_560px)]:pl-0">
+            {channel && <span className="scheme-chip [padding:1px_8px] [border-radius:10px] [background:var(--chip)] text-[12px] [color:var(--text-dim)]">{SCHEME[channel.kind]}</span>}
+            {keyState && <span className={`credential-state text-[12px] [color:var(--text-dim)] [&.saved]:[color:var(--running-text)]${keyOk ? " saved" : ""}`}>{keyState}</span>}
+            {channel?.model && <span className="channel-model [font-family:var(--font-code)] text-[12px] [color:var(--text-dim)] mono">{channel.model}</span>}
+            {!!channel?.models?.length && <span className="channel-model [font-family:var(--font-code)] text-[12px] [color:var(--text-dim)] mono" title={channel.models.join("\n")}>{channel.models.length > 1 ? `${channel.models[0]} 等 ${channel.models.length} 个` : channel.models[0]}</span>}
             {profile.balance && (
-              <button type="button" className={`balance-chip${balance && !balance.ok ? " bad" : ""}`} disabled={loading} onClick={refresh} title={balance ? `${balanceText(balance)}\n查询于 ${new Date(balance.checkedAt).toLocaleTimeString()}；点击重新查询` : "查询余额"} data-testid="channel-balance">
+              <button type="button" className={`balance-chip h-5.5 [padding:0_8px] [border:1px_solid_var(--border)] [border-radius:11px] [background:var(--panel-raised)] [color:var(--text)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] text-[12px] cursor-pointer whitespace-nowrap max-w-80 overflow-hidden text-ellipsis enabled:hover:[border-color:var(--border-strong)] [&.bad]:[color:var(--error)] disabled:cursor-default disabled:[opacity:0.7]${balance && !balance.ok ? " bad" : ""}`} disabled={loading} onClick={refresh} title={balance ? `${balanceText(balance)}\n查询于 ${new Date(balance.checkedAt).toLocaleTimeString()}；点击重新查询` : "查询余额"} data-testid="channel-balance">
                 {loading ? "查询中…" : balance ? balanceText(balance) : "查余额"}
               </button>
             )}
-            <span className="spacer" />
+            <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
             {channel && (
               <button type="button" className="btn-ghost small" onClick={() => onEdit(channel)} data-testid="channel-edit">
                 编辑
@@ -249,7 +249,7 @@ export function ChannelPage({
         )}
         {!channel && <EndpointRow link={link} profileId={profile.id} />}
         <CredentialMessage message={message} />
-        {extra && <div className="channel-extra">{extra}</div>}
+        {extra && <div className="channel-extra [border-top:1px_solid_var(--border)] pt-2.5">{extra}</div>}
       </section>
       <ModelDefaultsSection key={`defaults-${profile.id}`} link={link} settings={settings} profileId={profile.id} />
       <AutoCompactSection key={`compact-${profile.id}`} link={link} settings={settings} profile={profile} />

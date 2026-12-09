@@ -115,21 +115,21 @@ export function SubSessionDialog({
   };
 
   return (
-    <Modal portal className="subsession-modal" labelledBy="subsession-title" testId="subsession-dialog" onClose={() => onDone(null)}>
+    <Modal portal className="subsession-modal w-150 gap-3 [max-height:calc(100vh_-_48px)] overflow-auto" labelledBy="subsession-title" testId="subsession-dialog" onClose={() => onDone(null)}>
       <span className="modal-title" id="subsession-title">
         开子会话
       </span>
-      <span className="settings-hint">输入框里会放一个子会话标签。发出去后，主模型要开子会话时照这套设定开，你补充的话原样交给子会话。什么时候开、开几个，主模型自己定。</span>
-      <div className="subsession-field">
-        <span className="settings-label">模型</span>
+      <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">输入框里会放一个子会话标签。发出去后，主模型要开子会话时照这套设定开，你补充的话原样交给子会话。什么时候开、开几个，主模型自己定。</span>
+      <div className="subsession-field flex items-start gap-2.5 flex-wrap [&_>_.subsession-usage-box]:flex-1 [&_>_.subsession-usage-box]:min-w-0 [&_>_.subsession-usage-box]:flex [&_>_.subsession-usage-box]:flex-col [&_>_.subsession-usage-box]:gap-1">
+        <span className="settings-label text-[13px] [color:var(--text-dim)] min-w-12 [.maintenance-cli_&]:min-w-22 [.maintenance-cli_&]:flex-none [.subsession-field_>_&]:flex-none [.subsession-field_>_&]:w-19 [.subsession-field_>_&]:pt-1.25">模型</span>
         <ModelRow link={link} profiles={profiles} pick={pick} onPick={pickModel} drawer={drawer} onToggleDrawer={() => setDrawer(!drawer)} small />
       </div>
-      <div className="subsession-field">
-        <span className="settings-label">思考强度</span>
+      <div className="subsession-field flex items-start gap-2.5 flex-wrap [&_>_.subsession-usage-box]:flex-1 [&_>_.subsession-usage-box]:min-w-0 [&_>_.subsession-usage-box]:flex [&_>_.subsession-usage-box]:flex-col [&_>_.subsession-usage-box]:gap-1">
+        <span className="settings-label text-[13px] [color:var(--text-dim)] min-w-12 [.maintenance-cli_&]:min-w-22 [.maintenance-cli_&]:flex-none [.subsession-field_>_&]:flex-none [.subsession-field_>_&]:w-19 [.subsession-field_>_&]:pt-1.25">思考强度</span>
         {model && model.efforts.length > 0 ? (
           <EffortBars efforts={model.efforts} value={chosenEffort ?? null} fallback={model.defaultEffort} onChange={setEffort} small />
         ) : (
-          <span className="settings-hint">{choices ? "这个模型没有思考强度可选" : "正在读取…"}</span>
+          <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">{choices ? "这个模型没有思考强度可选" : "正在读取…"}</span>
         )}
         {chosenEffort && (
           <button type="button" className="link-btn" onClick={() => setEffort(null)}>
@@ -138,38 +138,38 @@ export function SubSessionDialog({
         )}
       </div>
       {model?.fast && (
-        <div className="subsession-field">
-          <span className="settings-label">Fast</span>
-          <label className="settings-row subsession-fast">
+        <div className="subsession-field flex items-start gap-2.5 flex-wrap [&_>_.subsession-usage-box]:flex-1 [&_>_.subsession-usage-box]:min-w-0 [&_>_.subsession-usage-box]:flex [&_>_.subsession-usage-box]:flex-col [&_>_.subsession-usage-box]:gap-1">
+          <span className="settings-label text-[13px] [color:var(--text-dim)] min-w-12 [.maintenance-cli_&]:min-w-22 [.maintenance-cli_&]:flex-none [.subsession-field_>_&]:flex-none [.subsession-field_>_&]:w-19 [.subsession-field_>_&]:pt-1.25">Fast</span>
+          <label className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5 subsession-fast flex-1 min-w-0 items-start gap-2 text-[13px] [&_input]:mt-1">
             <input type="checkbox" checked={chosenFast === true} onChange={(e) => setFast(e.currentTarget.checked)} data-testid="subsession-fast" />
-            <span className={claudeFast ? "subsession-cost" : "settings-hint"}>{claudeFast ? "输出更快；按额外用量（usage credits）计费，不算订阅额度，账号没开额外用量时子会话会报错" : (model.fast.description ?? "更快的响应速度")}</span>
+            <span className={claudeFast ? "subsession-cost [color:var(--attention)]" : "settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]"}>{claudeFast ? "输出更快；按额外用量（usage credits）计费，不算订阅额度，账号没开额外用量时子会话会报错" : (model.fast.description ?? "更快的响应速度")}</span>
           </label>
         </div>
       )}
-      <div className="subsession-field">
-        <span className="settings-label">模型用法</span>
-        <div className="subsession-usage-box">
-          <div className={usageOpen ? "subsession-usage open" : "subsession-usage"} data-testid="subsession-note">
+      <div className="subsession-field flex items-start gap-2.5 flex-wrap [&_>_.subsession-usage-box]:flex-1 [&_>_.subsession-usage-box]:min-w-0 [&_>_.subsession-usage-box]:flex [&_>_.subsession-usage-box]:flex-col [&_>_.subsession-usage-box]:gap-1">
+        <span className="settings-label text-[13px] [color:var(--text-dim)] min-w-12 [.maintenance-cli_&]:min-w-22 [.maintenance-cli_&]:flex-none [.subsession-field_>_&]:flex-none [.subsession-field_>_&]:w-19 [.subsession-field_>_&]:pt-1.25">模型用法</span>
+        <div className="subsession-usage-box [&_textarea]:w-full [&_textarea]:[resize:vertical]">
+          <div className={usageOpen ? "subsession-usage text-[13px] [color:var(--text-dim)] [background:var(--panel-raised)] [border:1px_solid_var(--border)] [border-radius:var(--r-m)] [padding:6px_8px] whitespace-pre-wrap wrap-anywhere [max-height:3.4em] overflow-hidden [&.open]:[max-height:16em] [&.open]:overflow-auto open" : "subsession-usage text-[13px] [color:var(--text-dim)] [background:var(--panel-raised)] [border:1px_solid_var(--border)] [border-radius:var(--r-m)] [padding:6px_8px] whitespace-pre-wrap wrap-anywhere [max-height:3.4em] overflow-hidden [&.open]:[max-height:16em] [&.open]:overflow-auto"} data-testid="subsession-note">
             {note || "还没写这个模型的用法。"}
           </div>
-          <div className="settings-row">
+          <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5">
             {note.length > 60 && (
               <button type="button" className="link-btn" onClick={() => setUsageOpen(!usageOpen)}>
                 {usageOpen ? "收起" : "展开"}
               </button>
             )}
-            <span className="settings-hint">设置 → 子会话 里写的，发出去时一起告诉主模型</span>
+            <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">设置 → 子会话 里写的，发出去时一起告诉主模型</span>
             <button type="button" className="link-btn" onClick={toSettings} data-testid="subsession-to-settings">
               {note ? "去设置里改" : "去设置里写"}
             </button>
           </div>
         </div>
       </div>
-      <div className="subsession-field">
-        <span className="settings-label">这一轮补充</span>
-        <div className="subsession-usage-box">
+      <div className="subsession-field flex items-start gap-2.5 flex-wrap [&_>_.subsession-usage-box]:flex-1 [&_>_.subsession-usage-box]:min-w-0 [&_>_.subsession-usage-box]:flex [&_>_.subsession-usage-box]:flex-col [&_>_.subsession-usage-box]:gap-1">
+        <span className="settings-label text-[13px] [color:var(--text-dim)] min-w-12 [.maintenance-cli_&]:min-w-22 [.maintenance-cli_&]:flex-none [.subsession-field_>_&]:flex-none [.subsession-field_>_&]:w-19 [.subsession-field_>_&]:pt-1.25">这一轮补充</span>
+        <div className="subsession-usage-box [&_textarea]:w-full [&_textarea]:[resize:vertical]">
           <textarea
-            className="side-textarea"
+            className="side-textarea [padding:8px_10px] [border-radius:8px] [border:1px_solid_var(--border)] [background:var(--panel)] [color:var(--text)] text-[13px] [resize:vertical]"
             rows={3}
             maxLength={SUBSESSION_EXTRA_MAX}
             value={extra}
@@ -178,12 +178,12 @@ export function SubSessionDialog({
             aria-label="这一轮补充给子会话的话"
             data-testid="subsession-extra"
           />
-          <span className="settings-hint">原样交给子会话，接在主模型写的第一句话后面</span>
+          <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">原样交给子会话，接在主模型写的第一句话后面</span>
         </div>
       </div>
-      <details className="subsession-more">
+      <details className="subsession-more [&_>_summary]:cursor-pointer [&_>_summary]:text-[13px] [&_>_summary]:[color:var(--text-dim)]">
         <summary>更多：权限（现在：{LEVELS.find((l) => l.id === (chosenPermission ?? null))!.label}）</summary>
-        <div className="settings-row" role="group" aria-label="权限">
+        <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5" role="group" aria-label="权限">
           {LEVELS.map((l) => (
             <button key={l.label} type="button" className="chip small" title={l.hint} aria-pressed={(chosenPermission ?? null) === l.id} onClick={() => setPermission(l.id)}>
               {l.label}
@@ -192,11 +192,11 @@ export function SubSessionDialog({
         </div>
       </details>
       {spec && (
-        <span className="subsession-preview" data-testid="subsession-preview">
-          输入框里会出现：<span className="mention-token">@{subSessionTag(spec)}</span>
+        <span className="subsession-preview text-[12px] [color:var(--text-dim)] [background:var(--code-bg)] [border-radius:6px] [padding:6px_8px] wrap-anywhere" data-testid="subsession-preview">
+          输入框里会出现：<span className="mention-token [color:var(--chat-mention)] [background:color-mix(in_srgb,var(--chat-mention)_14%,transparent)] [border-radius:3px]">@{subSessionTag(spec)}</span>
         </span>
       )}
-      <div className="settings-row end">
+      <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5 end">
         <button type="button" className="btn-ghost small" onClick={() => onDone(null)}>
           取消
         </button>

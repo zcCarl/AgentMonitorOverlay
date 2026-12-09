@@ -65,10 +65,10 @@ function DockBranch(props: BranchProps & { node: DockNode }) {
   if (props.node.kind === "pane") return <DockLeaf {...props} pane={props.node} />;
   const { node } = props;
   return (
-    <div className="wb-split" data-direction={node.direction}>
-      <div className="wb-split-side" style={{ flexBasis: `${node.ratio * 100}%` }}><DockBranch {...props} node={node.first} /></div>
+    <div className="wb-split flex flex-auto min-w-0 min-h-0 data-[direction=vertical]:flex-col" data-direction={node.direction}>
+      <div className="wb-split-side flex flex-auto min-w-0 min-h-0 overflow-hidden grow [flex-shrink:1]" style={{ flexBasis: `${node.ratio * 100}%` }}><DockBranch {...props} node={node.first} /></div>
       <SplitHandle node={node} dispatch={props.dispatch} />
-      <div className="wb-split-side" style={{ flexBasis: `${(1 - node.ratio) * 100}%` }}><DockBranch {...props} node={node.second} /></div>
+      <div className="wb-split-side flex flex-auto min-w-0 min-h-0 overflow-hidden grow [flex-shrink:1]" style={{ flexBasis: `${(1 - node.ratio) * 100}%` }}><DockBranch {...props} node={node.second} /></div>
     </div>
   );
 }
@@ -99,7 +99,7 @@ function SplitHandle({ node, dispatch }: { node: DockSplit; dispatch: DockTreePr
     dispatch({ type: "resize", splitId: node.id, ratio: next });
   };
   return (
-    <div className="wb-splitter" tabIndex={0} role="separator" aria-label="调整分屏大小" aria-orientation={axis === "x" ? "vertical" : "horizontal"} aria-valuemin={Math.round(MIN_SPLIT_RATIO * 100)} aria-valuemax={Math.round((1 - MIN_SPLIT_RATIO) * 100)} aria-valuenow={Math.round(node.ratio * 100)}
+    <div className="wb-splitter [flex:0_0_5px] [cursor:col-resize] [touch-action:none] [.wb-split[data-direction='vertical']_>_&]:[cursor:row-resize] [flex-basis:1px] [background:var(--border)] relative z-4 [transition:background-color_150ms_ease] [&::after]:[content:''] [&::after]:absolute [&::after]:[inset:0_-3px] [.wb-split[data-direction='vertical']_>_&::after]:[inset:-3px_0] hover:[background:var(--ring)] focus-visible:[background:var(--ring)]" tabIndex={0} role="separator" aria-label="调整分屏大小" aria-orientation={axis === "x" ? "vertical" : "horizontal"} aria-valuemin={Math.round(MIN_SPLIT_RATIO * 100)} aria-valuemax={Math.round((1 - MIN_SPLIT_RATIO) * 100)} aria-valuenow={Math.round(node.ratio * 100)}
       onPointerDown={(e) => {
         if (e.button !== 0 || trackSize(e.currentTarget) <= 0) return;
         e.currentTarget.setPointerCapture(e.pointerId);
@@ -156,7 +156,7 @@ function DockLeaf({ pane, layout, dispatch, select, close, details, add, mount, 
   const [dropAt, setDropAt] = useState<string | null>(null);
   const splitTitle = (room: boolean, what: string, cramped: string) => (!canSplit ? `最多 ${MAX_DOCK_PANES} 个分屏` : room ? what : cramped);
   return (
-    <section ref={box} className="wb-pane relative flex min-h-0 min-w-0 flex-1 flex-col" data-active={active || undefined} data-unfocused-split-group={!active && layout.root.kind === "split" ? "" : undefined}
+    <section ref={box} className="wb-pane flex flex-auto min-w-0 min-h-0 flex-col [container:pane_/_inline-size] relative flex min-h-0 min-w-0 flex-1 flex-col" data-active={active || undefined} data-unfocused-split-group={!active && layout.root.kind === "split" ? "" : undefined}
       data-narrow={size.width < 420 || undefined} data-testid="workbench-pane">
       {/* Orca's tab group header (tab-group/TabGroupHeaderStrip, tab-bar/tab-bar-surface, 2026-12-09): one 36px row on the
           pane surface, the tabs as pills in a sideways-scrolling strip, the new-tab ＋ right after them and the pane's
@@ -232,10 +232,10 @@ function DockLeaf({ pane, layout, dispatch, select, close, details, add, mount, 
         </div>
         {corner > 0 && <div className="window-controls-titlebar-spacer" style={{ width: corner }} />}
       </div>
-      <div className="wb-pane-body relative flex min-h-0 flex-1 flex-col overflow-hidden bg-background" onPointerDownCapture={() => { if (!active) select(pane.id); }} onFocusCapture={() => { if (!active) select(pane.id); }}>
+      <div className="wb-pane-body flex flex-auto min-w-0 min-h-0 overflow-hidden relative flex min-h-0 flex-1 flex-col overflow-hidden bg-background" onPointerDownCapture={() => { if (!active) select(pane.id); }} onFocusCapture={() => { if (!active) select(pane.id); }}>
         {pane.tabs.map((tab) => {
           const visible = pane.activeId === tab.id;
-          return <div key={tab.id} className="wb-tab-panel" role="tabpanel" aria-label={details(tab).name} hidden={!visible} ref={(element) => mount(tab.id, element)} />;
+          return <div key={tab.id} className="wb-tab-panel flex flex-auto min-w-0 min-h-0 flex-col [&[hidden]]:hidden! [&:not(amo-x)]:[&_.task-head-inspector]:block [&_.task-head-inspector]:[padding:2px_2px_12px] [&_.task-head-inspector]:mb-1 [&_.task-head-inspector]:[border-bottom:1px_solid_var(--border)] [&_.task-head-inspector]:bg-none [&_.task-session-meta_.meta-label]:[color:var(--muted-foreground)]" role="tabpanel" aria-label={details(tab).name} hidden={!visible} ref={(element) => mount(tab.id, element)} />;
         })}
         {pane.tabs.length === 0 && (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center text-muted-foreground" data-orca="">

@@ -68,33 +68,33 @@ export function SessionMcpTray({ link, session, state, onState, disabled, remote
   const entries = state?.entries ?? [];
   return (
     <>
-      <div className="tray-h">
+      <div className="tray-h flex items-baseline gap-2.5 [font-size:var(--fs-sm)] font-semibold [&_kbd]:ml-auto">
         {remote ? `MCP（${remote} 上的）` : "MCP"}
-        <span className="tray-note">{state?.locked ? state.locked : state?.perSession === false ? "Codex 的 MCP 在它启动时就定了，这里只能看；它自己 config.toml 里的不在这里列" : `只改这个会话；同一任务新开的会话会沿用${remote ? `（改在 ${remote} 上）` : ""}`}</span>
+        <span className="tray-note [font-size:var(--fs-cap)] font-normal [color:var(--text-faint)]">{state?.locked ? state.locked : state?.perSession === false ? "Codex 的 MCP 在它启动时就定了，这里只能看；它自己 config.toml 里的不在这里列" : `只改这个会话；同一任务新开的会话会沿用${remote ? `（改在 ${remote} 上）` : ""}`}</span>
       </div>
-      <div className="mcp-tray-list" data-testid="mcp-tray">
-        {!state && <span className="tray-note">正在读取…</span>}
-        {state && entries.length === 0 && <span className="tray-note">没有可用的 MCP（Studio 自带的 amo 一直都在）。</span>}
+      <div className="mcp-tray-list flex flex-col gap-0.5 max-h-80 overflow-auto" data-testid="mcp-tray">
+        {!state && <span className="tray-note [font-size:var(--fs-cap)] font-normal [color:var(--text-faint)]">正在读取…</span>}
+        {state && entries.length === 0 && <span className="tray-note [font-size:var(--fs-cap)] font-normal [color:var(--text-faint)]">没有可用的 MCP（Studio 自带的 amo 一直都在）。</span>}
         {entries.map((e) =>
           state?.perSession === false ? (
             <EntryLine key={e.name} entry={e} />
           ) : (
-            <label key={e.name} className="mcp-entry" data-testid={`mcp-tray-${e.name}`}>
+            <label key={e.name} className="mcp-entry flex items-center gap-2.5 [padding:6px_8px] [border-radius:var(--r-m)] hover:[background:var(--menu-hover)] [.mcp-tray-list_&]:[padding:4px_6px] [.mcp-tray-list_label&]:cursor-pointer" data-testid={`mcp-tray-${e.name}`}>
               <input type="checkbox" checked={e.on} disabled={disabled || busy || !!state?.locked} onChange={(ev) => void choose(e.name, ev.target.checked === e.inherited ? null : ev.target.checked)} />
               <EntryLine entry={e} />
-              {e.choice !== undefined && <span className="tray-note">本会话单独{e.choice ? "打开" : "关掉"}的</span>}
+              {e.choice !== undefined && <span className="tray-note [font-size:var(--fs-cap)] font-normal [color:var(--text-faint)]">本会话单独{e.choice ? "打开" : "关掉"}的</span>}
             </label>
           ),
         )}
       </div>
-      <div className="mcp-tray-foot">
+      <div className="mcp-tray-foot flex items-center gap-2.5 [&_.link-btn]:ml-auto">
         {note && (
-          <span className={note.error ? "form-error" : "applied"} role={note.error ? "alert" : "status"} data-testid="mcp-tray-note">
+          <span className={note.error ? "form-error" : "applied [.wb-tab-panel_.chat-bar_&]:[order:3] [font-size:var(--fs-cap)] [color:var(--running-text)] whitespace-nowrap"} role={note.error ? "alert" : "status"} data-testid="mcp-tray-note">
             {note.error ? note.text : `✓ ${note.text}`}
           </span>
         )}
         {remote ? (
-          <span className="tray-note">要添加或删掉 MCP，在 {remote} 上的 设置 → MCP 里改</span>
+          <span className="tray-note [font-size:var(--fs-cap)] font-normal [color:var(--text-faint)]">要添加或删掉 MCP，在 {remote} 上的 设置 → MCP 里改</span>
         ) : (
           <button type="button" className="link-btn" onClick={openMcpSettings} data-testid="mcp-manage">
             管理 MCP…

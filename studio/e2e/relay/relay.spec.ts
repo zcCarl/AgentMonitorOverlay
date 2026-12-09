@@ -803,9 +803,9 @@ test("a moved service: the last 3 servers offered, the last one picked; accounts
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(0)).toContainText("127.0.0.1:1");
   await expect(rows.nth(0)).toContainText("上次连接");
-  await expect(rows.nth(0)).toHaveClass(/on/);
+  await expect(rows.nth(0)).toHaveClass(/(^|\s)on(\s|$)/);
   await rows.nth(1).click();
-  await expect(rows.nth(1)).toHaveClass(/on/);
+  await expect(rows.nth(1)).toHaveClass(/(^|\s)on(\s|$)/);
   await expect(page.locator("#server")).toHaveValue(moved);
   await shot(again.app, "34-recent-servers");
   await page.getByRole("button", { name: "连接", exact: true }).click();

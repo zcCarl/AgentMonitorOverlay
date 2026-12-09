@@ -62,12 +62,12 @@ export function FileItemView({ link, state, pack, workspace, item, nonce, active
   const fail = (err: unknown) => showToast({ text: err instanceof HostApiError ? err.message : String(err), error: true });
 
   return (
-    <div className="vp-item" data-testid="viewpack-file">
-      <div className="vp-item-head">
-        <span className="vp-item-path" title={absolute}>
+    <div className="vp-item flex-1 min-h-0 flex flex-col relative" data-testid="viewpack-file">
+      <div className="vp-item-head flex items-center gap-3 [padding:6px_16px] [border-bottom:1px_solid_var(--border)] [background:var(--bg-header)]">
+        <span className="vp-item-path flex-auto min-w-15 overflow-hidden text-ellipsis whitespace-nowrap [font-family:var(--font-code)] [font-size:var(--fs-sm)]" title={absolute}>
           {item.path}
         </span>
-        <div className="vw-actions">
+        <div className="vw-actions flex-none flex flex-nowrap justify-end items-center gap-1.5 [&_>_button]:whitespace-nowrap">
           {renderable && <RenderedToggle rendered={rendered} onChange={setRendered} label={html ? "HTML" : "Markdown"} />}
           {vscode && (
             <button type="button" className="btn-ghost small" onClick={() => openInEditor(link, file, at?.line).catch(fail)}>
@@ -95,19 +95,19 @@ export function FileItemView({ link, state, pack, workspace, item, nonce, active
           {!remote && <MarkButton link={link} file={file} line={at?.line ?? null} sessionId={pack.sessionId} />}
           <button type="button" className="btn-ghost small dim" title={remote ? `从 ${remote.device} 重新取一次（R）` : "重新读取文件（R）"} onClick={() => setReload((n) => n + 1)}>
             重新载入
-            <kbd className="gr-key">R</kbd>
+            <kbd className="gr-key ml-1.5 [padding:0_4px] [border:1px_solid_var(--border)] [border-radius:3px] bg-transparent [color:var(--text-faint)] [font-family:var(--font-code)] text-[10.5px] leading-[14px] [button[aria-pressed='true']_&]:[color:var(--text-dim)] [button[aria-pressed='true']_&]:[border-color:var(--border-strong)] [.vw-keys_&]:[margin:0_3px_0_0] [.vp-list-keys_&]:[margin:0_3px_0_0]">R</kbd>
           </button>
         </div>
       </div>
-      {item.note && <div className="vp-note">{item.note}</div>}
+      {item.note && <div className="vp-note [padding:8px_16px] [border-bottom:1px_solid_var(--divider)] [background:var(--panel)] [font-size:var(--fs-sm)] [line-height:1.6] whitespace-pre-wrap">{item.note}</div>}
       {item.highlights.length > 0 && (
-        <div className="vp-marks" role="list" aria-label="重点" data-testid="viewpack-marks" ref={bar}>
+        <div className="vp-marks flex gap-1.5 [padding:6px_16px] overflow-x-auto [border-bottom:1px_solid_var(--divider)] [background:var(--panel)]" role="list" aria-label="重点" data-testid="viewpack-marks" ref={bar}>
           {item.highlights.map((h, i) => (
             <button
               key={`${h.line}-${h.endLine ?? ""}-${i}`}
               type="button"
               role="listitem"
-              className="vp-mark"
+              className="vp-mark flex-none max-w-80 inline-flex items-baseline gap-1.5 [padding:3px_8px] [border:1px_solid_color-mix(in_srgb,var(--gr-hl)_55%,transparent)] [border-radius:var(--r-btn)] bg-transparent [color:var(--text)] [font-size:var(--fs-cap)] cursor-pointer aria-pressed:[background:var(--gr-hl-bg)]"
               aria-pressed={i === pressed}
               title={h.note || undefined}
               onClick={() => {
@@ -118,13 +118,13 @@ export function FileItemView({ link, state, pack, workspace, item, nonce, active
               }}
               data-testid="viewpack-mark"
             >
-              <span className="vp-mark-where">{h.endLine ? `${h.line}–${h.endLine}` : h.line}</span>
-              <span className="vp-mark-note">{h.note || "（没有说明）"}</span>
+              <span className="vp-mark-where flex-none [color:var(--gr-hl)] font-semibold tabular-nums">{h.endLine ? `${h.line}–${h.endLine}` : h.line}</span>
+              <span className="vp-mark-note overflow-hidden text-ellipsis whitespace-nowrap">{h.note || "（没有说明）"}</span>
             </button>
           ))}
         </div>
       )}
-      <div className="vw-file" data-testid="viewer-file">
+      <div className="vw-file flex-1 min-h-0 flex flex-col relative [background:var(--chat-code-bg,var(--code-bg))] [&[hidden]]:flex [&[hidden]]:absolute [&[hidden]]:inset-0 [&[hidden]]:invisible [&[hidden]]:pointer-events-none [.vp-item_>_&]:flex-1" data-testid="viewer-file">
         {code && loaded.state === "ok" ? (
           <FileReview
             key={`${loaded.file.path}#${reload}`}
@@ -152,7 +152,7 @@ export function FileItemView({ link, state, pack, workspace, item, nonce, active
             {...(remote?.key ? { remote: { taskId: remote.taskId, rel: item.path, key: remote.key, host: remote.host } } : {})}
           />
         ) : (
-          <div className="vw-content">
+          <div className="vw-content flex-1 min-h-0 flex flex-col">
             <FileContent link={link} file={file} loaded={loaded} rendered={rendered} reload={`${reload}:${nonce}`} />
           </div>
         )}

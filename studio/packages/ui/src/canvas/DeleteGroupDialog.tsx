@@ -19,11 +19,11 @@ export function DeleteGroupDialog({ doc, group, onCancel, onConfirm }: { doc: Ca
   ].filter(Boolean);
   return (
     <ConfirmDialog title={`删除分组「${group.title}」？`} action={withCards ? `删除分组和 ${inside.total} 张卡片` : "删除分组"} danger onCancel={onCancel} onConfirm={() => onConfirm(withCards)} testId="delete-group-confirm">
-      <label className="canvas-delete-check">
+      <label className="canvas-delete-check flex items-center gap-2 [font-size:var(--fs-sm)] [color:var(--text)] cursor-pointer [&_input]:m-0">
         <input type="checkbox" checked={withCards} onChange={(e) => setWithCards(e.target.checked)} data-testid="delete-group-cards" />
         同时删除组里的 {inside.total} 张卡片
       </label>
-      <ul className="confirm-risks" data-testid="delete-group-what">
+      <ul className="confirm-risks m-0 pl-4.5 flex flex-col gap-1.5 [font-size:var(--fs-sm)] [line-height:var(--lh)] [color:var(--text)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [&_code]:wrap-anywhere" data-testid="delete-group-what">
         {withCards ? what.map((line) => <li key={line}>{line}</li>) : <li>只删分组：{inside.total} 张卡片留在原处，不再属于任何分组。</li>}
       </ul>
     </ConfirmDialog>

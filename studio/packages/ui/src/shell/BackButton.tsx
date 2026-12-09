@@ -15,7 +15,7 @@ export function RemoteIcon() {
  */
 export function BackButton({ label, onClick }: { label: string; onClick(): void }) {
   return (
-    <button type="button" className="back-btn" onClick={onClick} aria-label={`返回${label}`} title={`返回${label}`} data-testid="back">
+    <button type="button" className="back-btn h-7.5 [padding:0_10px_0_6px] [border:1px_solid_var(--border)] [border-radius:var(--r-btn)] [background:var(--panel)] [color:var(--text)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-sm)] inline-flex items-center gap-1.25 cursor-pointer flex-none hover:[border-color:var(--border-strong)] hover:[background:var(--panel-raised)] [&_svg]:[fill:none] [&_svg]:[stroke:currentColor] [&_svg]:[stroke-width:1.4] [&_svg]:[stroke-linecap:round] [&_svg]:[stroke-linejoin:round] [&_svg]:flex-none [&_.back-chevron]:[color:var(--text-dim)] [&_.back-chevron]:-mr-0.25 [&:hover_.back-chevron]:[color:var(--text)] [&:hover_.back-chevron]:[transform:translateX(-1px)]" onClick={onClick} aria-label={`返回${label}`} title={`返回${label}`} data-testid="back">
       <svg className="back-chevron" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
         <path d="M10 3 5 8l5 5" />
       </svg>

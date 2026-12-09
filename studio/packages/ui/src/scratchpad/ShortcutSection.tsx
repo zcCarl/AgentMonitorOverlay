@@ -73,13 +73,13 @@ export function ShortcutSection({ link, shortcut }: { link: HostLink; shortcut: 
           : null;
 
   return (
-    <section className="settings-section" aria-label="便签">
-      <span className="settings-heading">便签</span>
-      <span className="settings-hint">便签是一个置顶的小窗，所有任务共用，可以粘贴图片。在任何程序里按快捷键都能唤出或隐藏它。</span>
-      <div className="settings-row">
-        <span className="settings-label">快捷键</span>
+    <section className="settings-section flex flex-col gap-2 pt-3 [border-top:1px_solid_var(--border)] [.settings-page_>_&:first-child]:[border-top:none] [.settings-page_>_&:first-child]:pt-0 [.models-detail_>_&:first-of-type]:[border-top:none] [.models-detail_>_&:first-of-type]:pt-0 [.channel-page_>_&:first-child]:[border-top:none] [.channel-page_>_&:first-child]:pt-0 [&_>_.chips]:justify-start" aria-label="便签">
+      <span className="settings-heading [font-family:var(--font-display)] font-bold">便签</span>
+      <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">便签是一个置顶的小窗，所有任务共用，可以粘贴图片。在任何程序里按快捷键都能唤出或隐藏它。</span>
+      <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5">
+        <span className="settings-label text-[13px] [color:var(--text-dim)] min-w-12 [.maintenance-cli_&]:min-w-22 [.maintenance-cli_&]:flex-none [.subsession-field_>_&]:flex-none [.subsession-field_>_&]:w-19 [.subsession-field_>_&]:pt-1.25">快捷键</span>
         <input
-          className="field pad-shortcut"
+          className="field [html.dark_&]:[background:color-mix(in_srgb,var(--input)_30%,transparent)] [html_&:focus-visible]:[border-color:var(--ring)] [html_&:focus]:[border-color:var(--ring)] pad-shortcut [font-family:var(--font-code)] cursor-pointer [caret-color:transparent] focus:[border-color:var(--primary)] focus:[background:var(--tint)]"
           readOnly
           value={capturing ? "请按下新的组合键…" : shortcutLabel(shortcut)}
           aria-label="便签快捷键"
@@ -100,7 +100,7 @@ export function ShortcutSection({ link, shortcut }: { link: HostLink; shortcut: 
         </button>
       </div>
       {line && (
-        <span className={line.alert ? "form-error" : "settings-hint"} role={line.alert ? "alert" : "status"} data-testid="scratchpad-shortcut-status">
+        <span className={line.alert ? "form-error" : "settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]"} role={line.alert ? "alert" : "status"} data-testid="scratchpad-shortcut-status">
           {line.text}
         </span>
       )}

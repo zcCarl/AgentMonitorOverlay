@@ -58,25 +58,25 @@ export function McpPick({ where, state, want, onWant, old, disabled, testId = "m
   const on = (e: McpOfferEntry) => want[e.name] ?? e.on;
   const there = where ? `${where} 上` : "";
   let body: React.ReactNode;
-  if (old) body = <span className="settings-hint">{where} 上的 Studio 要更新到 {REMOTE_MCP_SINCE} 或更新的版本，才能在这里选它的 MCP；现在会话按那台电脑自己的 MCP 设置开。</span>;
-  else if (!state) body = <span className="settings-hint">正在读取{where ? ` ${where} 上的` : ""} MCP…</span>;
+  if (old) body = <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">{where} 上的 Studio 要更新到 {REMOTE_MCP_SINCE} 或更新的版本，才能在这里选它的 MCP；现在会话按那台电脑自己的 MCP 设置开。</span>;
+  else if (!state) body = <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">正在读取{where ? ` ${where} 上的` : ""} MCP…</span>;
   else if ("error" in state)
     body = (
       <span className="form-error" role="alert">
         读不到{where ? ` ${where} 上的` : ""} MCP：{state.error}
       </span>
     );
-  else if (!state.list.entries.length) body = <span className="settings-hint">{where ? `${where} 上` : "这里"}没有别的 MCP（Studio 自带的 amo 一直都在）。</span>;
+  else if (!state.list.entries.length) body = <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">{where ? `${where} 上` : "这里"}没有别的 MCP（Studio 自带的 amo 一直都在）。</span>;
   else {
     const fixed = !state.list.perSession || !!state.list.locked;
     body = (
       <>
-        <div className="rmcp-list" role="group" aria-label={`${there}MCP`}>
+        <div className="rmcp-list flex flex-wrap gap-1.5" role="group" aria-label={`${there}MCP`}>
           {state.list.entries.map((e) => (
             <button
               key={e.name}
               type="button"
-              className="rmcp-chip"
+              className="rmcp-chip [border:1px_solid_var(--border)] [border-radius:var(--r-btn)] [background:var(--chip)] [color:var(--text-faint)] [padding:1px_9px] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-cap)] cursor-pointer aria-pressed:[border-color:var(--primary)] aria-pressed:[color:var(--primary)] disabled:cursor-default disabled:[opacity:0.7] [html_&[aria-pressed='true']]:[border-color:color-mix(in_srgb,var(--foreground)_18%,var(--background))] [html_&[aria-pressed='true']]:[background:var(--accent)] [html_&[aria-pressed='true']]:[color:var(--foreground)]"
               aria-pressed={on(e)}
               disabled={disabled || fixed}
               title={[`来源：${MCP_SOURCE_LABELS[e.source] ?? e.source}`, e.note, want[e.name] !== undefined ? `在这里${want[e.name] ? "打开" : "关掉"}的（默认${e.on ? "开" : "关"}）` : null].filter(Boolean).join("\n")}
@@ -84,16 +84,16 @@ export function McpPick({ where, state, want, onWant, old, disabled, testId = "m
               data-testid={`${testId}-${e.name}`}
             >
               {on(e) ? "✓" : "○"} {e.name}
-              {want[e.name] !== undefined && <span className="rmcp-changed"> · 改过</span>}
+              {want[e.name] !== undefined && <span className="rmcp-changed [color:var(--text-dim)]"> · 改过</span>}
             </button>
           ))}
         </div>
         {state.list.locked ? (
-          <span className="settings-hint" role="note" data-testid={`${testId}-locked`}>
+          <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]" role="note" data-testid={`${testId}-locked`}>
             {state.list.locked}
           </span>
         ) : (
-          <span className="settings-hint">
+          <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">
             {state.list.perSession
               ? `默认和${where ? ` ${where} 上` : "这个项目里"}新开的会话一样；点一下改开关，只改这个会话。`
               : `Codex 的 MCP 在它启动时就定了，不能按会话选：按${where ? ` ${where} 的` : ""}全局设置。`}
@@ -103,7 +103,7 @@ export function McpPick({ where, state, want, onWant, old, disabled, testId = "m
     );
   }
   return (
-    <div className={`rmcp${old ? " rmcp-old" : ""}`} data-testid={testId}>
+    <div className={`rmcp flex flex-col gap-1 min-w-0${old ? " rmcp-old [opacity:0.75]" : ""}`} data-testid={testId}>
       {body}
     </div>
   );

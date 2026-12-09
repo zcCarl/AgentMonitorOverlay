@@ -39,7 +39,7 @@ export function BotApp() {
     return () => window.removeEventListener("resize", send);
   }, [message, skin]);
   return (
-    <div className="bot-root" data-testid="bot-root">
+    <div className="bot-root h-full flex items-center justify-end pr-5.5" data-testid="bot-root">
       <PixelBot mood="angry" skin={skin} message={message || "……"} onClick={() => window.amo?.bot?.caught()} artRef={art} />
     </div>
   );

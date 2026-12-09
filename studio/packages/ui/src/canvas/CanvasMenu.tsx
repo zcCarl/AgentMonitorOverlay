@@ -15,12 +15,12 @@ export const SEP: MenuEntry = { kind: "sep" };
 
 export function CanvasMenu({ x, y, label, entries, onClose }: { x: number; y: number; label: string; entries: readonly MenuEntry[]; onClose(): void }) {
   return (
-    <ContextMenu at={{ x, y }} label={label} onClose={onClose} className="canvas-menu" testId="canvas-menu">
+    <ContextMenu at={{ x, y }} label={label} onClose={onClose} className="canvas-menu min-w-47.5 [&_.menu-sep]:h-0.25 [&_.menu-sep]:[margin:4px_6px] [&_.menu-sep]:[background:var(--border)]" testId="canvas-menu">
       {entries.map((e, i) => {
         if (e.kind === "sep") return <div key={`sep${i}`} className="menu-sep" role="separator" />;
         if (e.kind === "colors") {
           return (
-            <div key="colors" className="canvas-menu-colors" role="group" aria-label="标记颜色">
+            <div key="colors" className="canvas-menu-colors flex items-center gap-2 [padding:6px_10px_8px]" role="group" aria-label="标记颜色">
               {CANVAS_COLORS.map((c) => (
                 <button
                   key={c.id}
@@ -29,7 +29,7 @@ export function CanvasMenu({ x, y, label, entries, onClose }: { x: number; y: nu
                   aria-checked={e.value === c.id}
                   aria-label={`标${c.label}色`}
                   title={`标${c.label}色`}
-                  className="color-swatch"
+                  className="color-swatch [.ctx-menu_&]:w-4.5 [.ctx-menu_&]:h-4.5 [.ctx-menu_&]:p-0 [.ctx-menu_&]:[border-radius:50%] [.ctx-menu_&]:[border:2px_solid_transparent] [.ctx-menu_&]:flex-none [.ctx-menu_&[data-color='red']]:[background:var(--mark-red)] [.ctx-menu_&[data-color='yellow']]:[background:var(--mark-yellow)] [.ctx-menu_&[data-color='green']]:[background:var(--mark-green)] [.ctx-menu_&[data-color='blue']]:[background:var(--mark-blue)] [.ctx-menu_&[aria-checked='true']]:[outline:2px_solid_var(--text)] [.ctx-menu_&[aria-checked='true']]:[outline-offset:2px] [.ctx-menu_&:hover]:[transform:scale(1.12)]"
                   data-color={c.id}
                   onClick={() => {
                     onClose();
@@ -43,7 +43,7 @@ export function CanvasMenu({ x, y, label, entries, onClose }: { x: number; y: nu
                 aria-checked={!e.value}
                 aria-label="不标颜色"
                 title="不标颜色"
-                className="color-swatch none"
+                className="color-swatch [.ctx-menu_&]:w-4.5 [.ctx-menu_&]:h-4.5 [.ctx-menu_&]:p-0 [.ctx-menu_&]:[border-radius:50%] [.ctx-menu_&]:[border:2px_solid_transparent] [.ctx-menu_&]:flex-none [.ctx-menu_&[data-color='red']]:[background:var(--mark-red)] [.ctx-menu_&[data-color='yellow']]:[background:var(--mark-yellow)] [.ctx-menu_&[data-color='green']]:[background:var(--mark-green)] [.ctx-menu_&[data-color='blue']]:[background:var(--mark-blue)] [.ctx-menu_&[aria-checked='true']]:[outline:2px_solid_var(--text)] [.ctx-menu_&[aria-checked='true']]:[outline-offset:2px] [.ctx-menu_&:hover]:[transform:scale(1.12)] none"
                 onClick={() => {
                   onClose();
                   e.onPick(null);

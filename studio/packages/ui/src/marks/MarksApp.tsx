@@ -230,17 +230,17 @@ function MarksPage({ link, state, target, focus }: { link: HostLink; state: Stat
   const pickFrom = pickFor(current);
 
   return (
-    <div className="mk-app" data-dropping={dropping || undefined} {...dropTarget}>
+    <div className="mk-app h-full flex flex-col [background:var(--bg)] relative [&[data-dropping]::after]:[content:'松开即可标记这些文件'] [&[data-dropping]::after]:absolute [&[data-dropping]::after]:inset-2.5 [&[data-dropping]::after]:z-30 [&[data-dropping]::after]:pointer-events-none [&[data-dropping]::after]:flex [&[data-dropping]::after]:items-center [&[data-dropping]::after]:justify-center [&[data-dropping]::after]:[color:var(--text-dim)] [&[data-dropping]::after]:[font-size:var(--fs-body)] [&[data-dropping]::after]:[border:2px_dashed_var(--attention-border)] [&[data-dropping]::after]:[border-radius:var(--r-l)] [&[data-dropping]::after]:[background:color-mix(in_srgb,var(--attention-bg)_70%,transparent)]" data-dropping={dropping || undefined} {...dropTarget}>
       {/* The window's title bar (2026-10-29): its row drags the window; the window buttons at its right end. */}
-      <header className="mk-head titlebar">
-        <div className="mk-head-main">
+      <header className="mk-head flex items-start [border-bottom:1px_solid_var(--border)] [background:var(--bg-header)] titlebar [-webkit-app-region:drag] select-none [&_:is(button,input,select,textarea,a,label,[title],[role='button'],[contenteditable])]:[-webkit-app-region:no-drag] [&:has(_>_.win-controls)]:pt-0 [&:has(_>_.win-controls)]:pb-0 [&:has(_>_.win-controls)]:pr-0 [&:has(_>_.win-controls)]:[min-height:var(--titlebar-h,44px)] [.mk-head&:has(_>_.win-controls)]:min-h-0">
+        <div className="mk-head-main flex-1 min-w-0 flex items-center gap-2.5 [padding:10px_18px] flex-wrap [.mk-head:has(_>_.win-controls)_&]:pr-3">
           <TitleMark />
-          <span className="mk-title">书签</span>
-          <span className="mk-dim">{total ? `${total} 个` : ""}</span>
-          <input className="mk-search" type="search" value={query} placeholder="搜索路径、原文或说明" aria-label="搜索书签" onChange={(e) => setQuery(e.target.value)} data-testid="marks-search" />
-          <span className="spacer" />
+          <span className="mk-title [font-family:var(--font-display)] font-semibold [font-size:var(--fs-title)]">书签</span>
+          <span className="mk-dim [color:var(--text-faint)] [font-size:var(--fs-cap)] [.mk-filter_&]:ml-2">{total ? `${total} 个` : ""}</span>
+          <input className="mk-search [height:var(--ctl-s)] [padding:0_10px] [border:1px_solid_var(--border)] [border-radius:var(--r-m)] [background:var(--panel)] [color:var(--text)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-sm)] outline-none w-45 focus:[border-color:var(--border-strong)]" type="search" value={query} placeholder="搜索路径、原文或说明" aria-label="搜索书签" onChange={(e) => setQuery(e.target.value)} data-testid="marks-search" />
+          <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
           <input
-            className="mk-paste"
+            className="mk-paste [height:var(--ctl-s)] [padding:0_10px] [border:1px_solid_var(--border)] [border-radius:var(--r-m)] [background:var(--panel)] [color:var(--text)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] outline-none w-57.5 [font-family:var(--font-code)] text-[12px] focus:[border-color:var(--border-strong)]"
             value={pasted}
             placeholder={`粘贴文件路径，回车加到「${currentName}」`}
             aria-label="粘贴文件路径"
@@ -271,36 +271,36 @@ function MarksPage({ link, state, target, focus }: { link: HostLink; state: Stat
         </div>
         <WindowControls />
       </header>
-      <div className="mk-filter" role="radiogroup" aria-label="显示范围" data-testid="marks-scope">
+      <div className="mk-filter flex items-center gap-1 [padding:6px_18px] [border-bottom:1px_solid_var(--border)] [background:var(--bg-header)] flex-wrap" role="radiogroup" aria-label="显示范围" data-testid="marks-scope">
         {scopes.map((s) => (
           <button
             key={s.scope}
             type="button"
             role="radio"
             aria-checked={scope === s.scope}
-            className="mk-scope"
+            className="mk-scope inline-flex items-center gap-1.5 max-w-65 h-6.5 [padding:0_10px] [border:1px_solid_transparent] [border-radius:var(--r-btn)] bg-transparent [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] text-[12.5px] cursor-pointer enabled:hover:[background:var(--chip)] enabled:hover:[color:var(--text)] aria-checked:[background:var(--tint)] aria-checked:[border-color:var(--primary)] aria-checked:[color:var(--text)] [&:not(amo-x)]:disabled:[color:var(--text-faint)] disabled:cursor-default [html_&[aria-checked='true']]:[border-color:color-mix(in_srgb,var(--foreground)_35%,var(--background))] [html_&[aria-checked='true']]:[background:var(--accent)]"
             disabled={!offered[s.scope]}
             title={offered[s.scope] ? (s.name ? `${s.label}：${s.name}` : "所有专题的书签") : s.off}
             onClick={() => setScope(s.scope)}
             data-testid={`marks-scope-${s.scope}`}
           >
             {s.label}
-            {s.name && <span className="mk-scope-name">{s.name}</span>}
+            {s.name && <span className="mk-scope-name min-w-0 overflow-hidden text-ellipsis whitespace-nowrap [color:var(--text-faint)] [.mk-scope[aria-checked='true']_&]:[color:var(--text-dim)]">{s.name}</span>}
           </button>
         ))}
-        {target.taskId && <span className="mk-dim">这个任务会记住你的选择</span>}
+        {target.taskId && <span className="mk-dim [color:var(--text-faint)] [font-size:var(--fs-cap)] [.mk-filter_&]:ml-2">这个任务会记住你的选择</span>}
       </div>
-      <div className="mk-body">
-        {marks === null && <div className="mk-empty">正在读取…</div>}
+      <div className="mk-body flex-1 min-h-0 overflow-y-auto [padding:12px_18px_24px]">
+        {marks === null && <div className="mk-empty [padding:48px_16px] [color:var(--text-dim)] [font-size:var(--fs-sm)] text-center [line-height:1.9]">正在读取…</div>}
         {marks !== null && !total && (
-          <div className="mk-empty" data-testid="marks-empty">
+          <div className="mk-empty [padding:48px_16px] [color:var(--text-dim)] [font-size:var(--fs-sm)] text-center [line-height:1.9]" data-testid="marks-empty">
             还没有书签。在对话里选中一段回复，点「书签」；文件可以拖进来、粘贴路径，或点「+ 文件」。
             <br />
             书签按专题放；拖一条到会话的输入框，就能交给 AI。
           </div>
         )}
         {marks !== null && total > 0 && !groups.length && (
-          <div className="mk-empty">{query.trim() ? `没有匹配「${query.trim()}」的书签` : `当前项目「${projectName}」还没有书签`}</div>
+          <div className="mk-empty [padding:48px_16px] [color:var(--text-dim)] [font-size:var(--fs-sm)] text-center [line-height:1.9]">{query.trim() ? `没有匹配「${query.trim()}」的书签` : `当前项目「${projectName}」还没有书签`}</div>
         )}
         {groups.map((g) => (
           <Group
@@ -316,7 +316,7 @@ function MarksPage({ link, state, target, focus }: { link: HostLink; state: Stat
           />
         ))}
       </div>
-      <footer className="mk-foot">拖动一条书签到会话的输入框：文件成为引用，对话片段成为引文。也可以在输入框里输入 @ 找到书签里的文件。</footer>
+      <footer className="mk-foot [padding:7px_18px] [border-top:1px_solid_var(--divider)] [color:var(--text-faint)] text-[11.5px] [background:var(--bg-header)]">拖动一条书签到会话的输入框：文件成为引用，对话片段成为引文。也可以在输入框里输入 @ 找到书签里的文件。</footer>
       {picking && (
         <FileSelector
           link={link}
@@ -351,18 +351,18 @@ function Group({
 }) {
   const [choosing, setChoosing] = useState(false);
   return (
-    <section className="mk-group" data-testid="marks-group" data-current={current || undefined} data-topic={group.topicId ?? "none"}>
-      <div className="mk-group-head">
-        <span className="mk-group-name">{group.name}</span>
-        {current && <span className="mk-tag">当前专题</span>}
-        {group.archived && <span className="mk-dim">已归档</span>}
-        <span className="spacer" />
-        <span className="mk-dim">{group.marks.length}</span>
+    <section className="mk-group [.mk-group_+_&]:mt-4.5" data-testid="marks-group" data-current={current || undefined} data-topic={group.topicId ?? "none"}>
+      <div className="mk-group-head flex items-baseline gap-2.5 [padding:4px_2px_8px] [border-bottom:1px_solid_var(--divider)] mb-2">
+        <span className="mk-group-name font-semibold [font-size:var(--fs-body)]">{group.name}</span>
+        {current && <span className="mk-tag [padding:0_6px] [border-radius:var(--r-s)] [background:var(--attention-bg)] [border:1px_solid_var(--attention-border)] [color:var(--text)] text-[11px] leading-[18px]">当前专题</span>}
+        {group.archived && <span className="mk-dim [color:var(--text-faint)] [font-size:var(--fs-cap)] [.mk-filter_&]:ml-2">已归档</span>}
+        <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
+        <span className="mk-dim [color:var(--text-faint)] [font-size:var(--fs-cap)] [.mk-filter_&]:ml-2">{group.marks.length}</span>
         {projects.length > 0 && (
-          <span className="mk-pick">
+          <span className="mk-pick relative">
             <button
               type="button"
-              className="mk-link"
+              className="mk-link border-0 p-0 bg-none [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-cap)] cursor-pointer whitespace-nowrap enabled:hover:[color:var(--text)] enabled:hover:underline enabled:hover:[text-underline-offset:2px] disabled:[opacity:0.45] disabled:cursor-default [&.danger]:[color:var(--error-text)] [&.danger]:font-semibold"
               onClick={() => (projects.length === 1 ? onPick(projects[0]!) : setChoosing((v) => !v))}
               title={projects.length === 1 ? `从 ${projects[0]!.name} 里找文件` : "选一个项目，从里面找文件"}
               data-testid="marks-group-add"
@@ -370,7 +370,7 @@ function Group({
               + 文件
             </button>
             {choosing && (
-              <span className="mk-pick-menu" role="menu">
+              <span className="mk-pick-menu absolute right-0 [top:calc(100%_+_4px)] z-10 flex flex-col min-w-35 p-1 [border:1px_solid_var(--border-strong)] [border-radius:var(--r-m)] [background:var(--menu-bg)] [box-shadow:0_8px_24px_var(--shadow)] [&_button]:[padding:5px_8px] [&_button]:border-0 [&_button]:[border-radius:var(--r-s)] [&_button]:bg-none [&_button]:[color:var(--text)] [&_button]:[font-style:inherit] [&_button]:[font-variant:inherit] [&_button]:[font-weight:inherit] [&_button]:[line-height:inherit] [&_button]:[font-family:inherit] [&_button]:[font-size:var(--fs-sm)] [&_button]:text-left [&_button]:cursor-pointer [&_button:hover]:[background:var(--selected)]" role="menu">
                 {projects.map((w) => (
                   <button
                     key={w.id}
@@ -389,7 +389,7 @@ function Group({
           </span>
         )}
       </div>
-      {!group.marks.length && <div className="mk-group-empty">这个专题还没有书签。</div>}
+      {!group.marks.length && <div className="mk-group-empty [padding:6px_4px_2px] [color:var(--text-faint)] [font-size:var(--fs-cap)]">这个专题还没有书签。</div>}
       <BookmarkRows marks={group.marks} link={link} state={state} vscode={vscode} focus={focus} />
     </section>
   );
@@ -426,15 +426,15 @@ export function TopicBookmarks({ link, state, topicId }: { link: HostLink; state
   const marks = useBookmarks(link, topicId);
   const vscode = useVsCode(link);
   return (
-    <div className="mk-side" data-testid="topic-bookmarks">
-      <div className="mk-side-head">
-        <span className="side-note">在对话里选中一段回复点「书签」，或在查看器里点「书签」，就会加到这里。</span>
-        <button type="button" className="mk-link" onClick={() => openMarks({ topicId })} data-testid="topic-bookmarks-open">
+    <div className="mk-side flex flex-col gap-2" data-testid="topic-bookmarks">
+      <div className="mk-side-head flex flex-col items-start gap-1">
+        <span className="side-note text-[12px] [color:var(--text-dim)]">在对话里选中一段回复点「书签」，或在查看器里点「书签」，就会加到这里。</span>
+        <button type="button" className="mk-link border-0 p-0 bg-none [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-cap)] cursor-pointer whitespace-nowrap enabled:hover:[color:var(--text)] enabled:hover:underline enabled:hover:[text-underline-offset:2px] disabled:[opacity:0.45] disabled:cursor-default [&.danger]:[color:var(--error-text)] [&.danger]:font-semibold" onClick={() => openMarks({ topicId })} data-testid="topic-bookmarks-open">
           打开书签窗口
         </button>
       </div>
-      {marks === null && <div className="mk-group-empty">正在读取…</div>}
-      {marks !== null && !marks.length && <div className="mk-group-empty">这个专题还没有书签。</div>}
+      {marks === null && <div className="mk-group-empty [padding:6px_4px_2px] [color:var(--text-faint)] [font-size:var(--fs-cap)]">正在读取…</div>}
+      {marks !== null && !marks.length && <div className="mk-group-empty [padding:6px_4px_2px] [color:var(--text-faint)] [font-size:var(--fs-cap)]">这个专题还没有书签。</div>}
       {marks && <BookmarkRows marks={marks} link={link} state={state} vscode={vscode} />}
     </div>
   );
@@ -513,7 +513,7 @@ function DeleteLink({ link, id }: { link: HostLink; id: string }) {
   return (
     <button
       type="button"
-      className={confirming ? "mk-link danger" : "mk-link"}
+      className={confirming ? "mk-link border-0 p-0 bg-none [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-cap)] cursor-pointer whitespace-nowrap enabled:hover:[color:var(--text)] enabled:hover:underline enabled:hover:[text-underline-offset:2px] disabled:[opacity:0.45] disabled:cursor-default [&.danger]:[color:var(--error-text)] [&.danger]:font-semibold danger" : "mk-link border-0 p-0 bg-none [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-cap)] cursor-pointer whitespace-nowrap enabled:hover:[color:var(--text)] enabled:hover:underline enabled:hover:[text-underline-offset:2px] disabled:[opacity:0.45] disabled:cursor-default [&.danger]:[color:var(--error-text)] [&.danger]:font-semibold"}
       onClick={() => {
         if (!confirming) return setConfirming(true);
         call(link, "DELETE /api/bookmarks/:id", { id }).catch((err: unknown) => toast({ text: message(err), error: true }));
@@ -531,7 +531,7 @@ function TopicSelect({ link, mark, topics }: { link: HostLink; mark: Bookmark; t
   const value = mark.topicId && shown.some((t) => t.id === mark.topicId) ? mark.topicId : "";
   return (
     <select
-      className="mk-topic"
+      className="mk-topic max-w-35 h-5.5 [padding:0_4px] [border:1px_solid_var(--border)] [border-radius:var(--r-s)] bg-transparent [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] text-[11.5px] outline-none focus:[border-color:var(--border-strong)]"
       value={value}
       aria-label="专题"
       title="移到另一个专题"
@@ -553,7 +553,7 @@ function TopicSelect({ link, mark, topics }: { link: HostLink; mark: Bookmark; t
 
 function SavedNote({ saving }: { saving: "idle" | "dirty" | "saving" | "saved" }) {
   return (
-    <span className="mk-saved" aria-live="polite">
+    <span className="mk-saved [color:var(--text-faint)] text-[11.5px]" aria-live="polite">
       {saving === "saving" ? "保存中…" : saving === "saved" ? "已保存" : ""}
     </span>
   );
@@ -589,7 +589,7 @@ function FileRow({ mark, folder, link, topics, vscode, focus }: { mark: FileMark
   return (
     <article
       ref={rowRef}
-      className="mk-row"
+      className="mk-row [border:1px_solid_var(--border)] [border-radius:var(--r-l)] [background:var(--panel)] [transition:border-color_0.3s,box-shadow_0.3s] [.mk-row_+_&]:mt-2 data-[flash]:[border-color:var(--primary)] data-[flash]:[box-shadow:0_0_0_2px_color-mix(in_srgb,var(--primary)_25%,transparent)] motion-reduce:[transition:none] [.mk-side_.mk-row_+_&]:mt-0"
       data-testid="mark-row"
       data-kind="file"
       data-missing={!mark.exists || undefined}
@@ -598,7 +598,7 @@ function FileRow({ mark, folder, link, topics, vscode, focus }: { mark: FileMark
       data-path={mark.path}
     >
       <div
-        className="mk-row-head"
+        className="mk-row-head flex items-center gap-1.75 [padding:7px_10px_4px] cursor-grab select-none min-w-0 active:[cursor:grabbing] [&_svg]:flex-none [&_svg]:[color:var(--text-dim)] [.mk-row[data-missing]_&]:[opacity:0.55]"
         draggable
         title={`${mark.path}${lineSuffix(mark.startLine, mark.endLine)}\n拖到会话的输入框，交给 AI`}
         onDragStart={(e) => {
@@ -607,19 +607,19 @@ function FileRow({ mark, folder, link, topics, vscode, focus }: { mark: FileMark
         }}
         data-testid="mark-drag"
       >
-        <span className="mk-grip" aria-hidden="true">
+        <span className="mk-grip flex-none [color:var(--grip)] text-[10px] [letter-spacing:-2px]" aria-hidden="true">
           ⋮⋮
         </span>
         {mark.folder ? <IconFolder /> : <IconFile />}
-        <span className="mk-name">{baseName(mark.path)}</span>
-        {mark.startLine && <span className="mk-lines">{lineLabel(mark.startLine, mark.endLine)}</span>}
-        <span className="mk-where">{where}</span>
-        {!mark.exists && <span className="mk-missing">文件不存在</span>}
+        <span className="mk-name flex-none [max-width:50%] overflow-hidden text-ellipsis whitespace-nowrap [font-family:var(--font-code)] text-[12.5px] font-semibold [.mk-row[data-missing]_&]:[text-decoration:line-through]">{baseName(mark.path)}</span>
+        {mark.startLine && <span className="mk-lines flex-none [color:var(--text-dim)] [font-size:var(--fs-cap)]">{lineLabel(mark.startLine, mark.endLine)}</span>}
+        <span className="mk-where flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap [direction:rtl] text-left [color:var(--text-faint)] [font-family:var(--font-code)] text-[11.5px]">{where}</span>
+        {!mark.exists && <span className="mk-missing flex-none [color:var(--error-text)] [font-size:var(--fs-cap)]">文件不存在</span>}
       </div>
-      <div className="mk-row-body">
+      <div className="mk-row-body [padding:0_10px_8px_30px] [.mk-side_&]:pl-2.5">
         <textarea
           ref={noteRef}
-          className="mk-note"
+          className="mk-note [.mk-row[data-missing]_&]:[opacity:0.55] w-full min-h-7 [resize:vertical] [padding:4px_8px] [border:1px_solid_transparent] [border-radius:var(--r-m)] bg-transparent [color:var(--text)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [font-family:inherit] [font-size:var(--fs-sm)] [line-height:1.55] outline-none hover:[border-color:var(--border)] focus:[border-color:var(--border-strong)] focus:[background:var(--bg-header)] placeholder:[color:var(--text-faint)]"
           value={note}
           rows={Math.min(6, Math.max(1, note.split("\n").length))}
           placeholder="写点说明：这个文件是什么、要 AI 注意什么"
@@ -628,10 +628,10 @@ function FileRow({ mark, folder, link, topics, vscode, focus }: { mark: FileMark
           onBlur={save}
           data-testid="mark-note"
         />
-        <div className="mk-actions">
+        <div className="mk-actions flex items-center gap-3 pt-0.5 [.mk-side_&]:flex-wrap [.mk-side_&]:[gap:4px_10px]">
           {!mark.folder && mark.exists && (
             <input
-              className="mk-range"
+              className="mk-range w-18 h-5.5 [padding:0_6px] [border:1px_solid_var(--border)] [border-radius:var(--r-s)] bg-transparent [color:var(--text)] [font-family:var(--font-code)] text-[11.5px] outline-none focus:[border-color:var(--border-strong)]"
               value={range}
               placeholder="行号"
               aria-label={`行号 ${baseName(mark.path)}`}
@@ -643,18 +643,18 @@ function FileRow({ mark, folder, link, topics, vscode, focus }: { mark: FileMark
           )}
           <TopicSelect link={link} mark={mark} topics={topics} />
           <SavedNote saving={saving} />
-          <span className="spacer" />
+          <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
           {!mark.folder && (
-            <button type="button" className="mk-link" disabled={!mark.exists} title="在查看器里打开，标出书签的行" onClick={look} data-testid="mark-view">
+            <button type="button" className="mk-link border-0 p-0 bg-none [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-cap)] cursor-pointer whitespace-nowrap enabled:hover:[color:var(--text)] enabled:hover:underline enabled:hover:[text-underline-offset:2px] disabled:[opacity:0.45] disabled:cursor-default [&.danger]:[color:var(--error-text)] [&.danger]:font-semibold" disabled={!mark.exists} title="在查看器里打开，标出书签的行" onClick={look} data-testid="mark-view">
               查看
             </button>
           )}
           {vscode && (
-            <button type="button" className="mk-link" disabled={!mark.exists} onClick={() => void openInEditor(link, { path: mark.path }, mark.startLine ?? undefined).catch(fail)}>
+            <button type="button" className="mk-link border-0 p-0 bg-none [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-cap)] cursor-pointer whitespace-nowrap enabled:hover:[color:var(--text)] enabled:hover:underline enabled:hover:[text-underline-offset:2px] disabled:[opacity:0.45] disabled:cursor-default [&.danger]:[color:var(--error-text)] [&.danger]:font-semibold" disabled={!mark.exists} onClick={() => void openInEditor(link, { path: mark.path }, mark.startLine ?? undefined).catch(fail)}>
               VS Code 打开
             </button>
           )}
-          <button type="button" className="mk-link" disabled={!mark.exists} onClick={() => void revealInExplorer(link, { path: mark.path }).catch(fail)}>
+          <button type="button" className="mk-link border-0 p-0 bg-none [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-cap)] cursor-pointer whitespace-nowrap enabled:hover:[color:var(--text)] enabled:hover:underline enabled:hover:[text-underline-offset:2px] disabled:[opacity:0.45] disabled:cursor-default [&.danger]:[color:var(--error-text)] [&.danger]:font-semibold" disabled={!mark.exists} onClick={() => void revealInExplorer(link, { path: mark.path }).catch(fail)}>
             在资源管理器中显示
           </button>
           <DeleteLink link={link} id={mark.id} />
@@ -677,9 +677,9 @@ function ChatRow({ mark, link, state, focus }: { mark: ChatMark; link: HostLink;
   const long = mark.quote.length > 280 || mark.quote.split("\n").length > 6;
 
   return (
-    <article ref={rowRef} className="mk-row" data-testid="mark-row" data-kind="chat" data-missing={gone || undefined} data-flash={flash || undefined} data-mark-id={mark.id}>
+    <article ref={rowRef} className="mk-row [border:1px_solid_var(--border)] [border-radius:var(--r-l)] [background:var(--panel)] [transition:border-color_0.3s,box-shadow_0.3s] [.mk-row_+_&]:mt-2 data-[flash]:[border-color:var(--primary)] data-[flash]:[box-shadow:0_0_0_2px_color-mix(in_srgb,var(--primary)_25%,transparent)] motion-reduce:[transition:none] [.mk-side_.mk-row_+_&]:mt-0" data-testid="mark-row" data-kind="chat" data-missing={gone || undefined} data-flash={flash || undefined} data-mark-id={mark.id}>
       <div
-        className="mk-row-head"
+        className="mk-row-head flex items-center gap-1.75 [padding:7px_10px_4px] cursor-grab select-none min-w-0 active:[cursor:grabbing] [&_svg]:flex-none [&_svg]:[color:var(--text-dim)] [.mk-row[data-missing]_&]:[opacity:0.55]"
         draggable
         title={`${from}\n拖到会话的输入框，作为引文交给 AI`}
         onDragStart={(e) => {
@@ -688,25 +688,25 @@ function ChatRow({ mark, link, state, focus }: { mark: ChatMark; link: HostLink;
         }}
         data-testid="mark-drag"
       >
-        <span className="mk-grip" aria-hidden="true">
+        <span className="mk-grip flex-none [color:var(--grip)] text-[10px] [letter-spacing:-2px]" aria-hidden="true">
           ⋮⋮
         </span>
         <IconChat />
-        <span className="mk-from">{from}</span>
-        {gone && <span className="mk-missing">{session ? "这段回复不在了" : "会话已删除"}</span>}
+        <span className="mk-from flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap [color:var(--text-dim)] [font-size:var(--fs-cap)]">{from}</span>
+        {gone && <span className="mk-missing flex-none [color:var(--error-text)] [font-size:var(--fs-cap)]">{session ? "这段回复不在了" : "会话已删除"}</span>}
       </div>
-      <div className="mk-row-body">
-        <blockquote className={open || !long ? "mk-quote" : "mk-quote clamped"} data-testid="mark-quote">
+      <div className="mk-row-body [padding:0_10px_8px_30px] [.mk-side_&]:pl-2.5">
+        <blockquote className={open || !long ? "mk-quote [margin:2px_0_4px] [padding:4px_10px] [border-left:3px_solid_color-mix(in_srgb,var(--primary)_45%,transparent)] [color:var(--text)] [font-size:var(--fs-sm)] [line-height:1.6] whitespace-pre-wrap wrap-anywhere [&.clamped]:[display:-webkit-box] [&.clamped]:[-webkit-line-clamp:6] [&.clamped]:[-webkit-box-orient:vertical] [&.clamped]:overflow-hidden [.mk-row[data-missing]_&]:[opacity:0.7]" : "mk-quote [margin:2px_0_4px] [padding:4px_10px] [border-left:3px_solid_color-mix(in_srgb,var(--primary)_45%,transparent)] [color:var(--text)] [font-size:var(--fs-sm)] [line-height:1.6] whitespace-pre-wrap wrap-anywhere [&.clamped]:[display:-webkit-box] [&.clamped]:[-webkit-line-clamp:6] [&.clamped]:[-webkit-box-orient:vertical] [&.clamped]:overflow-hidden [.mk-row[data-missing]_&]:[opacity:0.7] clamped"} data-testid="mark-quote">
           {mark.quote}
         </blockquote>
         {long && (
-          <button type="button" className="mk-link mk-more" onClick={() => setOpen((v) => !v)}>
+          <button type="button" className="mk-link border-0 p-0 bg-none [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-cap)] cursor-pointer whitespace-nowrap enabled:hover:[color:var(--text)] enabled:hover:underline enabled:hover:[text-underline-offset:2px] disabled:[opacity:0.45] disabled:cursor-default [&.danger]:[color:var(--error-text)] [&.danger]:font-semibold mk-more [margin:0_0_4px_10px]" onClick={() => setOpen((v) => !v)}>
             {open ? "收起" : "展开全文"}
           </button>
         )}
         <textarea
           ref={noteRef}
-          className="mk-note"
+          className="mk-note [.mk-row[data-missing]_&]:[opacity:0.55] w-full min-h-7 [resize:vertical] [padding:4px_8px] [border:1px_solid_transparent] [border-radius:var(--r-m)] bg-transparent [color:var(--text)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [font-family:inherit] [font-size:var(--fs-sm)] [line-height:1.55] outline-none hover:[border-color:var(--border)] focus:[border-color:var(--border-strong)] focus:[background:var(--bg-header)] placeholder:[color:var(--text-faint)]"
           value={note}
           rows={Math.min(6, Math.max(1, note.split("\n").length))}
           placeholder="写点说明：为什么记下这段"
@@ -715,13 +715,13 @@ function ChatRow({ mark, link, state, focus }: { mark: ChatMark; link: HostLink;
           onBlur={save}
           data-testid="mark-note"
         />
-        <div className="mk-actions">
+        <div className="mk-actions flex items-center gap-3 pt-0.5 [.mk-side_&]:flex-wrap [.mk-side_&]:[gap:4px_10px]">
           <TopicSelect link={link} mark={mark} topics={state.topics} />
           <SavedNote saving={saving} />
-          <span className="spacer" />
+          <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
           <button
             type="button"
-            className="mk-link"
+            className="mk-link border-0 p-0 bg-none [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-cap)] cursor-pointer whitespace-nowrap enabled:hover:[color:var(--text)] enabled:hover:underline enabled:hover:[text-underline-offset:2px] disabled:[opacity:0.45] disabled:cursor-default [&.danger]:[color:var(--error-text)] [&.danger]:font-semibold"
             disabled={gone || !task}
             title={gone ? "原来的回复已经不在了" : task ? "在主窗口打开这段对话，定位到这段话" : "这是专题会话，到专题页里打开"}
             onClick={() => openPassage(mark)}
@@ -729,7 +729,7 @@ function ChatRow({ mark, link, state, focus }: { mark: ChatMark; link: HostLink;
           >
             打开对话
           </button>
-          <button type="button" className="mk-link" onClick={() => void copyText(mark.quote).then(() => toast({ text: "已复制原文" }))}>
+          <button type="button" className="mk-link border-0 p-0 bg-none [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-cap)] cursor-pointer whitespace-nowrap enabled:hover:[color:var(--text)] enabled:hover:underline enabled:hover:[text-underline-offset:2px] disabled:[opacity:0.45] disabled:cursor-default [&.danger]:[color:var(--error-text)] [&.danger]:font-semibold" onClick={() => void copyText(mark.quote).then(() => toast({ text: "已复制原文" }))}>
             复制原文
           </button>
           <DeleteLink link={link} id={mark.id} />

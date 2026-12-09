@@ -20,7 +20,7 @@ export function CopyId({ id, label, className, testId }: { id: string; label: st
   return (
     <button
       type="button"
-      className={`copy-id${className ? ` ${className}` : ""}${copied ? " copied" : ""}`}
+      className={`copy-id [color:var(--text-dim)] [&.copied]:[color:var(--running-text)]${className ? ` ${className}` : ""}${copied ? " copied" : ""}`}
       title={`${label} ID：${id}\n点击复制`}
       aria-label={`复制${label} ID`}
       onClick={(e) => {

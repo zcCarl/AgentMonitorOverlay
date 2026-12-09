@@ -82,21 +82,21 @@ export function TodoBindDialog({ view: first, target, onClose }: { view: TodoVie
   return (
     <Modal className="todo-bind-dialog" label="绑定到待办" testId="todo-bind-dialog" onClose={onClose}>
       <span className="modal-title">绑定到待办 · {target.sessionId ? target.sessionTitle || "会话" : target.taskTitle || "未命名任务"}</span>
-      <span className="settings-hint">选一条便签里的待办，绑定到{what}。绑定后，在便签的待办里点这条后面的标签，Studio 就打开{what}。绑定只记在这台电脑上。</span>
-      <input className="todo-bind-search" type="search" placeholder="搜索待办" aria-label="搜索待办" value={query} autoFocus onChange={(e) => setQuery(e.target.value)} />
-      <div className="todo-bind-list" role="list">
+      <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">选一条便签里的待办，绑定到{what}。绑定后，在便签的待办里点这条后面的标签，Studio 就打开{what}。绑定只记在这台电脑上。</span>
+      <input className="todo-bind-search [padding:5px_10px] [border:1px_solid_var(--border-strong)] [border-radius:var(--r-m)] [background:var(--panel)] [color:var(--text)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-sm)] outline-none focus:[border-color:var(--primary)]" type="search" placeholder="搜索待办" aria-label="搜索待办" value={query} autoFocus onChange={(e) => setQuery(e.target.value)} />
+      <div className="todo-bind-list flex flex-col gap-2.5 max-h-85 overflow-y-auto" role="list">
         {groups.map((g) => (
           <div key={g.list} className="todo-bind-group" role="group" aria-label={g.name}>
-            <div className="todo-bind-label">{g.name}</div>
+            <div className="todo-bind-label [padding:0_4px_2px] [font-size:var(--fs-cap)] [color:var(--text-faint)]">{g.name}</div>
             {g.items.map((item) => {
               const l = view.links[item.id];
               const here = sameTarget(l, target);
               return (
-                <div key={item.id} className="todo-bind-row" role="listitem" data-bound={here ? "" : undefined} data-testid="todo-bind-item">
-                  <button type="button" className="todo-bind-pick" disabled={busy || here} title={here ? `已经绑定到${what}` : l ? `改绑到${what}（现在绑定在「${tagOf(l)}」）` : `绑定到${what}`} onClick={() => void bind(item, false)}>
-                    <span className="todo-bind-box" aria-hidden="true">{here ? "✓" : ""}</span>
-                    <span className="todo-bind-text">{item.text}</span>
-                    {l && <span className="todo-bind-tag">{here ? "已绑定在这里" : `已绑定：${tagOf(l)}`}</span>}
+                <div key={item.id} className="todo-bind-row flex items-center gap-1.5 data-[bound]:[background:var(--selected)] data-[bound]:[border-radius:var(--r-m)]" role="listitem" data-bound={here ? "" : undefined} data-testid="todo-bind-item">
+                  <button type="button" className="todo-bind-pick flex-1 min-w-0 flex items-start gap-2 [padding:5px_6px] border-0 [border-radius:var(--r-m)] bg-transparent [color:var(--text)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-sm)] text-left cursor-pointer enabled:hover:[background:var(--chip)] disabled:cursor-default" disabled={busy || here} title={here ? `已经绑定到${what}` : l ? `改绑到${what}（现在绑定在「${tagOf(l)}」）` : `绑定到${what}`} onClick={() => void bind(item, false)}>
+                    <span className="todo-bind-box flex-none w-3.5 h-3.5 mt-0.75 grid [place-items:center] [border:1.3px_solid_var(--text-dim)] [border-radius:2px] text-[10px] [line-height:1]" aria-hidden="true">{here ? "✓" : ""}</span>
+                    <span className="todo-bind-text flex-1 min-w-0 wrap-anywhere">{item.text}</span>
+                    {l && <span className="todo-bind-tag flex-none max-w-45 overflow-hidden text-ellipsis whitespace-nowrap [font-size:var(--fs-cap)] [color:var(--text-dim)]">{here ? "已绑定在这里" : `已绑定：${tagOf(l)}`}</span>}
                   </button>
                   {here && (
                     <button type="button" className="btn-ghost small" disabled={busy} onClick={() => void bind(item, true)} data-testid="todo-bind-unbind">
@@ -108,15 +108,15 @@ export function TodoBindDialog({ view: first, target, onClose }: { view: TodoVie
             })}
           </div>
         ))}
-        {!groups.length && <div className="settings-hint">没有找到「{query.trim()}」。</div>}
+        {!groups.length && <div className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">没有找到「{query.trim()}」。</div>}
       </div>
       {error && (
         <span className="form-error" role="alert">
           {error}
         </span>
       )}
-      <div className="description-dialog-actions">
-        <span className="spacer" />
+      <div className="description-dialog-actions flex items-center gap-2">
+        <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
         <button type="button" className="btn-ghost" onClick={onClose}>
           关闭
         </button>

@@ -41,19 +41,19 @@ export function ExperimentalSection({ link, on }: { link: HostLink; on: readonly
 
   const stage = (f: Row) =>
     f.stage === "dev" && (
-      <span className="settings-tag feature-stage" data-testid={`experimental-${f.id}-stage`}>
+      <span className="settings-tag [padding:0_6px] [border-radius:8px] [background:var(--chip)] text-[11px] [color:var(--text-dim)] feature-stage ml-1.5" data-testid={`experimental-${f.id}-stage`}>
         开发中
       </span>
     );
   const check = (f: Row, off = false) => (
-    <label className={off ? "settings-row feature-row off" : "settings-row feature-row"}>
+    <label className={off ? "settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5 feature-row items-start cursor-pointer [&_input]:mt-0.75 [&.off]:[opacity:0.55] [&.off]:cursor-default off" : "settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5 feature-row items-start cursor-pointer [&_input]:mt-0.75 [&.off]:[opacity:0.55] [&.off]:cursor-default"}>
       <input type="checkbox" checked={shown.includes(f.id)} disabled={busy || off} onChange={(e) => void toggle(f.id, e.target.checked)} data-testid={`experimental-${f.id}`} />
-      <span className="feature-text">
-        <span className="settings-label">
+      <span className="feature-text flex flex-col gap-0.5 flex-1 min-w-0">
+        <span className="settings-label text-[13px] [color:var(--text-dim)] min-w-12 [.maintenance-cli_&]:min-w-22 [.maintenance-cli_&]:flex-none [.subsession-field_>_&]:flex-none [.subsession-field_>_&]:w-19 [.subsession-field_>_&]:pt-1.25">
           {f.label}
           {stage(f)}
         </span>
-        <span className="settings-hint">{f.hint}</span>
+        <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">{f.hint}</span>
       </span>
     </label>
   );
@@ -68,47 +68,47 @@ export function ExperimentalSection({ link, on }: { link: HostLink; on: readonly
     const options = EXPERIMENTAL_FEATURES.filter((f) => f.parent === feature.id);
     const off = !shown.includes(feature.id);
     return (
-      <section className="settings-section" aria-label={`${feature.label}的设置`} data-testid="experimental-detail">
-        <div className="settings-row feature-detail-head">
+      <section className="settings-section flex flex-col gap-2 pt-3 [border-top:1px_solid_var(--border)] [.settings-page_>_&:first-child]:[border-top:none] [.settings-page_>_&:first-child]:pt-0 [.models-detail_>_&:first-of-type]:[border-top:none] [.models-detail_>_&:first-of-type]:pt-0 [.channel-page_>_&:first-child]:[border-top:none] [.channel-page_>_&:first-child]:pt-0 [&_>_.chips]:justify-start" aria-label={`${feature.label}的设置`} data-testid="experimental-detail">
+        <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5 feature-detail-head gap-2.5">
           <button type="button" className="btn-ghost small" onClick={() => setDetail(null)} data-testid="experimental-back">
             ‹ 测试功能
           </button>
-          <span className="settings-heading">{feature.label}</span>
+          <span className="settings-heading [font-family:var(--font-display)] font-bold">{feature.label}</span>
         </div>
         {check(feature)}
         {feature.has && feature.has.length > 0 && (
           <>
-            <span className="settings-label feature-group">已经有的（打开「{feature.label}」就有）</span>
-            <ul className="feature-has">
+            <span className="settings-label text-[13px] [color:var(--text-dim)] min-w-12 [.maintenance-cli_&]:min-w-22 [.maintenance-cli_&]:flex-none [.subsession-field_>_&]:flex-none [.subsession-field_>_&]:w-19 [.subsession-field_>_&]:pt-1.25 feature-group mt-1.5 font-semibold [&:not(amo-x)]:[color:var(--text)]">已经有的（打开「{feature.label}」就有）</span>
+            <ul className="feature-has m-0 pl-5.5 flex flex-col gap-1.5 [&_li]:text-[13px]">
               {feature.has.map((h) => (
                 <li key={h.label}>
                   <b>{h.label}</b>
-                  <span className="settings-hint">{h.hint}</span>
+                  <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">{h.hint}</span>
                 </li>
               ))}
             </ul>
           </>
         )}
-        <span className="settings-label feature-group">开发中的，可以单独打开试</span>
-        {off && options.length > 0 && <span className="settings-hint">「{feature.label}」关着，下面这些都不生效；先打开上面的总开关。</span>}
-        {options.length ? options.map((f) => <div key={f.id}>{check(f, off)}</div>) : <span className="settings-hint">现在没有。</span>}
+        <span className="settings-label text-[13px] [color:var(--text-dim)] min-w-12 [.maintenance-cli_&]:min-w-22 [.maintenance-cli_&]:flex-none [.subsession-field_>_&]:flex-none [.subsession-field_>_&]:w-19 [.subsession-field_>_&]:pt-1.25 feature-group mt-1.5 font-semibold [&:not(amo-x)]:[color:var(--text)]">开发中的，可以单独打开试</span>
+        {off && options.length > 0 && <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">「{feature.label}」关着，下面这些都不生效；先打开上面的总开关。</span>}
+        {options.length ? options.map((f) => <div key={f.id}>{check(f, off)}</div>) : <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">现在没有。</span>}
         {failed}
       </section>
     );
   }
 
   return (
-    <section className="settings-section" aria-label="测试功能">
-      <span className="settings-heading">测试功能</span>
-      <span className="settings-hint">还在试的新功能，默认都关着。打开后入口才出现；用着别扭、出错可以随时关掉，关掉不影响任务和会话的数据。</span>
+    <section className="settings-section flex flex-col gap-2 pt-3 [border-top:1px_solid_var(--border)] [.settings-page_>_&:first-child]:[border-top:none] [.settings-page_>_&:first-child]:pt-0 [.models-detail_>_&:first-of-type]:[border-top:none] [.models-detail_>_&:first-of-type]:pt-0 [.channel-page_>_&:first-child]:[border-top:none] [.channel-page_>_&:first-child]:pt-0 [&_>_.chips]:justify-start" aria-label="测试功能">
+      <span className="settings-heading [font-family:var(--font-display)] font-bold">测试功能</span>
+      <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">还在试的新功能，默认都关着。打开后入口才出现；用着别扭、出错可以随时关掉，关掉不影响任务和会话的数据。</span>
       {EXPERIMENTAL_FEATURES.filter((f) => !f.parent).map((f) => {
         const options = EXPERIMENTAL_FEATURES.filter((o) => o.parent === f.id);
         const tried = options.filter((o) => shown.includes(o.id)).length;
         return (
-          <div key={f.id} className="feature-with-detail">
+          <div key={f.id} className="feature-with-detail flex flex-col gap-1">
             {check(f)}
             {options.length > 0 && (
-              <button type="button" className="btn-ghost small feature-detail-open" onClick={() => setDetail(f.id)} title={`${f.label}里已经有什么，还有哪些开发中的选项可以单独打开`} data-testid={`experimental-${f.id}-open`}>
+              <button type="button" className="btn-ghost small feature-detail-open self-start ml-5.5" onClick={() => setDetail(f.id)} title={`${f.label}里已经有什么，还有哪些开发中的选项可以单独打开`} data-testid={`experimental-${f.id}-open`}>
                 详细设置{tried ? ` · 开了 ${tried} 项` : ""} ›
               </button>
             )}

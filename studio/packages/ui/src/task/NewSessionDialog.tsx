@@ -81,18 +81,18 @@ export function NewSessionDialog({ link, task, profiles, remote, busy, onClose, 
   }
 
   return (
-    <Modal className="new-session-dialog" labelledBy="new-session-title" testId="new-session-dialog" busy={busy} onClose={onClose}>
-      <div className="fork-head">
+    <Modal className="new-session-dialog w-170 [max-width:calc(100vw_-_40px)] gap-3 [&_.new-session-text]:h-auto [&_.new-session-text]:min-h-16 [&_.new-session-text]:[padding:6px_10px] [&_.new-session-text]:[resize:vertical] [&_.new-session-text]:[line-height:1.5] [&_.new-session-model]:gap-1.5 [&_.presets]:flex [&_.presets]:flex-wrap [&_.presets]:items-center [&_.presets]:gap-1.5" labelledBy="new-session-title" testId="new-session-dialog" busy={busy} onClose={onClose}>
+      <div className="fork-head flex items-baseline gap-2.5">
         <span className="modal-title" id="new-session-title">
           新会话
         </span>
-        <span className="fork-from">{remote ? `在 ${remote.name} 上的「${task.title}」里` : `在「${task.title}」里`}</span>
+        <span className="fork-from [color:var(--text-faint)] [font-size:var(--fs-cap)] min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">{remote ? `在 ${remote.name} 上的「${task.title}」里` : `在「${task.title}」里`}</span>
       </div>
-      <div className="fork-field">
-        <span className="fork-label">名称</span>
+      <div className="fork-field grid [grid-template-columns:64px_1fr] gap-2.5 items-start [&_>_div]:flex [&_>_div]:flex-col [&_>_div]:gap-1 [&_>_div]:min-w-0">
+        <span className="fork-label [color:var(--text-dim)] [font-size:var(--fs-cap)] [letter-spacing:var(--ls-label)] [line-height:var(--ctl)] whitespace-nowrap [.fork-summary_&]:[line-height:1.6] [&:not(amo-x)]:[.fork-sub_&]:[line-height:1.4]">名称</span>
         <div>
           <input
-            className="fork-input"
+            className="fork-input w-full [height:var(--ctl)] [border:1px_solid_var(--border)] [border-radius:var(--r-btn)] [background:var(--bg)] [color:var(--text)] [padding:0_10px] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-sm)]"
             aria-label="会话名称"
             value={title}
             maxLength={100}
@@ -108,14 +108,14 @@ export function NewSessionDialog({ link, task, profiles, remote, busy, onClose, 
             data-testid="new-session-title"
             autoFocus
           />
-          {titleOff && <span className="settings-hint">{remote!.name} 上的 Studio 要更新到 {REMOTE_SESSION_TITLE_SINCE} 或更新的版本，才能在这里给新会话起名；现在按那边的规则自动起名。</span>}
+          {titleOff && <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">{remote!.name} 上的 Studio 要更新到 {REMOTE_SESSION_TITLE_SINCE} 或更新的版本，才能在这里给新会话起名；现在按那边的规则自动起名。</span>}
         </div>
       </div>
-      <div className="fork-field">
-        <span className="fork-label">第一句话</span>
+      <div className="fork-field grid [grid-template-columns:64px_1fr] gap-2.5 items-start [&_>_div]:flex [&_>_div]:flex-col [&_>_div]:gap-1 [&_>_div]:min-w-0">
+        <span className="fork-label [color:var(--text-dim)] [font-size:var(--fs-cap)] [letter-spacing:var(--ls-label)] [line-height:var(--ctl)] whitespace-nowrap [.fork-summary_&]:[line-height:1.6] [&:not(amo-x)]:[.fork-sub_&]:[line-height:1.4]">第一句话</span>
         <div>
           <textarea
-            className="fork-input new-session-text"
+            className="fork-input w-full [height:var(--ctl)] [border:1px_solid_var(--border)] [border-radius:var(--r-btn)] [background:var(--bg)] [color:var(--text)] [padding:0_10px] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-sm)] new-session-text"
             aria-label="第一句话"
             rows={3}
             value={text}
@@ -131,28 +131,28 @@ export function NewSessionDialog({ link, task, profiles, remote, busy, onClose, 
           />
         </div>
       </div>
-      <div className="fork-field">
-        <span className="fork-label">模型</span>
+      <div className="fork-field grid [grid-template-columns:64px_1fr] gap-2.5 items-start [&_>_div]:flex [&_>_div]:flex-col [&_>_div]:gap-1 [&_>_div]:min-w-0">
+        <span className="fork-label [color:var(--text-dim)] [font-size:var(--fs-cap)] [letter-spacing:var(--ls-label)] [line-height:var(--ctl)] whitespace-nowrap [.fork-summary_&]:[line-height:1.6] [&:not(amo-x)]:[.fork-sub_&]:[line-height:1.4]">模型</span>
         <div className="new-session-model">
           {remote ? (
             remote.allowed.length === 0 ? (
-              <span className="settings-hint">{remote.name} 没有允许远程新开会话的模型：在那台电脑顶栏的「远程」→「远程设置」里勾选。</span>
+              <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">{remote.name} 没有允许远程新开会话的模型：在那台电脑顶栏的「远程」→「远程设置」里勾选。</span>
             ) : (
               <>
-                <div className="tray-row" role="group" aria-label="模型">
+                <div className="tray-row flex gap-1.5 flex-wrap items-stretch" role="group" aria-label="模型">
                   {remote.allowed.map((id) => (
                     <button key={id} type="button" className="chip" aria-pressed={pick.profileId === id} disabled={busy || !!remote.blocked} onClick={() => setPick({ profileId: id, model: null })} data-testid="new-session-remote-model">
                       {label(id)}
                     </button>
                   ))}
                 </div>
-                <span className="settings-hint">只列 {remote.name} 允许的模型；思考强度和审批按那台电脑的设置（它的远程设置里定的权限）。</span>
+                <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">只列 {remote.name} 允许的模型；思考强度和审批按那台电脑的设置（它的远程设置里定的权限）。</span>
               </>
             )
           ) : (
             <>
               <ModelRow link={link} profiles={profiles} pick={pick} onPick={(next) => choose(next)} drawer={drawer} onToggleDrawer={() => setDrawer((v) => !v)} small />
-              <div className="cbar">
+              <div className="cbar flex items-center gap-2 flex-wrap [padding:8px_10px] [border-top:1px_solid_var(--border)] [&.presets]:pt-1.5 [&.presets]:pb-2 [.new-session-dialog_.new-session-model_&]:flex [.new-session-dialog_.new-session-model_&]:flex-wrap [.new-session-dialog_.new-session-model_&]:items-center [.new-session-dialog_.new-session-model_&]:gap-2">
                 {model && model.efforts.length > 0 && <EffortBars efforts={model.efforts} value={options.effort ?? null} fallback={model.defaultEffort} onChange={(effort) => setOptions((o) => ({ ...o, effort }))} small />}
                 <FastToggle fast={model?.fast} value={options.fast} onChange={(fast) => setOptions((o) => ({ ...o, fast }))} small />
               </div>
@@ -161,32 +161,32 @@ export function NewSessionDialog({ link, task, profiles, remote, busy, onClose, 
         </div>
       </div>
       {!remote && (
-        <div className="fork-field">
-          <span className="fork-label">审批</span>
+        <div className="fork-field grid [grid-template-columns:64px_1fr] gap-2.5 items-start [&_>_div]:flex [&_>_div]:flex-col [&_>_div]:gap-1 [&_>_div]:min-w-0">
+          <span className="fork-label [color:var(--text-dim)] [font-size:var(--fs-cap)] [letter-spacing:var(--ls-label)] [line-height:var(--ctl)] whitespace-nowrap [.fork-summary_&]:[line-height:1.6] [&:not(amo-x)]:[.fork-sub_&]:[line-height:1.4]">审批</span>
           <div>
             {choices ? (
               <PermissionSegments choices={choices} value={options.permission ?? null} onChange={(permission) => setOptions((o) => ({ ...o, permission }))} expanded={morePerms} onExpand={() => setMorePerms(true)} />
             ) : (
-              <span className="settings-hint">正在读取这个模型的选项…</span>
+              <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">正在读取这个模型的选项…</span>
             )}
           </div>
         </div>
       )}
-      <div className="fork-field" data-testid="new-session-mcp">
-        <span className="fork-label">MCP</span>
+      <div className="fork-field grid [grid-template-columns:64px_1fr] gap-2.5 items-start [&_>_div]:flex [&_>_div]:flex-col [&_>_div]:gap-1 [&_>_div]:min-w-0" data-testid="new-session-mcp">
+        <span className="fork-label [color:var(--text-dim)] [font-size:var(--fs-cap)] [letter-spacing:var(--ls-label)] [line-height:var(--ctl)] whitespace-nowrap [.fork-summary_&]:[line-height:1.6] [&:not(amo-x)]:[.fork-sub_&]:[line-height:1.4]">MCP</span>
         <McpPick {...(remote ? { where: remote.name } : {})} state={mcp} want={mcpWant} onWant={setMcpWant} old={!mcpOk} disabled={busy || !!remote?.blocked} />
       </div>
       {!remote && settings?.presets?.length ? (
         <PresetChips presets={settings.presets} profiles={profiles} pick={pick} options={options} onPick={(next, keep) => choose(next, keep)} />
       ) : null}
       {remote?.blocked && (
-        <span className="settings-hint" role="note">
+        <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]" role="note">
           {remote.blocked}
         </span>
       )}
-      <div className="fork-actions">
-        <span className="settings-hint">{remote ? `会话在 ${remote.name} 上跑，用那边的模型账号` : "同一任务里的会话共用任务的项目文件夹"}</span>
-        <span className="spacer" />
+      <div className="fork-actions flex items-center gap-2">
+        <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">{remote ? `会话在 ${remote.name} 上跑，用那边的模型账号` : "同一任务里的会话共用任务的项目文件夹"}</span>
+        <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
         <button type="button" className="btn-ghost" onClick={onClose}>
           取消
         </button>

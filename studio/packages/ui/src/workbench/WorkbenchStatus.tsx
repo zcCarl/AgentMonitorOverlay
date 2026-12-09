@@ -23,7 +23,7 @@ export function orcaState(status: SessionStatus | null): AgentDotState {
 export function WorkbenchStatus({ status, size = "md" }: { status: SessionStatus | null; size?: "sm" | "md" }) {
   const label = status ? SESSION_LOOK[status].label : "无会话";
   return (
-    <span className="wb-state inline-flex shrink-0 items-center" data-state={status ?? "none"} data-size={size} role="img" aria-label={label}>
+    <span className="wb-state flex-none inline-flex shrink-0 items-center" data-state={status ?? "none"} data-size={size} role="img" aria-label={label}>
       <AgentStateDot state={orcaState(status)} size={size} title={label} />
     </span>
   );

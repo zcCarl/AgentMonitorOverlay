@@ -32,17 +32,17 @@ export function RelayCard({ link, relay, tasks, className = "relay-card" }: { li
   };
   return (
     <div className={className} role="group" aria-label="传话" data-testid="relay-card">
-      <span className="relay-head">
-        <span className="relay-mark">传话</span>
+      <span className="relay-head flex items-center gap-2 [font-size:var(--fs-sm)] font-semibold">
+        <span className="relay-mark [padding:0_6px] [border-radius:var(--r-btn)] [background:var(--attention)] [color:var(--on-attention,#1b1b1b)] text-[11px] leading-[18px]">传话</span>
         主控「{title(relay.fromTaskId)}」→「{title(relay.toTaskId)}」
       </span>
-      <p className="relay-text">{relay.text}</p>
+      <p className="relay-text m-0 [font-size:var(--fs-sm)] [line-height:1.6] whitespace-pre-wrap [max-height:9.6em] overflow-auto [.focus-relay_&]:text-[12px] [.focus-relay_&]:[max-height:6.4em]">{relay.text}</p>
       {error && (
         <span className="form-error" role="alert">
           {error}
         </span>
       )}
-      <span className="relay-actions">
+      <span className="relay-actions flex justify-end gap-2">
         <button type="button" className="btn-ghost small" disabled={busy} onClick={() => void act("dismiss")} data-testid="relay-dismiss">
           不发
         </button>
@@ -59,7 +59,7 @@ export function RelayBanner({ link, relays, tasks }: { link: HostLink; relays: r
   const pending = relays.filter((r) => r.state === "pending");
   if (!pending.length) return null;
   return (
-    <div className="relay-banner" data-testid="relay-banner">
+    <div className="relay-banner [.taskpage_>_&]:[margin:10px_24px_0] flex flex-col gap-1.5 [margin:0_0_8px]" data-testid="relay-banner">
       {pending.map((r) => (
         <RelayCard key={r.id} link={link} relay={r} tasks={tasks} />
       ))}

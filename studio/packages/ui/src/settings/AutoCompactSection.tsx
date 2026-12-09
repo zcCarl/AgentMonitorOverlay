@@ -23,9 +23,9 @@ export function AutoCompactSection({ link, settings, profile }: { link: HostLink
 
   if (profile.runtime === "dsh")
     return (
-      <section className="settings-section" aria-label="自动压缩点">
-        <span className="settings-heading">自动压缩点</span>
-        <span className="settings-hint" data-testid="auto-compact-dsh">
+      <section className="settings-section flex flex-col gap-2 pt-3 [border-top:1px_solid_var(--border)] [.settings-page_>_&:first-child]:[border-top:none] [.settings-page_>_&:first-child]:pt-0 [.models-detail_>_&:first-of-type]:[border-top:none] [.models-detail_>_&:first-of-type]:pt-0 [.channel-page_>_&:first-child]:[border-top:none] [.channel-page_>_&:first-child]:pt-0 [&_>_.chips]:justify-start" aria-label="自动压缩点">
+        <span className="settings-heading [font-family:var(--font-display)] font-bold">自动压缩点</span>
+        <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]" data-testid="auto-compact-dsh">
           DSH 自己管理：上下文到模型窗口的 80% 时自动压缩，Studio 不能改。
         </span>
       </section>
@@ -55,11 +55,11 @@ export function AutoCompactSection({ link, settings, profile }: { link: HostLink
   }
 
   return (
-    <section className="settings-section" aria-label="自动压缩点">
-      <div className="settings-row">
-        <span className="settings-heading">自动压缩点</span>
-        {own === undefined && <span className="settings-tag" data-testid="auto-compact-shared-tag">默认</span>}
-        <span className="spacer" />
+    <section className="settings-section flex flex-col gap-2 pt-3 [border-top:1px_solid_var(--border)] [.settings-page_>_&:first-child]:[border-top:none] [.settings-page_>_&:first-child]:pt-0 [.models-detail_>_&:first-of-type]:[border-top:none] [.models-detail_>_&:first-of-type]:pt-0 [.channel-page_>_&:first-child]:[border-top:none] [.channel-page_>_&:first-child]:pt-0 [&_>_.chips]:justify-start" aria-label="自动压缩点">
+      <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5">
+        <span className="settings-heading [font-family:var(--font-display)] font-bold">自动压缩点</span>
+        {own === undefined && <span className="settings-tag [padding:0_6px] [border-radius:8px] [background:var(--chip)] text-[11px] [color:var(--text-dim)]" data-testid="auto-compact-shared-tag">默认</span>}
+        <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
         {own !== undefined && (
           <button type="button" className="btn-ghost small" disabled={busy} onClick={() => void save(null)} title="不再单独设置，跟其他渠道一样用默认值" data-testid="auto-compact-shared">
             恢复默认（{shared === null ? "CLI 决定" : `${k(shared)}k`}）
@@ -75,13 +75,13 @@ export function AutoCompactSection({ link, settings, profile }: { link: HostLink
           </button>
         )}
       </div>
-      <span className="settings-hint">
+      <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">
         这个渠道的会话上下文到这里时自动把对话总结一次。每次模型调用都要把整个上下文读一遍，上下文越大每一步越贵；交给 CLI 时要等到接近模型的整个窗口（Claude 订阅是 100 万）才压缩。
       </span>
       {current === null ? (
-        <span className="settings-hint" data-testid="auto-compact-off">现在由 CLI 自己决定。</span>
+        <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]" data-testid="auto-compact-off">现在由 CLI 自己决定。</span>
       ) : (
-        <div className="settings-row">
+        <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5">
           <input
             className="field"
             inputMode="numeric"
@@ -94,14 +94,14 @@ export function AutoCompactSection({ link, settings, profile }: { link: HostLink
             }}
             data-testid="auto-compact-input"
           />
-          <span className="settings-label">k token</span>
+          <span className="settings-label text-[13px] [color:var(--text-dim)] min-w-12 [.maintenance-cli_&]:min-w-22 [.maintenance-cli_&]:flex-none [.subsession-field_>_&]:flex-none [.subsession-field_>_&]:w-19 [.subsession-field_>_&]:pt-1.25">k token</span>
           <button type="button" className="btn-primary small" disabled={busy || text === k(current)} onClick={submit} data-testid="auto-compact-save">
             保存
           </button>
         </div>
       )}
       {message && (
-        <span className={message.error ? "form-error" : "settings-hint"} role={message.error ? "alert" : "status"}>
+        <span className={message.error ? "form-error" : "settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]"} role={message.error ? "alert" : "status"}>
           {message.text}
         </span>
       )}

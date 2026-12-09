@@ -3,6 +3,8 @@
 > 状态：进行中（2026-12-08 开工）。上一步的工作台接入见 `plans/orca-workbench.md`，其中「保留经典布局」一条被这里取代。
 > 12-09 停在：阶段 1、2 做完（经典布局已删，外壳是 Orca 的标题栏、侧边栏、标签条、状态栏），e2e 全部改到工作台上；阶段 3–5 先做了「换变量」这一步（见下文「旧页面先换变量」），所有窗口已是 Orca 的配色、字体、圆角、按钮、勾选框、下拉框和菜单，还没有逐页改成 Tailwind 组件。阶段 6 只删了经典布局的代码（顶栏、左栏的宽度和折叠、页脚），旧变量和 `data-layout` 那块还在。教程（`docs/tutorial/`）的示意图还画着经典布局，只改了文字里的按钮名，要照工作台重画。第一批提交是 e6aa23df，之后的没提交。
 
+> 12-09 晚：阶段 3–5 的 UI 包部分做完：44 个页面样式表的规则全部变成元素上的 Tailwind 工具类（见下文「页面样式换成工具类」），14 个文件删掉，其余只剩变量、关键帧、元素规则和少数在 className 以外设的类。还没做：中转客户端 `relay-ui` 自己的 `styles.css`（要给它的构建加 Tailwind，改完要 `npm run release -- relay-service` 才到用户手里）；阶段 6。
+
 ## 用户决定
 
 - 2026-12-08：现在的工作台视觉和动效「和 Orca 差得还远」，要完全复刻 Orca，可以重写；AMO 所有功能界面都按 Orca 的视觉表现重做。
@@ -35,6 +37,14 @@
 - `taskAction`：书签、复制编号、归档、专题这些任务操作在任务的「⋯」菜单里。
 - 任务名、状态、专题、项目、编号和会话名、会话编号在检查器（任务页的右栏）顶上；检查器关着时，会话头里还有 `task-title` 和 `task-status`。测试默认开着检查器、开着会话列表（`taskSidebar`，`amo.workbench.sessions`）。
 - 这台机器 12-09 装了 codex CLI（`npm install -g @openai/codex`，用户同意的），用 codex-mock 的用例能跑了。
+
+**页面样式换成工具类**（2026-12-09，阶段 3–5）：一万多条声明逐页手改不现实，用一次性的转换脚本做（脚本不进仓库，做法记在这里，以后照着改）：
+- 每条规则挑一个「目标类」（选择器里最右边、自己有规则的页面类），其余部分变成变体：`.a:hover` → `hover:`，`.wb-tab-panel .a` → `[.wb-tab-panel_&]:`，`.a button` → `[&_button]:`，`@container pane (max-width: 560px)` → `@max-[560px]/pane:`。这样特异性和原来一样。类名本身留在元素上，e2e 和代码里的 `querySelector` 还靠它。
+- Tailwind 按属性排序，不按样式表顺序：`[border:…]`、`[font:…]`、`[background:…]` 这类简写会排在 `border-color` 之类长写后面，所以碰上同族长写时拆成长写；同一元素上两条特异性相同、可能同时生效的规则，后写的那条加 `:not(amo-x)`（多一个元素的特异性，匹配所有元素），保住原来的胜负。共用控件（`btn-ghost`、`field`、`chip`）还在 `legacy` 层，页面工具类会盖过它们；原来共用控件赢的地方，把共用控件那条写成工具类补在元素上。
+- 只在 className 以外出现的类（`<body>` 上的 `focus-mode`、通过 props 传的 `mark-ds`、`turn`、HTML 字符串里的类）保留原规则，放在样式表自己的 `@layer utilities {}` 里（`vite.config.ts` 不把它包进 `legacy`），和工具类按特异性比。
+- `workbench/orca/pages.css` 里给页面类的 Orca 样式也合进了工具类，文件本身原样留着：中转客户端没有 Tailwind，还在引它。`review/floatbox.css` 同理（中转客户端用 FloatBox）。`tracks/tower/tower.css` 是 three.js 页面，不动。
+- e2e 里 `toHaveClass(/x/)` 改成整词匹配：类名串里多了工具类，`/selected/` 会撞上 `[&.selected]:…`。
+- 新写界面直接用 Tailwind 和 `orca/components/ui`；转换出来的长类名串以后改到哪页顺手收拾成 Orca 组件的写法。
 
 **移植时的规矩**：
 - 保留 Orca 的类名组合、尺寸、时长和缓动，只改数据来源和文字（中文）。删掉 AMO 用不到的分支（插件主题、窗口材质、移动端）。

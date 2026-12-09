@@ -34,9 +34,9 @@ export function ImageZoom({ image, onClose }: { image: ZoomedImage; onClose: () 
   }, [onClose]);
 
   return (
-    <div className="iz" ref={box} role="dialog" aria-label={`看大图：${image.name}`} onClick={(e) => e.target === e.currentTarget && onClose()} data-testid="image-zoom">
-      <div className="iz-bar">
-        <span className="iz-name" title={image.name}>
+    <div className="iz absolute inset-0 z-20 flex items-center justify-center overflow-hidden [background:rgba(10,12,14,0.82)] outline-none select-none" ref={box} role="dialog" aria-label={`看大图：${image.name}`} onClick={(e) => e.target === e.currentTarget && onClose()} data-testid="image-zoom">
+      <div className="iz-bar absolute top-2 left-3 right-3 flex items-center gap-1.5 [padding:4px_6px_4px_10px] [border-radius:6px] [background:var(--panel-raised)] [color:var(--text)] [box-shadow:0_2px_10px_var(--shadow-soft)] z-1">
+        <span className="iz-name flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap [font-size:var(--fs-sm)] font-semibold" title={image.name}>
           {image.name}
         </span>
         {image.open && (
@@ -49,12 +49,12 @@ export function ImageZoom({ image, onClose }: { image: ZoomedImage; onClose: () 
             在资源管理器中显示
           </button>
         )}
-        <button type="button" className="btn-ghost small iz-x" aria-label="关闭" title="关闭（Esc）" onClick={onClose} data-testid="image-zoom-close">
+        <button type="button" className="btn-ghost [&.small]:[padding:0_9px] [&.small]:[font-size:var(--fs-cap)] [html_&]:text-[13px] small iz-x text-[16px] [line-height:1] px-2" aria-label="关闭" title="关闭（Esc）" onClick={onClose} data-testid="image-zoom-close">
           ×
         </button>
       </div>
-      <ImageView key={image.url} url={image.url} name={image.name} className="iz-view" margin={24} imgTestId="image-zoom-img" onBackgroundClick={onClose} />
-      <div className="iz-hint">Esc 或点旁边关闭 · 滚轮缩放 · 放大后拖动 · 右键另存为</div>
+      <ImageView key={image.url} url={image.url} name={image.name} className="iz-view [&:not(amo-x)]:absolute [&:not(amo-x)]:[inset:52px_0_30px_0] [&:not(amo-x)]:focus-visible:[box-shadow:none]" margin={24} imgTestId="image-zoom-img" onBackgroundClick={onClose} />
+      <div className="iz-hint absolute bottom-2.5 left-0 right-0 text-center [color:rgba(255,255,255,0.7)] [font-size:var(--fs-sm)] pointer-events-none">Esc 或点旁边关闭 · 滚轮缩放 · 放大后拖动 · 右键另存为</div>
     </div>
   );
 }

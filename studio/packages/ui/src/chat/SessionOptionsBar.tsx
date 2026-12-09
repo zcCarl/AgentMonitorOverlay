@@ -123,7 +123,7 @@ export function SessionOptionsBar({
   const permission = choices?.permissions.find((p) => p.id === (session.options.permission ?? choices.defaultPermission));
 
   return (
-    <div className="session-options" ref={box}>
+    <div className="session-options [.wb-tab-panel_.chat-bar_&]:contents [position:static] flex items-center gap-1.5 min-w-0 flex-none flex-wrap [.round-win_.chat-bar_&]:[flex:0_1_auto] [.round-win_.chat-bar_&]:min-w-0" ref={box}>
       {tray === "mcp" && (
         <div className="tray" role="dialog" aria-label="MCP" data-testid="options-tray">
           <SessionMcpTray link={link} session={session} state={mcp.state} onState={mcp.setState} disabled={remote ? !remote.writable : disabled} {...(remote ? { remote: remote.name } : {})} />
@@ -131,22 +131,22 @@ export function SessionOptionsBar({
       )}
       {tray && tray !== "mcp" && choices && (
         <div className="tray" role="dialog" aria-label={tray === "model" ? "换型号" : "权限"} data-testid="options-tray">
-          <div className="tray-h">
+          <div className="tray-h flex items-baseline gap-2.5 [font-size:var(--fs-sm)] font-semibold [&_kbd]:ml-auto">
             {tray === "model" ? "换型号" : "权限"}
-            <span className="tray-note">{tray === "model" ? `只在 ${profile?.label ?? "同一家"} 里换，上下文不变，${when}` : when}</span>
+            <span className="tray-note [font-size:var(--fs-cap)] font-normal [color:var(--text-faint)]">{tray === "model" ? `只在 ${profile?.label ?? "同一家"} 里换，上下文不变，${when}` : when}</span>
             <kbd>{tray === "model" ? "Alt M" : "Alt P"}</kbd>
           </div>
           {tray === "model" ? (
             <>
-              <div className="tray-row" role="group" aria-label="型号">
+              <div className="tray-row flex gap-1.5 flex-wrap items-stretch" role="group" aria-label="型号">
                 {choices.models.map((m) => (
-                  <button key={m.id} type="button" className="mtile" aria-pressed={model?.id === m.id} disabled={busy} title={m.description} onClick={() => setModel(m.id, m.label)}>
+                  <button key={m.id} type="button" className="mtile inline-flex items-center gap-1.75 [height:var(--ctl)] [padding:0_10px_0_4px] [border:1px_solid_var(--border)] [border-radius:var(--r-btn)] [background:var(--panel)] [color:var(--text)] [font-size:var(--fs-sm)] whitespace-nowrap cursor-pointer enabled:hover:[border-color:var(--text-faint)] aria-pressed:[border-color:var(--primary)] aria-pressed:[box-shadow:inset_0_0_0_1px_var(--primary)] disabled:[opacity:0.45] disabled:cursor-default [&.small]:h-6 [&.small]:[padding:0_8px_0_3px] [&.small]:gap-1.5 [&.small]:[font-size:var(--fs-cap)] [html_&[aria-pressed='true']]:[border-color:color-mix(in_srgb,var(--foreground)_35%,var(--background))] [html_&[aria-pressed='true']]:[box-shadow:none] [html_&[aria-pressed='true']]:[background:var(--accent)]" aria-pressed={model?.id === m.id} disabled={busy} title={m.description} onClick={() => setModel(m.id, m.label)}>
                     <Mark profile={profile} small />
                     <span className="mtile-main">{m.label}</span>
                   </button>
                 ))}
               </div>
-              <span className="tray-note">要换到别家的模型，新开一个会话。</span>
+              <span className="tray-note [font-size:var(--fs-cap)] font-normal [color:var(--text-faint)]">要换到别家的模型，新开一个会话。</span>
             </>
           ) : (
             <>
@@ -161,10 +161,10 @@ export function SessionOptionsBar({
           )}
         </div>
       )}
-      <div className="status-line" data-testid="session-options" title={optionsSummary(choices, session.options)}>
+      <div className="status-line [.wb-tab-panel_.chat-bar_&]:contents flex items-center gap-1 min-w-0 [.round-win_.chat-bar_&]:flex-wrap [.round-win_.chat-bar_&]:gap-y-0.5" data-testid="session-options" title={optionsSummary(choices, session.options)}>
         <button
           type="button"
-          className="seg-btn"
+          className="seg-btn [.wb-tab-panel_.chat-bar_&]:h-7 [.wb-tab-panel_.chat-bar_&]:[padding:0_8px] [.wb-tab-panel_.chat-bar_&]:gap-1.25 [.wb-tab-panel_.chat-bar_&]:border-0 [.wb-tab-panel_.chat-bar_&]:[border-radius:8px] [.wb-tab-panel_.chat-bar_&]:bg-none [.wb-tab-panel_.chat-bar_&]:[color:var(--chat-foreground-faint)] [.wb-tab-panel_.chat-bar_&]:text-[13px] [.wb-tab-panel_.chat-bar_&]:font-medium [.wb-tab-panel_.chat-bar_&:hover:not(:disabled)]:[background:var(--pill-hover-bg)] [.wb-tab-panel_.chat-bar_&:hover:not(:disabled)]:[color:var(--chat-foreground)] [.wb-tab-panel_.chat-bar_&[aria-expanded='true']]:[background:var(--pill-hover-bg)] [.wb-tab-panel_.chat-bar_&[aria-expanded='true']]:[color:var(--chat-foreground)] [transition:color_150ms_cubic-bezier(0.4,0,0.2,1),background-color_150ms_cubic-bezier(0.4,0,0.2,1),border-color_150ms_cubic-bezier(0.4,0,0.2,1),opacity_150ms_cubic-bezier(0.4,0,0.2,1)] inline-flex items-center gap-1.75 h-7 [padding:0_9px_0_5px] [border:1px_solid_transparent] [border-radius:var(--r-btn)] bg-transparent [color:var(--text)] [font-size:var(--fs-sm)] cursor-pointer whitespace-nowrap [&:not(amo-x)]:enabled:hover:[background:var(--panel-raised)] enabled:hover:[border-color:var(--border)] aria-expanded:[background:var(--tint)] aria-expanded:[border-color:var(--primary)] disabled:[color:var(--text-faint)] disabled:cursor-default [&_>_span[aria-hidden]]:[color:var(--text-faint)] [html_&[aria-expanded='true']]:[background:var(--accent)] [html_&[aria-expanded='true']]:[border-color:var(--border)]"
           aria-expanded={tray === "model"}
           disabled={disabled || !choices}
           onClick={() => setTray((t) => (t === "model" ? null : "model"))}
@@ -184,7 +184,7 @@ export function SessionOptionsBar({
         {(session.runtime === "codex" || session.runtime === "claude") && <FastToggle fast={model?.fast} value={session.options.fast} onChange={setFast} disabled={disabled || busy} small when={when} />}
         <button
           type="button"
-          className="seg-btn"
+          className="seg-btn [.wb-tab-panel_.chat-bar_&]:h-7 [.wb-tab-panel_.chat-bar_&]:[padding:0_8px] [.wb-tab-panel_.chat-bar_&]:gap-1.25 [.wb-tab-panel_.chat-bar_&]:border-0 [.wb-tab-panel_.chat-bar_&]:[border-radius:8px] [.wb-tab-panel_.chat-bar_&]:bg-none [.wb-tab-panel_.chat-bar_&]:[color:var(--chat-foreground-faint)] [.wb-tab-panel_.chat-bar_&]:text-[13px] [.wb-tab-panel_.chat-bar_&]:font-medium [.wb-tab-panel_.chat-bar_&:hover:not(:disabled)]:[background:var(--pill-hover-bg)] [.wb-tab-panel_.chat-bar_&:hover:not(:disabled)]:[color:var(--chat-foreground)] [.wb-tab-panel_.chat-bar_&[aria-expanded='true']]:[background:var(--pill-hover-bg)] [.wb-tab-panel_.chat-bar_&[aria-expanded='true']]:[color:var(--chat-foreground)] [transition:color_150ms_cubic-bezier(0.4,0,0.2,1),background-color_150ms_cubic-bezier(0.4,0,0.2,1),border-color_150ms_cubic-bezier(0.4,0,0.2,1),opacity_150ms_cubic-bezier(0.4,0,0.2,1)] inline-flex items-center gap-1.75 h-7 [padding:0_9px_0_5px] [border:1px_solid_transparent] [border-radius:var(--r-btn)] bg-transparent [color:var(--text)] [font-size:var(--fs-sm)] cursor-pointer whitespace-nowrap [&:not(amo-x)]:enabled:hover:[background:var(--panel-raised)] enabled:hover:[border-color:var(--border)] aria-expanded:[background:var(--tint)] aria-expanded:[border-color:var(--primary)] disabled:[color:var(--text-faint)] disabled:cursor-default [&_>_span[aria-hidden]]:[color:var(--text-faint)] [html_&[aria-expanded='true']]:[background:var(--accent)] [html_&[aria-expanded='true']]:[border-color:var(--border)]"
           aria-expanded={tray === "permission"}
           disabled={disabled || !choices}
           onClick={() => setTray((t) => (t === "permission" ? null : "permission"))}
@@ -196,7 +196,7 @@ export function SessionOptionsBar({
         {(session.runtime !== "remote" || remote) && (
           <button
             type="button"
-            className="seg-btn"
+            className="seg-btn [.wb-tab-panel_.chat-bar_&]:h-7 [.wb-tab-panel_.chat-bar_&]:[padding:0_8px] [.wb-tab-panel_.chat-bar_&]:gap-1.25 [.wb-tab-panel_.chat-bar_&]:border-0 [.wb-tab-panel_.chat-bar_&]:[border-radius:8px] [.wb-tab-panel_.chat-bar_&]:bg-none [.wb-tab-panel_.chat-bar_&]:[color:var(--chat-foreground-faint)] [.wb-tab-panel_.chat-bar_&]:text-[13px] [.wb-tab-panel_.chat-bar_&]:font-medium [.wb-tab-panel_.chat-bar_&:hover:not(:disabled)]:[background:var(--pill-hover-bg)] [.wb-tab-panel_.chat-bar_&:hover:not(:disabled)]:[color:var(--chat-foreground)] [.wb-tab-panel_.chat-bar_&[aria-expanded='true']]:[background:var(--pill-hover-bg)] [.wb-tab-panel_.chat-bar_&[aria-expanded='true']]:[color:var(--chat-foreground)] [transition:color_150ms_cubic-bezier(0.4,0,0.2,1),background-color_150ms_cubic-bezier(0.4,0,0.2,1),border-color_150ms_cubic-bezier(0.4,0,0.2,1),opacity_150ms_cubic-bezier(0.4,0,0.2,1)] inline-flex items-center gap-1.75 h-7 [padding:0_9px_0_5px] [border:1px_solid_transparent] [border-radius:var(--r-btn)] bg-transparent [color:var(--text)] [font-size:var(--fs-sm)] cursor-pointer whitespace-nowrap [&:not(amo-x)]:enabled:hover:[background:var(--panel-raised)] enabled:hover:[border-color:var(--border)] aria-expanded:[background:var(--tint)] aria-expanded:[border-color:var(--primary)] disabled:[color:var(--text-faint)] disabled:cursor-default [&_>_span[aria-hidden]]:[color:var(--text-faint)] [html_&[aria-expanded='true']]:[background:var(--accent)] [html_&[aria-expanded='true']]:[border-color:var(--border)]"
             aria-expanded={tray === "mcp"}
             disabled={!!remote && !remote.mcp}
             onClick={() => {
@@ -214,7 +214,7 @@ export function SessionOptionsBar({
         <button
           key={p.id}
           type="button"
-          className={`preset-chip${sameOptions(p.options, session.options) ? " active" : ""}`}
+          className={`preset-chip [.wb-tab-panel_.chat-bar_&]:[order:3] @max-[560px]/pane:[.wb-tab-panel_.chat-bar_&]:hidden [height:var(--ctl-s)] [padding:0_10px] [border-radius:var(--r-btn)] [border:1px_solid_var(--border)] [background:var(--panel)] [color:var(--text-dim)] [font-size:var(--fs-cap)] cursor-pointer hover:[color:var(--text)] hover:[border-color:var(--border-strong)] [&.active]:[color:var(--primary)] [&.active]:[border-color:var(--primary)] [&.active]:[background:var(--tint)] disabled:[opacity:0.5] disabled:cursor-default${sameOptions(p.options, session.options) ? " active" : ""}`}
           aria-pressed={sameOptions(p.options, session.options)}
           disabled={disabled || busy}
           title={optionsSummary(choices, p.options)}
@@ -225,7 +225,7 @@ export function SessionOptionsBar({
         </button>
       ))}
       {note && (
-        <span className={note.error ? "form-error" : "applied"} role={note.error ? "alert" : "status"} data-testid="options-note">
+        <span className={note.error ? "form-error" : "applied [.wb-tab-panel_.chat-bar_&]:[order:3] [font-size:var(--fs-cap)] [color:var(--running-text)] whitespace-nowrap"} role={note.error ? "alert" : "status"} data-testid="options-note">
           {note.error ? note.text : `✓ ${note.text}`}
         </span>
       )}

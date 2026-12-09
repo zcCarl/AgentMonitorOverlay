@@ -98,9 +98,9 @@ test("an archived task keeps its card on the canvas, greyed and marked 已归档
   await expect(cards).toHaveCount(2);
   await expect(page.getByTestId("canvas-edge")).toHaveCount(1);
   const gone = cards.filter({ hasText: "拆掉旧的掉落表" });
-  await expect(gone).toHaveClass(/is-archived/);
+  await expect(gone).toHaveClass(/(^|\s)is-archived(\s|$)/);
   await expect(gone.getByTestId("canvas-card-archived")).toHaveText("已归档");
-  await expect(cards.filter({ hasText: "改导入流程" })).not.toHaveClass(/is-archived/);
+  await expect(cards.filter({ hasText: "改导入流程" })).not.toHaveClass(/(^|\s)is-archived(\s|$)/);
 
   // Its menu: read-only, so no description and no new dependency.
   await gone.click({ button: "right" });

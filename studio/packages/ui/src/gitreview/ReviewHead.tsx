@@ -83,17 +83,17 @@ export function ReviewHead({
   const bar = useRef<HTMLElement>(null);
   useFitWidth(bar);
   return (
-    <header className={titleBar ? "gr-head titlebar" : "gr-head"} ref={bar}>
+    <header className={titleBar ? "gr-head flex items-center gap-3 [padding:10px_18px] [border-bottom:1px_solid_var(--border)] [background:var(--bg-header)] flex-nowrap [--titlebar-h:48px] [&_>_button]:flex-none [html_&]:gap-2 [html_&]:pl-3.5 titlebar [-webkit-app-region:drag] select-none [&_:is(button,input,select,textarea,a,label,[title],[role='button'],[contenteditable])]:[-webkit-app-region:no-drag] [&:has(_>_.win-controls)]:pt-0 [&:has(_>_.win-controls)]:pb-0 [&:has(_>_.win-controls)]:pr-0 [&:has(_>_.win-controls)]:[min-height:var(--titlebar-h,44px)] [.mk-head&:has(_>_.win-controls)]:min-h-0" : "gr-head flex items-center gap-3 [padding:10px_18px] [border-bottom:1px_solid_var(--border)] [background:var(--bg-header)] flex-nowrap [--titlebar-h:48px] [&_>_button]:flex-none [html_&]:gap-2 [html_&]:pl-3.5"} ref={bar}>
       {titleBar && <TitleMark />}
-      <span className="gr-title">{commit ? "提交" : "Git Review"}</span>
-      <span className="gr-project">{workspaceName}</span>
+      <span className="gr-title [.gr-head_>_&]:flex-none [font-family:var(--font-display)] font-semibold [font-size:var(--fs-title)] whitespace-nowrap">{commit ? "提交" : "Git Review"}</span>
+      <span className="gr-project font-semibold min-w-10 overflow-hidden text-ellipsis whitespace-nowrap">{workspaceName}</span>
       {commit && (
-        <span className="gr-commit" data-testid="review-commit" title={shownCommit ? `${shownCommit.commit.sha}\n${shownCommit.commit.author} <${shownCommit.commit.email}>` : commit}>
+        <span className="gr-commit min-w-15 inline-flex items-baseline gap-2 overflow-hidden whitespace-nowrap [&_code]:[font-family:var(--font-code)] [&_code]:[font-size:var(--fs-cap)] [&_code]:[color:var(--text-dim)]" data-testid="review-commit" title={shownCommit ? `${shownCommit.commit.sha}\n${shownCommit.commit.author} <${shownCommit.commit.email}>` : commit}>
           <code>{short(shownCommit?.commit.sha ?? commit)}</code>
           {shownCommit && (
             <>
-              <span className="gr-commit-subject">{shownCommit.commit.subject}</span>
-              <span className="gr-dim">
+              <span className="gr-commit-subject min-w-0 overflow-hidden text-ellipsis font-semibold">{shownCommit.commit.subject}</span>
+              <span className="gr-dim [color:var(--text-faint)] [font-size:var(--fs-cap)] [.gr-group-head_&]:font-normal">
                 {shownCommit.commit.author} · {formatWhen(shownCommit.commit.date)}
                 {shownCommit.commit.parents.length > 1 ? " · 合并提交，对比第一个父提交" : shownCommit.commit.parents.length === 0 ? " · 第一个提交" : ""}
               </span>
@@ -102,43 +102,43 @@ export function ReviewHead({
         </span>
       )}
       {status?.repo && (
-        <span className="gr-branch" data-testid="review-branch" title={status.root}>
+        <span className="gr-branch [font-family:var(--font-code)] [font-size:var(--fs-cap)] [color:var(--text-dim)] min-w-10 overflow-hidden text-ellipsis whitespace-nowrap" data-testid="review-branch" title={status.root}>
           {status.branch ?? `分离的 HEAD ${short(status.head)}`}
           {range === "branch" && (status.base ? ` · 对比 ${status.base}（基点 ${short(status.mergeBase)}）` : " · 没有找到默认分支，同工作区改动")}
         </span>
       )}
-      <span className="spacer" />
+      <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
       {(commit || status?.repo) && (
         <button type="button" className="btn-ghost small" onClick={onHistory} title="这个分支的提交（H）：搜索说明、hash 或作者，在新窗口查看" data-testid="review-history">
           历史
-          <kbd className="gr-key">H</kbd>
+          <kbd className="gr-key ml-1.5 [padding:0_4px] [border:1px_solid_var(--border)] [border-radius:3px] bg-transparent [color:var(--text-faint)] [font-family:var(--font-code)] text-[10.5px] leading-[14px] [button[aria-pressed='true']_&]:[color:var(--text-dim)] [button[aria-pressed='true']_&]:[border-color:var(--border-strong)] [.vw-keys_&]:[margin:0_3px_0_0] [.vp-list-keys_&]:[margin:0_3px_0_0]">H</kbd>
         </button>
       )}
       {!commit && (
-        <div className="gr-seg" role="group" aria-label="对比范围" title="Q：在这三种范围之间切换">
+        <div className="gr-seg [.gr-head_>_&]:flex-none inline-flex [border:1px_solid_var(--border-strong)] [border-radius:var(--r-btn)] overflow-hidden [&_button]:[height:var(--ctl-s)] [&_button]:[padding:0_10px] [&_button]:border-0 [&_button]:[background:var(--panel)] [&_button]:[color:var(--text-dim)] [&_button]:[font-size:var(--fs-cap)] [&_button]:cursor-pointer [&_button_+_button]:[border-left:1px_solid_var(--border)] [&_button:hover]:[color:var(--text)] [&_button:hover]:[background:var(--panel-raised)] [&_button[aria-pressed='true']]:[background:var(--selected)] [&_button[aria-pressed='true']]:[color:var(--text)] [&_button[aria-pressed='true']]:font-semibold [&.small_button]:h-5.5 [&.small_button]:[padding:0_8px] [&.small_button]:text-[11.5px] [.vw-head_>_&]:flex-none" role="group" aria-label="对比范围" title="Q：在这三种范围之间切换">
           {GIT_RANGES.map((r) => (
             <button key={r.id} type="button" aria-pressed={range === r.id} title={`${r.hint}（Q 切换）`} onClick={() => onRange(r.id)}>
               {r.label}
             </button>
           ))}
-          <kbd className="gr-key gr-seg-key">Q</kbd>
+          <kbd className="gr-key ml-1.5 [padding:0_4px] [border:1px_solid_var(--border)] [border-radius:3px] bg-transparent [color:var(--text-faint)] [font-family:var(--font-code)] text-[10.5px] leading-[14px] [button[aria-pressed='true']_&]:[color:var(--text-dim)] [button[aria-pressed='true']_&]:[border-color:var(--border-strong)] [.vw-keys_&]:[margin:0_3px_0_0] [.vp-list-keys_&]:[margin:0_3px_0_0] gr-seg-key self-center [margin:0_6px]">Q</kbd>
         </div>
       )}
-      <div className="gr-seg" role="group" aria-label="显示方式">
+      <div className="gr-seg [.gr-head_>_&]:flex-none inline-flex [border:1px_solid_var(--border-strong)] [border-radius:var(--r-btn)] overflow-hidden [&_button]:[height:var(--ctl-s)] [&_button]:[padding:0_10px] [&_button]:border-0 [&_button]:[background:var(--panel)] [&_button]:[color:var(--text-dim)] [&_button]:[font-size:var(--fs-cap)] [&_button]:cursor-pointer [&_button_+_button]:[border-left:1px_solid_var(--border)] [&_button:hover]:[color:var(--text)] [&_button:hover]:[background:var(--panel-raised)] [&_button[aria-pressed='true']]:[background:var(--selected)] [&_button[aria-pressed='true']]:[color:var(--text)] [&_button[aria-pressed='true']]:font-semibold [&.small_button]:h-5.5 [&.small_button]:[padding:0_8px] [&.small_button]:text-[11.5px] [.vw-head_>_&]:flex-none" role="group" aria-label="显示方式">
         {MODES.map((m) => (
           <button key={m.id} type="button" aria-pressed={mode === m.id} title={`${m.label}（${m.key}）`} onClick={() => onMode(m.id)}>
             {m.label}
-            <kbd className="gr-key">{m.key}</kbd>
+            <kbd className="gr-key ml-1.5 [padding:0_4px] [border:1px_solid_var(--border)] [border-radius:3px] bg-transparent [color:var(--text-faint)] [font-family:var(--font-code)] text-[10.5px] leading-[14px] [button[aria-pressed='true']_&]:[color:var(--text-dim)] [button[aria-pressed='true']_&]:[border-color:var(--border-strong)] [.vw-keys_&]:[margin:0_3px_0_0] [.vp-list-keys_&]:[margin:0_3px_0_0]">{m.key}</kbd>
           </button>
         ))}
       </div>
-      <div className="gr-seg" role="group" aria-label="版式" title="E：单栏和左右对照来回切换">
+      <div className="gr-seg [.gr-head_>_&]:flex-none inline-flex [border:1px_solid_var(--border-strong)] [border-radius:var(--r-btn)] overflow-hidden [&_button]:[height:var(--ctl-s)] [&_button]:[padding:0_10px] [&_button]:border-0 [&_button]:[background:var(--panel)] [&_button]:[color:var(--text-dim)] [&_button]:[font-size:var(--fs-cap)] [&_button]:cursor-pointer [&_button_+_button]:[border-left:1px_solid_var(--border)] [&_button:hover]:[color:var(--text)] [&_button:hover]:[background:var(--panel-raised)] [&_button[aria-pressed='true']]:[background:var(--selected)] [&_button[aria-pressed='true']]:[color:var(--text)] [&_button[aria-pressed='true']]:font-semibold [&.small_button]:h-5.5 [&.small_button]:[padding:0_8px] [&.small_button]:text-[11.5px] [.vw-head_>_&]:flex-none" role="group" aria-label="版式" title="E：单栏和左右对照来回切换">
         {LAYOUTS.map((l) => (
           <button key={l.label} type="button" aria-pressed={split === l.split} title={`${l.hint}（E 切换）`} onClick={() => onSplit(l.split)}>
             {l.label}
           </button>
         ))}
-        <kbd className="gr-key gr-seg-key">E</kbd>
+        <kbd className="gr-key ml-1.5 [padding:0_4px] [border:1px_solid_var(--border)] [border-radius:3px] bg-transparent [color:var(--text-faint)] [font-family:var(--font-code)] text-[10.5px] leading-[14px] [button[aria-pressed='true']_&]:[color:var(--text-dim)] [button[aria-pressed='true']_&]:[border-color:var(--border-strong)] [.vw-keys_&]:[margin:0_3px_0_0] [.vp-list-keys_&]:[margin:0_3px_0_0] gr-seg-key self-center [margin:0_6px]">E</kbd>
       </div>
       {!commit && (
         <button
@@ -148,7 +148,7 @@ export function ReviewHead({
           title="重新读取改动（R）"
         >
           刷新
-          <kbd className="gr-key">R</kbd>
+          <kbd className="gr-key ml-1.5 [padding:0_4px] [border:1px_solid_var(--border)] [border-radius:3px] bg-transparent [color:var(--text-faint)] [font-family:var(--font-code)] text-[10.5px] leading-[14px] [button[aria-pressed='true']_&]:[color:var(--text-dim)] [button[aria-pressed='true']_&]:[border-color:var(--border-strong)] [.vw-keys_&]:[margin:0_3px_0_0] [.vp-list-keys_&]:[margin:0_3px_0_0]">R</kbd>
         </button>
       )}
       <ThemeButton />
@@ -181,11 +181,11 @@ export function FileHead({
   // 远程 Reviewer (2026-11-02): a remote task's file opens in the remote viewer (fetched from its computer).
   const remote = useRemoteReview();
   return (
-    <div className="gr-file-head" data-testid="review-file-head">
-      <span className="gr-path">{file.oldPath ? `${file.oldPath} → ${file.path}` : file.path}</span>
-      <span className="gr-dim">{file.untracked ? "未跟踪的新文件" : STATUS_NAME[file.status]}</span>
-      <span className="spacer" />
-      <span className="gr-dim">{countLabel(file)}</span>
+    <div className="gr-file-head flex items-center gap-2.5 [padding:8px_16px] [background:var(--chat-code-banner)] [border-bottom:0.5px_solid_var(--chat-hairline)]" data-testid="review-file-head">
+      <span className="gr-path min-w-0 overflow-hidden text-ellipsis whitespace-nowrap [font-family:var(--font-code)] text-[12.5px] [color:var(--chat-label)]">{file.oldPath ? `${file.oldPath} → ${file.path}` : file.path}</span>
+      <span className="gr-dim [color:var(--text-faint)] [font-size:var(--fs-cap)] [.gr-group-head_&]:font-normal">{file.untracked ? "未跟踪的新文件" : STATUS_NAME[file.status]}</span>
+      <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
+      <span className="gr-dim [color:var(--text-faint)] [font-size:var(--fs-cap)] [.gr-group-head_&]:font-normal">{countLabel(file)}</span>
       {/* The viewer first: the way to look at a file (2026-10-28). */}
       {file.status !== "deleted" && (
         <button

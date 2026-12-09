@@ -19,7 +19,7 @@ export const panoramaView: ViewDef<"panorama"> = {
   render: (_view, { link, state, data, setView }) => {
     const liveTopics = state.topics.filter((t) => !t.archivedAt);
     const loose = state.tasks.some((t) => !t.topicId && !t.archivedAt);
-    if (!liveTopics.length && !loose) return <div className="placeholder">还没有专题，也还没有任务。全景画的是每个专题和它的任务。</div>;
+    if (!liveTopics.length && !loose) return <div className="placeholder [padding:32px_24px] [color:var(--text-dim)] flex flex-col gap-3 items-start [.remote-modal_>_&]:flex-1 [.remote-modal_>_&]:min-h-0 [.remote-modal_>_&]:overflow-y-auto [.remote-modal_>_&]:pr-1">还没有专题，也还没有任务。全景画的是每个专题和它的任务。</div>;
     // With `topics` given, `topic` only names the map's context; with no topic at all, the loose block does.
     const topic = liveTopics[0] ?? { id: LOOSE_TOPIC, title: LOOSE_TITLE, workspaceIds: [], createdAt: "", updatedAt: "", archivedAt: null };
     return (

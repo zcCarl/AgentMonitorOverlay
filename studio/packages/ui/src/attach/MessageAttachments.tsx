@@ -54,12 +54,12 @@ const ASKING = "";
 /** A picture of a remote task that is not here: its name, and that it is coming or why it did not. */
 export function MissingImage({ path, state, onAgain }: { path: string; state: string; onAgain(): void }) {
   return (
-    <span className="msg-image-miss" title={path} data-testid="msg-image-miss" role={state ? "alert" : "status"}>
-      <span className="file-chip">
+    <span className="msg-image-miss inline-flex flex-wrap items-center [gap:4px_8px] max-w-full whitespace-normal" title={path} data-testid="msg-image-miss" role={state ? "alert" : "status"}>
+      <span className="file-chip inline-flex items-center gap-1.25 max-w-full h-6 [padding:0_8px] [border:1px_solid_var(--border)] [border-radius:var(--r-m)] [background:var(--chip)] [color:var(--text)] text-[12px] whitespace-nowrap overflow-hidden [&_svg]:flex-none [&_svg]:[color:var(--text-dim)] [button&]:cursor-pointer [button&]:[font-style:inherit] [button&]:[font-variant:inherit] [button&]:[font-weight:inherit] [button&]:[line-height:inherit] [button&]:[font-family:inherit] [button&]:text-[12px] [button&:hover]:[border-color:var(--border-strong)] [.msg-user_&]:max-w-full [.msg-user_&]:[background:color-mix(in_srgb,var(--panel)_55%,transparent)] [a.file-link&]:no-underline [a.file-link&:hover]:[border-color:var(--border-strong)]">
         <IconFile />
-        <span className="file-chip-name">{baseName(path)}</span>
+        <span className="file-chip-name [flex:0_1_auto] max-w-65 [font-family:var(--font-code)] text-[11.5px] overflow-hidden text-ellipsis [a.file-link.file-chip:hover_&]:underline [a.file-link.file-chip:hover_&]:[text-underline-offset:3px] [.attach-tray_.file-link:hover_&]:underline [.attach-tray_.file-link:hover_&]:[text-underline-offset:3px]">{baseName(path)}</span>
       </span>
-      <span className="msg-image-miss-note">{state === ASKING ? "正在从运行任务的电脑取这张图片…" : state}</span>
+      <span className="msg-image-miss-note min-w-0 [color:var(--text-dim)] text-[11.5px] wrap-anywhere [&:empty]:hidden">{state === ASKING ? "正在从运行任务的电脑取这张图片…" : state}</span>
       {state !== ASKING && (
         <button type="button" className="link-btn" onClick={onAgain} data-testid="msg-image-again">
           再请求一次
@@ -82,7 +82,7 @@ export function MessageImages({ images, itemId }: { images: readonly MessageImag
   if (!images.length) return null;
   const src = (img: MessageImage) => (img.id && link ? attachmentUrl(link, img.id) : null);
   return (
-    <div className="msg-images" data-testid="msg-images">
+    <div className="msg-images flex flex-wrap gap-1.5" data-testid="msg-images">
       {images.map((img, i) => {
         const url = src(img);
         // By the picture as this computer has it: the message that comes back names this computer's copy.
@@ -90,16 +90,16 @@ export function MessageImages({ images, itemId }: { images: readonly MessageImag
         const missing = remote?.miss[key];
         if (url && remote && missing !== undefined) return <MissingImage key={key} path={img.path} state={missing} onAgain={() => remote.ask(key)} />;
         const chip = (
-          <span className="file-chip" title={img.path}>
+          <span className="file-chip inline-flex items-center gap-1.25 max-w-full h-6 [padding:0_8px] [border:1px_solid_var(--border)] [border-radius:var(--r-m)] [background:var(--chip)] [color:var(--text)] text-[12px] whitespace-nowrap overflow-hidden [&_svg]:flex-none [&_svg]:[color:var(--text-dim)] [button&]:cursor-pointer [button&]:[font-style:inherit] [button&]:[font-variant:inherit] [button&]:[font-weight:inherit] [button&]:[line-height:inherit] [button&]:[font-family:inherit] [button&]:text-[12px] [button&:hover]:[border-color:var(--border-strong)] [.msg-user_&]:max-w-full [.msg-user_&]:[background:color-mix(in_srgb,var(--panel)_55%,transparent)] [a.file-link&]:no-underline [a.file-link&:hover]:[border-color:var(--border-strong)]" title={img.path}>
             <IconFile />
-            <span className="file-chip-name">{baseName(img.path)}</span>
+            <span className="file-chip-name [flex:0_1_auto] max-w-65 [font-family:var(--font-code)] text-[11.5px] overflow-hidden text-ellipsis [a.file-link.file-chip:hover_&]:underline [a.file-link.file-chip:hover_&]:[text-underline-offset:3px] [.attach-tray_.file-link:hover_&]:underline [.attach-tray_.file-link:hover_&]:[text-underline-offset:3px]">{baseName(img.path)}</span>
           </span>
         );
         return url ? (
           <button
             key={`${img.path}-${i}`}
             type="button"
-            className="msg-image"
+            className="msg-image p-0 border-0 bg-none [cursor:zoom-in] [border-radius:var(--r-m)] [&_img]:block [&_img]:max-w-60 [&_img]:max-h-40 [&_img]:min-w-10 [&_img]:min-h-10 [&_img]:[object-fit:contain] [&_img]:[border-radius:var(--r-m)] [&_img]:[border:1px_solid_var(--chat-hairline)] [&_img]:[background:var(--panel)] [.pr-images_&_img]:max-w-40 [.pr-images_&_img]:max-h-27.5"
             title={files ? "查看大图 · 右键更多" : "查看大图"}
             onClick={() => setOpen(url)}
             onContextMenu={(e) => {
@@ -113,9 +113,9 @@ export function MessageImages({ images, itemId }: { images: readonly MessageImag
             <img src={url} alt={baseName(img.path)} loading="lazy" onError={remote ? () => remote.failed(key) : undefined} />
           </button>
         ) : (
-          <FileLink key={`${img.path}-${i}`} path={img.path} className="file-chip" testId="msg-image-file" fallback={chip}>
+          <FileLink key={`${img.path}-${i}`} path={img.path} className="file-chip inline-flex items-center gap-1.25 max-w-full h-6 [padding:0_8px] [border:1px_solid_var(--border)] [border-radius:var(--r-m)] [background:var(--chip)] [color:var(--text)] text-[12px] whitespace-nowrap overflow-hidden [&_svg]:flex-none [&_svg]:[color:var(--text-dim)] [button&]:cursor-pointer [button&]:[font-style:inherit] [button&]:[font-variant:inherit] [button&]:[font-weight:inherit] [button&]:[line-height:inherit] [button&]:[font-family:inherit] [button&]:text-[12px] [button&:hover]:[border-color:var(--border-strong)] [.msg-user_&]:max-w-full [.msg-user_&]:[background:color-mix(in_srgb,var(--panel)_55%,transparent)] [a.file-link&]:no-underline [a.file-link&:hover]:[border-color:var(--border-strong)]" testId="msg-image-file" fallback={chip}>
             <IconFile />
-            <span className="file-chip-name">{baseName(img.path)}</span>
+            <span className="file-chip-name [flex:0_1_auto] max-w-65 [font-family:var(--font-code)] text-[11.5px] overflow-hidden text-ellipsis [a.file-link.file-chip:hover_&]:underline [a.file-link.file-chip:hover_&]:[text-underline-offset:3px] [.attach-tray_.file-link:hover_&]:underline [.attach-tray_.file-link:hover_&]:[text-underline-offset:3px]">{baseName(img.path)}</span>
           </FileLink>
         );
       })}
@@ -133,7 +133,7 @@ export function MessageFiles({ files }: { files: readonly (string | FileRefItem)
   const [copied, setCopied] = useState<string | null>(null);
   if (!files.length) return null;
   return (
-    <div className="msg-files" data-testid="msg-files">
+    <div className="msg-files [.msg-text_+_&]:block [.msg-text_+_&]:mt-2 [.msg-images_+_&]:block [.msg-images_+_&]:mt-2 flex flex-wrap gap-1.5 whitespace-normal" data-testid="msg-files">
       {files.map((file) => {
         const ref = typeof file === "string" ? { path: file } : file;
         const path = ref.path;
@@ -142,9 +142,9 @@ export function MessageFiles({ files }: { files: readonly (string | FileRefItem)
         const body = (label: string, extra: boolean) => (
           <>
             <IconFile />
-            <span className="file-chip-name">{label}</span>
-            {extra && ref.note && <span className="file-chip-note">{ref.note}</span>}
-            {extra && !ref.note && dirName(path) && <span className="file-chip-dir">{dirName(path)}</span>}
+            <span className="file-chip-name [flex:0_1_auto] max-w-65 [font-family:var(--font-code)] text-[11.5px] overflow-hidden text-ellipsis [a.file-link.file-chip:hover_&]:underline [a.file-link.file-chip:hover_&]:[text-underline-offset:3px] [.attach-tray_.file-link:hover_&]:underline [.attach-tray_.file-link:hover_&]:[text-underline-offset:3px]">{label}</span>
+            {extra && ref.note && <span className="file-chip-note [flex:0_100_auto] min-w-0 max-w-80 overflow-hidden text-ellipsis [color:var(--text-dim)] text-[11.5px] [&::before]:[content:'·_'] [&::before]:[color:var(--text-faint)]">{ref.note}</span>}
+            {extra && !ref.note && dirName(path) && <span className="file-chip-dir [flex:0_100_auto] min-w-0 overflow-hidden text-ellipsis [color:var(--text-faint)] text-[11px] [direction:rtl] text-left">{dirName(path)}</span>}
           </>
         );
         return (
@@ -152,12 +152,12 @@ export function MessageFiles({ files }: { files: readonly (string | FileRefItem)
             key={`${path}${lines}`}
             path={path}
             line={ref.startLine ?? undefined}
-            className="file-chip"
+            className="file-chip inline-flex items-center gap-1.25 max-w-full h-6 [padding:0_8px] [border:1px_solid_var(--border)] [border-radius:var(--r-m)] [background:var(--chip)] [color:var(--text)] text-[12px] whitespace-nowrap overflow-hidden [&_svg]:flex-none [&_svg]:[color:var(--text-dim)] [button&]:cursor-pointer [button&]:[font-style:inherit] [button&]:[font-variant:inherit] [button&]:[font-weight:inherit] [button&]:[line-height:inherit] [button&]:[font-family:inherit] [button&]:text-[12px] [button&:hover]:[border-color:var(--border-strong)] [.msg-user_&]:max-w-full [.msg-user_&]:[background:color-mix(in_srgb,var(--panel)_55%,transparent)] [a.file-link&]:no-underline [a.file-link&:hover]:[border-color:var(--border-strong)]"
             testId="msg-file"
             fallback={
               <button
                 type="button"
-                className="file-chip"
+                className="file-chip inline-flex items-center gap-1.25 max-w-full h-6 [padding:0_8px] [border:1px_solid_var(--border)] [border-radius:var(--r-m)] [background:var(--chip)] [color:var(--text)] text-[12px] whitespace-nowrap overflow-hidden [&_svg]:flex-none [&_svg]:[color:var(--text-dim)] [button&]:cursor-pointer [button&]:[font-style:inherit] [button&]:[font-variant:inherit] [button&]:[font-weight:inherit] [button&]:[line-height:inherit] [button&]:[font-family:inherit] [button&]:text-[12px] [button&:hover]:[border-color:var(--border-strong)] [.msg-user_&]:max-w-full [.msg-user_&]:[background:color-mix(in_srgb,var(--panel)_55%,transparent)] [a.file-link&]:no-underline [a.file-link&:hover]:[border-color:var(--border-strong)]"
                 data-testid="msg-file"
                 title={`${tip}\n点击复制路径`}
                 onClick={() => {
@@ -190,7 +190,7 @@ export function Lightbox({ src, onClose }: { src: string; onClose(): void }) {
     return () => window.removeEventListener("keydown", onKey, true);
   }, [onClose]);
   return (
-    <div className="lightbox" role="dialog" aria-label="查看图片" data-testid="lightbox" onClick={onClose}>
+    <div className="lightbox fixed inset-0 z-200 flex items-center justify-center [background:rgba(20,18,15,0.72)] [cursor:zoom-out] [&_img]:[max-width:92vw] [&_img]:[max-height:90vh] [&_img]:[border-radius:var(--r-m)] [&_img]:[box-shadow:0_14px_36px_var(--shadow)] [&_img]:[background:var(--panel)]" role="dialog" aria-label="查看图片" data-testid="lightbox" onClick={onClose}>
       <img src={src} alt="" />
     </div>
   );

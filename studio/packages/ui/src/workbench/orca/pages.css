@@ -16,10 +16,6 @@ html.dark .field { background: color-mix(in srgb, var(--input) 30%, transparent)
 html .btn-primary:focus-visible, html .btn-ghost:focus-visible, html .btn-danger:focus-visible, html .field:focus-visible, html .field:focus { outline: none; border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent); }
 html .link-btn { border-radius: var(--r-m); transition: color 0.15s, background-color 0.15s; }
 html .link-btn:hover:not(:disabled) { background: var(--accent); }
-html .ctx-menu { border-radius: var(--r-l); border-color: var(--border); background: var(--popover); box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1); animation: orca-pop-in 0.12s ease-out; }
-html .ctx-menu button { padding: 6px 8px; border-radius: var(--r-s); font-size: 13px; }
-html .modal-backdrop { background: rgb(0 0 0 / 0.5); animation: orca-fade-in 0.15s ease-out; }
-html .modal { border-radius: var(--radius); border-color: var(--border); background: var(--background); box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1); animation: orca-zoom-in 0.15s ease-out; }
 html .modal-title { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
 /* Orca's DialogContent close: an X at the head's end, faint until hovered (dialog.tsx: opacity-70, [&_svg]:size-4). */
 html .modal-x { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; margin: -4px -6px -4px 0; padding: 0; border: none; border-radius: var(--r-s); background: transparent; color: var(--foreground); opacity: 0.7; cursor: pointer; transition: opacity 0.15s, background-color 0.15s; }
@@ -92,4 +88,3 @@ html .gr-head { gap: 8px; padding-left: 14px; }
 @keyframes orca-fade-in { from { opacity: 0; } }
 @keyframes orca-pop-in { from { opacity: 0; transform: scale(0.96); } }
 @keyframes orca-zoom-in { from { opacity: 0; transform: scale(0.95); } }
-@media (prefers-reduced-motion: reduce) { html .ctx-menu, html .modal-backdrop, html .modal { animation: none; } }

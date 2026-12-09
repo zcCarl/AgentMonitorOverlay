@@ -61,7 +61,7 @@ export function RefPicker({ doc, topicId, tasks, topics, sessions, workspaces, o
   };
 
   return (
-    <div className="ref-picker" role="dialog" aria-label="引用任务" onMouseDown={(e) => e.stopPropagation()}>
+    <div className="ref-picker absolute left-3 top-12 w-100 [max-width:calc(100%_-_24px)] [max-height:calc(100%_-_96px)] p-2.5 flex flex-col gap-2 [border-radius:var(--r-l)] [border:1px_solid_var(--border-strong)] [background:var(--panel-float)] [box-shadow:0_8px_24px_var(--shadow)] cursor-default" role="dialog" aria-label="引用任务" onMouseDown={(e) => e.stopPropagation()}>
       <input
         className="field"
         autoFocus
@@ -80,8 +80,8 @@ export function RefPicker({ doc, topicId, tasks, topics, sessions, workspaces, o
           }
         }}
       />
-      <div className="ref-list" role="listbox" aria-label="任务">
-        {shown.length === 0 && <span className="side-note">没有对得上的任务。</span>}
+      <div className="ref-list flex-1 min-h-0 overflow-y-auto flex flex-col gap-0.5" role="listbox" aria-label="任务">
+        {shown.length === 0 && <span className="side-note text-[12px] [color:var(--text-dim)]">没有对得上的任务。</span>}
         {shown.map((r) => {
           const status = taskStatus(taskSessions(r.task, sessions));
           const look = status ? SESSION_LOOK[status] : null;
@@ -91,25 +91,25 @@ export function RefPicker({ doc, topicId, tasks, topics, sessions, workspaces, o
               type="button"
               role="option"
               aria-selected={!!r.action && pickable[active] === r}
-              className="ref-row"
+              className="ref-row grid [grid-template-columns:1fr_auto] [gap:2px_10px] [padding:6px_8px] [border:1px_solid_transparent] [border-radius:var(--r-btn)] bg-transparent [color:var(--text)] text-left cursor-pointer enabled:hover:[background:var(--selection)] aria-selected:[background:var(--selection)] disabled:cursor-default disabled:[opacity:0.55]"
               disabled={!r.action}
               onClick={() => pick(r)}
               data-testid="ref-option"
             >
-              <span className="ref-row-title">{r.task.title || "未命名任务"}</span>
-              <span className="ref-row-meta">
-                <span className="dot" style={{ background: look?.dot ?? "var(--muted-dot)" }} />
+              <span className="ref-row-title [font-size:var(--fs-sm)] font-semibold whitespace-nowrap overflow-hidden text-ellipsis">{r.task.title || "未命名任务"}</span>
+              <span className="ref-row-meta [grid-column:1] flex items-center gap-1.5 text-[12px] [color:var(--text-dim)] whitespace-nowrap overflow-hidden">
+                <span className="dot [.wb-statusbar_.usage-toggle_&]:w-1.5 [.wb-statusbar_.usage-toggle_&]:h-1.5 w-1.75 h-1.75 [border-radius:50%] flex-none [.usage-toggle_&]:w-1.75 [.usage-toggle_&]:h-1.75 [.usage-toggle_&]:[background:var(--muted-dot)] [.usage-toggle_&.live]:[background:var(--running)] [.bar-btn.track_&]:[fill:none] [.bar-btn.track.on_&]:[fill:currentColor] [&:not(amo-x)]:[.remote-presence_&]:[background:var(--text-faint)] [&:not(amo-x)]:[.remote-presence-online_&]:[background:var(--running)] [&:not(amo-x):not(amo-x)]:[.remote-presence-lost_&]:[background:var(--attention)]" style={{ background: look?.dot ?? "var(--muted-dot)" }} />
                 <span>{look?.label ?? COLUMN_NAMES[r.task.column]}</span>
                 <span>
                   · {r.topic} · {r.where}
                 </span>
               </span>
-              <span className="ref-row-act">{r.note}</span>
+              <span className="ref-row-act [grid-column:2] [grid-row:1_/_span_2] self-center text-[12px] [color:var(--text-dim)]">{r.note}</span>
             </button>
           );
         })}
       </div>
-      <span className="side-note">引用卡片只是指向任务：任务的项目和专题不变，删掉卡片也不影响任务。</span>
+      <span className="side-note text-[12px] [color:var(--text-dim)]">引用卡片只是指向任务：任务的项目和专题不变，删掉卡片也不影响任务。</span>
     </div>
   );
 }

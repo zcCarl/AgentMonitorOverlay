@@ -234,9 +234,9 @@ export function RemoteDraft({
 
   return (
     <>
-      <div className="draft-where" data-testid="remote-draft">
-        <div className="pick-row" role="group" aria-label="设备">
-          <span className="pick-lab">设备</span>
+      <div className="draft-where flex flex-col gap-2 [padding:12px_0] [border-top-width:1px] [border-top-style:solid] [border-top-color:var(--border)] [border-bottom-width:1px] [border-bottom-style:solid] [border-bottom-color:var(--border)]" data-testid="remote-draft">
+        <div className="pick-row flex items-center gap-1.5 flex-wrap" role="group" aria-label="设备">
+          <span className="pick-lab w-11 flex-none [font-size:var(--fs-cap)] [color:var(--text-faint)] [letter-spacing:0.06em]">设备</span>
           {targets.map((t) => (
             <button
               key={t.key}
@@ -253,21 +253,21 @@ export function RemoteDraft({
             </button>
           ))}
         </div>
-        <label className="pick-row">
-          <span className="pick-lab">名称</span>
-          <input className="draft-title" value={draft.title} onChange={(e) => update({ title: e.target.value })} placeholder="可不填，用第一句话当名字" aria-label="任务名" maxLength={100} />
+        <label className="pick-row flex items-center gap-1.5 flex-wrap">
+          <span className="pick-lab w-11 flex-none [font-size:var(--fs-cap)] [color:var(--text-faint)] [letter-spacing:0.06em]">名称</span>
+          <input className="draft-title flex-1 min-w-0 [height:var(--ctl)] [padding:0_10px] [border:1px_solid_var(--border)] [border-radius:var(--r-btn)] [background:var(--panel)] [color:var(--text)] [font-family:var(--font-display)] [font-size:var(--fs-title)] font-semibold placeholder:[font-family:var(--font-ui)] placeholder:[font-size:var(--fs-sm)] placeholder:font-normal placeholder:[color:var(--text-faint)] focus:outline-none focus:[border-color:var(--border-strong)]" value={draft.title} onChange={(e) => update({ title: e.target.value })} placeholder="可不填，用第一句话当名字" aria-label="任务名" maxLength={100} />
         </label>
         {!target ? (
-          <span className="drawer-note remote-draft-note" data-testid="remote-draft-state">
+          <span className="drawer-note [font-size:var(--fs-cap)] [color:var(--text-faint)] remote-draft-note pl-12.5" data-testid="remote-draft-state">
             {targets.length ? "上面的设备都不在线：要那台电脑开着 Studio、连上团队服务器才能在它上面建任务。" : "还没有允许了这台电脑的设备。"}
           </span>
         ) : !online ? (
-          <span className="drawer-note remote-draft-note" data-testid="remote-draft-state">
+          <span className="drawer-note [font-size:var(--fs-cap)] [color:var(--text-faint)] remote-draft-note pl-12.5" data-testid="remote-draft-state">
             {target.name} {PRESENCE_TAG[target.presence]}：要它开着 Studio、连上团队服务器才能在它上面建任务。
           </span>
         ) : loadError ? (
-          <span className="pick-row" data-testid="remote-draft-state">
-            <span className="pick-lab" />
+          <span className="pick-row flex items-center gap-1.5 flex-wrap" data-testid="remote-draft-state">
+            <span className="pick-lab w-11 flex-none [font-size:var(--fs-cap)] [color:var(--text-faint)] [letter-spacing:0.06em]" />
             <span className="form-error" role="alert">
               {loadError}
             </span>
@@ -276,13 +276,13 @@ export function RemoteDraft({
             </button>
           </span>
         ) : !catalog ? (
-          <span className="drawer-note remote-draft-note" role="status" data-testid="remote-draft-state">
+          <span className="drawer-note [font-size:var(--fs-cap)] [color:var(--text-faint)] remote-draft-note pl-12.5" role="status" data-testid="remote-draft-state">
             ◐ 正在从 {target.name} 读取能选的专题、项目和模型…
           </span>
         ) : problem ? (
-          <span className="pick-row" data-testid="remote-draft-state">
-            <span className="pick-lab" />
-            <span className="remote-draft-problem" role="alert">
+          <span className="pick-row flex items-center gap-1.5 flex-wrap" data-testid="remote-draft-state">
+            <span className="pick-lab w-11 flex-none [font-size:var(--fs-cap)] [color:var(--text-faint)] [letter-spacing:0.06em]" />
+            <span className="remote-draft-problem [color:var(--attention)] [font-size:var(--fs-sm)]" role="alert">
               ! {problem}
             </span>
           </span>
@@ -305,7 +305,7 @@ export function RemoteDraft({
       </div>
 
       <div
-        className={dragging ? "draft-composer dropping" : "draft-composer"}
+        className={dragging ? "draft-composer relative [border:1px_solid_var(--border-strong)] [border-radius:var(--r-l)] [background:var(--panel)] [box-shadow:0_1px_0_var(--shadow-soft)] focus-within:[box-shadow:0_0_0_3px_var(--tint)] [&.dropping]:[border-style:dashed] [&.dropping]:[border-color:var(--attention-border)] [&.dropping]:[background:color-mix(in_srgb,var(--selection)_40%,var(--panel))] [&_textarea]:block [&_textarea]:w-full [&_textarea]:box-border [&_textarea]:min-h-24 [&_textarea]:[padding:14px_16px_6px] [&_textarea]:border-0 [&_textarea]:outline-none [&_textarea]:resize-none [&_textarea]:bg-transparent [&_textarea]:[color:var(--text)] [&_textarea]:[font-style:inherit] [&_textarea]:[font-variant:inherit] [&_textarea]:[font-weight:inherit] [&_textarea]:[font-family:inherit] [&_textarea]:text-[15px] [&_textarea]:[line-height:1.7] [&_textarea]:[field-sizing:content] [&_textarea]:max-h-80 [&_textarea::placeholder]:[color:var(--text-faint)] dropping" : "draft-composer relative [border:1px_solid_var(--border-strong)] [border-radius:var(--r-l)] [background:var(--panel)] [box-shadow:0_1px_0_var(--shadow-soft)] focus-within:[box-shadow:0_0_0_3px_var(--tint)] [&.dropping]:[border-style:dashed] [&.dropping]:[border-color:var(--attention-border)] [&.dropping]:[background:color-mix(in_srgb,var(--selection)_40%,var(--panel))] [&_textarea]:block [&_textarea]:w-full [&_textarea]:box-border [&_textarea]:min-h-24 [&_textarea]:[padding:14px_16px_6px] [&_textarea]:border-0 [&_textarea]:outline-none [&_textarea]:resize-none [&_textarea]:bg-transparent [&_textarea]:[color:var(--text)] [&_textarea]:[font-style:inherit] [&_textarea]:[font-variant:inherit] [&_textarea]:[font-weight:inherit] [&_textarea]:[font-family:inherit] [&_textarea]:text-[15px] [&_textarea]:[line-height:1.7] [&_textarea]:[field-sizing:content] [&_textarea]:max-h-80 [&_textarea::placeholder]:[color:var(--text-faint)]"}
         onDragOver={(e) => {
           if (attach.onDragOver(e)) setDragging(true);
         }}
@@ -340,8 +340,8 @@ export function RemoteDraft({
           data-testid="remote-draft-text"
         />
         <MentionList mentions={mentions} />
-        <div className="cbar">
-          <button type="button" className="round-btn attach" aria-label="添加图片或文件" title="添加图片或文件（也可以粘贴截图或拖进来）：开始时一起传到那台电脑" onClick={() => picker.current?.click()} data-testid="remote-draft-attach">
+        <div className="cbar flex items-center gap-2 flex-wrap [padding:8px_10px] [border-top:1px_solid_var(--border)] [&.presets]:pt-1.5 [&.presets]:pb-2 [.new-session-dialog_.new-session-model_&]:flex [.new-session-dialog_.new-session-model_&]:flex-wrap [.new-session-dialog_.new-session-model_&]:items-center [.new-session-dialog_.new-session-model_&]:gap-2">
+          <button type="button" className="round-btn [.wb-tab-panel_.chat-bar_&.attach]:w-7 [.wb-tab-panel_.chat-bar_&.attach]:h-7 [.wb-tab-panel_.chat-bar_&.attach]:[border-radius:8px] [.wb-tab-panel_.chat-bar_&.attach]:bg-none [.wb-tab-panel_.chat-bar_&.attach]:[color:var(--chat-foreground-faint)] [.wb-tab-panel_.chat-bar_&.attach:hover:not(:disabled)]:[background:var(--pill-hover-bg)] [.wb-tab-panel_.chat-bar_&.attach:hover:not(:disabled)]:[color:var(--chat-foreground)] [.wb-tab-panel_.chat-bar_&.send]:w-7.5 [.wb-tab-panel_.chat-bar_&.send]:h-7.5 [.wb-tab-panel_.chat-bar_&.stop]:w-7.5 [.wb-tab-panel_.chat-bar_&.stop]:h-7.5 [.wb-tab-panel_.chat-bar_&.send]:[background:var(--foreground)] [.wb-tab-panel_.chat-bar_&.send]:[color:var(--background)] [.wb-tab-panel_.chat-bar_&.send:disabled]:[background:color-mix(in_srgb,var(--foreground)_35%,var(--chat-canvas))] [.wb-tab-panel_.chat-bar_&.send:disabled]:[color:var(--chat-canvas)] [transition:color_150ms_cubic-bezier(0.4,0,0.2,1),background-color_150ms_cubic-bezier(0.4,0,0.2,1),border-color_150ms_cubic-bezier(0.4,0,0.2,1),opacity_150ms_cubic-bezier(0.4,0,0.2,1)] flex-none w-8 h-8 inline-flex items-center justify-center border-0 [border-radius:50%] cursor-pointer [&.send]:[background:var(--primary)] [&.send]:[color:var(--on-primary)] [&.send:disabled]:[background:var(--chat-hover)] [&.send:disabled]:[color:var(--chat-caption)] [&.send:disabled]:cursor-default [&.stop]:[background:var(--chat-hover)] [&.stop]:[color:var(--chat-label)] [&.stop:hover]:[background:color-mix(in_srgb,var(--chat-label)_18%,transparent)] [&:not(amo-x)]:[&.stop.stopping]:[background:var(--chat-hover)] [&.stop.stopping]:cursor-default [&.stop.stopping]:[color:var(--chat-caption)] [&.stop.stopping]:[animation:msg-delivery-pulse_1.4s_ease-in-out_infinite] [&:not(amo-x)]:[&.stop.stopping:hover]:[background:var(--chat-hover)] [&.stop.stopping:hover]:cursor-default [&:not(amo-x)]:[&.stop.stopping:hover]:[color:var(--chat-caption)] [&.stop.stopping:hover]:[animation:msg-delivery-pulse_1.4s_ease-in-out_infinite] [&:not(amo-x)]:[&.attach]:bg-transparent [&:not(amo-x)]:[&.attach]:[color:var(--chat-dim)] [&:not(amo-x)]:[&.attach:hover:not(:disabled)]:[background:var(--chat-hover)] [&:not(amo-x):not(amo-x)]:[&.attach:hover:not(:disabled)]:[color:var(--chat-label)] [&.attach:disabled]:cursor-default [&.attach:disabled]:[opacity:0.5] attach" aria-label="添加图片或文件" title="添加图片或文件（也可以粘贴截图或拖进来）：开始时一起传到那台电脑" onClick={() => picker.current?.click()} data-testid="remote-draft-attach">
             <IconPaperclip />
           </button>
           <input
@@ -355,40 +355,40 @@ export function RemoteDraft({
               e.currentTarget.value = "";
             }}
           />
-          <div className="model-row" role="group" aria-label="模型">
+          <div className="model-row [.session-list_.new-session_&]:gap-1 flex items-center gap-1.5 flex-wrap min-w-0 [.subsession-field_>_&]:flex-1 [.subsession-field_>_&]:min-w-0" role="group" aria-label="模型">
             {(catalog && !problem ? catalog.models : []).map((m) => (
               <button key={m.id} type="button" className="chip" aria-pressed={m.id === profileId} onClick={() => setProfileId(m.id)} data-testid="remote-draft-model">
                 {m.label}
               </button>
             ))}
-            {catalog && !problem && <span className="drawer-note">只列 {catalog.name} 远端允许的模型</span>}
+            {catalog && !problem && <span className="drawer-note [font-size:var(--fs-cap)] [color:var(--text-faint)]">只列 {catalog.name} 远端允许的模型</span>}
           </div>
           {catalog && !problem && profileId && (
-            <div className="model-row remote-draft-mcp" data-testid="remote-draft-mcp">
-              <span className="drawer-note">MCP</span>
+            <div className="model-row [.session-list_.new-session_&]:gap-1 flex items-center gap-1.5 flex-wrap min-w-0 [.subsession-field_>_&]:flex-1 [.subsession-field_>_&]:min-w-0 remote-draft-mcp" data-testid="remote-draft-mcp">
+              <span className="drawer-note [font-size:var(--fs-cap)] [color:var(--text-faint)]">MCP</span>
               <McpPick where={catalog.name} state={mcp} want={mcpWant} onWant={setMcpWant} old={!catalog.mcp} disabled={busy} />
             </div>
           )}
         </div>
-        <div className="cbar">
-          <span className="drawer-note" data-testid="remote-draft-attach-note">
+        <div className="cbar flex items-center gap-2 flex-wrap [padding:8px_10px] [border-top:1px_solid_var(--border)] [&.presets]:pt-1.5 [&.presets]:pb-2 [.new-session-dialog_.new-session-model_&]:flex [.new-session-dialog_.new-session-model_&]:flex-wrap [.new-session-dialog_.new-session-model_&]:items-center [.new-session-dialog_.new-session-model_&]:gap-2">
+          <span className="drawer-note [font-size:var(--fs-cap)] [color:var(--text-faint)]" data-testid="remote-draft-attach-note">
             图片和文件开始时一起传到那台电脑（每个最多 20 MB，文件夹先打包）；权限照那台电脑「远端允许的模型」里定的。
           </span>
-          <span className="spacer" />
+          <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
           <button type="button" className="btn-primary" onClick={() => void submit()} disabled={busy || !online || !catalog || !!problem} data-testid="remote-draft-start">
             {busy ? (catalog?.confirm ? "正在发送…" : "正在开始…") : catalog?.confirm ? "发给那边确认" : "开始"} <kbd>↵</kbd>
           </button>
         </div>
       </div>
 
-      <div className="foot-hints">
+      <div className="foot-hints flex items-center gap-3.5 flex-wrap [font-size:var(--fs-cap)] [color:var(--text-faint)] [&_>_span]:inline-flex [&_>_span]:items-center [&_>_span]:gap-1.25">
         <span data-testid="remote-draft-how">{catalog?.confirm ? `要 ${catalog.name} 那边同意后才建任务、开跑（它的远程设置 → 安全）；同意后这台电脑的看板上出现远程任务卡` : "任务建在那台电脑上，会话在那边跑；这台电脑的看板上出现远程任务卡"}</span>
-        <span className="foot-where" data-testid="scope-hint">
+        <span className="foot-where ml-auto [color:var(--text-dim)]" data-testid="scope-hint">
           {where}
         </span>
       </div>
       {notice && (
-        <span className="settings-hint remote-draft-notice" role="status" data-testid="remote-draft-waiting">
+        <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0] remote-draft-notice [color:var(--running-text)]" role="status" data-testid="remote-draft-waiting">
           ✓ {notice}
         </span>
       )}

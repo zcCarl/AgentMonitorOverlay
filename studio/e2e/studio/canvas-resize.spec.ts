@@ -113,7 +113,7 @@ test("canvas sizes: a group and each kind of card keep the size they are dragged
   box = (await handle("n-note").boundingBox())!;
   await drag(page, { x: box.x + 6, y: box.y + 6 }, { x: box.x + 46, y: box.y - 40 });
   await expect.poll(async () => nodeOf(await canvas(), "n-note").size?.w).toBeGreaterThan(180);
-  await expect(card("n-note")).toHaveClass(/is-sized/);
+  await expect(card("n-note")).toHaveClass(/(^|\s)is-sized(\s|$)/);
   expect(await fitsInside(card("n-note"))).toBe(true);
 
   // A reference card and a review item, smaller (each resized card's 详情框 put away before the next).
@@ -159,7 +159,7 @@ test("canvas sizes: a group and each kind of card keep the size they are dragged
   // A double-click on the corner gives a card back its own size.
   await handle("n-note").dblclick();
   await expect.poll(async () => nodeOf(await canvas(), "n-note").size).toBeUndefined();
-  await expect(card("n-note")).not.toHaveClass(/is-sized/);
+  await expect(card("n-note")).not.toHaveClass(/(^|\s)is-sized(\s|$)/);
 });
 
 test("canvas: deleting a group asks whether its cards go too; a task's card only leaves the canvas, the task stays", async () => {
@@ -173,7 +173,7 @@ test("canvas: deleting a group asks whether its cards go too; a task's card only
 
   // The × asks; left unticked, only the group goes and its four cards stay where they are.
   await group.hover();
-  await expect(page.getByTestId("group-remove")).toHaveClass(/soft-danger/);
+  await expect(page.getByTestId("group-remove")).toHaveClass(/(^|\s)soft-danger(\s|$)/);
   await page.getByTestId("group-remove").click();
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText("删除分组「导入」？");
@@ -203,7 +203,7 @@ test("canvas: deleting a group asks whether its cards go too; a task's card only
   await expect(what).toContainText("1 张引用卡片会删除，引用的任务不受影响");
   await expect(what).toContainText("1 条审阅条目会删除");
   await expect(dialog.getByTestId("confirm-action")).toHaveText("删除分组和 4 张卡片");
-  await expect(dialog.getByTestId("confirm-action")).toHaveClass(/btn-danger/);
+  await expect(dialog.getByTestId("confirm-action")).toHaveClass(/(^|\s)btn-danger(\s|$)/);
   await theme(page, "dark");
   await screenshot(studio.app, "studio", "canvas-delete-group-dark", page);
   // Cancel first: nothing changes.
@@ -226,7 +226,7 @@ test("canvas: deleting a group asks whether its cards go too; a task's card only
   // The sidebar's delete buttons look like 归档 (the same soft-danger face).
   await page.getByTestId("canvas-card").first().click();
   const remove = page.getByRole("group", { name: "任务详情" }).getByRole("button", { name: "从画布上拿掉（任务不变）" });
-  await expect(remove).toHaveClass(/soft-danger/);
+  await expect(remove).toHaveClass(/(^|\s)soft-danger(\s|$)/);
   await theme(page, "light");
   await screenshot(studio.app, "studio", "canvas-sidebar-remove-light", page);
 });

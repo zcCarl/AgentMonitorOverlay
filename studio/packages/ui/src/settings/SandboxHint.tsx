@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { FolderAccessStatus } from "@amo-studio/protocol";
 import { call, type HostLink } from "../host/client.js";
 import { FolderAccessDialog } from "./FolderAccessDialog.js";
+import { stateDot } from "../chat/look.js";
 
 // Under the permissions, when a DeepSeek · DSH session is to run with 工作区可写 in a project not set up for it
 // (2026-10-23): what that means, 设置权限 (the dialog at that project) or 改用完全访问. Nothing shows otherwise —
@@ -24,9 +25,9 @@ export function SandboxHint({ link, workspaceId, active, onUseFull }: { link: Ho
 
   if (!active || !folder || folder.state === "ready" || folder.state === "unknown") return null;
   return (
-    <div className="sandbox-hint" role="note" data-testid="sandbox-hint">
-      <span className="state-dot warn" aria-hidden="true" />
-      <span className="sandbox-hint-text">
+    <div className="sandbox-hint flex items-center gap-2 flex-wrap text-[12.5px] [color:var(--text-dim)] [padding:6px_2px_0]" role="note" data-testid="sandbox-hint">
+      <span className={stateDot("warn")} aria-hidden="true" />
+      <span className="sandbox-hint-text flex-1 min-w-50">
         「{folder.name}」还没为 DSH 沙箱设置过权限：
         {folder.fullControl === false ? "沙箱设不起来，命令会一条条要你批准；" : "项目里的 exe 会降级运行；"}
         要用「工作区可写」，先设置一次。

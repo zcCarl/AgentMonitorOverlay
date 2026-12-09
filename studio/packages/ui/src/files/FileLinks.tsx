@@ -347,7 +347,7 @@ function MentionLink({ kind, target, children, fallback }: { kind: "code" | "lin
   const mention = kind === "code" ? parseInlinePath(target) : parseLinkTarget(target);
   if (!mention) return <>{fallback}</>;
   return (
-    <FileLink path={mention.path} line={mention.line} endLine={mention.endLine} column={mention.column} fallback={fallback} className={kind === "code" ? "file-link-code" : "md-link"}>
+    <FileLink path={mention.path} line={mention.line} endLine={mention.endLine} column={mention.column} fallback={fallback} className={kind === "code" ? "file-link-code [a&]:no-underline" : "md-link"}>
       {children}
     </FileLink>
   );

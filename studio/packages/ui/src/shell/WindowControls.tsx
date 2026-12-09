@@ -19,7 +19,7 @@ export function appMark(): string {
 /** The mark at the start of a title bar (nothing in a plain browser, where the page has no title bar). */
 export function TitleMark() {
   if (!ownTitleBar()) return null;
-  return <img className="titlebar-mark" src={appMark()} alt="" aria-hidden="true" />;
+  return <img className="titlebar-mark [.plan-win-bar_&]:w-4.5 [.plan-win-bar_&]:h-4.5 w-5.5 h-5.5 block flex-none [.canvas-mini-bar_&]:w-4.5 [.canvas-mini-bar_&]:h-4.5 [.canvas-mini-bar_&]:mr-0.5" src={appMark()} alt="" aria-hidden="true" />;
 }
 
 /**
@@ -41,11 +41,11 @@ export function WindowControls({ maximize = true, closeTitle = "关闭", pin = f
   }, [api, pin]);
   if (!api) return null;
   return (
-    <div className="win-controls" role="group" aria-label="窗口" data-testid="win-controls">
+    <div className="win-controls [.plan-win-bar_>_&]:ml-0.5 self-stretch flex ml-1 [border-left:1px_solid_var(--border)] [.titlebar_>_&]:flex-none [.canvas-mini-bar_>_&]:ml-0.5 [.mk-head_>_&]:h-11.5 [&:not(amo-x)]:[.mk-head_>_&]:ml-0 [.mk-head_>_&]:[border-left:none]" role="group" aria-label="窗口" data-testid="win-controls">
       {pin && api.onTop && (
         <button
           type="button"
-          className="win-btn pin"
+          className="win-btn [.plan-win-bar_&]:w-10 w-11.5 h-full grid [place-items:center] border-0 bg-transparent [color:var(--text-dim)] cursor-pointer [&_svg]:[fill:none] [&_svg]:[stroke:currentColor] [&_svg]:[stroke-width:1] [&_svg]:[shape-rendering:crispEdges] hover:[background:var(--chip)] hover:[color:var(--text)] [&.close:hover]:[background:var(--error)] [&.close:hover]:[color:#fff] [&.pin_svg]:[shape-rendering:auto] [&.pin_svg]:[stroke-linejoin:round] [&.pin_.fill]:[fill:none] [&.pin_.fill]:[stroke:none] [&.pin[aria-pressed='true']]:[color:var(--primary)] [&.pin[aria-pressed='true']_.fill]:[fill:currentColor] [.canvas-mini-bar_&]:w-10 pin"
           aria-pressed={onTop}
           aria-label="置顶"
           title={onTop ? "已置顶：这个窗口一直在其他窗口上面。点一下取消" : "置顶：让这个窗口一直在其他窗口上面"}
@@ -58,19 +58,19 @@ export function WindowControls({ maximize = true, closeTitle = "关闭", pin = f
           </svg>
         </button>
       )}
-      <button type="button" className="win-btn" aria-label="最小化" title="最小化" onClick={api.minimize}>
+      <button type="button" className="win-btn [.plan-win-bar_&]:w-10 w-11.5 h-full grid [place-items:center] border-0 bg-transparent [color:var(--text-dim)] cursor-pointer [&_svg]:[fill:none] [&_svg]:[stroke:currentColor] [&_svg]:[stroke-width:1] [&_svg]:[shape-rendering:crispEdges] hover:[background:var(--chip)] hover:[color:var(--text)] [&.close:hover]:[background:var(--error)] [&.close:hover]:[color:#fff] [&.pin_svg]:[shape-rendering:auto] [&.pin_svg]:[stroke-linejoin:round] [&.pin_.fill]:[fill:none] [&.pin_.fill]:[stroke:none] [&.pin[aria-pressed='true']]:[color:var(--primary)] [&.pin[aria-pressed='true']_.fill]:[fill:currentColor] [.canvas-mini-bar_&]:w-10" aria-label="最小化" title="最小化" onClick={api.minimize}>
         <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
           <path d="M0.5 5.5 H9.5" />
         </svg>
       </button>
       {maximize && (
-        <button type="button" className="win-btn" aria-label={maximized ? "还原" : "最大化"} title={maximized ? "还原" : "最大化"} onClick={api.toggleMaximize}>
+        <button type="button" className="win-btn [.plan-win-bar_&]:w-10 w-11.5 h-full grid [place-items:center] border-0 bg-transparent [color:var(--text-dim)] cursor-pointer [&_svg]:[fill:none] [&_svg]:[stroke:currentColor] [&_svg]:[stroke-width:1] [&_svg]:[shape-rendering:crispEdges] hover:[background:var(--chip)] hover:[color:var(--text)] [&.close:hover]:[background:var(--error)] [&.close:hover]:[color:#fff] [&.pin_svg]:[shape-rendering:auto] [&.pin_svg]:[stroke-linejoin:round] [&.pin_.fill]:[fill:none] [&.pin_.fill]:[stroke:none] [&.pin[aria-pressed='true']]:[color:var(--primary)] [&.pin[aria-pressed='true']_.fill]:[fill:currentColor] [.canvas-mini-bar_&]:w-10" aria-label={maximized ? "还原" : "最大化"} title={maximized ? "还原" : "最大化"} onClick={api.toggleMaximize}>
           <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
             {maximized ? <path d="M2.5 2.5 V0.5 H9.5 V7.5 H7.5 M0.5 2.5 H7.5 V9.5 H0.5 Z" /> : <path d="M0.5 0.5 H9.5 V9.5 H0.5 Z" />}
           </svg>
         </button>
       )}
-      <button type="button" className="win-btn close" aria-label="关闭" title={closeTitle} onClick={api.close}>
+      <button type="button" className="win-btn [.plan-win-bar_&]:w-10 w-11.5 h-full grid [place-items:center] border-0 bg-transparent [color:var(--text-dim)] cursor-pointer [&_svg]:[fill:none] [&_svg]:[stroke:currentColor] [&_svg]:[stroke-width:1] [&_svg]:[shape-rendering:crispEdges] hover:[background:var(--chip)] hover:[color:var(--text)] [&.close:hover]:[background:var(--error)] [&.close:hover]:[color:#fff] [&.pin_svg]:[shape-rendering:auto] [&.pin_svg]:[stroke-linejoin:round] [&.pin_.fill]:[fill:none] [&.pin_.fill]:[stroke:none] [&.pin[aria-pressed='true']]:[color:var(--primary)] [&.pin[aria-pressed='true']_.fill]:[fill:currentColor] [.canvas-mini-bar_&]:w-10 close" aria-label="关闭" title={closeTitle} onClick={api.close}>
         <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
           <path d="M0.5 0.5 L9.5 9.5 M9.5 0.5 L0.5 9.5" />
         </svg>
@@ -86,11 +86,11 @@ export function WindowControls({ maximize = true, closeTitle = "关闭", pin = f
 export function TitleBar({ title, maximize = true, children }: { title: string; maximize?: boolean; children?: ReactNode }) {
   if (!ownTitleBar()) return null;
   return (
-    <header className="titlebar win-titlebar" data-testid="win-titlebar">
+    <header className="titlebar [-webkit-app-region:drag] select-none [&_:is(button,input,select,textarea,a,label,[title],[role='button'],[contenteditable])]:[-webkit-app-region:no-drag] [&:has(_>_.win-controls)]:pt-0 [&:has(_>_.win-controls)]:pb-0 [&:has(_>_.win-controls)]:pr-0 [&:has(_>_.win-controls)]:[min-height:var(--titlebar-h,44px)] [.mk-head&:has(_>_.win-controls)]:min-h-0 win-titlebar flex-none flex items-center gap-2.5 pl-3.5 [border-bottom:1px_solid_var(--border)] [background:var(--bg-header)] [--titlebar-h:40px]" data-testid="win-titlebar">
       <TitleMark />
-      <span className="titlebar-name">{title}</span>
+      <span className="titlebar-name min-w-0 overflow-hidden text-ellipsis whitespace-nowrap [font-family:var(--font-display)] font-semibold [font-size:var(--fs-title)]">{title}</span>
       {children}
-      <span className="spacer" />
+      <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
       <WindowControls maximize={maximize} />
     </header>
   );
@@ -99,9 +99,9 @@ export function TitleBar({ title, maximize = true, children }: { title: string; 
 /** A window's placeholder (正在连接 Host…, 项目不存在…) under its narrow title bar. */
 export function WindowPlaceholder({ title, maximize = true, children, testId }: { title: string; maximize?: boolean; children: ReactNode; testId?: string }) {
   return (
-    <div className="win-placeholder">
+    <div className="win-placeholder h-full flex flex-col [background:var(--bg)] [&_>_:not(.win-titlebar)]:flex-1 [&_>_:not(.win-titlebar)]:min-h-0">
       <TitleBar title={title} maximize={maximize} />
-      <div className="placeholder" data-testid={testId}>
+      <div className="placeholder [padding:32px_24px] [color:var(--text-dim)] flex flex-col gap-3 items-start [.remote-modal_>_&]:flex-1 [.remote-modal_>_&]:min-h-0 [.remote-modal_>_&]:overflow-y-auto [.remote-modal_>_&]:pr-1" data-testid={testId}>
         {children}
       </div>
     </div>

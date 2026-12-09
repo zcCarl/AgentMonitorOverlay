@@ -34,8 +34,8 @@ export function sessionWord(status: SessionStatus, opts: { toReview?: boolean; w
 
 export function StatusWord({ tone, word }: { tone: Tone; word?: string }) {
   return (
-    <span className={`focus-st ${tone}`} data-testid="focus-status-word">
-      <span className="focus-st-mark" aria-hidden="true">
+    <span className={`focus-st flex-none [min-width:3.4em] inline-flex items-baseline gap-0.75 text-[12px] font-semibold whitespace-nowrap [color:var(--text-dim)] [&.att]:[color:var(--attention)] [&.run]:[color:var(--running-text,var(--running))] [&.done]:[color:var(--running-text,var(--running))] [&:not(amo-x)]:[&.bad]:[color:var(--error-text)] [.focus-sub-row_&]:min-w-0 ${tone}`} data-testid="focus-status-word">
+      <span className="focus-st-mark [font-family:var(--font-code)] text-[11.5px]" aria-hidden="true">
         {MARK[tone]}
       </span>
       {word}

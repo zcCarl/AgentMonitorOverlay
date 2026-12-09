@@ -19,7 +19,7 @@ const UNDO_MS = 5000;
 
 export function TodoIcon({ size = 16 }: { size?: number }) {
   return (
-    <svg className="pad-mark" width={size} height={size} viewBox="0 0 16 16" aria-hidden="true">
+    <svg className="pad-mark flex-none [fill:none] [stroke:var(--primary)] [stroke-width:1.3] [stroke-linejoin:round] [stroke-linecap:round]" width={size} height={size} viewBox="0 0 16 16" aria-hidden="true">
       <rect x="2.5" y="2.5" width="11" height="11" rx="1.5" />
       <path d="M5.2 8.2l2 2 3.8-4.2" />
     </svg>
@@ -28,7 +28,7 @@ export function TodoIcon({ size = 16 }: { size?: number }) {
 
 function TodoName() {
   return (
-    <span className="pad-name">
+    <span className="pad-name inline-flex items-center gap-1.5 [font-family:var(--font-display)] font-bold [font-size:var(--fs-sm)] [letter-spacing:var(--ls-label)]">
       <TodoIcon />
       待办
     </span>
@@ -41,11 +41,11 @@ export function TodoApp() {
   const host = useHostState();
   if (host.kind !== "ready") {
     return (
-      <div className="pad-root">
-        <header className="pad-head">
+      <div className="pad-root h-full flex flex-col [background:var(--panel)] [border:1px_solid_var(--border-strong)] [color:var(--text)]">
+        <header className="pad-head flex items-center gap-2.5 h-9 [padding:0_8px_0_16px] [-webkit-app-region:drag] select-none [&_button]:[-webkit-app-region:no-drag] [.ns-root_>_&]:pl-5.5 [&:not(amo-x)]:[.ns-dialog_>_&]:pl-4.5">
           <TodoName />
         </header>
-        <div className="pad-empty">{host.kind === "connecting" ? "正在连接…" : host.reason}</div>
+        <div className="pad-empty flex-1 flex items-center justify-center [font-size:var(--fs-sm)] [color:var(--text-dim)]">{host.kind === "connecting" ? "正在连接…" : host.reason}</div>
       </div>
     );
   }
@@ -324,12 +324,12 @@ function TodoWindow({ link }: { link: HostLink }) {
 
   if (!view) {
     return (
-      <div className="pad-root todo-root">
-        <header className="pad-head">
+      <div className="pad-root h-full flex flex-col [background:var(--panel)] [border:1px_solid_var(--border-strong)] [color:var(--text)] todo-root relative">
+        <header className="pad-head flex items-center gap-2.5 h-9 [padding:0_8px_0_16px] [-webkit-app-region:drag] select-none [&_button]:[-webkit-app-region:no-drag] [.ns-root_>_&]:pl-5.5 [&:not(amo-x)]:[.ns-dialog_>_&]:pl-4.5">
           <TodoName />
         </header>
-        <div className="pad-rule" aria-hidden="true" />
-        <div className="pad-empty">{error ?? "正在读取…"}</div>
+        <div className="pad-rule flex-none h-0.25 [margin:0_16px] [background:var(--border)] [.ns-root_>_&]:[margin:0_22px] [&:not(amo-x)]:[.ns-dialog_>_&]:[margin:0_18px]" aria-hidden="true" />
+        <div className="pad-empty flex-1 flex items-center justify-center [font-size:var(--fs-sm)] [color:var(--text-dim)]">{error ?? "正在读取…"}</div>
       </div>
     );
   }
@@ -346,7 +346,7 @@ function TodoWindow({ link }: { link: HostLink }) {
   const row = (item: TodoEntry, index: number) => (
     <div
       key={item.id}
-      className="todo-item"
+      className="todo-item relative flex items-start gap-2 [padding:3px_10px_3px_16px] outline-none hover:[background:var(--chip)] focus-visible:[background:var(--chip)] data-[menu]:[background:var(--chip)] focus-visible:[box-shadow:inset_2px_0_0_var(--primary)] data-[drop=before]:[box-shadow:inset_0_2px_0_var(--primary)] data-[drop=after]:[box-shadow:inset_0_-2px_0_var(--primary)]"
       data-row=""
       data-done={item.done ? "" : undefined}
       data-menu={menu?.id === item.id ? "" : undefined}
@@ -370,16 +370,16 @@ function TodoWindow({ link }: { link: HostLink }) {
       onDoubleClick={() => setEditing({ id: item.id, text: item.text })}
     >
       {!item.done && (
-        <span className="todo-grip" aria-hidden="true">
+        <span className="todo-grip absolute left-1 top-1.5 text-[10px] [letter-spacing:-2px] [color:var(--text-faint)] opacity-0 cursor-grab [.todo-item:hover_&]:opacity-100" aria-hidden="true">
           ⋮⋮
         </span>
       )}
-      <button type="button" className="todo-box" role="checkbox" aria-checked={item.done} aria-label={item.done ? "标成没做完" : "标成做完了"} tabIndex={-1} onClick={() => toggle(item)}>
+      <button type="button" className="todo-box flex-none w-3.5 h-3.5 mt-1 p-0 grid [place-items:center] [border:1.3px_solid_var(--text-dim)] [border-radius:2px] bg-transparent [color:var(--panel)] text-[10px] [line-height:1] cursor-pointer [.todo-item[data-done]_&]:[background:var(--text-faint)] [.todo-item[data-done]_&]:[border-color:var(--text-faint)]" role="checkbox" aria-checked={item.done} aria-label={item.done ? "标成没做完" : "标成做完了"} tabIndex={-1} onClick={() => toggle(item)}>
         {item.done ? "✓" : ""}
       </button>
       {editing?.id === item.id ? (
         <input
-          className="todo-edit"
+          className="todo-edit flex-1 min-w-0 [padding:0_4px] [margin:0_-4px] [border:1px_solid_var(--border-strong)] [border-radius:var(--r-m)] [background:var(--panel)] [color:var(--text)] [font:inherit] outline-none"
           autoFocus
           aria-label="改这条待办"
           maxLength={TODO_TEXT_LIMIT}
@@ -397,13 +397,13 @@ function TodoWindow({ link }: { link: HostLink }) {
           }}
         />
       ) : (
-        <span className="todo-text">{item.text}</span>
+        <span className="todo-text flex-1 min-w-0 wrap-anywhere [user-select:text] [.todo-item[data-done]_&]:[color:var(--text-faint)] [.todo-item[data-done]_&]:[text-decoration:line-through]">{item.text}</span>
       )}
       {view.links[item.id] && editing?.id !== item.id && <BoundTag bound={view.links[item.id]!} studio={view.studio} onOpen={() => openBound(item, view.links[item.id]!)} />}
-      {current === "shared" && item.byName && <span className="todo-from">{item.byDevice === me ? "本机" : item.byName}</span>}
+      {current === "shared" && item.byName && <span className="todo-from flex-none mt-0.5 text-[11px] [color:var(--text-faint)] opacity-0 [.todo-item:hover_&]:opacity-100">{item.byDevice === me ? "本机" : item.byName}</span>}
       <button
         type="button"
-        className="todo-more"
+        className="todo-more flex-none w-5.5 h-5.5 p-0 border-0 [border-radius:var(--r-m)] bg-transparent [color:var(--text-dim)] text-[14px] [line-height:1] cursor-pointer opacity-0 [.todo-item:hover_&]:opacity-100 [.todo-item:focus-visible_&]:opacity-100 [.todo-item[data-menu]_&]:opacity-100 hover:[background:var(--selected)]"
         aria-label="更多"
         title="移到、复制、删除"
         tabIndex={-1}
@@ -425,7 +425,7 @@ function TodoWindow({ link }: { link: HostLink }) {
 
   return (
     <div
-      className="pad-root todo-root"
+      className="pad-root h-full flex flex-col [background:var(--panel)] [border:1px_solid_var(--border-strong)] [color:var(--text)] todo-root relative"
       ref={rootRef}
       onMouseDown={(e) => {
         if (!(e.target as HTMLElement).closest(".todo-menu, .todo-more, .todo-pick")) {
@@ -434,21 +434,21 @@ function TodoWindow({ link }: { link: HostLink }) {
         }
       }}
     >
-      <header className="pad-head">
+      <header className="pad-head flex items-center gap-2.5 h-9 [padding:0_8px_0_16px] [-webkit-app-region:drag] select-none [&_button]:[-webkit-app-region:no-drag] [.ns-root_>_&]:pl-5.5 [&:not(amo-x)]:[.ns-dialog_>_&]:pl-4.5">
         <TodoName />
         {!signedOut && !off && (
           <>
-            <nav className="todo-tabs" aria-label="表">
-              <button type="button" className="todo-tab" aria-pressed={current === "here"} title={`${view.device.name} 的待办（Alt+1）`} onClick={() => setWhich("here")}>
+            <nav className="todo-tabs flex gap-0.5 items-center min-w-0" aria-label="表">
+              <button type="button" className="todo-tab inline-flex items-center gap-0.75 h-5.5 max-w-35 [padding:0_7px] [border:1px_solid_transparent] [border-radius:var(--r-m)] bg-transparent [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-cap)] whitespace-nowrap overflow-hidden text-ellipsis cursor-pointer [-webkit-app-region:no-drag] hover:[background:var(--chip)] aria-pressed:[background:var(--selected)] aria-pressed:[border-color:var(--border-strong)] aria-pressed:[color:var(--text)] aria-pressed:font-semibold" aria-pressed={current === "here"} title={`${view.device.name} 的待办（Alt+1）`} onClick={() => setWhich("here")}>
                 本机
               </button>
-              <button type="button" className="todo-tab" aria-pressed={current === "shared"} title="同账号的设备共用（Alt+2）" onClick={() => setWhich("shared")}>
+              <button type="button" className="todo-tab inline-flex items-center gap-0.75 h-5.5 max-w-35 [padding:0_7px] [border:1px_solid_transparent] [border-radius:var(--r-m)] bg-transparent [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-cap)] whitespace-nowrap overflow-hidden text-ellipsis cursor-pointer [-webkit-app-region:no-drag] hover:[background:var(--chip)] aria-pressed:[background:var(--selected)] aria-pressed:[border-color:var(--border-strong)] aria-pressed:[color:var(--text)] aria-pressed:font-semibold" aria-pressed={current === "shared"} title="同账号的设备共用（Alt+2）" onClick={() => setWhich("shared")}>
                 共通
-                {countOpen(TODO_SHARED_LIST) > 0 && <span className="todo-n">{countOpen(TODO_SHARED_LIST)}</span>}
+                {countOpen(TODO_SHARED_LIST) > 0 && <span className="todo-n [font-family:var(--font-code)] text-[10.5px] [color:var(--text-faint)] font-normal">{countOpen(TODO_SHARED_LIST)}</span>}
               </button>
               <button
                 type="button"
-                className="todo-tab todo-pick"
+                className="todo-tab inline-flex items-center gap-0.75 h-5.5 max-w-35 [padding:0_7px] [border:1px_solid_transparent] [border-radius:var(--r-m)] bg-transparent [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-cap)] whitespace-nowrap overflow-hidden text-ellipsis cursor-pointer [-webkit-app-region:no-drag] hover:[background:var(--chip)] aria-pressed:[background:var(--selected)] aria-pressed:[border-color:var(--border-strong)] aria-pressed:[color:var(--text)] aria-pressed:font-semibold todo-pick"
                 aria-pressed={!!otherName}
                 aria-haspopup="menu"
                 aria-expanded={!!picker}
@@ -462,23 +462,23 @@ function TodoWindow({ link }: { link: HostLink }) {
                 {otherName ?? "其他"} ▾
               </button>
             </nav>
-            <span className="pad-hint">Alt 1–{tabs.length}</span>
+            <span className="pad-hint [font-family:var(--font-code)] text-[10.5px] [color:var(--text-faint)]">Alt 1–{tabs.length}</span>
           </>
         )}
-        <span className="spacer" />
-        <button type="button" className="pad-icon pad-hide" aria-label="隐藏待办" title="隐藏（Esc）" onClick={hide}>
-          <kbd className="pad-key">Esc</kbd>×
+        <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
+        <button type="button" className="pad-icon inline-flex items-center justify-center gap-1 min-w-6.5 h-6.5 [padding:0_4px] border-0 [border-radius:var(--r-m)] bg-transparent [color:var(--text-dim)] text-[17px] [line-height:1] cursor-pointer hover:[background:var(--chip)] hover:[color:var(--text)] [.pad-notice_&]:text-[14px] pad-hide" aria-label="隐藏待办" title="隐藏（Esc）" onClick={hide}>
+          <kbd className="pad-key [padding:0_4px] [border:1px_solid_var(--border)] [border-radius:var(--r-m)] [font-family:var(--font-code)] text-[10.5px] leading-[14px] [color:var(--text-faint)] font-normal [.pad-copy_&]:[border-color:color-mix(in_srgb,var(--text)_30%,transparent)] [.pad-copy_&]:[color:var(--text-dim)] [.pad-keys_&]:min-w-13.5 [.pad-keys_&]:text-center [.pad-keys_&]:leading-[16px]">Esc</kbd>×
         </button>
       </header>
-      <div className="pad-rule" aria-hidden="true" />
+      <div className="pad-rule flex-none h-0.25 [margin:0_16px] [background:var(--border)] [.ns-root_>_&]:[margin:0_22px] [&:not(amo-x)]:[.ns-dialog_>_&]:[margin:0_18px]" aria-hidden="true" />
 
       {signedOut || off ? (
-        <div className="todo-body">
-          <div className="todo-empty" data-testid="todo-signed-out">
+        <div className="todo-body relative flex-1 min-h-0 overflow-y-auto [padding:8px_0_6px] [font-size:var(--fs-body)] [line-height:1.6]">
+          <div className="todo-empty absolute inset-0 flex flex-col items-center justify-center gap-2.5 [padding:0_32px] text-center [font-size:var(--fs-sm)] [color:var(--text-dim)] [&_p]:m-0 [&_small]:[font-size:var(--fs-cap)] [&_small]:[color:var(--text-faint)]" data-testid="todo-signed-out">
             {off ? (
               <>
                 <p>待办已关闭。</p>
-                <button type="button" className="btn-ghost small pad-copy" onClick={() => void window.amo?.notes?.openSettings()}>
+                <button type="button" className="btn-ghost enabled:hover:[background:var(--panel-raised)] [&.primary]:[color:var(--primary)] [&.dim]:[color:var(--text-dim)] [&.soft-danger:hover:not(:disabled)]:[background:var(--danger-soft-bg)] [&.soft-danger:hover:not(:disabled)]:[border-color:var(--danger-soft-text)] [&.soft-danger:hover:not(:disabled)]:[color:var(--danger-soft-text)] [&.danger]:[color:var(--error)] [&.danger:hover:not(:disabled)]:[border-color:var(--error)] [html_&]:font-medium [html_&]:[border-color:var(--border)] [html_&]:[background:var(--background)] [html_&:hover:not(:disabled)]:[background:var(--accent)] [html_&:hover:not(:disabled)]:[border-color:color-mix(in_srgb,var(--muted-foreground)_35%,transparent)] [html.dark_&]:[border-color:var(--input)] [html.dark_&]:[background:color-mix(in_srgb,var(--input)_30%,transparent)] [html.dark_&:hover:not(:disabled)]:[background:color-mix(in_srgb,var(--input)_50%,transparent)] [html_&:focus-visible]:[border-color:var(--ring)] small pad-copy inline-flex items-center gap-1.5 [border-color:var(--border-strong)] [background:var(--selected)] [color:var(--text)] font-semibold [&:not(amo-x)]:enabled:hover:[background:color-mix(in_srgb,var(--selected)_80%,var(--text)_8%)]" onClick={() => void window.amo?.notes?.openSettings()}>
                   打开便签设置
                 </button>
               </>
@@ -489,7 +489,7 @@ function TodoWindow({ link }: { link: HostLink }) {
                   <br />
                   本机、共通和其他设备的表都能看到。
                 </p>
-                <button type="button" className="btn-ghost small pad-copy" onClick={() => void openPlatform(link).then((ok) => setPlatformMissing(!ok))}>
+                <button type="button" className="btn-ghost enabled:hover:[background:var(--panel-raised)] [&.primary]:[color:var(--primary)] [&.dim]:[color:var(--text-dim)] [&.soft-danger:hover:not(:disabled)]:[background:var(--danger-soft-bg)] [&.soft-danger:hover:not(:disabled)]:[border-color:var(--danger-soft-text)] [&.soft-danger:hover:not(:disabled)]:[color:var(--danger-soft-text)] [&.danger]:[color:var(--error)] [&.danger:hover:not(:disabled)]:[border-color:var(--error)] [html_&]:font-medium [html_&]:[border-color:var(--border)] [html_&]:[background:var(--background)] [html_&:hover:not(:disabled)]:[background:var(--accent)] [html_&:hover:not(:disabled)]:[border-color:color-mix(in_srgb,var(--muted-foreground)_35%,transparent)] [html.dark_&]:[border-color:var(--input)] [html.dark_&]:[background:color-mix(in_srgb,var(--input)_30%,transparent)] [html.dark_&:hover:not(:disabled)]:[background:color-mix(in_srgb,var(--input)_50%,transparent)] [html_&:focus-visible]:[border-color:var(--ring)] small pad-copy inline-flex items-center gap-1.5 [border-color:var(--border-strong)] [background:var(--selected)] [color:var(--text)] font-semibold [&:not(amo-x)]:enabled:hover:[background:color-mix(in_srgb,var(--selected)_80%,var(--text)_8%)]" onClick={() => void openPlatform(link).then((ok) => setPlatformMissing(!ok))}>
                   在 AMO 平台里登录
                 </button>
                 <small>{platformMissing ? "这台电脑上没找到 AMO 平台：先从团队服务器下载安装平台。" : (view.message ?? "便签不受影响，照常能用。")}</small>
@@ -498,16 +498,16 @@ function TodoWindow({ link }: { link: HostLink }) {
           </div>
         </div>
       ) : (
-        <div className="todo-body" role="list" aria-label="待办">
+        <div className="todo-body relative flex-1 min-h-0 overflow-y-auto [padding:8px_0_6px] [font-size:var(--fs-body)] [line-height:1.6]" role="list" aria-label="待办">
           {otherName && (
-            <div className="pad-notice todo-notice" role="status">
+            <div className="pad-notice flex-none flex items-center gap-2 [margin:10px_16px_0] [padding:4px_4px_4px_10px] [border-radius:var(--r-m)] [background:var(--tint)] [font-size:var(--fs-cap)] [color:var(--text)] [&_span]:flex-1 todo-notice [&:not(amo-x)]:[margin:0_16px_6px] [&_.btn-ghost]:flex-none" role="status">
               <span>这是「{otherName}」的待办，加的会出现在那台设备上。</span>
               <button type="button" className="btn-ghost small" onClick={() => setWhich("here")}>
                 回到本机
               </button>
             </div>
           )}
-          <div className="todo-add">
+          <div className="todo-add flex items-center gap-2 [padding:2px_16px_4px] [&_>_span]:w-4 [&_>_span]:text-center [&_>_span]:[color:var(--text-faint)] [&_>_span]:text-[16px] [&_input]:flex-1 [&_input]:min-w-0 [&_input]:[padding:3px_0] [&_input]:border-0 [&_input]:outline-none [&_input]:bg-transparent [&_input]:[color:var(--text)] [&_input]:[font:inherit] [&_input::placeholder]:[color:var(--text-faint)]">
             <span aria-hidden="true">＋</span>
             <input
               ref={addRef}
@@ -529,10 +529,10 @@ function TodoWindow({ link }: { link: HostLink }) {
             />
           </div>
           {open.map((item, i) => row(item, i))}
-          {!open.length && !done.length && <div className="todo-none">{view.loaded ? "这张表还是空的。在上面写一条，回车。" : "正在读取…"}</div>}
+          {!open.length && !done.length && <div className="todo-none [padding:14px_16px] [font-size:var(--fs-cap)] [color:var(--text-faint)]">{view.loaded ? "这张表还是空的。在上面写一条，回车。" : "正在读取…"}</div>}
           {done.length > 0 && (
-            <button type="button" className="todo-sec" aria-expanded={openDone} onClick={() => setOpenDone(!openDone)} data-testid="todo-done-toggle">
-              <span className="todo-chev">▸</span>已完成 {done.length}
+            <button type="button" className="todo-sec flex items-center gap-1.5 [margin:8px_16px_2px] p-0 border-0 bg-transparent [color:var(--text-faint)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-cap)] cursor-pointer hover:[color:var(--text-dim)]" aria-expanded={openDone} onClick={() => setOpenDone(!openDone)} data-testid="todo-done-toggle">
+              <span className="todo-chev inline-block [transition:transform_0.12s] [.todo-sec[aria-expanded='true']_&]:[transform:rotate(90deg)]">▸</span>已完成 {done.length}
             </button>
           )}
           {openDone && done.map((item, i) => row(item, open.length + i))}
@@ -540,29 +540,29 @@ function TodoWindow({ link }: { link: HostLink }) {
       )}
 
       {picker && (
-        <div className="todo-menu" role="menu" style={{ left: picker.left, top: 34 }} data-testid="todo-devices">
-          <div className="todo-menu-label">同账号的其他设备</div>
+        <div className="todo-menu absolute z-20 min-w-39 max-w-65 [padding:4px_0] [border:1px_solid_var(--border-strong)] [background:var(--panel)] [box-shadow:0_8px_22px_var(--shadow)] [font-size:var(--fs-cap)] [&_button]:flex [&_button]:justify-between [&_button]:gap-4 [&_button]:w-full [&_button]:[padding:4px_12px] [&_button]:border-0 [&_button]:bg-transparent [&_button]:[color:var(--text)] [&_button]:[font:inherit] [&_button]:text-left [&_button]:cursor-pointer [&_button:hover]:[background:var(--chip)] [&_button:hover]:outline-none [&_button:focus-visible]:[background:var(--chip)] [&_button:focus-visible]:outline-none [&_button_span:first-child]:overflow-hidden [&_button_span:first-child]:text-ellipsis [&_button_span:first-child]:whitespace-nowrap [&_.danger]:[color:var(--danger)]" role="menu" style={{ left: picker.left, top: 34 }} data-testid="todo-devices">
+          <div className="todo-menu-label [padding:3px_12px_1px] text-[11px] [color:var(--text-faint)]">同账号的其他设备</div>
           {others.length ? (
             others.map((d) => (
               <button key={d.device} type="button" role="menuitem" onClick={() => (setWhich(d.device), setPicker(null))}>
                 <span>{d.name}</span>
-                <span className="pad-hint">{countOpen(todoDeviceList(d.device))} 项</span>
+                <span className="pad-hint [font-family:var(--font-code)] text-[10.5px] [color:var(--text-faint)]">{countOpen(todoDeviceList(d.device))} 项</span>
               </button>
             ))
           ) : (
-            <div className="todo-menu-note">还没有别的设备用过待办。在另一台电脑上用同一个账号打开待办，它就会出现在这里。</div>
+            <div className="todo-menu-note [padding:4px_12px_6px] [color:var(--text-dim)] [line-height:1.5]">还没有别的设备用过待办。在另一台电脑上用同一个账号打开待办，它就会出现在这里。</div>
           )}
         </div>
       )}
       {menu && menuItem && (
-        <div className="todo-menu" role="menu" style={{ right: 12, top: Math.max(40, menu.top) }} data-testid="todo-menu">
-          <div className="todo-menu-label">移到</div>
+        <div className="todo-menu absolute z-20 min-w-39 max-w-65 [padding:4px_0] [border:1px_solid_var(--border-strong)] [background:var(--panel)] [box-shadow:0_8px_22px_var(--shadow)] [font-size:var(--fs-cap)] [&_button]:flex [&_button]:justify-between [&_button]:gap-4 [&_button]:w-full [&_button]:[padding:4px_12px] [&_button]:border-0 [&_button]:bg-transparent [&_button]:[color:var(--text)] [&_button]:[font:inherit] [&_button]:text-left [&_button]:cursor-pointer [&_button:hover]:[background:var(--chip)] [&_button:hover]:outline-none [&_button:focus-visible]:[background:var(--chip)] [&_button:focus-visible]:outline-none [&_button_span:first-child]:overflow-hidden [&_button_span:first-child]:text-ellipsis [&_button_span:first-child]:whitespace-nowrap [&_.danger]:[color:var(--danger)]" role="menu" style={{ right: 12, top: Math.max(40, menu.top) }} data-testid="todo-menu">
+          <div className="todo-menu-label [padding:3px_12px_1px] text-[11px] [color:var(--text-faint)]">移到</div>
           {targets.map((t) => (
             <button key={t.list} type="button" role="menuitem" onClick={() => moveTo(menuItem, t.list, t.name)}>
               {t.name}
             </button>
           ))}
-          <div className="todo-menu-rule" />
+          <div className="todo-menu-rule h-0.25 [margin:4px_0] [background:var(--border)]" />
           <button
             type="button"
             role="menuitem"
@@ -576,7 +576,7 @@ function TodoWindow({ link }: { link: HostLink }) {
           </button>
           <button type="button" role="menuitem" onClick={() => (setEditing({ id: menuItem.id, text: menuItem.text }), setMenu(null))}>
             <span>改字</span>
-            <span className="pad-hint">F2</span>
+            <span className="pad-hint [font-family:var(--font-code)] text-[10.5px] [color:var(--text-faint)]">F2</span>
           </button>
           {view.links[menuItem.id] && (
             <button
@@ -592,15 +592,15 @@ function TodoWindow({ link }: { link: HostLink }) {
               解除绑定
             </button>
           )}
-          <div className="todo-menu-rule" />
+          <div className="todo-menu-rule h-0.25 [margin:4px_0] [background:var(--border)]" />
           <button type="button" role="menuitem" className="danger" onClick={() => remove([menuItem], `已删除「${clip(menuItem.text)}」`)}>
             <span>删除</span>
-            <span className="pad-hint">Del</span>
+            <span className="pad-hint [font-family:var(--font-code)] text-[10.5px] [color:var(--text-faint)]">Del</span>
           </button>
         </div>
       )}
       {toast && (
-        <div className="todo-toast" role="status" data-testid="todo-toast">
+        <div className="todo-toast absolute [left:50%] bottom-12 z-30 [transform:translateX(-50%)] flex items-center gap-2.5 [max-width:calc(100%_-_32px)] [padding:4px_6px_4px_12px] [border-radius:var(--r-m)] [background:var(--text)] [color:var(--panel)] [font-size:var(--fs-cap)] whitespace-nowrap [&_button]:[padding:0_4px] [&_button]:border-0 [&_button]:bg-transparent [&_button]:[color:var(--panel)] [&_button]:[font:inherit] [&_button]:underline [&_button]:cursor-pointer" role="status" data-testid="todo-toast">
           {toast.text}
           {toast.undo && (
             <button type="button" onClick={toast.undo}>
@@ -610,19 +610,19 @@ function TodoWindow({ link }: { link: HostLink }) {
         </div>
       )}
 
-      <div className="pad-rule" aria-hidden="true" />
-      <footer className="pad-foot">
-        <span className={`pad-status todo-status${status.bad ? " bad" : ""}`} data-testid="todo-status" title={status.text}>
+      <div className="pad-rule flex-none h-0.25 [margin:0_16px] [background:var(--border)] [.ns-root_>_&]:[margin:0_22px] [&:not(amo-x)]:[.ns-dialog_>_&]:[margin:0_18px]" aria-hidden="true" />
+      <footer className="pad-foot flex items-center gap-1.5 h-10 [padding:0_10px_0_16px]">
+        <span className={`pad-status min-w-0 overflow-hidden text-ellipsis whitespace-nowrap [font-size:var(--fs-cap)] [color:var(--text-dim)] todo-status${status.bad ? " bad" : ""}`} data-testid="todo-status" title={status.text}>
           {signedOut || off ? status.text : `${openTotal} 项未完成 · ${status.text}`}
         </span>
-        <span className="spacer" />
+        <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
         {!signedOut && !off && (
           <button type="button" className="btn-ghost small" disabled={!done.length} onClick={() => remove(done, `已清除 ${done.length} 条已完成`)}>
             清除已完成
           </button>
         )}
       </footer>
-      {error && <div className="todo-error" role="alert">{error}</div>}
+      {error && <div className="todo-error absolute left-4 right-4 bottom-11 [padding:4px_10px] [border-radius:var(--r-m)] [background:var(--tint)] [color:var(--danger)] [font-size:var(--fs-cap)]" role="alert">{error}</div>}
     </div>
   );
 }
@@ -637,7 +637,7 @@ function BoundTag({ bound, studio, onOpen }: { bound: TodoLink; studio: boolean;
   return (
     <button
       type="button"
-      className="todo-link"
+      className="todo-link flex-none inline-flex items-center gap-0.75 [max-width:45%] h-4.5 mt-0.75 [padding:0_6px] [border:1px_solid_var(--border-strong)] [border-radius:9px] bg-transparent [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] text-[11px] cursor-pointer [&_span]:overflow-hidden [&_span]:text-ellipsis [&_span]:whitespace-nowrap [&_svg]:flex-none [&_svg]:[fill:none] [&_svg]:[stroke:currentColor] [&_svg]:[stroke-width:1.4] [&_svg]:[stroke-linecap:round] hover:[background:var(--selected)] hover:[color:var(--text)] data-[off]:[border-style:dashed] data-[gone]:[color:var(--text-faint)] data-[gone]:[border-color:var(--border)] data-[gone]:[text-decoration:line-through]"
       data-gone={bound.gone ? "" : undefined}
       data-off={!studio && !bound.gone ? "" : undefined}
       title={title}

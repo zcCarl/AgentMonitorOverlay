@@ -265,20 +265,20 @@ export function WorkbenchShell({ visible: shown, context, route, views, live, ne
         onOpenTask={(task) => open(pageTab({ kind: "task", taskId: task.id }, { kind: "workspace", id: task.workspaceId }), paneId)} />;
       case "files": {
         const item = workspace(target.workspaceId);
-        return item ? <WorkbenchFiles key={item.id} link={context.link} workspace={item} /> : <p className="placeholder">该工作区已归档或不可用。</p>;
+        return item ? <WorkbenchFiles key={item.id} link={context.link} workspace={item} /> : <p className="placeholder [padding:32px_24px] [color:var(--text-dim)] flex flex-col gap-3 items-start [.remote-modal_>_&]:flex-1 [.remote-modal_>_&]:min-h-0 [.remote-modal_>_&]:overflow-y-auto [.remote-modal_>_&]:pr-1">该工作区已归档或不可用。</p>;
       }
       case "terminal": {
         const item = workspace(target.workspaceId);
-        return item ? <TerminalPane cwd={item.path} active={visible && shown} /> : <p className="placeholder">该工作区已归档或不可用。</p>;
+        return item ? <TerminalPane cwd={item.path} active={visible && shown} /> : <p className="placeholder [padding:32px_24px] [color:var(--text-dim)] flex flex-col gap-3 items-start [.remote-modal_>_&]:flex-1 [.remote-modal_>_&]:min-h-0 [.remote-modal_>_&]:overflow-y-auto [.remote-modal_>_&]:pr-1">该工作区已归档或不可用。</p>;
       }
       case "terminal-session": {
         const session = state.sessions.find((item) => item.id === target.sessionId);
-        if (!session || session.archivedAt) return <p className="placeholder">该会话已归档或不可用。</p>;
+        if (!session || session.archivedAt) return <p className="placeholder [padding:32px_24px] [color:var(--text-dim)] flex flex-col gap-3 items-start [.remote-modal_>_&]:flex-1 [.remote-modal_>_&]:min-h-0 [.remote-modal_>_&]:overflow-y-auto [.remote-modal_>_&]:pr-1">该会话已归档或不可用。</p>;
         return <TerminalPane cwd={taskWorkspace(tab)?.path ?? ""} active={visible && shown} hostSession={{ link: context.link, sessionId: target.sessionId }} />;
       }
       case "ssh": {
         const item = workspace(target.workspaceId);
-        if (!item) return <p className="placeholder">该终端的本机起始目录已不可用。</p>;
+        if (!item) return <p className="placeholder [padding:32px_24px] [color:var(--text-dim)] flex flex-col gap-3 items-start [.remote-modal_>_&]:flex-1 [.remote-modal_>_&]:min-h-0 [.remote-modal_>_&]:overflow-y-auto [.remote-modal_>_&]:pr-1">该终端的本机起始目录已不可用。</p>;
         return <TerminalPane cwd={item.path} active={visible && shown} ssh={target.target} />;
       }
       case "git": {
@@ -293,7 +293,7 @@ export function WorkbenchShell({ visible: shown, context, route, views, live, ne
       case "page": {
         const view = target.view;
         const def = views.find((item) => item.kind === view.kind) as ViewDef<typeof view.kind> | undefined;
-        if (!def) return <p className="placeholder">该页面已在设置中关闭。</p>;
+        if (!def) return <p className="placeholder [padding:32px_24px] [color:var(--text-dim)] flex flex-col gap-3 items-start [.remote-modal_>_&]:flex-1 [.remote-modal_>_&]:min-h-0 [.remote-modal_>_&]:overflow-y-auto [.remote-modal_>_&]:pr-1">该页面已在设置中关闭。</p>;
         const pageContext: ViewContext = {
           ...context, scope: target.scope,
           setView: (next) => {
@@ -335,7 +335,7 @@ export function WorkbenchShell({ visible: shown, context, route, views, live, ne
   return (
     // data-orca (Orca's scoped preflight) only on the parts drawn with Orca's classes: the pages in the panes keep their
     // own CSS until they are moved over (plans/orca-ui.md stages 3–4), and the preflight would outrank it.
-    <div className="wb-shell flex min-h-0 flex-1 flex-col bg-shell-frame text-foreground" ref={shell} data-testid="orca-workbench" hidden={!shown}>
+    <div className="wb-shell flex flex-auto min-w-0 min-h-0 flex-col overflow-hidden [&[hidden]]:hidden! [&_button:focus-visible]:[outline:2px_solid_var(--wb-focus)] [&_button:focus-visible]:[outline-offset:-2px] [&_input:focus-visible]:[outline:2px_solid_var(--wb-focus)] [&_input:focus-visible]:[outline-offset:-2px] [&_summary:focus-visible]:[outline:2px_solid_var(--wb-focus)] [&_summary:focus-visible]:[outline-offset:-2px] [&_button:disabled]:[opacity:0.5] [&_button:disabled]:cursor-default flex min-h-0 flex-1 flex-col bg-shell-frame text-foreground" ref={shell} data-testid="orca-workbench" hidden={!shown}>
       {/* The frame draws one card around the panes ([data-shell-card] in orca.css); the sidebar and the status bar sit on it. */}
       <div className="app-shell-frame flex min-h-0 flex-1 flex-row overflow-hidden" data-shell-card="">
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -351,7 +351,7 @@ export function WorkbenchShell({ visible: shown, context, route, views, live, ne
               {navWidth.handle("调整工作台项目栏宽度")}
             </>}
             <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden" data-workspace-shell-content="" data-shell-card-inset-left={navShown ? undefined : ""}>
-              <div className="wb-main relative flex min-h-0 min-w-0 flex-1 overflow-clip">
+              <div className="wb-main min-w-0 flex-col flex-1 min-h-0 flex [&_iframe]:flex-1 [&_iframe]:min-w-0 [&_iframe]:h-full [&_iframe]:border-0 [&_iframe]:block [&_iframe]:[background:var(--bg)] relative flex min-h-0 min-w-0 flex-1 overflow-clip">
                 <DockTree layout={layout} titleRow={titleRow} cornerWidth={cornerWidth}
                   leading={navShown ? undefined : <div className="titlebar-left titlebar-left-floating -ml-px bg-transparent">{titlebarLeft(true)}</div>} dispatch={changeLayout} select={select} close={close} details={details} render={render}
                   add={(paneId) => (
@@ -388,8 +388,8 @@ export function WorkbenchShell({ visible: shown, context, route, views, live, ne
       {shown && <StatusBar usage={<UsageFooter link={context.link} live={live} sessions={state.sessions} />} {...(navShown ? {} : { leading: toolbar(true) })}
         duty={status.duty} remote={status.remote} needs={needs} onNeeds={() => open(boardTab())} />}
       {projectsOpen && (
-        <Modal label="管理项目与专题" className="wb-project-dialog" onClose={() => setProjectsOpen(false)} portal>
-          <header className="modal-head"><h2>项目与专题</h2><button type="button" className="wb-icon-button" aria-label="关闭项目与专题" onClick={() => setProjectsOpen(false)}><WorkbenchIcon name="close" /></button></header>
+        <Modal label="管理项目与专题" className="wb-project-dialog flex flex-col [width:min(560px,90vw)] [height:min(660px,85vh)]" onClose={() => setProjectsOpen(false)} portal>
+          <header className="modal-head"><h2>项目与专题</h2><button type="button" className="wb-icon-button min-w-0 border-0 bg-none [font:inherit] cursor-pointer inline-grid [place-items:center] w-6.75 h-6.75 flex-none [border-radius:5px] [color:var(--wb-muted)] enabled:hover:[background:var(--wb-hover)] enabled:hover:[color:var(--wb-ink)] [&_svg]:flex-none [transition:color_150ms_cubic-bezier(0.4,0,0.2,1),background-color_150ms_cubic-bezier(0.4,0,0.2,1),border-color_150ms_cubic-bezier(0.4,0,0.2,1),opacity_150ms_cubic-bezier(0.4,0,0.2,1)]" aria-label="关闭项目与专题" onClick={() => setProjectsOpen(false)}><WorkbenchIcon name="close" /></button></header>
           <ScopeNav link={context.link} workspaces={state.workspaces} topics={state.topics} tasks={state.tasks} sessions={state.sessions} scope={context.scope} live={live} startAdding={projectsOpen === "add"}
             onScope={(scope) => { open(boardTab(scope)); setProjectsOpen(false); }}
             {...(views.some((item) => item.kind === "panorama") ? { panorama: { current: active?.target.kind === "page" && active.target.view.kind === "panorama", open: () => {

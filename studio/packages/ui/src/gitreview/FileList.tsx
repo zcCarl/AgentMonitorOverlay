@@ -35,7 +35,7 @@ interface FileListProps {
 export function StatusIcon({ file }: { file: Pick<GitChangedFile, "status" | "untracked"> }) {
   const name = file.untracked ? "未跟踪的新文件" : STATUS_NAME[file.status];
   return (
-    <span className={`gr-status ${file.status}${file.untracked ? " untracked" : ""}`} title={name} aria-label={name} role="img">
+    <span className={`gr-status flex-none w-3.5 h-3.5 [border-radius:3px] inline-flex items-center justify-center [font-family:var(--font-code)] text-[10.5px] font-bold [line-height:1] [color:#fff] [&.added]:[background:var(--gr-st-added)] [&.modified]:[background:var(--gr-st-modified)] [&.modified]:[color:#22201c] [&:not(amo-x)]:[&.deleted]:[background:var(--gr-st-deleted)] [&:not(amo-x)]:[&.renamed]:[background:var(--gr-st-renamed)] [&:not(amo-x)]:[&.untracked]:bg-transparent [&.untracked]:[color:var(--gr-st-added)] [&.untracked]:[box-shadow:inset_0_0_0_1.2px_var(--gr-st-added)] ${file.status}${file.untracked ? " untracked" : ""}`} title={name} aria-label={name} role="img">
       {STATUS_GLYPH[file.status]}
     </span>
   );
@@ -46,8 +46,8 @@ export function MiddleName({ text, split = splitName, className = "gr-name" }: {
   const { head, tail } = split(text);
   return (
     <span className={className}>
-      {head && <span className="gr-name-head">{head}</span>}
-      <span className="gr-name-tail">{tail}</span>
+      {head && <span className="gr-name-head [flex:0_1_auto] min-w-0 overflow-hidden text-ellipsis [.gr-path-name_&]:[flex-shrink:1000] [.gr-path-name_&]:[min-width:1.6em] [.gr-path-name_&]:[color:var(--text-dim)]">{head}</span>}
+      <span className="gr-name-tail flex-none [.gr-path-name_&]:[flex:0_1_auto] [.gr-path-name_&]:min-w-0 [.gr-path-name_&]:overflow-hidden [.gr-path-name_&]:text-ellipsis">{tail}</span>
     </span>
   );
 }
@@ -75,7 +75,7 @@ export function FileList({ files, layout, selected, active = true, perFile, clos
       key={f.path}
       ref={f.path === selected ? currentFile : undefined}
       type="button"
-      className={depth === null ? "gr-file flat" : "gr-file"}
+      className={depth === null ? "gr-file w-full h-6 flex items-center gap-1.5 [padding:0_6px] border-0 [border-radius:var(--r-m)] bg-transparent [color:var(--text)] [font-size:var(--fs-sm)] text-left cursor-pointer hover:[background:var(--chip)] [&[aria-current='true']]:[background:var(--selected)] [&[aria-current='true']]:[scroll-margin-block:2px] flat" : "gr-file w-full h-6 flex items-center gap-1.5 [padding:0_6px] border-0 [border-radius:var(--r-m)] bg-transparent [color:var(--text)] [font-size:var(--fs-sm)] text-left cursor-pointer hover:[background:var(--chip)] [&[aria-current='true']]:[background:var(--selected)] [&[aria-current='true']]:[scroll-margin-block:2px]"}
       style={depth === null ? undefined : { paddingLeft: 6 + depth * 14 + 14 }}
       aria-current={f.path === selected}
       onClick={() => onSelect(f.path)}
@@ -92,8 +92,8 @@ export function FileList({ files, layout, selected, active = true, perFile, clos
       <FileTypeIcon path={f.path} />
       {/* 平铺: the whole path, its folders dimmed and shortened first; the tree: the name. */}
       {depth === null ? <MiddleName text={name} split={splitPath} className="gr-name gr-path-name" /> : <MiddleName text={name} />}
-      {perFile.get(f.path) ? <span className="gr-badge">{perFile.get(f.path)}</span> : null}
-      <span className="gr-count">
+      {perFile.get(f.path) ? <span className="gr-badge flex-none min-w-4 h-4 [padding:0_4px] [border-radius:8px] [background:var(--tint-strong)] [color:var(--text)] text-[10.5px] leading-[16px] text-center font-semibold">{perFile.get(f.path)}</span> : null}
+      <span className="gr-count flex-none [font-family:var(--font-code)] text-[11px] [color:var(--text-faint)] font-normal [&_.add]:[color:var(--chat-diff-add-mark)] [&_.del]:[color:var(--chat-diff-del-mark)]">
         {f.binary ? (
           "二进制"
         ) : (
@@ -134,18 +134,18 @@ export function FileList({ files, layout, selected, active = true, perFile, clos
           <button
             key={r.key}
             type="button"
-            className="gr-dir"
+            className="gr-dir w-full h-6.5 flex items-center gap-1.5 [padding:0_6px] border-0 [border-radius:var(--r-m)] bg-transparent [color:var(--text-dim)] [font-family:var(--font-code)] text-[11.5px] text-left cursor-pointer hover:[background:var(--chip)] hover:[color:var(--text)]"
             style={{ paddingLeft: 6 + r.depth * 14 }}
             aria-expanded={r.open}
             onClick={() => onToggle(r.folder.path)}
             title={r.folder.path}
             data-testid="review-folder"
           >
-            <span className="gr-chev" aria-hidden="true">
+            <span className="gr-chev flex-none w-2.5 text-[10px] [color:var(--text-faint)]" aria-hidden="true">
               {r.open ? "▾" : "▸"}
             </span>
             <MiddleName text={r.folder.name} split={splitFolder} />
-            <span className="gr-dir-count">{r.folder.count}</span>
+            <span className="gr-dir-count flex-none text-[10.5px] [color:var(--text-faint)]">{r.folder.count}</span>
           </button>
         )
       }
@@ -158,7 +158,7 @@ export function Splitter({ width, onChange }: { width: number; onChange(width: n
   const drag = useRef<{ x: number; width: number } | null>(null);
   return (
     <div
-      className="gr-splitter"
+      className="gr-splitter flex-none relative z-2 w-1.75 [margin:0_-4px_0_-3px] [cursor:col-resize] [touch-action:none] [&::after]:[content:''] [&::after]:absolute [&::after]:[inset:0_3px_0_3px] [&::after]:[transition:background-color_0.12s] [&:hover::after]:[background:var(--border-strong)] [&:active::after]:[background:var(--border-strong)] [&:focus-visible::after]:[background:var(--border-strong)] focus-visible:outline-none"
       role="separator"
       aria-orientation="vertical"
       aria-label="文件列表宽度"

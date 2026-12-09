@@ -25,7 +25,7 @@ export function PinButton({ pinned, onToggle }: { pinned: boolean; onToggle(): v
   return (
     <button
       type="button"
-      className={pinned ? "focus-pin on" : "focus-pin"}
+      className={pinned ? "focus-pin flex-none w-6 h-6 grid [place-items:center] p-0 border-0 [border-radius:3px] bg-transparent [color:var(--text-dim)] cursor-pointer opacity-0 [.focus-entry:hover_&]:opacity-100 focus-visible:opacity-100 [&.on]:opacity-100 hover:[background:var(--selected)] hover:[color:var(--text)] [&.on]:[color:var(--running)] on" : "focus-pin flex-none w-6 h-6 grid [place-items:center] p-0 border-0 [border-radius:3px] bg-transparent [color:var(--text-dim)] cursor-pointer opacity-0 [.focus-entry:hover_&]:opacity-100 focus-visible:opacity-100 [&.on]:opacity-100 hover:[background:var(--selected)] hover:[color:var(--text)] [&.on]:[color:var(--running)]"}
       aria-pressed={pinned}
       aria-label={pinned ? "取消置顶" : "置顶"}
       title={pinned ? "取消置顶" : "置顶：一直放在 Focus 最上面，详情展开"}
@@ -44,7 +44,7 @@ function SubsToggle({ count, open, onToggle }: { count: number; open: boolean; o
   return (
     <button
       type="button"
-      className="focus-subs-toggle"
+      className="focus-subs-toggle flex-none h-5.5 [padding:0_7px] [border:1px_solid_var(--border-strong)] [border-radius:3px] bg-transparent [color:var(--text)] text-[11.5px] cursor-pointer hover:[background:var(--selected)]"
       aria-expanded={open}
       title={open ? "收起" : `${count} 个子 agent 或委派会话在跑，展开看`}
       onClick={onToggle}
@@ -70,19 +70,19 @@ function useNow(on: boolean): number {
 function SubRows({ subs, goTo }: { subs: readonly Session[]; goTo: GoTo }) {
   const now = useNow(true);
   return (
-    <div className="focus-subs" data-testid="focus-subs">
+    <div className="focus-subs flex flex-col [padding:0_6px_6px_22px]" data-testid="focus-subs">
       {subs.map((sub) => (
-        <button key={sub.id} type="button" className="focus-sub-row" onClick={() => goTo(sub.id, sub.taskId)} title={sub.kind === "sub" ? "在工作台打开这个子 agent" : "在工作台打开这个委派会话（它开的会话）"} data-testid="focus-sub-row" data-delegated={sub.kind !== "sub" || undefined}>
+        <button key={sub.id} type="button" className="focus-sub-row flex items-center gap-2 [padding:4px_8px] [border-width:medium] [border-style:none] [border-color:currentcolor] [border-left-width:1px] [border-left-style:solid] [border-left-color:var(--border)] [border-radius:0_3px_3px_0] bg-transparent [color:var(--text)] text-[12px] text-left cursor-pointer hover:[background:var(--selected)]" onClick={() => goTo(sub.id, sub.taskId)} title={sub.kind === "sub" ? "在工作台打开这个子 agent" : "在工作台打开这个委派会话（它开的会话）"} data-testid="focus-sub-row" data-delegated={sub.kind !== "sub" || undefined}>
           <StatusWord tone="run" />
           {sub.kind !== "sub" && (
-            <svg className="focus-sub-kind" width="11" height="11" viewBox="0 0 16 16" aria-label="委派会话">
+            <svg className="focus-sub-kind flex-none [fill:none] [stroke:var(--text-faint)] [stroke-width:1.6] [stroke-linecap:round] [stroke-linejoin:round]" width="11" height="11" viewBox="0 0 16 16" aria-label="委派会话">
               <path d="M3.5 3v3.5A2.5 2.5 0 0 0 6 9h7" />
               <path d="M10.5 6.5 13 9l-2.5 2.5" />
             </svg>
           )}
-          <span className="focus-sub-name">{sub.title || (sub.kind === "sub" ? "子 agent" : "委派会话")}</span>
+          <span className="focus-sub-name flex-1 min-w-0 whitespace-nowrap overflow-hidden text-ellipsis">{sub.title || (sub.kind === "sub" ? "子 agent" : "委派会话")}</span>
           {/* A running subagent's session last changed when it started (or was resumed). */}
-          <span className="focus-time">{ranFor(sub.updatedAt, now)}</span>
+          <span className="focus-time text-[11px] [color:var(--text-dim)] flex-none">{ranFor(sub.updatedAt, now)}</span>
         </button>
       ))}
     </div>
@@ -118,16 +118,16 @@ function Row({
   const { tone, word } = rowWord(session, look, ring);
   return (
     <>
-      <div className="focus-row-line">
-        <button type="button" className="focus-row" onClick={() => goTo(session.id, session.taskId)} title="在工作台打开">
+      <div className="focus-row-line flex items-center gap-0.5">
+        <button type="button" className="focus-row w-full flex items-center gap-2.5 [padding:7px_10px_7px_8px] border-0 [border-radius:0] bg-transparent [color:var(--text)] cursor-pointer text-left hover:[background:var(--panel-raised)] [.focus-row-line_>_&]:flex-1 [.focus-row-line_>_&]:min-w-0 [.focus-history_&:disabled]:cursor-default [.focus-history_&:disabled]:[opacity:0.6] [.focus-history_&:disabled:hover]:bg-transparent [&.is-static]:cursor-default [&.is-static:hover]:bg-transparent" onClick={() => goTo(session.id, session.taskId)} title="在工作台打开">
           <StatusWord tone={tone} word={word} />
-          <span className="focus-row-text">
-            <span className="focus-title">{title}</span>
-            <span className="focus-sub" style={{ color: look.text }}>
+          <span className="focus-row-text flex-1 min-w-0 flex flex-col">
+            <span className="focus-title whitespace-nowrap overflow-hidden text-ellipsis font-medium">{title}</span>
+            <span className="focus-sub text-[12px] whitespace-nowrap overflow-hidden text-ellipsis [.focus-group_&]:[color:var(--text-dim)] [.focus-history_&]:[color:var(--text-dim)] [&.focus-wrap]:whitespace-normal [&.focus-wrap]:[color:var(--text-dim)]" style={{ color: look.text }}>
               {line}
             </span>
           </span>
-          <span className="focus-time">{relativeTime(session.updatedAt)}</span>
+          <span className="focus-time text-[11px] [color:var(--text-dim)] flex-none">{relativeTime(session.updatedAt)}</span>
         </button>
         {subs.length > 0 && <SubsToggle count={subs.length} open={subsOpen} onToggle={onToggleSubs} />}
         {onPin && <PinButton pinned={pinned} onToggle={onPin} />}
@@ -161,7 +161,7 @@ export function WorkingEntry({
   const look = own ? SESSION_LOOK.running : WAITING_SUBS;
   const line = subs.length ? `${look.label} · ${brief}` : brief;
   return (
-    <div className="focus-entry" data-tone="run" data-testid="focus-working-entry" data-waiting-subs={!own || undefined}>
+    <div className="focus-entry [--tone:var(--border-strong)] [background:var(--panel)] [border-width:1px] [border-style:solid] [border-color:var(--border)] [border-left-width:3px] [border-left-style:solid] [border-left-color:var(--tone)] [border-radius:3px] data-[tone=att]:[--tone:var(--attention)] data-[tone=run]:[--tone:var(--running)] data-[tone=done]:[--tone:var(--running)] data-[tone=wait]:[--tone:var(--muted-dot)] data-[tone=bad]:[--tone:var(--error)] [&:not(amo-x)]:data-[interrupted]:[--tone:var(--error)]" data-tone="run" data-testid="focus-working-entry" data-waiting-subs={!own || undefined}>
       <Row session={session} title={title} line={line} look={{ ...look, text: "var(--text-dim)" }} ring={!own} subs={subs} subsOpen={subsOpen} onToggleSubs={onToggleSubs} pinned={false} onPin={onPin} goTo={goTo} />
     </div>
   );
@@ -197,7 +197,7 @@ export function PinnedEntry({
   goTo: GoTo;
 }) {
   return (
-    <div className={detail ? "focus-entry open pinned" : "focus-entry pinned"} data-tone={rowWord(session, look, ring).tone} data-testid="focus-pinned">
+    <div className={detail ? "focus-entry [--tone:var(--border-strong)] [background:var(--panel)] [border-width:1px] [border-style:solid] [border-color:var(--border)] [border-left-width:3px] [border-left-style:solid] [border-left-color:var(--tone)] [border-radius:3px] data-[tone=att]:[--tone:var(--attention)] data-[tone=run]:[--tone:var(--running)] data-[tone=done]:[--tone:var(--running)] data-[tone=wait]:[--tone:var(--muted-dot)] data-[tone=bad]:[--tone:var(--error)] [&:not(amo-x)]:data-[interrupted]:[--tone:var(--error)] open pinned" : "focus-entry [--tone:var(--border-strong)] [background:var(--panel)] [border-width:1px] [border-style:solid] [border-color:var(--border)] [border-left-width:3px] [border-left-style:solid] [border-left-color:var(--tone)] [border-radius:3px] data-[tone=att]:[--tone:var(--attention)] data-[tone=run]:[--tone:var(--running)] data-[tone=done]:[--tone:var(--running)] data-[tone=wait]:[--tone:var(--muted-dot)] data-[tone=bad]:[--tone:var(--error)] [&:not(amo-x)]:data-[interrupted]:[--tone:var(--error)] pinned"} data-tone={rowWord(session, look, ring).tone} data-testid="focus-pinned">
       <Row session={session} title={title} line={`${look.label} · ${brief}`} look={look} ring={ring} subs={subs} subsOpen={subsOpen} onToggleSubs={onToggleSubs} pinned onPin={onUnpin} goTo={goTo} />
       {detail && <FocusDetail link={link} session={session} />}
     </div>

@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from "react";
+import { cn } from "../orca/lib/class-names.js";
+import { MENU_CLASS } from "./menu.js";
 
 // One set of rules for the right-click and ⋯ menus (2026-11-04, plans/done/cleanup-2026-11.md 第 7 步): there were eight,
 // each closing on a different set of things (the canvas's on the wheel and when the window lost focus, the file
@@ -70,7 +72,7 @@ export function ContextMenu({
   at: { x: number; y: number };
   label: string;
   onClose(): void;
-  /** Classes beside `ctx-menu`. */
+  /** Classes beside the menu's own (lib/menu.ts): Tailwind, merged over them. */
   className?: string;
   testId?: string;
   onKeyDown?: (e: ReactKeyboardEvent<HTMLDivElement>) => void;
@@ -82,7 +84,7 @@ export function ContextMenu({
   useMenuDismiss(box, onClose);
   const pos = useInWindow(box, at);
   return (
-    <div className={`ctx-menu${className ? ` ${className}` : ""}`} role="menu" aria-label={label} style={{ left: pos.x, top: pos.y }} ref={box} onContextMenu={(e) => e.preventDefault()} onKeyDown={onKeyDown} data-testid={testId}>
+    <div className={cn(MENU_CLASS, className)} role="menu" aria-label={label} style={{ left: pos.x, top: pos.y }} ref={box} onContextMenu={(e) => e.preventDefault()} onKeyDown={onKeyDown} data-testid={testId}>
       {children}
     </div>
   );

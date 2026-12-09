@@ -91,7 +91,7 @@ test("Focus lists replies that ended while the session was not on screen, until 
   // Only finished work is new: the robot is green and says so.
   const bot = focus.getByTestId("focus-bot");
   await expect(bot).toHaveText(/^1 个完成待审核/);
-  await expect(bot).toHaveClass(/calm/);
+  await expect(bot).toHaveClass(/(^|\s)calm(\s|$)/);
   await expect(focus.getByTestId("focus-snippet")).toContainText("MOCK: 在后台回复");
   await screenshot(app, "stage-14", "focus-replied", focus, "focus");
 

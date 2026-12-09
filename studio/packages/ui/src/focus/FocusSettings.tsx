@@ -18,10 +18,10 @@ export interface SettingItem {
 /** 「Focus 设置」: a small box above the panel with ×. Switches stay open; actions close it. */
 export function FocusSettings({ items, onClose }: { items: SettingItem[]; onClose(): void }) {
   return (
-    <div className="focus-pop" role="dialog" aria-label="Focus 设置" onContextMenu={(e) => e.preventDefault()} data-testid="focus-menu">
-      <div className="focus-pop-head">
-        <span className="focus-pop-title">Focus 设置</span>
-        <button type="button" className="focus-pop-x" aria-label="关闭" title="关闭" onClick={onClose} data-testid="focus-menu-close">
+    <div className="focus-pop [flex:0_1_auto] min-h-30 overflow-y-auto self-end w-65 mb-2 p-1.5 [border-radius:4px] [background:var(--overlay-strong)] [border:1px_solid_var(--focus-border)] [box-shadow:0_2px_7px_var(--shadow)] flex flex-col gap-0.5 text-[13px]" role="dialog" aria-label="Focus 设置" onContextMenu={(e) => e.preventDefault()} data-testid="focus-menu">
+      <div className="focus-pop-head flex items-center [padding:2px_2px_6px_8px] [border-bottom:1px_solid_var(--border)] mb-1">
+        <span className="focus-pop-title flex-1 font-semibold">Focus 设置</span>
+        <button type="button" className="focus-pop-x w-6.5 h-6.5 [border-radius:3px] border-0 bg-transparent [color:var(--text-dim)] cursor-pointer inline-flex items-center justify-center p-0 hover:[background:var(--selected)] hover:[color:var(--text)]" aria-label="关闭" title="关闭" onClick={onClose} data-testid="focus-menu-close">
           {ICON.x}
         </button>
       </div>
@@ -29,7 +29,7 @@ export function FocusSettings({ items, onClose }: { items: SettingItem[]; onClos
         <button
           key={it.testId}
           type="button"
-          className="focus-pop-row"
+          className="focus-pop-row flex items-center gap-2.25 w-full [padding:7px_8px] border-0 [border-radius:3px] bg-transparent [color:var(--text)] [font:inherit] text-left cursor-pointer enabled:hover:[background:var(--selected)] disabled:[color:var(--text-faint)] disabled:cursor-default"
           role={it.checked === undefined ? "menuitem" : "menuitemcheckbox"}
           aria-checked={it.checked}
           disabled={it.disabled}
@@ -40,12 +40,12 @@ export function FocusSettings({ items, onClose }: { items: SettingItem[]; onClos
           }}
           data-testid={it.testId}
         >
-          <span className="focus-menu-icon">{it.icon}</span>
-          <span className="focus-menu-label">
+          <span className="focus-menu-icon inline-flex [color:var(--text-dim)]">{it.icon}</span>
+          <span className="focus-menu-label flex-1 [.focus-pop-row_&]:flex [.focus-pop-row_&]:flex-col">
             {it.label}
-            {it.checked !== undefined && it.hint && <span className="focus-pop-hint">{it.hint}</span>}
+            {it.checked !== undefined && it.hint && <span className="focus-pop-hint text-[11.5px] [color:var(--text-dim)]">{it.hint}</span>}
           </span>
-          {it.checked !== undefined && <span className={it.checked ? "focus-switch on" : "focus-switch"} aria-hidden="true" />}
+          {it.checked !== undefined && <span className={it.checked ? "focus-switch flex-none w-7 h-4 [border-radius:8px] [background:var(--border-strong)] relative [transition:background_0.15s] [&::after]:[content:''] [&::after]:absolute [&::after]:top-0.5 [&::after]:left-0.5 [&::after]:w-3 [&::after]:h-3 [&::after]:[border-radius:50%] [&::after]:[background:var(--panel)] [&::after]:[transition:transform_0.15s] [&.on]:[background:var(--primary)] [&.on::after]:[transform:translateX(12px)] on" : "focus-switch flex-none w-7 h-4 [border-radius:8px] [background:var(--border-strong)] relative [transition:background_0.15s] [&::after]:[content:''] [&::after]:absolute [&::after]:top-0.5 [&::after]:left-0.5 [&::after]:w-3 [&::after]:h-3 [&::after]:[border-radius:50%] [&::after]:[background:var(--panel)] [&::after]:[transition:transform_0.15s] [&.on]:[background:var(--primary)] [&.on::after]:[transform:translateX(12px)]"} aria-hidden="true" />}
         </button>
       ))}
     </div>

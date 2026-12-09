@@ -42,7 +42,7 @@ export function ModelsPage({ link, settings }: { link: HostLink; settings: Studi
   };
   const [dialog, setDialog] = useState<{ channel: ModelChannel | null; kind: ChannelKind } | null>(null);
   const [message, setMessage] = useState<SettingsMessage>(null);
-  if (!profiles) return <span className="settings-hint">正在读取渠道…</span>;
+  if (!profiles) return <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">正在读取渠道…</span>;
 
   const builtin = profiles.filter((p) => !p.custom);
   const custom = profiles.filter((p) => p.custom);
@@ -70,30 +70,30 @@ export function ModelsPage({ link, settings }: { link: HostLink; settings: Studi
   };
 
   return (
-    <div className="models-layout">
-      <nav className="models-nav" aria-label="渠道">
-        <span className="models-nav-group">支持的渠道</span>
+    <div className="models-layout flex-1 min-h-0 flex gap-3.5">
+      <nav className="models-nav flex-none w-44 overflow-y-auto flex flex-col gap-0.5 pr-2.5 [border-right:1px_solid_var(--border)]" aria-label="渠道">
+        <span className="models-nav-group text-[11.5px] font-semibold [color:var(--text-dim)] [padding:10px_6px_4px] [letter-spacing:0.02em] first:pt-0">支持的渠道</span>
         {builtin.map((p) => (
           <ChannelNavItem key={p.id} profile={p} channel={undefined} selected={current.kind === "channel" && current.id === p.id} onSelect={() => select({ kind: "channel", id: p.id })} />
         ))}
-        <span className="models-nav-group">第三方</span>
+        <span className="models-nav-group text-[11.5px] font-semibold [color:var(--text-dim)] [padding:10px_6px_4px] [letter-spacing:0.02em] first:pt-0">第三方</span>
         {custom.map((p) => (
           <ChannelNavItem key={p.id} profile={p} channel={channels.find((c) => c.id === p.id)} selected={current.kind === "channel" && current.id === p.id} onSelect={() => select({ kind: "channel", id: p.id })} />
         ))}
         {(["codex", "claude", "dsh"] as const).map((k) => (
-          <button key={k} type="button" className="models-nav-add" onClick={() => setDialog({ channel: null, kind: k })} title={ADD_HINT[k]} data-testid={`channel-add-${k}`}>
+          <button key={k} type="button" className="models-nav-add self-start [margin:1px_0_1px_4px] [padding:3px_6px] border-0 [border-radius:var(--r-btn)] bg-transparent [color:var(--primary)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] text-[12.5px] cursor-pointer hover:[background:var(--tint)]" onClick={() => setDialog({ channel: null, kind: k })} title={ADD_HINT[k]} data-testid={`channel-add-${k}`}>
             + {SCHEME[k]}
           </button>
         ))}
-        <span className="models-nav-sep" aria-hidden="true" />
-        <button type="button" aria-current={current.kind === "quick" ? "page" : undefined} className="models-nav-item plain" onClick={() => select({ kind: "quick" })} data-testid="models-nav-quick">
+        <span className="models-nav-sep h-0.25 [background:var(--border)] [margin:10px_4px_6px] flex-none" aria-hidden="true" />
+        <button type="button" aria-current={current.kind === "quick" ? "page" : undefined} className="models-nav-item flex items-center gap-2 min-w-0 [padding:5px_6px] border-0 [border-radius:var(--r-btn)] bg-transparent [color:var(--text)] [font:inherit] text-left cursor-pointer hover:[background:var(--tint)] aria-[current=page]:[background:var(--chip)] [&.plain]:[padding:6px_8px] [&.plain]:text-[13px] plain" onClick={() => select({ kind: "quick" })} data-testid="models-nav-quick">
           快速选择
         </button>
-        <button type="button" aria-current={current.kind === "presets" ? "page" : undefined} className="models-nav-item plain" onClick={() => select({ kind: "presets" })} data-testid="models-nav-presets">
+        <button type="button" aria-current={current.kind === "presets" ? "page" : undefined} className="models-nav-item flex items-center gap-2 min-w-0 [padding:5px_6px] border-0 [border-radius:var(--r-btn)] bg-transparent [color:var(--text)] [font:inherit] text-left cursor-pointer hover:[background:var(--tint)] aria-[current=page]:[background:var(--chip)] [&.plain]:[padding:6px_8px] [&.plain]:text-[13px] plain" onClick={() => select({ kind: "presets" })} data-testid="models-nav-presets">
           常用预设
         </button>
       </nav>
-      <div className="models-detail" key={current.kind === "channel" ? current.id : current.kind}>
+      <div className="models-detail flex-1 min-w-0 overflow-y-auto flex flex-col gap-4 pr-1" key={current.kind === "channel" ? current.id : current.kind}>
         <CredentialMessage message={message} />
         {profile && (
           <ChannelPage

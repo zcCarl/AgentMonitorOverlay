@@ -11,8 +11,8 @@ import { AnnotationBubble, contentRect, SelectionBar, type BubbleTarget, type Co
 import { annotationAt, annotationRect, flashAnnotation, highlightsSupported, useAnnotationHighlights } from "../review/highlights.js";
 import { TitleMark, WindowControls, WindowPlaceholder } from "../shell/WindowControls.js";
 import { planTitle, type QuestionItem } from "../chat/questions/flow.js";
+import { PLAN } from "../chat/questions/look.js";
 import { latestPlan, planVersions, readPlanDraft, shownPlan, writePlanDraft } from "./plans.js";
-import "./plan.css";
 
 // 计划窗口 (2026-11-09, the user: Claude 的计划在聊天里是一大章文字，不能批注，回复还要回到聊天输入框，很奇怪；计划应该有自己的
 // 输入框，开启关闭后输入内容要能保留 — plans/done/plan-review-window.md). The plan Claude asks to have reviewed, in a window of its
@@ -62,11 +62,11 @@ function PlanWindow({ link, sessionId, sessionTitle, askedItem }: { link: HostLi
   }, [title]);
 
   return (
-    <div className="plan-win" data-testid="plan-window">
-      <div className="plan-win-bar titlebar">
+    <div className="plan-win [height:100vh] flex flex-col [background:var(--bg)] [color:var(--text)]" data-testid="plan-window">
+      <div className="plan-win-bar flex items-center gap-2 [padding:6px_8px_6px_10px] [border-bottom:1px_solid_var(--border)] [background:var(--panel)] [--titlebar-h:40px] [&_select]:flex-none [&_select]:h-6.5 [&_select]:[border-radius:6px] [&_select]:[border:1px_solid_var(--border)] [&_select]:[background:var(--bg)] [&_select]:[color:var(--text)] [&_select]:text-[12.5px] titlebar [-webkit-app-region:drag] select-none [&_:is(button,input,select,textarea,a,label,[title],[role='button'],[contenteditable])]:[-webkit-app-region:no-drag] [&:has(_>_.win-controls)]:pt-0 [&:has(_>_.win-controls)]:pb-0 [&:has(_>_.win-controls)]:pr-0 [&:has(_>_.win-controls)]:[min-height:var(--titlebar-h,44px)] [.mk-head&:has(_>_.win-controls)]:min-h-0">
         <TitleMark />
-        <span className="plan-win-title">{title || "计划"}</span>
-        {sessionTitle && <span className="plan-win-session">{sessionTitle}</span>}
+        <span className="plan-win-title [flex:0_1_auto] min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-semibold [color:var(--chat-label)]">{title || "计划"}</span>
+        {sessionTitle && <span className="plan-win-session [flex:0_2_auto] min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-[12px] [color:var(--chat-dim)]">{sessionTitle}</span>}
         {versions.length > 1 && (
           <select aria-label="版本" value={plan?.id ?? ""} onChange={(e) => setPicked(e.target.value)} data-testid="plan-version">
             {versions.map((v, i) => (
@@ -77,18 +77,18 @@ function PlanWindow({ link, sessionId, sessionTitle, askedItem }: { link: HostLi
           </select>
         )}
         {plan && (
-          <span className={`plan-card-state ${plan.state}`} data-testid="plan-window-state">
+          <span className={PLAN.state(plan.state)} data-testid="plan-window-state">
             {plan.state === "answered" && plan.feedback ? "已要求修改" : PLAN_STATE[plan.state]}
           </span>
         )}
-        <span className="spacer" />
+        <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
         <button type="button" className="btn-ghost small" onClick={() => void window.amo?.openInWorkbench?.({ sessionId, show: true })} title="在工作台打开这个会话">
           回到会话
         </button>
         <WindowControls pin />
       </div>
       {!plan ? (
-        <div className="plan-win-empty">{versions.length ? "找不到这一版计划。" : "这个会话还没有计划。"}</div>
+        <div className="plan-win-empty flex-1 grid [place-items:center] [color:var(--chat-dim)] text-[13px]">{versions.length ? "找不到这一版计划。" : "这个会话还没有计划。"}</div>
       ) : (
         <PlanReview key={plan.id} link={link} sessionId={sessionId} plan={plan} number={number} annotations={annotations.filter((a) => a.itemId === plan.id)} />
       )}
@@ -145,7 +145,7 @@ function PlanReview({ link, sessionId, plan, number, annotations }: { link: Host
   return (
     <>
       <div
-        className="plan-win-body"
+        className="plan-win-body relative flex-1 min-h-0 overflow-y-auto"
         ref={scroller}
         onMouseDown={(e) => {
           if (!inBubble(e.target)) setBar(null);
@@ -171,8 +171,8 @@ function PlanReview({ link, sessionId, plan, number, annotations }: { link: Host
           if (annotation && rect && scroller.current) setBubble({ kind: "edit", annotation, at: contentRect(scroller.current, rect) });
         }}
       >
-        <div className="plan-win-doc" data-item-id={plan.id} data-item-type="agent" data-testid="plan-window-doc">
-          {text ? <Markdown source={text} highlights={pending ? unsent : []} /> : <div className="plan-card-empty">Claude 没有给出计划正文。</div>}
+        <div className="plan-win-doc [max-width:var(--chat-width)] [margin:0_auto] [padding:20px_28px_32px]" data-item-id={plan.id} data-item-type="agent" data-testid="plan-window-doc">
+          {text ? <Markdown source={text} highlights={pending ? unsent : []} /> : <div className={PLAN.empty}>Claude 没有给出计划正文。</div>}
         </div>
         {bar && !bubble && (
           <SelectionBar
@@ -213,18 +213,18 @@ function PlanReview({ link, sessionId, plan, number, annotations }: { link: Host
         )}
       </div>
       {pending ? (
-        <div className="plan-win-review" data-testid="plan-window-review">
+        <div className="plan-win-review flex-none flex flex-col gap-2 [max-height:45vh] [padding:10px_14px_12px] [border-top:1px_solid_var(--border)] [background:var(--panel)] [&.done]:overflow-y-auto [&.done]:gap-1 [&.done]:text-[13px] [&.done]:leading-[21px]" data-testid="plan-window-review">
           {unsent.length > 0 && (
-            <div className="plan-win-notes" data-testid="plan-window-notes">
+            <div className="plan-win-notes flex flex-col gap-0.5 min-h-0 max-h-35 overflow-y-auto" data-testid="plan-window-notes">
               {unsent.map((a) => (
-                <div key={a.id} className="plan-win-note">
-                  <button type="button" className="plan-win-note-n" onClick={() => flashAnnotation(a.id)} title="在计划里找到这段">
+                <div key={a.id} className="plan-win-note flex items-baseline gap-2 min-w-0 text-[13px] leading-[22px] [&_.icon-btn]:flex-none">
+                  <button type="button" className="plan-win-note-n flex-none p-0 border-0 bg-none [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] text-[12px] [color:var(--attention)] cursor-pointer [span&]:cursor-default" onClick={() => flashAnnotation(a.id)} title="在计划里找到这段">
                     批注{a.n ?? ""}
                   </button>
-                  <span className="plan-win-note-quote" title={a.quote}>
+                  <span className="plan-win-note-quote [flex:0_1_auto] [max-width:40%] min-w-0 overflow-hidden text-ellipsis whitespace-nowrap [color:var(--chat-dim)] [&::before]:[content:'「'] [&:not(amo-x)]:[&::after]:[content:'」']" title={a.quote}>
                     {a.quote}
                   </span>
-                  <span className="plan-win-note-text">{a.note}</span>
+                  <span className="plan-win-note-text flex-auto min-w-0 wrap-anywhere">{a.note}</span>
                   <button type="button" className="icon-btn" aria-label="删除这条批注" disabled={busy} onClick={() => void run(() => call(link, "DELETE /api/annotations/:id", { id: a.id }))}>
                     ×
                   </button>
@@ -233,7 +233,7 @@ function PlanReview({ link, sessionId, plan, number, annotations }: { link: Host
             </div>
           )}
           <textarea
-            className="field plan-win-input"
+            className="field plan-win-input h-auto min-h-19 [max-height:30vh] [padding:8px_10px] [line-height:1.6] [resize:vertical] [font-family:inherit]"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
@@ -246,11 +246,11 @@ function PlanReview({ link, sessionId, plan, number, annotations }: { link: Host
             aria-label="要修改的地方"
             data-testid="plan-window-input"
           />
-          <div className="plan-win-actions">
+          <div className="plan-win-actions flex items-center gap-2">
             <button type="button" className="btn-ghost small" disabled={!draft.trim() && !unsent.length} onClick={copy} title="把输入框里的话和批注复制下来" data-testid="plan-window-copy">
               复制批注
             </button>
-            <span className="spacer" />
+            <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
             <button type="button" className="btn-ghost small dim" disabled={busy} title="不批准，留在只做计划" onClick={() => void answer({ action: "dismiss" })}>
               先不批准
             </button>
@@ -264,16 +264,16 @@ function PlanReview({ link, sessionId, plan, number, annotations }: { link: Host
         </div>
       ) : (
         feedback && (
-          <div className="plan-win-review done" data-testid="plan-window-feedback">
-            <span className="plan-card-feedback-label">发给 Claude 的修改意见</span>
-            {feedback.text.trim() && <span className="plan-card-feedback-text">{feedback.text.trim()}</span>}
+          <div className="plan-win-review flex-none flex flex-col gap-2 [max-height:45vh] [padding:10px_14px_12px] [border-top:1px_solid_var(--border)] [background:var(--panel)] [&.done]:overflow-y-auto [&.done]:gap-1 [&.done]:text-[13px] [&.done]:leading-[21px] done" data-testid="plan-window-feedback">
+            <span className={PLAN.feedbackLabel}>发给 Claude 的修改意见</span>
+            {feedback.text.trim() && <span className={PLAN.feedbackText}>{feedback.text.trim()}</span>}
             {feedback.refs.map((r) => (
-              <div key={r.n} className="plan-win-note">
-                <span className="plan-win-note-n">批注{r.n}</span>
-                <span className="plan-win-note-quote" title={r.quote}>
+              <div key={r.n} className="plan-win-note flex items-baseline gap-2 min-w-0 text-[13px] leading-[22px] [&_.icon-btn]:flex-none">
+                <span className="plan-win-note-n flex-none p-0 border-0 bg-none [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] text-[12px] [color:var(--attention)] cursor-pointer [span&]:cursor-default">批注{r.n}</span>
+                <span className="plan-win-note-quote [flex:0_1_auto] [max-width:40%] min-w-0 overflow-hidden text-ellipsis whitespace-nowrap [color:var(--chat-dim)] [&::before]:[content:'「'] [&:not(amo-x)]:[&::after]:[content:'」']" title={r.quote}>
                   {r.quote}
                 </span>
-                <span className="plan-win-note-text">{r.note}</span>
+                <span className="plan-win-note-text flex-auto min-w-0 wrap-anywhere">{r.note}</span>
               </div>
             ))}
           </div>

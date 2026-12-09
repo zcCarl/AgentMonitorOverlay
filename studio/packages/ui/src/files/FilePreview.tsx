@@ -106,18 +106,18 @@ export function FileContent({
       // 图片缩放、拖拽、右键另存为 (2026-11-11): fitted when it opens, zoomed and dragged as in an image viewer.
       <ImageView url={`${rawFileUrl(link, file)}&v=${reload}`} name={fileName(file.path)} imgTestId="file-preview-image" />
     );
-  if (loaded.state === "loading") return <div className="fp-empty">读取中…</div>;
+  if (loaded.state === "loading") return <div className="fp-empty [padding:24px_16px] [color:var(--text-dim)] text-[13px] [line-height:var(--lh)]">读取中…</div>;
   if (loaded.state === "error")
     return (
-      <div className="fp-empty" role="alert">
+      <div className="fp-empty [padding:24px_16px] [color:var(--text-dim)] text-[13px] [line-height:var(--lh)]" role="alert">
         {loaded.message}
       </div>
     );
-  if (loaded.file.binary) return <div className="fp-empty">这是二进制文件（{formatBytes(loaded.file.size)}），不能预览。</div>;
-  if (loaded.file.tooLarge || loaded.file.text === undefined) return <div className="fp-empty">文件太大（{formatBytes(loaded.file.size)}），不能预览。可以用编辑器打开。</div>;
+  if (loaded.file.binary) return <div className="fp-empty [padding:24px_16px] [color:var(--text-dim)] text-[13px] [line-height:var(--lh)]">这是二进制文件（{formatBytes(loaded.file.size)}），不能预览。</div>;
+  if (loaded.file.tooLarge || loaded.file.text === undefined) return <div className="fp-empty [padding:24px_16px] [color:var(--text-dim)] text-[13px] [line-height:var(--lh)]">文件太大（{formatBytes(loaded.file.size)}），不能预览。可以用编辑器打开。</div>;
   if (languageForPath(file.path) === "markdown" && rendered)
     return (
-      <div className="fp-md">
+      <div className="fp-md flex-1 min-h-0 overflow-auto [padding:14px_18px_24px] [background:var(--panel)] [font-size:var(--fs-sm)] [line-height:var(--lh)] [&_.md-link]:[color:var(--shiki-token-link)] [&_.md-link]:[text-decoration-line:underline] [&_.md-link]:[text-decoration-thickness:auto] [&_.md-link]:[text-decoration-style:solid] [&_.md-link]:[text-underline-offset:3px] [&_.md-link]:[text-decoration-color:color-mix(in_srgb,currentColor_45%,transparent)] [&_.md-link:hover]:[text-decoration-color:currentColor] [&_strong]:[color:var(--shiki-token-constant)] [&:not(amo-x)]:[&_em]:[color:var(--shiki-token-parameter)] [&_.md-list_li::marker]:[color:var(--shiki-token-string)] [&_.md-table_th]:[color:var(--shiki-token-function)] [.vw-content_>_&]:[padding:22px_max(28px,calc((100%_-_860px)_/_2))_40px] [.vw-content_>_&]:[font-size:var(--fs-body,14px)] [&_.md-img]:block [&_.md-img]:max-w-full [&_.md-img]:h-auto [&_.md-img]:[margin:6px_0] [&_.md-img]:[border-radius:4px]">
         <MarkdownFileLinks.Provider value={null}>
           <Markdown source={loaded.file.text} />
         </MarkdownFileLinks.Provider>
@@ -193,23 +193,23 @@ export function FilePreview({ link, file, line, endLine, column, diff, onClose, 
   };
 
   return (
-    <aside className="file-preview" aria-label="文件预览" data-testid="file-preview" style={{ width }}>
-      <div className="fp-resize" role="separator" aria-orientation="vertical" aria-label="调整预览宽度" onPointerDown={startResize} />
-      <div className="fp-head">
-        <div className="fp-title">
-          <span className="fp-name" title={absolute} data-testid="file-preview-name">
+    <aside className="file-preview @max-[730px]:[.wb-tab-panel_.task-body_>_&]:absolute @max-[730px]:[.wb-tab-panel_.task-body_>_&]:[inset:0_0_0_auto] @max-[730px]:[.wb-tab-panel_.task-body_>_&]:z-3 @max-[730px]:[.wb-tab-panel_.task-body_>_&]:[width:min(520px,100%)] @max-[730px]:[.wb-tab-panel_.task-body_>_&]:min-w-0 [.wb-files_>_&]:[flex:1_1_63%] [.wb-files_>_&]:min-w-0 @max-[560px]/pane:[.wb-files_>_&]:flex-auto relative flex-none min-w-80 [max-width:calc(100vw_-_420px)] flex flex-col min-h-0 [border-left:1px_solid_var(--border)] [background:var(--panel-raised)]" aria-label="文件预览" data-testid="file-preview" style={{ width }}>
+      <div className="fp-resize absolute -left-0.75 top-0 bottom-0 w-1.5 [cursor:col-resize] z-2 hover:[background:var(--resize)] active:[background:var(--resize)]" role="separator" aria-orientation="vertical" aria-label="调整预览宽度" onPointerDown={startResize} />
+      <div className="fp-head flex items-start gap-2 [padding:12px_10px_2px_14px]">
+        <div className="fp-title flex-1 min-w-0 flex flex-col gap-0.25">
+          <span className="fp-name [font-family:var(--font-code)] text-[13px] font-semibold [color:var(--text)] overflow-hidden text-ellipsis whitespace-nowrap" title={absolute} data-testid="file-preview-name">
             {fileName(file.path)}
-            {mode === "file" && at.line && !(markdown && rendered) ? <span className="fp-line-no">:{at.line}</span> : null}
+            {mode === "file" && at.line && !(markdown && rendered) ? <span className="fp-line-no font-normal [color:var(--text-dim)]">:{at.line}</span> : null}
           </span>
-          <span className="fp-dir" title={absolute}>
+          <span className="fp-dir text-[11.5px] [color:var(--text-faint)] overflow-hidden text-ellipsis whitespace-nowrap [direction:rtl] text-left" title={absolute}>
             {folderOf(absolute)}
           </span>
         </div>
-        <button type="button" className="icon-btn fp-close" aria-label="关闭预览" title="关闭预览（Esc）" onClick={onClose}>
+        <button type="button" className="icon-btn fp-close flex-none w-6.5 h-6.5 text-[18px] [line-height:1]" aria-label="关闭预览" title="关闭预览（Esc）" onClick={onClose}>
           ×
         </button>
       </div>
-      <div className="fp-actions">
+      <div className="fp-actions flex flex-wrap items-center gap-0.5 [padding:4px_8px_8px] [border-bottom:1px_solid_var(--border)]">
         {/* The viewer first (2026-10-28): its own window, Markdown and HTML rendered with comments. */}
         <button
           type="button"
@@ -241,7 +241,7 @@ export function FilePreview({ link, file, line, endLine, column, diff, onClose, 
           {copied ? "已复制" : "复制路径"}
         </button>
         {extraActions}
-        <span className="spacer" />
+        <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
         {mode === "file" && (
           <button type="button" className="btn-ghost small dim" title="重新读取文件" onClick={() => setReload((n) => n + 1)}>
             重新载入
@@ -249,9 +249,9 @@ export function FilePreview({ link, file, line, endLine, column, diff, onClose, 
         )}
       </div>
       {(diff || (markdown && mode === "file")) && (
-        <div className="fp-modes">
+        <div className="fp-modes flex flex-wrap gap-2.5 [padding:7px_14px] [border-bottom:1px_solid_var(--border)]">
           {diff && (
-            <div className="fp-seg" role="group" aria-label="查看">
+            <div className="fp-seg inline-flex [border:1px_solid_var(--border-strong)] [border-radius:var(--r-btn)] overflow-hidden [&_button]:border-0 [&_button]:bg-transparent [&_button]:[padding:3px_12px] [&_button]:[font-style:inherit] [&_button]:[font-variant:inherit] [&_button]:[font-weight:inherit] [&_button]:[line-height:inherit] [&_button]:[font-family:inherit] [&_button]:text-[12px] [&_button]:[color:var(--text-dim)] [&_button]:cursor-pointer [&_button_+_button]:[border-left:1px_solid_var(--border-strong)] [&_button[aria-pressed='true']]:[background:var(--selected)] [&_button[aria-pressed='true']]:[color:var(--text)] [&:not(amo-x)]:[&_button:disabled]:[color:var(--text-faint)] [&_button:disabled]:cursor-default" role="group" aria-label="查看">
               <button type="button" aria-pressed={mode === "diff"} onClick={() => setMode("diff")}>
                 本轮改动
               </button>
@@ -264,11 +264,11 @@ export function FilePreview({ link, file, line, endLine, column, diff, onClose, 
         </div>
       )}
       {notice && (
-        <div className="fp-notice" role="status">
+        <div className="fp-notice [margin:8px_12px_0] [padding:6px_10px] [border-radius:var(--r-l)] [background:var(--error-bg)] [border:1px_solid_var(--error-border)] [color:var(--error-text)] text-[12px]" role="status">
           {notice}
         </div>
       )}
-      <div className="fp-body">
+      <div className="fp-body flex-1 min-h-0 flex flex-col [background:var(--chat-code-bg,var(--code-bg))]">
         {mode === "diff" && diff ? (
           <DiffBody diff={diff} path={file.path} onLine={(l) => showFile(l)} />
         ) : (
@@ -282,7 +282,7 @@ export function FilePreview({ link, file, line, endLine, column, diff, onClose, 
 /** 渲染 / 源码 for a Markdown (or, in the viewer, an HTML) file. */
 export function RenderedToggle({ rendered, onChange, label = "Markdown" }: { rendered: boolean; onChange(rendered: boolean): void; label?: string }) {
   return (
-    <div className="fp-seg" role="group" aria-label={label}>
+    <div className="fp-seg inline-flex [border:1px_solid_var(--border-strong)] [border-radius:var(--r-btn)] overflow-hidden [&_button]:border-0 [&_button]:bg-transparent [&_button]:[padding:3px_12px] [&_button]:[font-style:inherit] [&_button]:[font-variant:inherit] [&_button]:[font-weight:inherit] [&_button]:[line-height:inherit] [&_button]:[font-family:inherit] [&_button]:text-[12px] [&_button]:[color:var(--text-dim)] [&_button]:cursor-pointer [&_button_+_button]:[border-left:1px_solid_var(--border-strong)] [&_button[aria-pressed='true']]:[background:var(--selected)] [&_button[aria-pressed='true']]:[color:var(--text)] [&:not(amo-x)]:[&_button:disabled]:[color:var(--text-faint)] [&_button:disabled]:cursor-default" role="group" aria-label={label}>
       <button type="button" aria-pressed={rendered} onClick={() => onChange(true)}>
         渲染
       </button>
@@ -336,19 +336,19 @@ function CodeView({ text, path, line, endLine }: { text: string; path: string; l
   const end = Math.min(lines.length, Math.ceil((view.top + view.height) / ROW_H) + OVERSCAN);
   const gutter = `${String(lines.length).length + 1}ch`;
   return (
-    <div className="fp-code" ref={box} data-testid="file-preview-code" data-highlighted={tokens ? "" : undefined} onScroll={(e) => setView({ top: e.currentTarget.scrollTop, height: e.currentTarget.clientHeight })}>
-      <div className="fp-code-inner" style={{ height: lines.length * ROW_H }}>
+    <div className="fp-code flex-1 min-h-0 overflow-auto [font-family:var(--font-code)] text-[12.5px] [.vw-content_>_&]:text-[13px]" ref={box} data-testid="file-preview-code" data-highlighted={tokens ? "" : undefined} onScroll={(e) => setView({ top: e.currentTarget.scrollTop, height: e.currentTarget.clientHeight })}>
+      <div className="fp-code-inner relative [min-width:max-content]" style={{ height: lines.length * ROW_H }}>
         <div className="fp-rows" style={{ transform: `translateY(${first * ROW_H}px)` }}>
           {lines.slice(first, end).map((l, k) => {
             const n = first + k + 1;
             const marked = !!line && n >= line && n <= last;
             const edge = marked ? `${n === line ? " first" : ""}${n === last ? " last" : ""}` : "";
             return (
-              <div key={n} className={`fp-row${marked ? ` marked${edge}` : ""}`} data-line={n} style={{ height: ROW_H }}>
-                <span className="fp-gutter" style={{ width: gutter }}>
+              <div key={n} className={`fp-row flex leading-[20px] whitespace-pre [&.marked]:[background:var(--attention-bg)]${marked ? ` marked${edge}` : ""}`} data-line={n} style={{ height: ROW_H }}>
+                <span className="fp-gutter flex-none sticky left-0 [box-sizing:content-box] [padding:0_12px_0_8px] text-right [color:var(--text-faint)] [background:var(--chat-code-bg,var(--code-bg))] select-none [.fp-row.marked_&]:[color:var(--attention)] [.fp-row.marked_&]:[background:var(--attention-bg)] [.fp-row.marked_&]:[box-shadow:inset_2px_0_var(--attention)] [.fp-diff-row_&]:bg-transparent [.fp-diff-row_&]:[position:static] [.fp-diff-row_&]:[min-width:3ch] [.fp-diff-row.jump:hover_&]:[color:var(--attention)]" style={{ width: gutter }}>
                   {n}
                 </span>
-                <span className="fp-text">
+                <span className="fp-text pr-4.5 [color:var(--chat-label,var(--code-text))] [.fp-diff-row.hunk_&]:[color:var(--text-faint)] [.fp-diff-row.hunk_&]:pl-2">
                   <CodeTokens tokens={tokens?.[n - 1]} text={l} />
                 </span>
               </div>
@@ -367,30 +367,30 @@ function DiffBody({ diff, path, onLine }: { diff: FileDiff; path: string; onLine
   const tokens = useHighlighted(texts, path);
   // A long change shows its start; the rest on request (2026-10-20: every row was drawn).
   const [all, setAll] = useState(false);
-  if (!rows.length) return <div className="fp-empty">这一轮的记录里没有这个文件的改动内容。</div>;
+  if (!rows.length) return <div className="fp-empty [padding:24px_16px] [color:var(--text-dim)] text-[13px] [line-height:var(--lh)]">这一轮的记录里没有这个文件的改动内容。</div>;
   const shown = all ? rows : rows.slice(0, DIFF_SHOWN);
   return (
-    <div className="fp-diff" data-testid="file-preview-diff">
-      <div className="fp-diff-stat">
+    <div className="fp-diff flex-1 min-h-0 overflow-auto pb-2 [font-family:var(--font-code)] text-[12.5px]" data-testid="file-preview-diff">
+      <div className="fp-diff-stat sticky top-0 left-0 z-1 [padding:6px_12px] [font-family:var(--font-ui)] text-[12px] [color:var(--text-dim)] [background:var(--chat-code-banner,var(--panel-raised))] [border-bottom:0.5px_solid_var(--chat-hairline,var(--border))] [&_.add]:[color:var(--chat-success,var(--running))] [&_.del]:[color:var(--chat-error,var(--error))]">
         {diff.change === "add" ? "新文件 · " : diff.change === "delete" ? "已删除 · " : ""}
         <span className="add">+{diff.added}</span> <span className="del">−{diff.removed}</span>
       </div>
       {shown.map((r: DiffRow, i) => (
         <div
           key={i}
-          className={`fp-diff-row ${r.kind}${r.newLine ? " jump" : ""}`}
+          className={`fp-diff-row flex [min-width:max-content] leading-[20px] whitespace-pre [&.add]:[background:var(--chat-diff-add-bg)] [&.del]:[background:var(--chat-diff-del-bg)] [&.hunk]:[color:var(--text-faint)] [&.jump]:cursor-pointer ${r.kind}${r.newLine ? " jump" : ""}`}
           title={r.newLine ? `第 ${r.newLine} 行 · 点击在文件里查看` : undefined}
           onClick={r.newLine ? () => onLine(r.newLine!) : undefined}
         >
-          <span className="fp-gutter">{r.kind === "hunk" ? "" : (r.newLine ?? "")}</span>
-          <span className="fp-diff-mark" aria-hidden="true">
+          <span className="fp-gutter flex-none sticky left-0 [box-sizing:content-box] [padding:0_12px_0_8px] text-right [color:var(--text-faint)] [background:var(--chat-code-bg,var(--code-bg))] select-none [.fp-row.marked_&]:[color:var(--attention)] [.fp-row.marked_&]:[background:var(--attention-bg)] [.fp-row.marked_&]:[box-shadow:inset_2px_0_var(--attention)] [.fp-diff-row_&]:bg-transparent [.fp-diff-row_&]:[position:static] [.fp-diff-row_&]:[min-width:3ch] [.fp-diff-row.jump:hover_&]:[color:var(--attention)]">{r.kind === "hunk" ? "" : (r.newLine ?? "")}</span>
+          <span className="fp-diff-mark flex-none w-4.5 text-center select-none [.fp-diff-row.add_&]:[color:var(--chat-diff-add-mark)] [.fp-diff-row.del_&]:[color:var(--chat-diff-del-mark)]" aria-hidden="true">
             {r.kind === "add" ? "+" : r.kind === "del" ? "−" : ""}
           </span>
-          <span className="fp-text">{r.kind === "hunk" ? r.text : <CodeTokens tokens={tokens?.[i]} text={r.text || " "} />}</span>
+          <span className="fp-text pr-4.5 [color:var(--chat-label,var(--code-text))] [.fp-diff-row.hunk_&]:[color:var(--text-faint)] [.fp-diff-row.hunk_&]:pl-2">{r.kind === "hunk" ? r.text : <CodeTokens tokens={tokens?.[i]} text={r.text || " "} />}</span>
         </div>
       ))}
       {shown.length < rows.length && (
-        <button type="button" className="show-all" onClick={() => setAll(true)} data-testid="show-all">
+        <button type="button" className="show-all block w-full [margin:4px_0] [padding:4px_8px] [border:1px_dashed_var(--border)] [border-radius:6px] bg-transparent [color:var(--text-dim)] text-[12px] cursor-pointer text-center hover:[color:var(--text)] hover:[background:var(--chip)]" onClick={() => setAll(true)} data-testid="show-all">
           还有 {rows.length - shown.length} 行 · 显示全部
         </button>
       )}

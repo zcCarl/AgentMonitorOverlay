@@ -32,7 +32,7 @@ export function ConfirmDialog({
         {title}
       </span>
       {children}
-      <div className="settings-row end">
+      <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5 end">
         <button ref={cancel} type="button" className="btn-ghost small" onClick={onCancel} disabled={busy}>
           取消
         </button>

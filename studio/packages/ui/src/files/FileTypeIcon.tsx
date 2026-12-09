@@ -8,7 +8,7 @@ export function FileTypeIcon({ path }: { path: string }) {
   if ("badge" in kind) {
     const size = kind.badge.length > 2 ? 5.6 : kind.badge.length === 2 ? 6.8 : 8.5;
     return (
-      <svg className="file-type-icon" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+      <svg className="file-type-icon flex-none block [&_text]:[font-family:'Segoe_UI',system-ui,sans-serif] [&_text]:font-bold [&.shape]:[color:var(--text-dim)]" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
         <rect x="0.5" y="0.5" width="13" height="13" rx="2.5" fill={kind.bg} />
         <text x="7" y="7.1" fontSize={size} fill={kind.fg ?? "#fff"} textAnchor="middle" dominantBaseline="central">
           {kind.badge}
@@ -17,7 +17,7 @@ export function FileTypeIcon({ path }: { path: string }) {
     );
   }
   return (
-    <svg className={`file-type-icon shape ${kind.shape}`} width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinejoin="round">
+    <svg className={`file-type-icon flex-none block [&_text]:[font-family:'Segoe_UI',system-ui,sans-serif] [&_text]:font-bold [&.shape]:[color:var(--text-dim)] shape ${kind.shape}`} width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinejoin="round">
       {kind.shape === "image" ? (
         <>
           <rect x="1.5" y="2.5" width="11" height="9" rx="1.5" />

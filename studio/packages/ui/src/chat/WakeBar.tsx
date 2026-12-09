@@ -48,9 +48,9 @@ export function WakeBar({ link, session }: { link: HostLink; session: Session })
   const limit = wake.limit && (choosing === null ? wake.limit : { ...wake.limit, autoContinue: choosing });
   const loop = wake.loop;
   return (
-    <div className="wake-bar" data-testid="wake-bar" data-kind={limit ? "limit" : "loop"} role="group" aria-label={limit ? "额度用完" : "Loop"}>
-      <span className="wake-bar-dot" aria-hidden="true" />
-      <span className="wake-bar-text" title={limit ? limit.message : loop?.reason}>
+    <div className="wake-bar w-full [max-width:var(--chat-width)] flex items-center gap-2 [padding:6px_8px_6px_14px] [border-radius:var(--r-l)] [border:1px_solid_var(--border)] [background:var(--tint)] text-[13px] data-[kind=limit]:[border-color:var(--attention-border)] data-[kind=limit]:[background:var(--attention-bg)] [&_.btn-ghost]:flex-none" data-testid="wake-bar" data-kind={limit ? "limit" : "loop"} role="group" aria-label={limit ? "额度用完" : "Loop"}>
+      <span className="wake-bar-dot flex-none w-1.5 h-1.5 [border-radius:50%] [background:var(--running)] [.wake-bar[data-kind='limit']_&]:[background:var(--attention)]" aria-hidden="true" />
+      <span className="wake-bar-text flex-auto min-w-0 overflow-hidden text-ellipsis whitespace-nowrap [color:var(--chat-label)] [&_b]:font-semibold [&_b]:[color:var(--text)]" title={limit ? limit.message : loop?.reason}>
         {limit ? (
           <>
             <b>额度用完</b>
@@ -68,11 +68,11 @@ export function WakeBar({ link, session }: { link: HostLink; session: Session })
           )
         )}
       </span>
-      <span className="wake-bar-error" role="status">
+      <span className="wake-bar-error [flex:0_1_auto] min-w-0 text-[12px] [color:var(--error-text)]" role="status">
         {error}
       </span>
       {limit && (
-        <label className="wake-bar-check" title="额度恢复几分钟后，Claude Code 自己没接着做时，Studio 发一条消息让它继续">
+        <label className="wake-bar-check flex-none inline-flex items-center gap-1 [color:var(--text-dim)] cursor-pointer" title="额度恢复几分钟后，Claude Code 自己没接着做时，Studio 发一条消息让它继续">
           <input type="checkbox" checked={limit.autoContinue} disabled={busy} onChange={(e) => void send({ autoContinue: e.currentTarget.checked })} />
           恢复后自动继续
         </label>

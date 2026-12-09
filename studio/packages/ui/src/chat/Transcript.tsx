@@ -21,6 +21,7 @@ function mentionBrief(blocks: string): string {
 }
 import { TurnChanges } from "../files/ChangedFiles.js";
 import { QuestionRecord } from "./questions/QuestionRecord.js";
+import { APPROVAL, LINE, stateDot } from "./look.js";
 import { CommandRecord, CompactionRow, NoticeRow } from "./cli/CliRows.js";
 import { RowBoundary } from "../lib/ErrorBoundary.js";
 import { pinScroll } from "../lib/scrollPin.js";
@@ -166,7 +167,7 @@ function TranscriptInner({ session, items, annotations, model, busy, view, onApp
     <DeliveryContext.Provider value={delivery}>
     <ReviewContext.Provider value={reviewCtx}>
       {start > 0 && (
-        <button ref={earlierRef} type="button" className="turn-earlier" data-testid="turn-earlier" onClick={showEarlier}>
+        <button ref={earlierRef} type="button" className="turn-earlier self-center [overflow-anchor:none] h-7 [padding:0_12px] [border:1px_solid_var(--border)] [border-radius:14px] bg-none [color:var(--chat-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] text-[13px] cursor-pointer hover:[color:var(--chat-dim-hover)] hover:[border-color:var(--chat-dim)]" data-testid="turn-earlier" onClick={showEarlier}>
           显示更早的对话（还有 {start} 轮）
         </button>
       )}
@@ -258,18 +259,18 @@ function TurnView({
       {finished && seg.rows.length > 0 && (
         <button
           type="button"
-          className={`turn-fold${canFold ? "" : " is-static"}${seg.turn?.state === "failed" ? " failed" : seg.turn?.state === "interrupted" ? " stopped" : ""}`}
+          className={`turn-fold [.wb-tab-panel_&]:[color:var(--chat-foreground-faint)] [.wb-tab-panel_&]:text-[14px] [.wb-tab-panel_&:hover]:[color:var(--chat-foreground)] [.wb-tab-panel_&]:self-stretch [.wb-tab-panel_&]:justify-start [.wb-tab-panel_&]:h-auto [.wb-tab-panel_&]:[padding:0_0_8px] [.wb-tab-panel_&]:[border-bottom:1px_solid_var(--chat-hairline)] self-start inline-flex items-center gap-1 h-6 [padding:0_6px_0_0] border-0 bg-none [color:var(--chat-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] text-[13px] cursor-pointer [transition:color_100ms_ease] [&:not(amo-x)]:hover:[color:var(--chat-dim-hover)] [&.is-static]:cursor-default [&:not(amo-x)]:[&.is-static:hover]:[color:var(--chat-dim)]${canFold ? "" : " is-static"}${seg.turn?.state === "failed" ? " failed" : seg.turn?.state === "interrupted" ? " stopped" : ""}`}
           data-testid="turn-fold"
           aria-expanded={canFold ? !folded : undefined}
           onClick={() => canFold && onToggle()}
           tabIndex={canFold ? 0 : -1}
         >
-          <span className="turn-fold-label">{turnLabel(seg.turn)}</span>
-          {canFold && <span className="turn-fold-chev" aria-hidden="true">{folded ? <IconChevronRight /> : <IconChevronDown />}</span>}
+          <span className="turn-fold-label [.turn-fold.failed_&]:[color:var(--chat-error)] [.turn-fold.stopped_&]:[color:var(--chat-warn)] tabular-nums">{turnLabel(seg.turn)}</span>
+          {canFold && <span className="turn-fold-chev [.wb-tab-panel_.turn-fold_&]:[transition:transform_180ms_cubic-bezier(0.16,1,0.3,1)] inline-flex" aria-hidden="true">{folded ? <IconChevronRight /> : <IconChevronDown />}</span>}
         </button>
       )}
       {!folded && seg.rows.length > 0 && (
-        <div className="turn-work">
+        <div className="turn-work [.wb-tab-panel_&]:[animation:orca-reveal_180ms_cubic-bezier(0.16,1,0.3,1)_both] motion-reduce:[.wb-tab-panel_&]:[animation:none] flex flex-col gap-1.5 min-w-0">
           {seg.rows.map((row) => (
             <RowBoundary key={row.key}>
               <RowView row={row} view={view} flat={flat} busy={busy} highlights={highlights} onApprove={onApprove} onJump={onJump} />
@@ -348,10 +349,10 @@ function StandaloneItem({ item, busy, highlights, onApprove }: { item: SessionIt
       return <QuestionRecord item={item} />;
     case "error":
       return (
-        <div className="msg-error" role="alert" data-testid="msg-error">
-          <span className="state-dot error" aria-hidden="true" />
-          <span className="msg-error-title">本轮运行失败</span>
-          <span className="msg-error-text">{item.message}</span>
+        <div className={LINE.row("error")} role="alert" data-testid="msg-error">
+          <span className={stateDot("error")} aria-hidden="true" />
+          <span className={LINE.title}>本轮运行失败</span>
+          <span className={LINE.text}>{item.message}</span>
         </div>
       );
     case "notice":
@@ -387,23 +388,23 @@ function UserBubble({ item }: { item: Extract<SessionItem, { type: "user" }> }) 
   return (
     // data-row-id: a round of 脉络的楼 starts at its message; picking the round's card scrolls here (2026-11-16, 会话弹窗).
     <div className="msg-user-row" data-row-id={item.id}>
-      <div className="msg-user" data-testid="msg-user">
+      <div className="msg-user [.wb-tab-panel_&]:[padding:10px_14px] [.wb-tab-panel_&]:[border:1px_solid_var(--chat-user-border)] [.wb-tab-panel_&]:[border-radius:14px] [.wb-tab-panel_&]:[background:var(--chat-user-surface)] [.wb-tab-panel_&]:[color:var(--chat-foreground-strong)] [.wb-tab-panel_&]:text-[14px] [.wb-tab-panel_&]:leading-[20px] [.wb-tab-panel_&]:[max-width:80%] @max-[380px]/pane:[.wb-tab-panel_&]:[max-width:92%] [max-width:min(calc(var(--chat-width)_*_0.702),82%)] [padding:9px_14px] [border-radius:var(--r-l)] [background:var(--chat-bubble)] [color:var(--chat-label)] whitespace-pre-wrap [word-break:break-word]" data-testid="msg-user">
         {item.images?.length ? <MessageImages images={item.images} itemId={item.id} /> : null}
         {annotations.length > 0 && (
-          <span className="msg-anno-refs">
+          <span className="msg-anno-refs flex flex-wrap gap-1.25 mb-1">
             {annotations.map((r) => (
-              <span key={r.n} className="anno-ref sent" title={`「${r.quote}」\n${r.note}`} data-testid="msg-annotation-ref">
+              <span key={r.n} className="anno-ref inline-flex items-center h-6 [border-radius:12px] [border:1px_solid_var(--attention-border,var(--border))] [background:var(--attention-bg)] [color:var(--attention)] text-[12px] font-semibold [&.sent]:h-5 [&.sent]:[padding:0_8px] [&.sent]:text-[11.5px] [&.sent]:cursor-default sent" title={`「${r.quote}」\n${r.note}`} data-testid="msg-annotation-ref">
                 批注{r.n}
               </span>
             ))}
           </span>
         )}
         {text && (
-          <span className="msg-text">
+          <span className="msg-text whitespace-pre-wrap [.msg-images_+_&]:block [.msg-images_+_&]:mt-2">
             {names.size
               ? mentionSpans(text, [...names.keys()]).map((part, i) =>
                   part.mention ? (
-                    <span key={i} className="mention-token" title={names.get(part.text.slice(1))} data-testid="msg-mention">
+                    <span key={i} className="mention-token [color:var(--chat-mention)] [background:color-mix(in_srgb,var(--chat-mention)_14%,transparent)] [border-radius:3px]" title={names.get(part.text.slice(1))} data-testid="msg-mention">
                       {part.text}
                     </span>
                   ) : (
@@ -415,12 +416,12 @@ function UserBubble({ item }: { item: Extract<SessionItem, { type: "user" }> }) 
         )}
         <MessageFiles files={refs} />
         {blocks && (
-          <span className={commit ? "msg-role-update quick-commit" : "msg-role-update"} title={blocks} data-testid="msg-mention-brief">
+          <span className={commit ? "msg-role-update [&.quick-commit]:[border-style:solid] [&.quick-commit]:[border-color:color-mix(in_srgb,var(--chat-mention)_45%,transparent)] [&.quick-commit]:[background:color-mix(in_srgb,var(--chat-mention)_12%,transparent)] [&.quick-commit]:[color:var(--chat-mention)] [&.quick-commit]:font-semibold block [width:fit-content] mt-1 [padding:0_8px] [border-radius:10px] [border:1px_dashed_var(--border)] [color:var(--text-dim)] text-[11.5px] leading-[20px] cursor-default quick-commit" : "msg-role-update [&.quick-commit]:[border-style:solid] [&.quick-commit]:[border-color:color-mix(in_srgb,var(--chat-mention)_45%,transparent)] [&.quick-commit]:[background:color-mix(in_srgb,var(--chat-mention)_12%,transparent)] [&.quick-commit]:[color:var(--chat-mention)] [&.quick-commit]:font-semibold block [width:fit-content] mt-1 [padding:0_8px] [border-radius:10px] [border:1px_dashed_var(--border)] [color:var(--text-dim)] text-[11.5px] leading-[20px] cursor-default"} title={blocks} data-testid="msg-mention-brief">
             {commit ? `快速提交 · ${commit.push ? "提交、合并并推送" : "提交、合并，不推送"}` : mentionBrief(blocks)}
           </span>
         )}
         {update && (
-          <span className="msg-role-update" title={update} data-testid="msg-role-update">
+          <span className="msg-role-update [&.quick-commit]:[border-style:solid] [&.quick-commit]:[border-color:color-mix(in_srgb,var(--chat-mention)_45%,transparent)] [&.quick-commit]:[background:color-mix(in_srgb,var(--chat-mention)_12%,transparent)] [&.quick-commit]:[color:var(--chat-mention)] [&.quick-commit]:font-semibold block [width:fit-content] mt-1 [padding:0_8px] [border-radius:10px] [border:1px_dashed_var(--border)] [color:var(--text-dim)] text-[11.5px] leading-[20px] cursor-default" title={update} data-testid="msg-role-update">
             AMO 更新：已告诉它任务的变化
           </span>
         )}
@@ -464,14 +465,14 @@ function DeliveryLine({ itemId, delivery, withPerson }: { itemId: string; delive
             ? "模型还没读到这条：工具调用后或这一轮结束时读到"
             : "这条消息没送进会话（会话的进程没了，或者送的时候出错了），模型没读到它";
   return (
-    <div className={`msg-delivery ${delivery}${interrupting ? " interrupting" : ""}`} data-testid="msg-delivery" data-delivery={interrupting ? "interrupting" : behindPerson ? "behind-person" : delivery}>
+    <div className={`msg-delivery flex items-center gap-2 text-[12px] leading-[18px] [color:var(--chat-caption)] [&.unsent_.msg-delivery-state]:[color:var(--chat-warn)] [&:not(amo-x)]:[&.interrupting_.msg-delivery-state]:[color:var(--chat-brand)] [&.interrupting_.msg-delivery-state]:[animation:msg-delivery-pulse_1.4s_ease-in-out_infinite] [&:has(.msg-delivery-off)]:flex-wrap [&:has(.msg-delivery-off)]:justify-end [.msg-origin-row_>_&]:justify-start ${delivery}${interrupting ? " interrupting" : ""}`} data-testid="msg-delivery" data-delivery={interrupting ? "interrupting" : behindPerson ? "behind-person" : delivery}>
       <span className="msg-delivery-state" title={title}>
         {interrupting ? "◐ 正在打断当前这一步，停下后马上发出…" : behindPerson ? "◐ 已随你刚发的消息一起送进去，模型接下来会读到" : held ? (asked ? "◐ 正在送进去…" : forPerson ? "◐ 等你发出下一条消息时一起送进去" : "◐ 等这一轮结束后送进去") : forSubagents ? "◐ 等子 agent 跑完后送到" : waiting ? "◐ 等待送达" : "! 没送到"}
       </span>
       {onDelivery && !interrupting && !behindPerson && (
         <button
           type="button"
-          className="msg-delivery-btn"
+          className="msg-delivery-btn [padding:1px_8px] [border:1px_solid_var(--chat-hairline)] [border-radius:999px] bg-transparent [color:var(--chat-brand)] [font:inherit] cursor-pointer enabled:hover:[background:var(--chat-hover)] disabled:[color:var(--chat-caption)] disabled:cursor-default"
           data-testid={waiting ? "send-now" : "resend"}
           disabled={asked || (waiting && !!sendNowOff)}
           title={waiting && sendNowOff ? sendNowOff : forPerson ? "不等了，现在就送进去：模型会马上开始读这条" : held ? "不等这一轮结束，现在就送进去：会打断当前这一步，让模型马上读到这条" : waiting ? "打断当前这一步，让模型马上读到这条（Ctrl+Enter 发送也是这样）" : "把这条消息再发一次"}
@@ -484,7 +485,7 @@ function DeliveryLine({ itemId, delivery, withPerson }: { itemId: string; delive
         </button>
       )}
       {onDelivery && waiting && sendNowOff && !interrupting && !behindPerson && (
-        <span className="msg-delivery-off" data-testid="send-now-off">
+        <span className="msg-delivery-off [flex-basis:100%] text-right [color:var(--chat-caption)]" data-testid="send-now-off">
           {sendNowOff}
         </span>
       )}
@@ -495,9 +496,9 @@ function DeliveryLine({ itemId, delivery, withPerson }: { itemId: string; delive
 /** `reading`: 审阅进度's marks are drawn over and beside it (ReadMarks, after the Markdown so they do not move it). */
 function AgentReply({ item, highlights, reading = false }: { item: AgentItem; highlights: readonly Annotation[]; reading?: boolean }) {
   return (
-    <div className="msg-agent" data-testid="msg-agent" data-item-id={item.id} data-item-type="agent" data-streaming={item.streaming || undefined} data-reading={reading || undefined}>
+    <div className="msg-agent [.wb-tab-panel_&]:[color:var(--chat-foreground)] [.wb-tab-panel_&]:text-[14px] [.wb-tab-panel_&]:leading-[20px] [.turn-work_>_&]:[margin:6px_0] flex flex-col gap-2.5 min-w-0 [&_.md-codeblock]:[border-color:var(--chat-hairline)] [&_.md-codeblock]:[border-radius:var(--r-l)] [&_.md-codeblock]:[background:var(--chat-code-bg)] [&:not(amo-x)]:[&_.md-code-head]:[background:var(--chat-code-banner)] [&:not(amo-x)]:[&_.md-code-head]:[border-bottom-color:var(--chat-hairline)] [&_.md-code-head]:[padding:6px_10px_6px_14px] [&:not(amo-x)]:[&_.md-pre]:[background:var(--chat-code-bg)] [&_.md-pre]:[padding:12px_14px] [&:not(amo-x)]:[&_.md-pre]:text-[12.5px] [&_.md-pre]:leading-[20px] [&_.md-copy]:border-0 [&:not(amo-x):not(amo-x)]:[&_.md-copy]:bg-transparent [&_.md-copy:hover]:[background:var(--chat-hover)] [&:not(amo-x)]:[&_.md-table]:text-[13px] [&_.md-table]:leading-[20px] [&:not(amo-x)]:[&_.md-table_th]:[border-color:var(--chat-hairline)] [&_.md-table_th]:[padding:6px_12px] [&:not(amo-x)]:[&_.md-table_td]:[border-color:var(--chat-hairline)] [&_.md-table_td]:[padding:6px_12px] [&:not(amo-x):not(amo-x)]:[&_.md-table_th]:[background:var(--chat-code-banner)] [&_.md-table_th]:font-semibold [&:not(amo-x)]:[&_.md-link]:[color:var(--chat-brand)] data-[reading]:relative data-[reading]:z-0" data-testid="msg-agent" data-item-id={item.id} data-item-type="agent" data-streaming={item.streaming || undefined} data-reading={reading || undefined}>
       {item.markdown ? <Markdown source={item.markdown} highlights={highlights} /> : null}
-      {item.streaming && <span className="stream-caret" aria-label="生成中" />}
+      {item.streaming && <span className="stream-caret inline-block w-2 h-2 [border-radius:50%] [background:var(--chat-brand)] [animation:caret-pulse_1s_ease-in-out_infinite] motion-reduce:[animation:none]" aria-label="生成中" />}
       {reading && <ReadMarks item={item} />}
     </div>
   );
@@ -508,19 +509,21 @@ const APPROVAL_TITLE: Record<ApprovalItem["kind"], string> = { command: "请求�
 function ApprovalCard({ item, busy, onApprove }: { item: ApprovalItem; busy: boolean; onApprove: TranscriptProps["onApprove"] }) {
   const Icon = item.kind === "command" ? IconTerminal : item.kind === "fileChange" ? IconEdit : IconSparkle;
   return (
-    <div className="approval pending" data-testid="approval" data-state={item.state} data-row-id={item.id}>
-      <div className="approval-head">
-        <Icon />
-        <span className="approval-title">{APPROVAL_TITLE[item.kind]}</span>
-        <span className="approval-wait">等待你的确认</span>
+    <div data-orca className={APPROVAL.card} data-testid="approval" data-state={item.state} data-row-id={item.id}>
+      <div className={APPROVAL.head}>
+        <span className={APPROVAL.icon} aria-hidden="true">
+          <Icon />
+        </span>
+        <span className={APPROVAL.title}>{APPROVAL_TITLE[item.kind]}</span>
+        <span className={APPROVAL.wait}>等待你的确认</span>
       </div>
-      <code className="approval-detail">{item.summary}</code>
-      {item.detail && <span className="approval-cwd">{item.detail}</span>}
-      <div className="approval-actions">
-        <button type="button" className="btn-attention" disabled={busy} onClick={() => onApprove(item, "accept")}>
+      <code className={APPROVAL.detail}>{item.summary}</code>
+      {item.detail && <span className={APPROVAL.cwd}>{item.detail}</span>}
+      <div className={APPROVAL.actions}>
+        <button type="button" className={APPROVAL.option(true)} disabled={busy} onClick={() => onApprove(item, "accept")}>
           批准
         </button>
-        <button type="button" className="btn-outline-attention" disabled={busy} onClick={() => onApprove(item, "decline")}>
+        <button type="button" className={APPROVAL.option(false)} disabled={busy} onClick={() => onApprove(item, "decline")}>
           拒绝
         </button>
       </div>
@@ -553,7 +556,7 @@ function TurnFooter({ answer, turnId, forkable, usage, speed, approx, subs, ende
     return () => clearTimeout(t);
   }, [copied]);
   return (
-    <div className="turn-foot" data-reveal={always ? "always" : "hover"} data-testid="turn-foot">
+    <div className="turn-foot flex items-center gap-1 [margin:4px_0_0_-6px] min-h-7 [color:var(--chat-dim)] text-[12px] data-[reveal=hover]:opacity-0 data-[reveal=hover]:[transition:opacity_120ms_ease] [.turn:hover_&[data-reveal='hover']]:opacity-100 [&[data-reveal='hover']:focus-within]:opacity-100 [@media(hover:_none)]:data-[reveal=hover]:opacity-100" data-reveal={always ? "always" : "hover"} data-testid="turn-foot">
       <button
         type="button"
         className="icon-btn"
@@ -568,16 +571,16 @@ function TurnFooter({ answer, turnId, forkable, usage, speed, approx, subs, ende
           <IconFork />
         </button>
       )}
-      <span className="turn-foot-time">{clock(endedAt ?? answer.createdAt)}</span>
+      <span className="turn-foot-time [padding:0_6px] tabular-nums">{clock(endedAt ?? answer.createdAt)}</span>
       {usage && <UsageButton usage={usage} speed={speed} approx={approx} subs={subs} model={model} />}
       {speed !== null && (
-        <span className="turn-foot-speed" title={approx ? APPROX_SPEED_TITLE : SPEED_TITLE} data-testid="turn-speed">
+        <span className="turn-foot-speed [font-size:var(--fs-cap)] [color:var(--text-faint)] tabular-nums" title={approx ? APPROX_SPEED_TITLE : SPEED_TITLE} data-testid="turn-speed">
           {approx ? "约 " : ""}
           {speed} tok/s
         </span>
       )}
       {subs && (
-        <span className="turn-foot-speed" title={`这一轮的 ${subs.count} 个子 agent 另外用了 ${formatTokens(subs.input + subs.output)}（输入 ${n(subs.input)}、输出 ${n(subs.output)}），不在左边的「用量」里`} data-testid="turn-subs-usage">
+        <span className="turn-foot-speed [font-size:var(--fs-cap)] [color:var(--text-faint)] tabular-nums" title={`这一轮的 ${subs.count} 个子 agent 另外用了 ${formatTokens(subs.input + subs.output)}（输入 ${n(subs.input)}、输出 ${n(subs.output)}），不在左边的「用量」里`} data-testid="turn-subs-usage">
           子 agent +{formatTokens(subs.input + subs.output)}
         </span>
       )}
@@ -604,13 +607,13 @@ function UsageButton({ usage, speed, approx = false, subs = null, model }: { usa
   }, [open]);
   const hit = usage.input ? Math.round((usage.cachedInput / usage.input) * 100) : null;
   return (
-    <span className="usage" ref={box}>
-      <button type="button" className="usage-pill" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+    <span className="usage relative" ref={box}>
+      <button type="button" className="usage-pill h-6 [padding:0_8px] border-0 [border-radius:999px] bg-transparent [color:var(--chat-dim)] text-[12px] cursor-pointer hover:[background:var(--chat-hover)] hover:[color:var(--chat-dim-hover)] aria-expanded:[background:var(--chat-hover)] aria-expanded:[color:var(--chat-dim-hover)]" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
         用量 {formatTokens(usage.input + usage.output)}
       </button>
       {open && (
-        <div className="usage-panel" role="dialog" aria-label="本轮用量">
-          <div className="usage-title">本轮用量</div>
+        <div className="usage-panel absolute left-0 [bottom:calc(100%_+_6px)] z-20 min-w-60 [padding:12px_14px] [border-radius:12px] [background:var(--chat-panel)] [border:0.5px_solid_var(--chat-input-border)] [box-shadow:var(--chat-elevation)] [color:var(--chat-label)] [&_dl]:m-0 [&_dl]:grid [&_dl]:[grid-template-columns:auto_1fr] [&_dl]:[gap:4px_16px] [&_dl]:text-[12px] [&_dt]:[color:var(--chat-dim)] [&_dd]:m-0 [&_dd]:text-right [&_dd]:tabular-nums" role="dialog" aria-label="本轮用量">
+          <div className="usage-title font-semibold text-[13px] mb-2">本轮用量</div>
           <dl>
             <dt>模型</dt>
             <dd>{model}</dd>
@@ -687,12 +690,12 @@ function RunningStatus({ turn, awaiting, compacting }: { turn: TurnItem | null; 
       ? `正在工作，用时 ${formatDuration(Math.max(1000, now - start))}${speed !== null ? ` · ${speed} tok/s` : ""} ···`
       : "正在工作";
   return (
-    <div className="run-status" data-testid="run-status" data-retrying={retry ? "" : undefined}>
+    <div className="run-status flex items-center gap-2 pt-1 text-[13px] [color:var(--chat-dim)]" data-testid="run-status" data-retrying={retry ? "" : undefined}>
       <span className="sr-only" role="status" aria-live="polite">
         {awaiting ?? "正在工作"}
       </span>
-      <img className={`run-bot${awaiting ? " waiting" : ""}`} src="./icon.svg" alt="" aria-hidden="true" />
-      <Shimmer active={!awaiting} className="run-text">
+      <img className={`run-bot motion-reduce:[animation:none] flex-none w-4.5 h-4.5 [&:not(amo-x)]:[animation:bot-bob_1.4s_ease-in-out_infinite] [&.waiting]:[animation:none] [&.waiting]:[filter:grayscale(0.4)]${awaiting ? " waiting" : ""}`} src="./icon.svg" alt="" aria-hidden="true" />
+      <Shimmer active={!awaiting} className="run-text tabular-nums">
         {label}
       </Shimmer>
     </div>

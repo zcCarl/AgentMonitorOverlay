@@ -50,9 +50,9 @@ export function useDragWidth(key: string, def: number, min: number, max: number,
     window.addEventListener("pointerup", up);
   };
   const handle = (label: string) => (
-    <div className="col-resize-gap">
+    <div className="col-resize-gap relative [flex:0_0_0] w-0 z-3">
       <div
-        className="col-resize"
+        className="col-resize [[data-app-left-column]_+_.col-resize-gap_>_&]:-left-1.5 absolute top-0 bottom-0 -left-0.75 w-1.5 [cursor:col-resize] hover:[background:var(--resize)] active:[background:var(--resize)]"
         role="separator"
         aria-orientation="vertical"
         aria-label={label}

@@ -97,7 +97,7 @@ export function OverviewRuler({ scroller, kinds, marks = [] }: { scroller: RefOb
   return (
     <div
       ref={ruler}
-      className="gr-ruler"
+      className="gr-ruler absolute top-0 right-0 bottom-0 z-3 w-3 cursor-pointer [touch-action:none] [background:var(--chat-code-banner)] [border-left:0.5px_solid_var(--chat-hairline)]"
       style={geo ? { right: geo.vbar, bottom: geo.hbar } : undefined}
       title={rulerTitle(changes.length, marks)}
       data-testid="overview-ruler"
@@ -113,9 +113,9 @@ export function OverviewRuler({ scroller, kinds, marks = [] }: { scroller: RefOb
       onLostPointerCapture={() => (dragging.current = false)}
     >
       {geo?.marks.map((m, i) => (
-        <span key={i} className={`gr-ruler-mark ${m.kind}`} style={{ top: m.top, height: m.height }} data-testid="ruler-mark" data-kind={m.kind} aria-label={KIND_NAME[m.kind]} />
+        <span key={i} className={`gr-ruler-mark absolute left-0.25 right-0.25 [border-radius:1px] pointer-events-none [&.add]:[background:var(--gr-st-added)] [&.del]:[background:var(--gr-st-deleted)] [&.mod]:[background:var(--gr-st-modified)] [&.hl]:left-1.5 [&.hl]:right-0.25 [&.note]:left-1.5 [&.note]:right-0.25 [&:not(amo-x)]:[&.hl]:[background:var(--gr-hl)] [&:not(amo-x)]:[&.note]:[background:var(--gr-note-mark)] ${m.kind}`} style={{ top: m.top, height: m.height }} data-testid="ruler-mark" data-kind={m.kind} aria-label={KIND_NAME[m.kind]} />
       ))}
-      {geo && <span className="gr-ruler-view" style={{ top: geo.box.top, height: geo.box.height }} data-testid="ruler-view" />}
+      {geo && <span className="gr-ruler-view absolute left-0 right-0 pointer-events-none [background:color-mix(in_srgb,var(--text)_9%,transparent)] [box-shadow:inset_0_1px_0_color-mix(in_srgb,var(--text)_30%,transparent),inset_0_-1px_0_color-mix(in_srgb,var(--text)_30%,transparent)]" style={{ top: geo.box.top, height: geo.box.height }} data-testid="ruler-view" />}
     </div>
   );
 }

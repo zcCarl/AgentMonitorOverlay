@@ -206,7 +206,7 @@ export const MarkdownFileLinks = createContext<ComponentType<{ kind: "code" | "l
 
 function InlineCode({ text }: { text: string }) {
   const FileLink = useContext(MarkdownFileLinks);
-  const code = <code className="md-code">{text}</code>;
+  const code = <code className="md-code [font-family:var(--font-code)] text-[12.5px] [padding:1px_5px] [border-radius:4px] [background:var(--code-bg)] [border:1px_solid_var(--border)] [.msg-agent_&]:[background:var(--chat-code-bg)] [.msg-agent_&]:[border-color:var(--chat-hairline)] [.msg-agent_&]:[border-radius:6px] [.msg-agent_&]:text-[12.5px] [a.file-link-code_&]:[text-decoration-line:underline] [a.file-link-code_&]:[text-decoration-style:dotted] [a.file-link-code_&]:[text-decoration-thickness:auto] [a.file-link-code_&]:[text-decoration-color:var(--chat-dim,var(--text-dim))] [a.file-link-code_&]:[text-underline-offset:3px] [a.file-link-code:hover_&]:[background:var(--chat-hover,var(--selected))] [a.file-link-code:hover_&]:[text-decoration-style:solid] [a.file-link-code:hover_&]:[text-decoration-color:currentColor] [.fp-md_&]:[color:var(--shiki-token-string)]">{text}</code>;
   return FileLink ? (
     <FileLink kind="code" target={text} fallback={code}>
       {code}
@@ -357,25 +357,25 @@ function MarkdownBlocks({ blocks, highlights }: { blocks: readonly Block[]; high
         switch (b.kind) {
           case "code":
             return (
-              <div key={key} {...range} className="md-block">
+              <div key={key} {...range} className="md-block [@supports_not_selector(::highlight(a))]:data-[annotated]:[padding:4px_8px] [@supports_not_selector(::highlight(a))]:data-[annotated]:[margin:0_-8px] [@supports_not_selector(::highlight(a))]:data-[annotated]:[border-radius:8px] [@supports_not_selector(::highlight(a))]:data-[annotated]:[background:var(--tint)] [@supports_not_selector(::highlight(a))]:data-[annotated]:[box-shadow:inset_0_0_0_1px_var(--selection)]">
                 <CodeBlock lang={b.lang} text={b.text} />
               </div>
             );
           case "heading":
             return (
-              <div key={key} {...range} className={`md-block md-h md-h${Math.min(b.level, 3)}`}>
+              <div key={key} {...range} className={`md-block [@supports_not_selector(::highlight(a))]:data-[annotated]:[padding:4px_8px] [@supports_not_selector(::highlight(a))]:data-[annotated]:[margin:0_-8px] [@supports_not_selector(::highlight(a))]:data-[annotated]:[border-radius:8px] [@supports_not_selector(::highlight(a))]:data-[annotated]:[background:var(--tint)] [@supports_not_selector(::highlight(a))]:data-[annotated]:[box-shadow:inset_0_0_0_1px_var(--selection)] md-h md-h${Math.min(b.level, 3)}`}>
                 {renderInline(b.text)}
               </div>
             );
           case "list":
             return (
-              <div key={key} {...range} className="md-block">
+              <div key={key} {...range} className="md-block [@supports_not_selector(::highlight(a))]:data-[annotated]:[padding:4px_8px] [@supports_not_selector(::highlight(a))]:data-[annotated]:[margin:0_-8px] [@supports_not_selector(::highlight(a))]:data-[annotated]:[border-radius:8px] [@supports_not_selector(::highlight(a))]:data-[annotated]:[background:var(--tint)] [@supports_not_selector(::highlight(a))]:data-[annotated]:[box-shadow:inset_0_0_0_1px_var(--selection)]">
                 <ListView list={b.list} />
               </div>
             );
           case "table":
             return (
-              <div key={key} {...range} className="md-block md-table-wrap">
+              <div key={key} {...range} className="md-block [@supports_not_selector(::highlight(a))]:data-[annotated]:[padding:4px_8px] [@supports_not_selector(::highlight(a))]:data-[annotated]:[margin:0_-8px] [@supports_not_selector(::highlight(a))]:data-[annotated]:[border-radius:8px] [@supports_not_selector(::highlight(a))]:data-[annotated]:[background:var(--tint)] [@supports_not_selector(::highlight(a))]:data-[annotated]:[box-shadow:inset_0_0_0_1px_var(--selection)] md-table-wrap">
                 <table className="md-table">
                   <thead>
                     <tr>
@@ -398,13 +398,13 @@ function MarkdownBlocks({ blocks, highlights }: { blocks: readonly Block[]; high
             );
           case "quote":
             return (
-              <blockquote key={key} {...range} className="md-block md-quote">
+              <blockquote key={key} {...range} className="md-block [@supports_not_selector(::highlight(a))]:data-[annotated]:[padding:4px_8px] [@supports_not_selector(::highlight(a))]:data-[annotated]:[margin:0_-8px] [@supports_not_selector(::highlight(a))]:data-[annotated]:[border-radius:8px] [@supports_not_selector(::highlight(a))]:data-[annotated]:[background:var(--tint)] [@supports_not_selector(::highlight(a))]:data-[annotated]:[box-shadow:inset_0_0_0_1px_var(--selection)] md-quote m-0 [padding:2px_12px] [border-left:3px_solid_var(--border-strong)] [color:var(--text-dim)] whitespace-pre-wrap [.msg-agent_&]:[border-left-color:var(--chat-hairline)] [.msg-agent_&]:[color:var(--chat-dim)] [&:not(amo-x)]:[.fp-md_&]:[color:var(--shiki-token-comment)] [&:not(amo-x)]:[.fp-md_&]:[border-left-color:color-mix(in_srgb,var(--shiki-token-comment)_55%,transparent)]">
                 {renderInline(b.text)}
               </blockquote>
             );
           default:
             return (
-              <p key={key} {...range} className="md-block md-p">
+              <p key={key} {...range} className="md-block [@supports_not_selector(::highlight(a))]:data-[annotated]:[padding:4px_8px] [@supports_not_selector(::highlight(a))]:data-[annotated]:[margin:0_-8px] [@supports_not_selector(::highlight(a))]:data-[annotated]:[border-radius:8px] [@supports_not_selector(::highlight(a))]:data-[annotated]:[background:var(--tint)] [@supports_not_selector(::highlight(a))]:data-[annotated]:[box-shadow:inset_0_0_0_1px_var(--selection)] md-p m-0 whitespace-pre-wrap">
                 {renderInline(b.text)}
               </p>
             );

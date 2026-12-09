@@ -21,7 +21,7 @@ export function useCredentials(link: HostLink): [CredentialStatus[] | null, (lis
 export function CredentialMessage({ message }: { message: SettingsMessage }) {
   if (!message) return null;
   return (
-    <span className={message.error ? "form-error" : "settings-hint"} role={message.error ? "alert" : "status"} data-testid="credential-message">
+    <span className={message.error ? "form-error" : "settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]"} role={message.error ? "alert" : "status"} data-testid="credential-message">
       {message.text}
     </span>
   );

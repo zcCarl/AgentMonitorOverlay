@@ -54,10 +54,10 @@ export function ContextHint({
     setDismissed(context.used);
   };
   return (
-    <div className="wake-bar context-hint" data-kind="limit" data-testid="context-hint" role="group" aria-label="上下文很大">
-      <span className="wake-bar-dot" aria-hidden="true" />
+    <div className="wake-bar w-full [max-width:var(--chat-width)] flex items-center gap-2 [padding:6px_8px_6px_14px] [border-radius:var(--r-l)] [border:1px_solid_var(--border)] [background:var(--tint)] text-[13px] data-[kind=limit]:[border-color:var(--attention-border)] data-[kind=limit]:[background:var(--attention-bg)] [&_.btn-ghost]:flex-none context-hint" data-kind="limit" data-testid="context-hint" role="group" aria-label="上下文很大">
+      <span className="wake-bar-dot flex-none w-1.5 h-1.5 [border-radius:50%] [background:var(--running)] [.wake-bar[data-kind='limit']_&]:[background:var(--attention)]" aria-hidden="true" />
       <span
-        className="wake-bar-text"
+        className="wake-bar-text flex-auto min-w-0 overflow-hidden text-ellipsis whitespace-nowrap [color:var(--chat-label)] [&_b]:font-semibold [&_b]:[color:var(--text)]"
         title={`每次模型调用都要把整个上下文读一遍：上下文越大，每一步越贵。${auto ? (dsh ? `DSH 到 ${formatTokens(auto)}（窗口的 80%）会自动压缩。` : `到 ${formatTokens(auto)} 会自动压缩（设置 → 模型）。`) : ""}换阶段时开新会话最省。`}
       >
         <b>上下文 {formatTokens(context.used)}</b>

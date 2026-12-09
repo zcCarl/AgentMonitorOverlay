@@ -86,23 +86,23 @@ export function PackViewer({ link, state, packId, focus, nonce, remote = null }:
   };
 
   return (
-    <div className="vw-app vp-app" data-testid="viewpack">
+    <div className="vw-app h-full flex flex-col [background:var(--bg)] vp-app" data-testid="viewpack">
       {/* The window's title bar (2026-10-29): it drags the window and ends with the window buttons. */}
-      <header className="vw-head titlebar" ref={head}>
+      <header className="vw-head flex items-center gap-3 [padding:8px_16px] [border-bottom:1px_solid_var(--border)] [background:var(--bg-header)] titlebar [-webkit-app-region:drag] select-none [&_:is(button,input,select,textarea,a,label,[title],[role='button'],[contenteditable])]:[-webkit-app-region:no-drag] [&:has(_>_.win-controls)]:pt-0 [&:has(_>_.win-controls)]:pb-0 [&:has(_>_.win-controls)]:pr-0 [&:has(_>_.win-controls)]:[min-height:var(--titlebar-h,44px)] [.mk-head&:has(_>_.win-controls)]:min-h-0" ref={head}>
         <TitleMark />
-        <div className="vw-title">
-          <span className="vw-name" data-testid="viewpack-title">
+        <div className="vw-title flex items-baseline gap-2 min-w-20 flex-auto overflow-hidden">
+          <span className="vw-name [font-family:var(--font-display)] font-semibold [font-size:var(--fs-title)] whitespace-nowrap" data-testid="viewpack-title">
             {pack.title}
           </span>
-          <span className={remote ? "vw-dir vw-dir-remote" : "vw-dir"} data-testid="viewpack-where">
-            {remote && <span className="remote-badge">远程</span>} {workspace.name}
+          <span className={remote ? "vw-dir min-w-0 overflow-hidden text-ellipsis whitespace-nowrap [direction:rtl] text-left [font-family:var(--font-code)] [font-size:var(--fs-cap)] [color:var(--text-dim)] vw-dir-remote [&:not(amo-x)]:[direction:ltr]" : "vw-dir min-w-0 overflow-hidden text-ellipsis whitespace-nowrap [direction:rtl] text-left [font-family:var(--font-code)] [font-size:var(--fs-cap)] [color:var(--text-dim)]"} data-testid="viewpack-where">
+            {remote && <span className="remote-badge flex-none [padding:0_5px] [border-radius:var(--r-btn)] [border:1px_solid_var(--primary)] [color:var(--primary)] font-semibold text-[11px] leading-[16px] [letter-spacing:0.05em] [.card.remote-off_&]:[border-color:var(--text-faint)] [.card.remote-off_&]:[color:var(--text-faint)] [.remote-banner.offline_&]:[border-color:var(--text-faint)] [.remote-banner.offline_&]:[color:var(--text-faint)] [.remote-banner.revoked_&]:[border-color:var(--text-faint)] [.remote-banner.revoked_&]:[color:var(--text-faint)] [.meta-item_&]:mr-1.25 [.remote-banner-head_&]:w-9 [.remote-banner-head_&]:box-border [.remote-banner-head_&]:text-center [.vw-dir_&]:inline-block [.vw-dir_&]:mr-0.5 [.vw-dir_&]:[font-family:var(--font-ui,inherit)]">远程</span>} {workspace.name}
             {from ? ` · 来自「${from.title || "未命名会话"}」` : ""}
           </span>
         </div>
-        <div className="vw-actions">
+        <div className="vw-actions flex-none flex flex-nowrap justify-end items-center gap-1.5 [&_>_button]:whitespace-nowrap">
           <button
             type="button"
-            className="btn-ghost small vw-pin"
+            className="btn-ghost enabled:hover:[background:var(--panel-raised)] [&.soft-danger:hover:not(:disabled)]:[background:var(--danger-soft-bg)] [&.soft-danger:hover:not(:disabled)]:[border-color:var(--danger-soft-text)] [&.soft-danger:hover:not(:disabled)]:[color:var(--danger-soft-text)] [&.danger:hover:not(:disabled)]:[border-color:var(--error)] [html_&:hover:not(:disabled)]:[background:var(--accent)] [html_&:hover:not(:disabled)]:[border-color:color-mix(in_srgb,var(--muted-foreground)_35%,transparent)] [html.dark_&]:[border-color:var(--input)] [html.dark_&]:[background:color-mix(in_srgb,var(--input)_30%,transparent)] [html.dark_&:hover:not(:disabled)]:[background:color-mix(in_srgb,var(--input)_50%,transparent)] [html_&:focus-visible]:[border-color:var(--ring)] small vw-pin aria-pressed:[color:var(--primary)] aria-pressed:[border-color:color-mix(in_srgb,var(--primary)_45%,transparent)] aria-pressed:[background:color-mix(in_srgb,var(--primary)_10%,transparent)] aria-pressed:opacity-100"
             aria-pressed={pinned}
             disabled={pinned}
             title={pinned ? "已锁定：这个窗口会保留，之后打开的在新窗口里" : "锁定这个窗口：之后打开的查看包和文件在新窗口里，这个窗口保留"}
@@ -119,10 +119,10 @@ export function PackViewer({ link, state, packId, focus, nonce, remote = null }:
         <WindowControls pin />
       </header>
       {remote && <RemoteStaleBar taskId={remote.taskId} />}
-      <main className="vp-body">
+      <main className="vp-body flex-1 min-h-0 flex">
         {many && (
           <nav
-            className="vp-list"
+            className="vp-list [flex:0_0_240px] min-w-0 flex flex-col gap-0.5 p-2 [border-right:1px_solid_var(--border)] [background:var(--bg-nav)] overflow-y-auto"
             aria-label="查看包的内容"
             onKeyDown={(e) => {
               if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
@@ -137,35 +137,35 @@ export function PackViewer({ link, state, packId, focus, nonce, remote = null }:
                 <button
                   key={i.id}
                   type="button"
-                  className="vp-entry"
+                  className="vp-entry flex items-start gap-2 w-full [padding:6px_8px] border-0 [border-radius:var(--r-m)] bg-transparent [color:var(--text)] text-left cursor-pointer hover:[background:var(--chip)] [&[aria-current='true']]:[background:var(--selected)]"
                   aria-current={i.id === item.id}
                   title={`${k.word}${detail ? ` · ${detail}` : ""}`}
                   onClick={() => setSelected(i.id)}
                   data-testid="viewpack-entry"
                   data-kind={i.kind}
                 >
-                  <span className="vp-entry-icon">{k.icon}</span>
-                  <span className="vp-entry-text">
-                    <span className="vp-entry-name">{viewItemLabel(i)}</span>
-                    {detail && <span className="vp-entry-detail">{detail}</span>}
+                  <span className="vp-entry-icon flex-none inline-flex pt-0.5 [color:var(--text-dim)] [&_svg]:[fill:none] [&_svg]:[stroke:currentColor] [&_svg]:[stroke-width:1.3] [&_svg]:[stroke-linecap:round] [&_svg]:[stroke-linejoin:round]">{k.icon}</span>
+                  <span className="vp-entry-text min-w-0 flex flex-col">
+                    <span className="vp-entry-name [font-size:var(--fs-body)] overflow-hidden text-ellipsis whitespace-nowrap [.vp-entry[aria-current='true']_&]:font-semibold">{viewItemLabel(i)}</span>
+                    {detail && <span className="vp-entry-detail [font-size:var(--fs-cap)] [color:var(--text-dim)] overflow-hidden text-ellipsis whitespace-nowrap">{detail}</span>}
                   </span>
                 </button>
               );
             })}
-            <div className="vp-list-keys" data-testid="viewpack-keys">
-              <kbd className="gr-key">J</kbd>
-              <kbd className="gr-key">K</kbd> 切换条目
+            <div className="vp-list-keys mt-auto [padding:8px_6px_2px] [color:var(--text-faint)] text-[11.5px]" data-testid="viewpack-keys">
+              <kbd className="gr-key ml-1.5 [padding:0_4px] [border:1px_solid_var(--border)] [border-radius:3px] bg-transparent [color:var(--text-faint)] [font-family:var(--font-code)] text-[10.5px] leading-[14px] [button[aria-pressed='true']_&]:[color:var(--text-dim)] [button[aria-pressed='true']_&]:[border-color:var(--border-strong)] [.vw-keys_&]:[margin:0_3px_0_0] [.vp-list-keys_&]:[margin:0_3px_0_0]">J</kbd>
+              <kbd className="gr-key ml-1.5 [padding:0_4px] [border:1px_solid_var(--border)] [border-radius:3px] bg-transparent [color:var(--text-faint)] [font-family:var(--font-code)] text-[10.5px] leading-[14px] [button[aria-pressed='true']_&]:[color:var(--text-dim)] [button[aria-pressed='true']_&]:[border-color:var(--border-strong)] [.vw-keys_&]:[margin:0_3px_0_0] [.vp-list-keys_&]:[margin:0_3px_0_0]">K</kbd> 切换条目
               {item.kind === "git" && (
                 <>
                   <br />
-                  <kbd className="gr-key">Ctrl J</kbd>
-                  <kbd className="gr-key">Ctrl K</kbd> 切换里面的文件
+                  <kbd className="gr-key ml-1.5 [padding:0_4px] [border:1px_solid_var(--border)] [border-radius:3px] bg-transparent [color:var(--text-faint)] [font-family:var(--font-code)] text-[10.5px] leading-[14px] [button[aria-pressed='true']_&]:[color:var(--text-dim)] [button[aria-pressed='true']_&]:[border-color:var(--border-strong)] [.vw-keys_&]:[margin:0_3px_0_0] [.vp-list-keys_&]:[margin:0_3px_0_0]">Ctrl J</kbd>
+                  <kbd className="gr-key ml-1.5 [padding:0_4px] [border:1px_solid_var(--border)] [border-radius:3px] bg-transparent [color:var(--text-faint)] [font-family:var(--font-code)] text-[10.5px] leading-[14px] [button[aria-pressed='true']_&]:[color:var(--text-dim)] [button[aria-pressed='true']_&]:[border-color:var(--border-strong)] [.vw-keys_&]:[margin:0_3px_0_0] [.vp-list-keys_&]:[margin:0_3px_0_0]">Ctrl K</kbd> 切换里面的文件
                 </>
               )}
             </div>
           </nav>
         )}
-        <section className="vp-main" aria-label={viewItemLabel(item)}>
+        <section className="vp-main flex-1 min-w-0 min-h-0 flex flex-col" aria-label={viewItemLabel(item)}>
           <view.View key={item.id} link={link} state={state} pack={pack} workspace={workspace} item={item} nonce={`${nonce}:${pack.updatedAt}`} active />
         </section>
       </main>

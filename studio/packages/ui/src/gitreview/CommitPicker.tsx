@@ -132,10 +132,10 @@ export function CommitPicker({
   const marked = (text: string) => markWords(text, words).map((r, k) => (r.hit ? <mark key={k}>{r.text}</mark> : <span key={k}>{r.text}</span>));
 
   return (
-    <div className="file-picker-scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="file-picker commit-picker" role="dialog" aria-label="提交历史" data-testid="commit-picker" tabIndex={-1} ref={box} onKeyDown={onListKey}>
+    <div className="file-picker-scrim fixed inset-0 z-60 flex items-start justify-center pt-22 [background:rgba(239,237,232,0.66)] [:root[data-theme='dark']_&]:[background:rgba(0,0,0,0.45)]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="file-picker [&.topic-picker]:[width:min(480px,calc(100vw_-_32px))] [width:min(760px,calc(100vw_-_40px))] flex flex-col overflow-hidden [border:1px_solid_var(--border-strong)] [border-radius:var(--r-l)] [background:var(--panel)] [box-shadow:0_14px_36px_var(--shadow)] commit-picker [&_mark]:bg-transparent [&_mark]:[color:var(--attention)] [&_mark]:font-semibold focus:outline-none" role="dialog" aria-label="提交历史" data-testid="commit-picker" tabIndex={-1} ref={box} onKeyDown={onListKey}>
         <input
-          className="file-picker-input"
+          className="file-picker-input [height:var(--ctl-l)] m-2.5 [padding:0_var(--ctl-px)] [border:1px_solid_var(--border)] [border-radius:var(--r-m)] [background:var(--bg-header)] [color:var(--text)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-body)] outline-none focus:[border-color:var(--border-strong)]"
           ref={input}
           value={query}
           placeholder="搜索提交说明、hash 或作者，空格分开多个词"
@@ -155,7 +155,7 @@ export function CommitPicker({
             }
           }}
         />
-        <div className="file-picker-list" role="listbox" aria-label="提交" ref={list}>
+        <div className="file-picker-list [.choice-picker_&_button]:[padding:6px_8px] [.choice-picker_&_button]:[font-size:var(--fs-sm)] [.commit-picker_&_button]:gap-2.5 [.commit-picker_&_button.current]:[background:color-mix(in_srgb,var(--attention)_12%,transparent)] [.commit-picker_&_button.current]:[box-shadow:inset_3px_0_0_var(--attention)] [.commit-picker_&_button.current.hl]:[background:color-mix(in_srgb,var(--attention)_20%,transparent)] [max-height:min(56vh,480px)] overflow-y-auto [padding:0_6px_6px] [&_button]:w-full [&_button]:flex [&_button]:items-center [&_button]:gap-3 [&_button]:[padding:5px_8px] [&_button]:border-0 [&_button]:[border-radius:var(--r-s)] [&_button]:bg-transparent [&_button]:[color:var(--text)] [&_button]:text-left [&_button]:cursor-pointer [&_button.hl]:[background:var(--selected)]" role="listbox" aria-label="提交" ref={list}>
           {drawn.map((c, i) => (
             <button
               key={c.sha}
@@ -175,21 +175,21 @@ export function CommitPicker({
                 pick(i, true);
               }}
             >
-              <span className="commit-sha">{marked(shortSha(c.sha))}</span>
-              <span className="commit-subject">{marked(c.subject || "（没有说明）")}</span>
+              <span className="commit-sha flex-none w-15 [font-family:var(--font-code)] text-[12px] [color:var(--text-dim)] [.commit-picker_.current_&]:[color:var(--attention)] [.commit-picker_.current_&]:font-semibold">{marked(shortSha(c.sha))}</span>
+              <span className="commit-subject flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap [font-size:var(--fs-sm)] [.commit-picker_.current_&]:[color:var(--attention)] [.commit-picker_.current_&]:font-semibold">{marked(c.subject || "（没有说明）")}</span>
               {isCurrent(c.sha) && (
-                <span className="commit-current" title="这个窗口正在看的提交" data-testid="commit-current">
+                <span className="commit-current flex-none [font-family:var(--font-code)] text-[11px] font-bold [color:var(--attention)] [letter-spacing:0.02em]" title="这个窗口正在看的提交" data-testid="commit-current">
                   [CURRENT]
                 </span>
               )}
-              <span className="commit-author">{marked(c.author)}</span>
-              <span className="file-row-meta when">{formatWhen(c.date)}</span>
+              <span className="commit-author flex-none max-w-35 overflow-hidden text-ellipsis whitespace-nowrap [color:var(--text-dim)] text-[11.5px]">{marked(c.author)}</span>
+              <span className="file-row-meta flex-none w-16 text-right [color:var(--text-faint)] text-[11.5px] tabular-nums [&.when]:w-18 when">{formatWhen(c.date)}</span>
             </button>
           ))}
-          {log && !commits.length && <div className="file-picker-empty">{query.trim() ? "没有匹配的提交" : "还没有提交"}</div>}
-          {error && <div className="file-picker-empty error">{error}</div>}
+          {log && !commits.length && <div className="file-picker-empty [padding:18px_8px] [color:var(--text-faint)] [font-size:var(--fs-sm)] text-center [&.error]:[color:var(--error-text)]">{query.trim() ? "没有匹配的提交" : "还没有提交"}</div>}
+          {error && <div className="file-picker-empty [padding:18px_8px] [color:var(--text-faint)] [font-size:var(--fs-sm)] text-center [&.error]:[color:var(--error-text)] error">{error}</div>}
         </div>
-        <div className="file-picker-foot">
+        <div className="file-picker-foot flex gap-3.5 [padding:7px_14px] [border-top:1px_solid_var(--divider)] [color:var(--text-faint)] text-[11.5px] items-center">
           <span>
             {log
               ? query.trim()
@@ -199,7 +199,7 @@ export function CommitPicker({
                 ? ""
                 : "正在读取提交…"}
           </span>
-          <span className="spacer" />
+          <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
           <span>{keys ? "j / k 选择 · 空格同回车 · / 搜索 · " : ""}{onPickNew ? "↑↓ 选择 · 回车在本窗口切换 · 右键在新窗口打开 · Esc 关闭" : "↑↓ 选择 · 回车在新窗口查看 · Esc 关闭"}</span>
         </div>
       </div>

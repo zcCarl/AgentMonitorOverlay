@@ -136,7 +136,7 @@ test("log in → install → a new version → update → 回滚 → 卸载; Stu
   await row(page, "reviewer").getByRole("button", { name: "更新到 1.1.0" }).click();
   await expect(row(page, "reviewer").getByRole("status", { name: "AMO Reviewer 进度" })).toContainText("正在下载");
   // The bar only moves forward (2026-10-29): a width from the start, never the sliding block around the download.
-  await expect(row(page, "reviewer").locator(".pf-bar-fill")).not.toHaveClass(/busy/);
+  await expect(row(page, "reviewer").locator(".pf-bar-fill")).not.toHaveClass(/(^|\s)busy(\s|$)/);
   await screenshot(app, "platform", "P6-updating", page);
   await expect(status(page, "reviewer")).toHaveText("✓ 1.1.0 · 已是最新", { timeout: 20_000 });
   server.delayObjects(0);
@@ -982,11 +982,11 @@ test("更新记录 (2026-11-06): on every card and under 平台更新, any time 
     await expect(page.getByTestId("pf-changelog-partial")).toHaveCount(0);
     const order = await page.evaluate(() => [...document.querySelectorAll("[data-testid^='pf-log-']")].map((e) => e.getAttribute("data-testid")));
     expect(order).toEqual(["pf-log-1.2.0", "pf-log-1.1.0", "pf-log-1.0.0"]);
-    await expect(page.getByTestId("pf-log-1.2.0")).toHaveClass(/coming/);
+    await expect(page.getByTestId("pf-log-1.2.0")).toHaveClass(/(^|\s)coming(\s|$)/);
     await expect(page.getByTestId("pf-log-1.2.0")).toContainText("2026-11-05○ 还没装可以更新到");
-    await expect(page.getByTestId("pf-log-1.1.0")).toHaveClass(/coming/);
+    await expect(page.getByTestId("pf-log-1.1.0")).toHaveClass(/(^|\s)coming(\s|$)/);
     await expect(page.getByTestId("pf-log-1.1.0")).toContainText("快捷键可以在设置里改");
-    await expect(page.getByTestId("pf-log-1.0.0")).not.toHaveClass(/coming/);
+    await expect(page.getByTestId("pf-log-1.0.0")).not.toHaveClass(/(^|\s)coming(\s|$)/);
     await expect(page.getByTestId("pf-log-1.0.0")).toContainText("✓ 当前版本");
     await screenshot(app, "platform", "P46-changelog", page);
     // Dark too.

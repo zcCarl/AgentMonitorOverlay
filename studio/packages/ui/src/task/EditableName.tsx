@@ -24,7 +24,7 @@ export function EditableName({
   if (editing) {
     return (
       <input
-        className="rename-input"
+        className="rename-input min-w-0 h-8 [padding:0_8px] [border:1px_solid_var(--border-strong)] [border-radius:var(--r-btn)] [background:var(--panel)] [color:var(--text)] [font:inherit]"
         aria-label={label}
         defaultValue={value}
         autoFocus

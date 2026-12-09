@@ -35,18 +35,18 @@ test("jumps between replies with the buttons and Alt+arrows", async () => {
 
   await page.getByRole("button", { name: "下一条回复" }).click();
   await expect(position).toHaveText("2 / 3");
-  await expect(replies.nth(1)).toHaveClass(/md-flash/);
+  await expect(replies.nth(1)).toHaveClass(/(^|\s)md-flash(\s|$)/);
 
   await page.keyboard.press("Alt+ArrowDown");
   await expect(position).toHaveText("3 / 3");
-  await expect(replies.nth(2)).toHaveClass(/md-flash/);
+  await expect(replies.nth(2)).toHaveClass(/(^|\s)md-flash(\s|$)/);
   await screenshot(studio.app, "stage-2", "S2-06-jumps", page);
 
   await page.getByRole("button", { name: "上一条回复" }).click();
   await expect(position).toHaveText("2 / 3");
   await page.keyboard.press("Alt+ArrowUp");
   await expect(position).toHaveText("1 / 3");
-  await expect(replies.nth(0)).toHaveClass(/md-flash/);
+  await expect(replies.nth(0)).toHaveClass(/(^|\s)md-flash(\s|$)/);
 });
 
 test("jumps up reply by reply through long turns not drawn yet, each landing on its reply (2026-10-20)", async () => {

@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
+import { cn } from "../orca/lib/class-names.js";
 import { useInWindow, useMenuDismiss } from "./ContextMenu.js";
+import { MENU_CLASS } from "./menu.js";
 
 // A right-click menu of actions in groups (2026-10-28, first for files): a rule between groups, each action's key on
 // its right; while the menu is open that key runs it (the menu takes the keys before the page does, so they do not
@@ -47,9 +49,9 @@ export function ActionMenu({ label, at, groups, onClose, testId }: { label: stri
   }, []);
 
   return (
-    <div className="ctx-menu action-menu" role="menu" aria-label={label} style={{ left: pos.x, top: pos.y }} ref={box} data-testid={testId}>
+    <div className={cn(MENU_CLASS, "min-w-[200px] menu-trail:rounded menu-trail:border menu-trail:border-border menu-trail:px-1 menu-trail:font-mono menu-trail:leading-4")} role="menu" aria-label={label} style={{ left: pos.x, top: pos.y }} ref={box} data-testid={testId}>
       {shown.map((group, i) => (
-        <div key={i} role="group" className="action-group">
+        <div key={i} role="group" className="flex flex-col">
           {i > 0 && <hr className="menu-rule" />}
           {group.map((a) => (
             <button

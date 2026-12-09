@@ -1,7 +1,6 @@
 import { Mic, Square } from "lucide-react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { workbenchDictation, type DictationRecognizer } from "./bridge.js";
-import "./dictation.css";
 
 type Phase = "idle" | "loading" | "picker" | "starting" | "recording" | "stopping";
 
@@ -136,13 +135,13 @@ export function WorkbenchDictation({ onText, disabled = false }: { onText(text: 
   if (!bridge || disabled) return null;
   const active = phase === "starting" || phase === "recording" || phase === "stopping";
   return (
-    <div className="workbench-dictation" onKeyDown={(event) => {
+    <div className="workbench-dictation [.wb-tab-panel_.chat-bar_>_&]:[order:8] relative flex-none inline-flex" onKeyDown={(event) => {
       if (event.key === "Escape" && (phase !== "idle" || notice)) {
         event.stopPropagation();
         cancel();
       }
     }}>
-      <button ref={anchor} type="button" className="workbench-dictation-trigger" aria-label={active ? "停止听写" : "语音输入"} title={active ? "停止听写" : "本地语音输入"} aria-expanded={phase !== "idle"} data-state={phase}
+      <button ref={anchor} type="button" className="workbench-dictation-trigger grid [place-items:center] w-7 h-7 p-0 [border:1px_solid_transparent] [border-radius:6px] bg-transparent [color:var(--text-dim)] cursor-pointer [&_svg]:w-4.25 [&_svg]:h-4.25 [&:not(:disabled):hover]:[color:var(--text)] [&:not(:disabled):hover]:[background:var(--chip)] data-[state=recording]:[color:var(--attention,#c48158)] data-[state=recording]:[border-color:var(--attention,#c48158)]" aria-label={active ? "停止听写" : "语音输入"} title={active ? "停止听写" : "本地语音输入"} aria-expanded={phase !== "idle"} data-state={phase}
         onClick={active ? stop : phase === "idle" ? choose : cancel}
         disabled={phase === "starting" || phase === "stopping"}>
         {active ? (
@@ -152,14 +151,14 @@ export function WorkbenchDictation({ onText, disabled = false }: { onText(text: 
         )}
       </button>
       {phase !== "idle" || notice ? (
-        <div className="workbench-dictation-panel" aria-label="本地语音输入">
+        <div className="workbench-dictation-panel absolute z-12 [bottom:calc(100%_+_9px)] right-0 [width:min(275px,calc(100vw_-_28px))] flex gap-2 flex-col p-2.75 [border:1px_solid_var(--border)] [border-radius:8px] [color:var(--text)] [background:var(--panel)] [box-shadow:0_8px_20px_#0003] text-[12px] [line-height:1.45] [&_.field]:min-w-0" aria-label="本地语音输入">
           {phase === "picker" ? (
             <>
               <label htmlFor={languagePickerId}>听写语言</label>
               <select id={languagePickerId} className="field" value={selected} onChange={(event) => setSelected(event.target.value)}>
                 {recognizers.map((recognizer) => <option key={recognizer.id} value={recognizer.id}>{recognizer.name} · {recognizer.locale}</option>)}
               </select>
-              <div className="workbench-dictation-actions">
+              <div className="workbench-dictation-actions flex justify-end gap-1.5">
                 <button type="button" className="btn-ghost small" onClick={cancel}>取消</button>
                 <button type="button" className="btn-primary small" disabled={!selected} onClick={start}>开始听写</button>
               </div>
@@ -169,8 +168,8 @@ export function WorkbenchDictation({ onText, disabled = false }: { onText(text: 
           ) : active ? (
             <>
               <span role="status">{phase === "starting" ? "正在打开麦克风…" : phase === "stopping" ? "正在结束听写…" : "正在听写"}</span>
-              {heard && <div className="workbench-dictation-preview">{heard}</div>}
-              <div className="workbench-dictation-actions">
+              {heard && <div className="workbench-dictation-preview max-h-23.75 overflow-auto p-1.5 [border-radius:5px] [color:var(--text-dim)] [background:var(--chip)] whitespace-pre-wrap wrap-anywhere">{heard}</div>}
+              <div className="workbench-dictation-actions flex justify-end gap-1.5">
                 <button type="button" className="btn-ghost small" onClick={cancel}>取消听写</button>
                 {phase === "recording" && <button type="button" className="btn-primary small" onClick={stop}>停止并写入</button>}
               </div>
@@ -178,7 +177,7 @@ export function WorkbenchDictation({ onText, disabled = false }: { onText(text: 
           ) : (
             <>
               <span role="status">{notice}</span>
-              <div className="workbench-dictation-actions"><button type="button" className="btn-ghost small" onClick={cancel}>关闭</button></div>
+              <div className="workbench-dictation-actions flex justify-end gap-1.5"><button type="button" className="btn-ghost small" onClick={cancel}>关闭</button></div>
             </>
           )}
         </div>

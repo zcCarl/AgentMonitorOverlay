@@ -46,13 +46,13 @@ test("canvas: the last empty group can be deleted, also after its topic's only c
   await expect.poll(async () => (await canvas()).groups.length).toBe(1);
   await studio.api("POST", `/api/tasks/${task.id}/archive`);
   // Since 2026-10-22 the archived task's card stays, greyed and marked 已归档.
-  await expect(page.getByTestId("canvas-card")).toHaveClass(/is-archived/);
+  await expect(page.getByTestId("canvas-card")).toHaveClass(/(^|\s)is-archived(\s|$)/);
   await page.getByTestId("group-remove").click();
   await expect(groups).toHaveCount(0);
   await expect.poll(async () => (await canvas()).groups.length).toBe(0);
   // Restoring the task makes it an ordinary card again.
   await studio.api("POST", `/api/tasks/${task.id}/unarchive`);
-  await expect(page.getByTestId("canvas-card")).not.toHaveClass(/is-archived/);
+  await expect(page.getByTestId("canvas-card")).not.toHaveClass(/(^|\s)is-archived(\s|$)/);
 });
 
 test("canvas: the new-task page and the new task's page return to the canvas they came from", async () => {
@@ -217,7 +217,7 @@ test("canvas: reference cards point at other topics' tasks, show their live stat
   // Archived: greyed, saying so.
   await studio.api("POST", `/api/tasks/${loose.id}/archive`);
   await expect(refs.filter({ hasText: "没专题的任务" })).toContainText("任务已归档");
-  await expect(refs.filter({ hasText: "没专题的任务" })).toHaveClass(/gone/);
+  await expect(refs.filter({ hasText: "没专题的任务" })).toHaveClass(/(^|\s)gone(\s|$)/);
   await screenshot(studio.app, "stage-11", "S11-A-ref-cards", page);
 
   // Double-click opens the task; "←" comes back.

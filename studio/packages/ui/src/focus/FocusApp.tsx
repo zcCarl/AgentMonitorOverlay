@@ -313,11 +313,11 @@ export function FocusApp() {
 
   if (host.kind !== "ready") {
     return (
-      <div className="focus-root">
+      <div className="focus-root h-full flex flex-col justify-end p-2.5 [--focus-alert:var(--attention)] [&.calm]:[--focus-alert:var(--running)]">
         <div className="focus-panel">
-          <div className="focus-head">
-            <span className="focus-name">Focus</span>
-            <span className="focus-dim">{host.kind === "connecting" ? "正在连接 Host…" : "未连接 Host"}</span>
+          <div className="focus-head flex-none flex items-center gap-2 min-h-11 box-border [padding:6px_6px] [background:var(--bg-header)] [border-bottom:2px_solid_var(--border-strong)] [-webkit-app-region:drag] select-none [&_button]:[-webkit-app-region:no-drag] [.focus-panel.locked_&]:[-webkit-app-region:no-drag] [.focus-panel.alerting_&]:[border-bottom-color:var(--focus-alert)] [.focus-panel.passthrough_&]:[-webkit-app-region:no-drag] pl-1.5">
+            <span className="focus-name [font-family:var(--font-display)] text-[16px] font-bold [.focus-home_&]:[transition:color_0.15s_ease] [.focus-home:hover_&]:[color:var(--primary)]">Focus</span>
+            <span className="focus-dim text-[12.5px] [color:var(--text-dim)] whitespace-nowrap">{host.kind === "connecting" ? "正在连接 Host…" : "未连接 Host"}</span>
           </div>
         </div>
       </div>
@@ -406,9 +406,9 @@ export function FocusApp() {
     },
   };
   return (
-    <div className={rootCalm ? "focus-root calm" : "focus-root"} onPointerEnter={hoverBack} onPointerLeave={hoverOut} data-expanded={expanded}>
+    <div className={rootCalm ? "focus-root h-full flex flex-col justify-end p-2.5 [--focus-alert:var(--attention)] [&.calm]:[--focus-alert:var(--running)] calm" : "focus-root h-full flex flex-col justify-end p-2.5 [--focus-alert:var(--attention)] [&.calm]:[--focus-alert:var(--running)]"} onPointerEnter={hoverBack} onPointerLeave={hoverOut} data-expanded={expanded}>
       {(alerting || demo) && !moving && !flyMessage && (
-        <div className="focus-bot-slot">
+        <div className="focus-bot-slot flex-none flex justify-end [padding:0_6px_6px]">
           <PixelBot mood={slotMood} skin={skin} message={slotSay} onClick={demo ? () => setDemo(null) : openFirst} />
         </div>
       )}
@@ -432,7 +432,7 @@ export function FocusApp() {
       {!expanded ? (
         <button
           type="button"
-          className={alerting && things > 0 ? "focus-mini alerting" : "focus-mini"}
+          className={alerting && things > 0 ? "focus-mini self-end flex-none w-13 p-0 [border:1px_solid_var(--border-strong)] [border-radius:6px] [background:var(--panel)] [box-shadow:0_2px_7px_var(--shadow)] overflow-hidden cursor-pointer flex flex-col [color:var(--text)] [font:inherit] hover:[border-color:var(--primary)] data-[tone=att]:[border-color:var(--attention)] [&.alerting]:[animation:focus-mini-breathe_1.8s_ease-in-out_infinite] motion-reduce:[&.alerting]:[animation:none] motion-reduce:[&.alerting]:[box-shadow:0_2px_7px_var(--shadow),0_0_0_3px_var(--attention-border)] alerting" : "focus-mini self-end flex-none w-13 p-0 [border:1px_solid_var(--border-strong)] [border-radius:6px] [background:var(--panel)] [box-shadow:0_2px_7px_var(--shadow)] overflow-hidden cursor-pointer flex flex-col [color:var(--text)] [font:inherit] hover:[border-color:var(--primary)] data-[tone=att]:[border-color:var(--attention)] [&.alerting]:[animation:focus-mini-breathe_1.8s_ease-in-out_infinite] motion-reduce:[&.alerting]:[animation:none] motion-reduce:[&.alerting]:[box-shadow:0_2px_7px_var(--shadow),0_0_0_3px_var(--attention-border)]"}
           data-tone={mini.tone}
           aria-label={`展开 Focus：${mini.title}`}
           title={`${mini.title}（点一下展开，右键是 Focus 设置）`}
@@ -444,10 +444,10 @@ export function FocusApp() {
           onPointerEnter={hoverIn}
           data-testid="focus-mini"
         >
-          <span className="focus-mini-face">
+          <span className="focus-mini-face h-11 grid [place-items:center] [background:var(--bg-header)] [&_img]:w-7.5 [&_img]:h-7.5">
             <img src="./icon.svg" alt="" aria-hidden="true" />
           </span>
-          <span className="focus-mini-foot" data-testid="focus-mini-foot">
+          <span className="focus-mini-foot h-4.25 flex items-center justify-center [border-top:1px_solid_var(--border-strong)] text-[11px] font-bold tabular-nums [color:var(--text-faint)] [background:var(--panel)] whitespace-nowrap [.focus-mini[data-tone='att']_&]:[background:var(--attention)] [.focus-mini[data-tone='att']_&]:[border-top-color:var(--attention)] [.focus-mini[data-tone='att']_&]:[color:var(--panel)] [.focus-mini[data-tone='run']_&]:[background:color-mix(in_srgb,var(--running)_16%,var(--panel))] [.focus-mini[data-tone='run']_&]:[color:var(--running-text,var(--running))] [.focus-mini[data-tone='done']_&]:[background:var(--running)] [.focus-mini[data-tone='done']_&]:[border-top-color:var(--running)] [.focus-mini[data-tone='done']_&]:[color:var(--panel)]" data-testid="focus-mini-foot">
             {mini.text}
           </span>
         </button>
@@ -462,35 +462,35 @@ export function FocusApp() {
           setPop(true);
         }}
       >
-        {sizing && <div className="focus-grip" role="separator" aria-label="拖动调整 Focus 的大小" title="拖动调整大小（右下角不动）" {...grip} data-testid="focus-resize-grip" />}
-        <div className="focus-head">
+        {sizing && <div className="focus-grip absolute top-0 left-0 z-3 w-4.5 h-4.5 [-webkit-app-region:no-drag] [cursor:nwse-resize] [touch-action:none] [background:linear-gradient(135deg,var(--primary)_0_50%,transparent_50%)] hover:[background:linear-gradient(135deg,var(--primary-hover)_0_50%,transparent_50%)]" role="separator" aria-label="拖动调整 Focus 的大小" title="拖动调整大小（右下角不动）" {...grip} data-testid="focus-resize-grip" />}
+        <div className="focus-head flex-none flex items-center gap-2 min-h-11 box-border [padding:6px_6px] [background:var(--bg-header)] [border-bottom:2px_solid_var(--border-strong)] [-webkit-app-region:drag] select-none [&_button]:[-webkit-app-region:no-drag] [.focus-panel.locked_&]:[-webkit-app-region:no-drag] [.focus-panel.alerting_&]:[border-bottom-color:var(--focus-alert)] [.focus-panel.passthrough_&]:[-webkit-app-region:no-drag] pl-1.5">
           {/* Always takes clicks (a button, even under 点击穿透): brings the main window forward, where it is. The icon
               and the name are one button (2026-10-19). */}
-          <button type="button" className="focus-home" aria-label="打开 AMO 主窗口" title="打开 AMO 主窗口" onClick={() => void window.amo?.openInWorkbench?.({ show: true })} data-testid="focus-home">
+          <button type="button" className="focus-home [-webkit-app-region:no-drag] flex-none h-7 [padding:0_9px_0_4px] gap-1.5 [border:1px_solid_transparent] [border-radius:3px] bg-transparent [color:var(--text)] [font:inherit] cursor-pointer inline-flex items-center [transition:background_0.15s_ease,border-color_0.15s_ease,box-shadow_0.15s_ease,transform_0.1s_ease] [&_img]:w-5 [&_img]:h-5 [&_img]:block [&_img]:[transition:transform_0.25s_cubic-bezier(0.34,1.56,0.64,1)] hover:[background:var(--chip)] [&:hover_img]:[transform:scale(1.12)_rotate(-8deg)] active:[transform:scale(0.96)] focus-visible:[outline:2px_solid_var(--primary)] focus-visible:[outline-offset:1px] motion-reduce:[transition:none] motion-reduce:[&_img]:[transition:none] motion-reduce:[&:hover_img]:[transform:none]" aria-label="打开 AMO 主窗口" title="打开 AMO 主窗口" onClick={() => void window.amo?.openInWorkbench?.({ show: true })} data-testid="focus-home">
             <img src="./icon.svg" alt="" aria-hidden="true" />
-            <span className="focus-name">Focus</span>
+            <span className="focus-name [font-family:var(--font-display)] text-[16px] font-bold [.focus-home_&]:[transition:color_0.15s_ease] [.focus-home:hover_&]:[color:var(--primary)]">Focus</span>
           </button>
-          <span className={needs ? "focus-needs" : "focus-dim"} data-testid="focus-needs">
+          <span className={needs ? "focus-needs h-6 [padding:0_8px] inline-flex items-center [border:1px_solid_var(--attention-border)] [border-radius:3px] [background:var(--attention-bg)] [color:var(--attention)] text-[12.5px] font-semibold whitespace-nowrap" : "focus-dim text-[12.5px] [color:var(--text-dim)] whitespace-nowrap"} data-testid="focus-needs">
             {needs ? `需要你 ${needs}` : "没有待处理"}
           </span>
-          <span className="focus-dim">· 运行中 {running}</span>
-          <span className="spacer" />
+          <span className="focus-dim text-[12.5px] [color:var(--text-dim)] whitespace-nowrap">· 运行中 {running}</span>
+          <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
           {passthrough && (
-            <span className="focus-lock" title="点击穿透：只有按钮能点（在 Focus 设置里关掉）" aria-label="点击穿透已开" data-testid="focus-passthrough">
+            <span className="focus-lock inline-flex [color:var(--text-dim)]" title="点击穿透：只有按钮能点（在 Focus 设置里关掉）" aria-label="点击穿透已开" data-testid="focus-passthrough">
               {ICON.through}
             </span>
           )}
           {locked && (
-            <span className="focus-lock" title="位置已锁定（在 Focus 设置里解锁）" aria-label="位置已锁定" data-testid="focus-locked">
+            <span className="focus-lock inline-flex [color:var(--text-dim)]" title="位置已锁定（在 Focus 设置里解锁）" aria-label="位置已锁定" data-testid="focus-locked">
               {ICON.lock}
             </span>
           )}
-          <button type="button" className="focus-icon" aria-label="Focus 设置" title="Focus 设置（右键也能打开）" aria-expanded={pop} onClick={() => setPop(!pop)} data-testid="focus-settings-toggle">
+          <button type="button" className="focus-icon w-7 h-7 [border-radius:3px] [border:1px_solid_transparent] bg-transparent [color:var(--text-dim)] cursor-pointer inline-flex items-center justify-center p-0 hover:[color:var(--text)] hover:[background:var(--chip)] aria-expanded:[border-color:var(--border-strong)] aria-expanded:[background:var(--panel)] aria-expanded:[color:var(--text)]" aria-label="Focus 设置" title="Focus 设置（右键也能打开）" aria-expanded={pop} onClick={() => setPop(!pop)} data-testid="focus-settings-toggle">
             {ICON.gear}
           </button>
           <button
             type="button"
-            className="focus-icon"
+            className="focus-icon w-7 h-7 [border-radius:3px] [border:1px_solid_transparent] bg-transparent [color:var(--text-dim)] cursor-pointer inline-flex items-center justify-center p-0 hover:[color:var(--text)] hover:[background:var(--chip)] aria-expanded:[border-color:var(--border-strong)] aria-expanded:[background:var(--panel)] aria-expanded:[color:var(--text)]"
             aria-label="收起成悬浮块"
             title="收起成悬浮块"
             onClick={() => setCollapsed(true)}
@@ -500,22 +500,22 @@ export function FocusApp() {
           </button>
         </div>
         {sizing && (
-          <div className="focus-sizing-bar" data-testid="focus-sizing-bar">
+          <div className="focus-sizing-bar flex-none flex items-center gap-2 [padding:6px_10px] [border-bottom:1px_solid_var(--border)] [color:var(--text-dim)] text-[12px] [&_>_span]:flex-1 [&_>_span]:min-w-0" data-testid="focus-sizing-bar">
             <span>拖左上角的角标调整大小</span>
-            <button type="button" className="focus-sizing-done" onClick={() => setSizing(false)} data-testid="focus-sizing-done">
+            <button type="button" className="focus-sizing-done h-6 [padding:0_10px] [border-radius:3px] [border:1px_solid_var(--border-strong)] [background:var(--panel)] [color:var(--text)] text-[12px] cursor-pointer" onClick={() => setSizing(false)} data-testid="focus-sizing-done">
               完成
             </button>
           </div>
         )}
         {(needs > 0 || working.length > 0 || pinned.length > 0) && (
-          <div className="focus-list" onClickCapture={acknowledge} onClick={(e) => revealOpened(e.currentTarget, e.target)} data-testid="focus-list">
+          <div className="focus-list p-2 flex flex-col gap-1.5 overflow-y-auto" onClickCapture={acknowledge} onClick={(e) => revealOpened(e.currentTarget, e.target)} data-testid="focus-list">
             {/* A click here acknowledges the alert, on click rather than on press: the robot going away lets the panel
                 grow, which moved the buttons between press and release and lost the click (2026-10-20). */}
             {/* On top: Focus grows upwards from the bottom of the screen, so what starts and stops working here does not
                 move the buttons below it (2026-10-20: a decision's buttons jumped as a session finished). */}
             {pinned.length > 0 && (
-              <div className="focus-group" data-testid="focus-pinned-group">
-                <div className="focus-group-head">置顶 {pinned.length}</div>
+              <div className="focus-group flex flex-col gap-1.5" data-testid="focus-pinned-group">
+                <div className="focus-group-head flex items-center gap-2 [padding:2px_2px_0] [font-family:var(--font-display)] text-[12px] font-semibold [letter-spacing:0.1em] [color:var(--text-dim)] [&::after]:[content:''] [&::after]:flex-1 [&::after]:h-0.25 [&::after]:[background:var(--border)]">置顶 {pinned.length}</div>
                 {pinned.map((s) => {
                   const running = runningSubs(s.id, subs);
                   const review = !waiting.includes(s) && finished.includes(s);
@@ -542,8 +542,8 @@ export function FocusApp() {
               </div>
             )}
             {working.length > 0 && (
-              <div className="focus-group" data-testid="focus-working">
-                <div className="focus-group-head">进行中 {working.length}</div>
+              <div className="focus-group flex flex-col gap-1.5" data-testid="focus-working">
+                <div className="focus-group-head flex items-center gap-2 [padding:2px_2px_0] [font-family:var(--font-display)] text-[12px] font-semibold [letter-spacing:0.1em] [color:var(--text-dim)] [&::after]:[content:''] [&::after]:flex-1 [&::after]:h-0.25 [&::after]:[background:var(--border)]">进行中 {working.length}</div>
                 {working.map((s) => (
                   <WorkingEntry
                     key={s.id}
@@ -561,27 +561,27 @@ export function FocusApp() {
             )}
             {proposals.length > 0 && (
               // A proposal needs its prompt read (and maybe edited): only the count here, handled on the board.
-              <div className="focus-entry" data-tone="att" data-testid="focus-proposals">
-                <button type="button" className="focus-row" onClick={() => void window.amo?.openInWorkbench?.({ taskId: "" })}>
+              <div className="focus-entry [--tone:var(--border-strong)] [background:var(--panel)] [border-width:1px] [border-style:solid] [border-color:var(--border)] [border-left-width:3px] [border-left-style:solid] [border-left-color:var(--tone)] [border-radius:3px] data-[tone=att]:[--tone:var(--attention)] data-[tone=run]:[--tone:var(--running)] data-[tone=done]:[--tone:var(--running)] data-[tone=wait]:[--tone:var(--muted-dot)] data-[tone=bad]:[--tone:var(--error)] [&:not(amo-x)]:data-[interrupted]:[--tone:var(--error)]" data-tone="att" data-testid="focus-proposals">
+                <button type="button" className="focus-row w-full flex items-center gap-2.5 [padding:7px_10px_7px_8px] border-0 [border-radius:0] bg-transparent [color:var(--text)] cursor-pointer text-left hover:[background:var(--panel-raised)] [.focus-row-line_>_&]:flex-1 [.focus-row-line_>_&]:min-w-0 [.focus-history_&:disabled]:cursor-default [.focus-history_&:disabled]:[opacity:0.6] [.focus-history_&:disabled:hover]:bg-transparent [&.is-static]:cursor-default [&.is-static:hover]:bg-transparent" onClick={() => void window.amo?.openInWorkbench?.({ taskId: "" })}>
                   <StatusWord tone="att" word="提案" />
-                  <span className="focus-row-text">
-                    <span className="focus-title">{proposals.length} 条调度提案</span>
-                    <span className="focus-sub">在工作台处理</span>
+                  <span className="focus-row-text flex-1 min-w-0 flex flex-col">
+                    <span className="focus-title whitespace-nowrap overflow-hidden text-ellipsis font-medium">{proposals.length} 条调度提案</span>
+                    <span className="focus-sub text-[12px] whitespace-nowrap overflow-hidden text-ellipsis [.focus-group_&]:[color:var(--text-dim)] [.focus-history_&]:[color:var(--text-dim)] [&.focus-wrap]:whitespace-normal [&.focus-wrap]:[color:var(--text-dim)]">在工作台处理</span>
                   </span>
                 </button>
               </div>
             )}
             {canvasAsks.map((q) => (
               // A question an agent pinned on a canvas card: the workbench opens that canvas with the oldest one open.
-              <div key={q.topicId} className="focus-entry" data-tone="att" data-testid="focus-canvas-ask">
-                <button type="button" className="focus-row" onClick={() => void window.amo?.openInWorkbench?.({ topicId: q.topicId, calloutId: q.first.id })} title="在工作台打开这个专题的画布，并打开最早的那个问题">
+              <div key={q.topicId} className="focus-entry [--tone:var(--border-strong)] [background:var(--panel)] [border-width:1px] [border-style:solid] [border-color:var(--border)] [border-left-width:3px] [border-left-style:solid] [border-left-color:var(--tone)] [border-radius:3px] data-[tone=att]:[--tone:var(--attention)] data-[tone=run]:[--tone:var(--running)] data-[tone=done]:[--tone:var(--running)] data-[tone=wait]:[--tone:var(--muted-dot)] data-[tone=bad]:[--tone:var(--error)] [&:not(amo-x)]:data-[interrupted]:[--tone:var(--error)]" data-tone="att" data-testid="focus-canvas-ask">
+                <button type="button" className="focus-row w-full flex items-center gap-2.5 [padding:7px_10px_7px_8px] border-0 [border-radius:0] bg-transparent [color:var(--text)] cursor-pointer text-left hover:[background:var(--panel-raised)] [.focus-row-line_>_&]:flex-1 [.focus-row-line_>_&]:min-w-0 [.focus-history_&:disabled]:cursor-default [.focus-history_&:disabled]:[opacity:0.6] [.focus-history_&:disabled:hover]:bg-transparent [&.is-static]:cursor-default [&.is-static:hover]:bg-transparent" onClick={() => void window.amo?.openInWorkbench?.({ topicId: q.topicId, calloutId: q.first.id })} title="在工作台打开这个专题的画布，并打开最早的那个问题">
                   <StatusWord tone="att" word="提问" />
-                  <span className="focus-row-text">
-                    <span className="focus-title">
+                  <span className="focus-row-text flex-1 min-w-0 flex flex-col">
+                    <span className="focus-title whitespace-nowrap overflow-hidden text-ellipsis font-medium">
                       画布问题 · {state.topics.find((t) => t.id === q.topicId)?.title ?? "专题"}
                       {q.count > 1 ? ` · ${q.count} 个` : ""}
                     </span>
-                    <span className="focus-sub">{q.first.text}</span>
+                    <span className="focus-sub text-[12px] whitespace-nowrap overflow-hidden text-ellipsis [.focus-group_&]:[color:var(--text-dim)] [.focus-history_&]:[color:var(--text-dim)] [&.focus-wrap]:whitespace-normal [&.focus-wrap]:[color:var(--text-dim)]">{q.first.text}</span>
                   </span>
                 </button>
               </div>
@@ -593,26 +593,26 @@ export function FocusApp() {
               <FocusTaskRequest key={r.id} link={link} request={r} />
             ))}
             {relays.map((r) => (
-              <div key={r.id} className="focus-entry open" data-tone="att" data-testid="focus-relay">
-                <RelayCard link={link} relay={r} tasks={state.tasks} className="focus-detail focus-relay" />
+              <div key={r.id} className="focus-entry [--tone:var(--border-strong)] [background:var(--panel)] [border-width:1px] [border-style:solid] [border-color:var(--border)] [border-left-width:3px] [border-left-style:solid] [border-left-color:var(--tone)] [border-radius:3px] data-[tone=att]:[--tone:var(--attention)] data-[tone=run]:[--tone:var(--running)] data-[tone=done]:[--tone:var(--running)] data-[tone=wait]:[--tone:var(--muted-dot)] data-[tone=bad]:[--tone:var(--error)] [&:not(amo-x)]:data-[interrupted]:[--tone:var(--error)] open" data-tone="att" data-testid="focus-relay">
+                <RelayCard link={link} relay={r} tasks={state.tasks} className="focus-detail [padding:0_10px_10px_10px] flex flex-col gap-2 focus-relay [padding:8px_10px]" />
               </div>
             ))}
             {teamSends.map((s) => {
               const taskId = state.sessions.find((x) => x.id === s.sessionId)?.taskId;
               return (
-                <div key={s.id} className="focus-entry open" data-tone="att" data-testid="focus-teamsend">
-                  <TeamSendCard link={link} send={s} from={state.tasks.find((t) => t.id === taskId)?.title || undefined} className="focus-detail focus-teamsend teamsend-card" />
+                <div key={s.id} className="focus-entry [--tone:var(--border-strong)] [background:var(--panel)] [border-width:1px] [border-style:solid] [border-color:var(--border)] [border-left-width:3px] [border-left-style:solid] [border-left-color:var(--tone)] [border-radius:3px] data-[tone=att]:[--tone:var(--attention)] data-[tone=run]:[--tone:var(--running)] data-[tone=done]:[--tone:var(--running)] data-[tone=wait]:[--tone:var(--muted-dot)] data-[tone=bad]:[--tone:var(--error)] [&:not(amo-x)]:data-[interrupted]:[--tone:var(--error)] open" data-tone="att" data-testid="focus-teamsend">
+                  <TeamSendCard link={link} send={s} from={state.tasks.find((t) => t.id === taskId)?.title || undefined} className="focus-detail [padding:0_10px_10px_10px] flex flex-col gap-2 focus-teamsend [padding:8px_10px] teamsend-card" />
                 </div>
               );
             })}
             {plans.map((p) => (
               // Read and changed on the 主控's task page (or its topic's canvas): here only that it waits.
-              <div key={p.id} className="focus-entry" data-tone="att" data-testid="focus-plan">
-                <button type="button" className="focus-row" onClick={() => void window.amo?.openInWorkbench?.({ ...(p.fromTaskId ? { taskId: p.fromTaskId } : {}), sessionId: p.fromSessionId })}>
+              <div key={p.id} className="focus-entry [--tone:var(--border-strong)] [background:var(--panel)] [border-width:1px] [border-style:solid] [border-color:var(--border)] [border-left-width:3px] [border-left-style:solid] [border-left-color:var(--tone)] [border-radius:3px] data-[tone=att]:[--tone:var(--attention)] data-[tone=run]:[--tone:var(--running)] data-[tone=done]:[--tone:var(--running)] data-[tone=wait]:[--tone:var(--muted-dot)] data-[tone=bad]:[--tone:var(--error)] [&:not(amo-x)]:data-[interrupted]:[--tone:var(--error)]" data-tone="att" data-testid="focus-plan">
+                <button type="button" className="focus-row w-full flex items-center gap-2.5 [padding:7px_10px_7px_8px] border-0 [border-radius:0] bg-transparent [color:var(--text)] cursor-pointer text-left hover:[background:var(--panel-raised)] [.focus-row-line_>_&]:flex-1 [.focus-row-line_>_&]:min-w-0 [.focus-history_&:disabled]:cursor-default [.focus-history_&:disabled]:[opacity:0.6] [.focus-history_&:disabled:hover]:bg-transparent [&.is-static]:cursor-default [&.is-static:hover]:bg-transparent" onClick={() => void window.amo?.openInWorkbench?.({ ...(p.fromTaskId ? { taskId: p.fromTaskId } : {}), sessionId: p.fromSessionId })}>
                   <StatusWord tone="att" word="拆分" />
-                  <span className="focus-row-text">
-                    <span className="focus-title">拆任务提案 · {p.tasks.length} 个任务</span>
-                    <span className="focus-sub">{state.tasks.find((t) => t.id === p.fromTaskId)?.title || "主控"} · {p.summary.split("\n")[0]}</span>
+                  <span className="focus-row-text flex-1 min-w-0 flex flex-col">
+                    <span className="focus-title whitespace-nowrap overflow-hidden text-ellipsis font-medium">拆任务提案 · {p.tasks.length} 个任务</span>
+                    <span className="focus-sub text-[12px] whitespace-nowrap overflow-hidden text-ellipsis [.focus-group_&]:[color:var(--text-dim)] [.focus-history_&]:[color:var(--text-dim)] [&.focus-wrap]:whitespace-normal [&.focus-wrap]:[color:var(--text-dim)]">{state.tasks.find((t) => t.id === p.fromTaskId)?.title || "主控"} · {p.summary.split("\n")[0]}</span>
                   </span>
                 </button>
               </div>
@@ -620,12 +620,12 @@ export function FocusApp() {
             {asks.map((d) => {
               const s = state.sessions.find((x) => x.id === d.sessionId)!;
               return (
-                <div key={d.id} className="focus-entry open" data-tone="att" data-testid="focus-decision">
+                <div key={d.id} className="focus-entry [--tone:var(--border-strong)] [background:var(--panel)] [border-width:1px] [border-style:solid] [border-color:var(--border)] [border-left-width:3px] [border-left-style:solid] [border-left-color:var(--tone)] [border-radius:3px] data-[tone=att]:[--tone:var(--attention)] data-[tone=run]:[--tone:var(--running)] data-[tone=done]:[--tone:var(--running)] data-[tone=wait]:[--tone:var(--muted-dot)] data-[tone=bad]:[--tone:var(--error)] [&:not(amo-x)]:data-[interrupted]:[--tone:var(--error)] open" data-tone="att" data-testid="focus-decision">
                   <DecisionCard
                     link={link}
                     decision={d}
                     sessionTitle={`${title(s)} · ${s.title || "会话"}`}
-                    className="focus-detail focus-decision"
+                    className="focus-detail [padding:0_10px_10px_10px] flex flex-col gap-2 focus-decision pt-2.5"
                     onWriteElsewhere={() => goToDeal(d.sessionId, d.taskId)}
                   />
                 </div>
@@ -657,8 +657,8 @@ export function FocusApp() {
           </div>
         )}
         {history.length > 0 && (
-          <div className="focus-history" data-testid="focus-history">
-            <button type="button" className="focus-history-toggle" aria-expanded={showHistory} onClick={() => setShowHistory(!showHistory)} data-testid="focus-history-toggle">
+          <div className="focus-history [flex:0_1_auto] min-h-0 overflow-y-auto flex flex-col gap-1.5 [padding:4px_8px_8px] [border-top:1px_solid_var(--border)]" data-testid="focus-history">
+            <button type="button" className="focus-history-toggle self-start [padding:2px_6px] border-0 [border-radius:3px] bg-transparent [color:var(--text-dim)] text-[12px] cursor-pointer hover:[color:var(--text)] hover:[background:var(--selected)]" aria-expanded={showHistory} onClick={() => setShowHistory(!showHistory)} data-testid="focus-history-toggle">
               历史 {historyRows(history).length} {showHistory ? "▴" : "▾"}
             </button>
             {showHistory &&
@@ -668,19 +668,19 @@ export function FocusApp() {
                 // 置顶 from here too (10-22), while the task is there.
                 const task = s?.taskId ? state.tasks.find((t) => t.id === s.taskId && !t.archivedAt) : undefined;
                 return (
-                  <div key={`${r.key}@${r.at}`} className="focus-entry" data-tone={handled ? "wait" : "att"} data-testid="focus-history-entry" data-handled={handled ? "" : undefined}>
-                    <div className="focus-row-line">
-                      <button type="button" className="focus-row" disabled={!s} onClick={() => goToDeal(r.sessionId, r.taskId)} title={s ? "在工作台打开" : undefined}>
+                  <div key={`${r.key}@${r.at}`} className="focus-entry [--tone:var(--border-strong)] [background:var(--panel)] [border-width:1px] [border-style:solid] [border-color:var(--border)] [border-left-width:3px] [border-left-style:solid] [border-left-color:var(--tone)] [border-radius:3px] data-[tone=att]:[--tone:var(--attention)] data-[tone=run]:[--tone:var(--running)] data-[tone=done]:[--tone:var(--running)] data-[tone=wait]:[--tone:var(--muted-dot)] data-[tone=bad]:[--tone:var(--error)] [&:not(amo-x)]:data-[interrupted]:[--tone:var(--error)]" data-tone={handled ? "wait" : "att"} data-testid="focus-history-entry" data-handled={handled ? "" : undefined}>
+                    <div className="focus-row-line flex items-center gap-0.5">
+                      <button type="button" className="focus-row w-full flex items-center gap-2.5 [padding:7px_10px_7px_8px] border-0 [border-radius:0] bg-transparent [color:var(--text)] cursor-pointer text-left hover:[background:var(--panel-raised)] [.focus-row-line_>_&]:flex-1 [.focus-row-line_>_&]:min-w-0 [.focus-history_&:disabled]:cursor-default [.focus-history_&:disabled]:[opacity:0.6] [.focus-history_&:disabled:hover]:bg-transparent [&.is-static]:cursor-default [&.is-static:hover]:bg-transparent" disabled={!s} onClick={() => goToDeal(r.sessionId, r.taskId)} title={s ? "在工作台打开" : undefined}>
                         <StatusWord tone={handled ? "done" : "att"} word={handled ? "已办" : "未办"} />
-                        <span className="focus-row-text">
-                          <span className="focus-title">{name}</span>
-                          <span className="focus-sub">
+                        <span className="focus-row-text flex-1 min-w-0 flex flex-col">
+                          <span className="focus-title whitespace-nowrap overflow-hidden text-ellipsis font-medium">{name}</span>
+                          <span className="focus-sub text-[12px] whitespace-nowrap overflow-hidden text-ellipsis [.focus-group_&]:[color:var(--text-dim)] [.focus-history_&]:[color:var(--text-dim)] [&.focus-wrap]:whitespace-normal [&.focus-wrap]:[color:var(--text-dim)]">
                             {r.label} · {handled ? "已处理" : "未处理"}
                             {count > 1 ? ` · ${count} 次` : ""}
                             {s?.title ? ` · ${s.title}` : ""}
                           </span>
                         </span>
-                        <span className="focus-time">{relativeTime(at)}</span>
+                        <span className="focus-time text-[11px] [color:var(--text-dim)] flex-none">{relativeTime(at)}</span>
                       </button>
                       {task && <PinButton pinned={pins.has(task.id)} onToggle={() => pins.toggle(task.id)} />}
                     </div>
@@ -691,12 +691,12 @@ export function FocusApp() {
         )}
         {moving && (
           // The whole panel is the window's drag area while moving; 完成 is the one thing that is not.
-          <div className="focus-move" data-testid="focus-move">
-            <span className="focus-move-badge">
+          <div className="focus-move absolute inset-0 [border-radius:inherit] [-webkit-app-region:drag] cursor-move [border:2px_dashed_var(--primary)] [background:color-mix(in_srgb,var(--overlay-strong)_70%,transparent)] flex items-center justify-center gap-2.5 flex-wrap p-2" data-testid="focus-move">
+            <span className="focus-move-badge inline-flex items-center gap-1.5 [padding:5px_10px] [border-radius:3px] [background:var(--primary)] [color:var(--on-primary)] text-[12.5px] font-semibold">
               {ICON.move}
               拖动这里移动 Focus
             </span>
-            <button type="button" className="focus-move-done" onClick={() => setMoving(false)} data-testid="focus-move-done">
+            <button type="button" className="focus-move-done [-webkit-app-region:no-drag] h-7 [padding:0_12px] [border-radius:3px] [border:1px_solid_var(--border-strong)] [background:var(--panel)] [color:var(--text)] cursor-pointer" onClick={() => setMoving(false)} data-testid="focus-move-done">
               完成
             </button>
           </div>

@@ -201,15 +201,15 @@ export function ReadMarks({ item }: { item: AgentItem }) {
   const placed = !!r && r.read !== "all" && read > 0;
   const preview = hover !== null ? span(0, hover) : null;
   return (
-    <div ref={at} className="read-marks" data-testid="read-marks" data-read={read} data-of={of}>
+    <div ref={at} className="read-marks absolute inset-0 pointer-events-none select-none" data-testid="read-marks" data-read={read} data-of={of}>
       {bands && (
         <>
-          {preview && <div className="read-tint preview" style={preview} data-testid="read-preview" />}
-          <div className="read-rail" style={span(0, of - 1)!} onClick={onClick} onContextMenu={onContextMenu} onMouseMove={(e) => setHover(blockAt(e))} onMouseLeave={() => setHover(null)} title="左键：从头读到这一段（同一处再点一次取消）　右键：这一段有问题（再点一次取消）" data-testid="read-rail">
+          {preview && <div className="read-tint absolute -left-2.5 -right-1.5 [z-index:-1] [border-radius:6px] [&.preview]:[background:color-mix(in_srgb,var(--running)_7%,transparent)] preview" style={preview} data-testid="read-preview" />}
+          <div className="read-rail absolute [left:calc(100%_+_var(--read-edge)_-_22px)] w-5.5 [border-radius:6px] pointer-events-auto cursor-pointer hover:[background:var(--chat-hover)]" style={span(0, of - 1)!} onClick={onClick} onContextMenu={onContextMenu} onMouseMove={(e) => setHover(blockAt(e))} onMouseLeave={() => setHover(null)} title="左键：从头读到这一段（同一处再点一次取消）　右键：这一段有问题（再点一次取消）" data-testid="read-rail">
             {blocks.map((_, i) => (
               <div
                 key={i}
-                className="read-seg"
+                className="read-seg absolute left-0 right-0 [&::before]:[content:''] [&::before]:absolute [&::before]:left-2.5 [&::before]:top-0 [&::before]:bottom-0 [&::before]:w-0.5 [&::before]:[background:color-mix(in_srgb,var(--chat-dim)_38%,transparent)] [&:first-child::before]:[border-radius:1px_1px_0_0] [&:last-child::before]:[border-radius:0_0_1px_1px] [.read-rail:hover_&::before]:[background:var(--chat-dim)] [.read-rail_&[data-pre]::before]:left-2.25 [.read-rail_&[data-pre]::before]:w-1 [&:not(amo-x)]:[.read-rail_&[data-pre]::before]:[background:color-mix(in_srgb,var(--running)_45%,transparent)] [.read-rail:hover_&[data-pre]::before]:left-2.25 [.read-rail:hover_&[data-pre]::before]:w-1 [.read-rail:hover_&[data-pre]::before]:[background:color-mix(in_srgb,var(--running)_45%,transparent)] [.read-rail_&[data-read]::before]:left-2.25 [.read-rail_&[data-read]::before]:w-1 [&:not(amo-x)]:[.read-rail_&[data-read]::before]:[background:var(--running)] [.read-rail:hover_&[data-read]::before]:left-2.25 [.read-rail:hover_&[data-read]::before]:w-1 [.read-rail:hover_&[data-read]::before]:[background:var(--running)] [&[data-flag]::after]:[content:'!'] [&[data-flag]::after]:absolute [&[data-flag]::after]:left-0.75 [&[data-flag]::after]:[top:50%] [&[data-flag]::after]:w-4 [&[data-flag]::after]:h-4 [&[data-flag]::after]:-mt-2 [&[data-flag]::after]:[border-radius:50%] [&[data-flag]::after]:[background:var(--error)] [&[data-flag]::after]:[color:#fff] [&[data-flag]::after]:[font:700_11px/16px_var(--font-ui)] [&[data-flag]::after]:text-center"
                 style={{ top: bands.top[i]! - bands.top[0]!, height: bands.bottom[i]! - bands.top[i]! }}
                 data-block={i}
                 data-read={i < read || undefined}
@@ -218,7 +218,7 @@ export function ReadMarks({ item }: { item: AgentItem }) {
                 data-testid="read-seg"
               />
             ))}
-            {placed && <div className="read-at" style={{ top: bands.bottom[read - 1]! - bands.top[0]! }} data-testid="read-at" data-label="读到这里" />}
+            {placed && <div className="read-at absolute right-3.25 h-1.5 w-1.75 -mt-0.75 [border-radius:3px_0_0_3px] [background:var(--running)] pointer-events-none @min-[900px]/chat-thread:w-auto @min-[900px]/chat-thread:h-5 @min-[900px]/chat-thread:-mt-2.5 @min-[900px]/chat-thread:[padding:0_7px_0_8px] @min-[900px]/chat-thread:[border-radius:999px_0_0_999px] @min-[900px]/chat-thread:[&::after]:[content:attr(data-label)] @min-[900px]/chat-thread:[&::after]:[color:#fff] @min-[900px]/chat-thread:[&::after]:[font:600_11px/20px_var(--font-ui)] @min-[900px]/chat-thread:[&::after]:whitespace-nowrap" style={{ top: bands.bottom[read - 1]! - bands.top[0]! }} data-testid="read-at" data-label="读到这里" />}
           </div>
         </>
       )}

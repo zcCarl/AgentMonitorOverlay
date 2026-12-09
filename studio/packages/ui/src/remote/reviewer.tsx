@@ -84,7 +84,7 @@ export function useRemoteStale(taskId: string | null | undefined): string | null
 export function RemoteStaleBar({ taskId }: { taskId: string }) {
   const stale = useRemoteStale(taskId);
   return stale ? (
-    <div className="vw-stale" role="status" data-testid="remote-review-stale">
+    <div className="vw-stale flex-none [padding:6px_16px] [border-bottom:1px_solid_var(--border)] [background:var(--attention-bg)] [color:var(--attention)] [font-size:var(--fs-sm)]" role="status" data-testid="remote-review-stale">
       {stale}
     </div>
   ) : null;

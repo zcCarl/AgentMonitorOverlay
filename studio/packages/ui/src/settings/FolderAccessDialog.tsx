@@ -68,12 +68,12 @@ export function FolderAccessDialog({ link, focus, onClose }: { link: HostLink; f
   }
 
   return (
-    <Modal portal backdropClassName="confirm-backdrop" className="folder-access" labelledBy="folder-access-title" testId="folder-access-dialog" onClose={onClose}>
+    <Modal portal backdropClassName="confirm-backdrop" className="folder-access w-180" labelledBy="folder-access-title" testId="folder-access-dialog" onClose={onClose}>
       <div className="modal-head">
         <span className="modal-title" id="folder-access-title">
           DSH 沙箱权限
         </span>
-        <span className="spacer" />
+        <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
         <button type="button" className="btn-ghost small" disabled={running} onClick={() => void load()} data-testid="folder-access-recheck">
           重新检查
         </button>
@@ -81,7 +81,7 @@ export function FolderAccessDialog({ link, focus, onClose }: { link: HostLink; f
           关闭
         </button>
       </div>
-      <div className="folder-access-intro">
+      <div className="folder-access-intro flex flex-col gap-1.5 text-[12.5px] [line-height:1.6] [color:var(--text-dim)] [&_p]:m-0">
         <p>只有想让 DeepSeek（DSH）在「工作区可写」沙箱里跑时才需要设置；用「完全访问」就不用管这里。</p>
         <p>
           「设置权限」做三件事：给你自己加上项目文件夹（含子文件夹）的 Windows 完全控制，原来的权限先备份；把项目标成低完整性，沙箱靠它把写入限制在项目里；把项目里的程序和库（exe、com、dll、node）设回正常（低完整性的库会让 Electron、Chromium 一类程序的窗口崩溃）。不用管理员。
@@ -90,9 +90,9 @@ export function FolderAccessDialog({ link, focus, onClose }: { link: HostLink; f
           之后在项目里新生成的文件都会继承低完整性，新生成的 exe 会降级运行、写不了项目外，新生成的 dll、node 可能加载不了。构建之后点「重新扫描」，或者把构建输出放到项目外的文件夹。「工作区可写」的会话每轮结束时也会自动补扫（同一项目最多 10 分钟一次）。
         </p>
       </div>
-      {list && !list.available && <p className="settings-hint">这台机器上 Studio 不处理文件夹权限（只在 Windows 上）。</p>}
+      {list && !list.available && <p className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">这台机器上 Studio 不处理文件夹权限（只在 Windows 上）。</p>}
       {list?.available && (
-        <ul className="folder-access-list" data-testid="folder-access-list">
+        <ul className="folder-access-list list-none m-0 p-0 flex flex-col [border:1px_solid_var(--border)] [border-radius:var(--r-l)] [&_li]:flex [&_li]:items-center [&_li]:gap-3 [&_li]:[padding:10px_12px] [&_li]:[border-top:1px_solid_var(--border)] [&_li:first-child]:[border-top:none] [&_li.focused]:[background:var(--menu-hover)]" data-testid="folder-access-list">
           {list.folders.map((f) => (
             <li
               key={f.workspaceId}
@@ -101,20 +101,20 @@ export function FolderAccessDialog({ link, focus, onClose }: { link: HostLink; f
               data-testid="folder-access-row"
               data-state={f.state}
             >
-              <div className="fa-main">
-                <span className="fa-name">
+              <div className="fa-main flex flex-col gap-0.5 flex-1 min-w-0">
+                <span className="fa-name font-semibold [font-size:var(--fs-sm)]">
                   {f.name}
-                  {f.archived && <span className="fa-archived">已归档 · 权限还没恢复</span>}
+                  {f.archived && <span className="fa-archived ml-2 font-normal text-[11px] [color:var(--attention)]">已归档 · 权限还没恢复</span>}
                 </span>
-                <span className="fa-path" title={f.path}>
+                <span className="fa-path [font-family:var(--font-code)] text-[12px] [color:var(--text-dim)] overflow-hidden text-ellipsis whitespace-nowrap" title={f.path}>
                   {f.path}
                 </span>
-                <span className={`fa-detail${f.state === "failed" ? " error" : ""}`} title={f.backup ? `原来的权限备份在 ${f.backup}` : undefined}>
+                <span className={`fa-detail text-[12px] [color:var(--text-dim)] [&.error]:[color:var(--danger)]${f.state === "failed" ? " error" : ""}`} title={f.backup ? `原来的权限备份在 ${f.backup}` : undefined}>
                   {folderDetail(f)}
                 </span>
               </div>
-              <span className={`fa-state ${f.state}`}>{STATE[f.state]}</span>
-              <div className="fa-actions">
+              <span className={`fa-state flex-none [font-size:var(--fs-cap)] [padding:1px_8px] [border-radius:999px] [background:var(--menu-hover)] [color:var(--text-dim)] [&.ready]:[color:var(--primary)] [&.unprepared]:[color:var(--attention)] [&.unprepared]:[background:var(--attention-bg)] [&:not(amo-x)]:[&.failed]:[color:var(--danger)] ${f.state}`}>{STATE[f.state]}</span>
+              <div className="fa-actions flex-none flex gap-1.5">
                 {f.archived ? null : f.state === "ready" || (f.state === "running" && f.job === "scan") ? (
                   <button type="button" className="btn-ghost small" disabled={busy === f.workspaceId || f.state === "running"} onClick={() => void act(f, "scan")} data-testid="folder-access-scan">
                     {f.state === "running" ? "扫描中…" : "重新扫描"}
@@ -154,18 +154,18 @@ export function FolderAccessDialog({ link, focus, onClose }: { link: HostLink; f
           }}
         >
           {asking.what === "fix" ? (
-            <p className="settings-hint">
+            <p className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">
               整个文件夹（{asking.folder.path}）会被标成低完整性。之后在里面<strong>新生成的程序会以低权限运行</strong>：重新构建出来的工具、重装的依赖（例如
               node_modules 里的 electron）可能起不来，或者写不了项目外的文件，要再点「重新扫描」才恢复。项目里有自己构建、自己运行的程序时，DSH 用「完全访问」更省事。之后可以「恢复原来的权限」。
             </p>
           ) : (
-            <p className="settings-hint">
+            <p className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">
               去掉 DSH 沙箱的权限和低完整性标签{asking.folder.backup ? "，以及 Studio 当初加的「完全控制」" : ""}，现在的权限先另存一份。之后这个项目里的 DeepSeek 用「工作区可写」时，DSH 会再把它的标签加回来；只用「完全访问」或「只读」就不会。
             </p>
           )}
         </ConfirmDialog>
       )}
-      {!list && !error && <p className="settings-hint">正在读取各项目的权限…</p>}
+      {!list && !error && <p className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">正在读取各项目的权限…</p>}
       {error && (
         <span className="form-error" role="alert">
           {error}

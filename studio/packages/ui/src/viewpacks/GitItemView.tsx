@@ -23,9 +23,9 @@ export function GitItemView({ link, state, pack, workspace, item, active }: { li
     return by.size ? by : null;
   }, [item.highlights]);
   return (
-    <div className="vp-item" data-testid="viewpack-git">
-      {item.note && <div className="vp-note">{item.note}</div>}
-      <div className="vw-changes">
+    <div className="vp-item flex-1 min-h-0 flex flex-col relative" data-testid="viewpack-git">
+      {item.note && <div className="vp-note [padding:8px_16px] [border-bottom:1px_solid_var(--divider)] [background:var(--panel)] [font-size:var(--fs-sm)] [line-height:1.6] whitespace-pre-wrap">{item.note}</div>}
+      <div className="vw-changes flex-1 min-h-0 flex flex-col [&[hidden]]:flex [&[hidden]]:absolute [&[hidden]]:inset-0 [&[hidden]]:invisible [&[hidden]]:pointer-events-none">
         <ReviewPage
           link={link}
           state={state}

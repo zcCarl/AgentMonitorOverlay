@@ -90,10 +90,10 @@ export function QuickStart({
   };
 
   return (
-    <div className="quick-scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="quick-scrim fixed inset-0 z-60 flex items-start justify-center pt-24 [background:rgba(239,237,232,0.66)] [:root[data-theme='dark']_&]:[background:rgba(0,0,0,0.45)]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="quick" role="dialog" aria-label="快速新任务">
-        <div className="quick-in">
-          <span className="quick-spark" aria-hidden="true">
+        <div className="quick-in flex items-center gap-2.5 h-14.5 [padding:0_16px] [border-bottom:1px_solid_var(--border)] [&_input]:flex-1 [&_input]:min-w-0 [&_input]:h-full [&_input]:border-0 [&_input]:outline-none [&_input]:bg-transparent [&_input]:[color:var(--text)] [&_input]:[font-style:inherit] [&_input]:[font-variant:inherit] [&_input]:[font-weight:inherit] [&_input]:[line-height:inherit] [&_input]:[font-family:inherit] [&_input]:text-[17px] [&_input::placeholder]:[color:var(--text-faint)]">
+          <span className="quick-spark [color:var(--text-faint)] text-[16px]" aria-hidden="true">
             ✳
           </span>
           <input
@@ -128,32 +128,32 @@ export function QuickStart({
             }}
           />
         </div>
-        <div className="quick-picks">
-          <button type="button" className="quick-pick" aria-label={`专题：${topic?.title ?? "不选"}`} onClick={() => setPicking("topic")} data-testid="quick-topic">
-            <span className="quick-pick-lab">专题</span>
-            <span className={topic ? "quick-pick-value" : "quick-pick-value none"}>{topic?.title ?? "不选"}</span>
+        <div className="quick-picks flex gap-2 flex-wrap [padding:10px_16px_0]">
+          <button type="button" className="quick-pick inline-flex items-center gap-1.5 h-6.5 [padding:0_9px] [border:1px_solid_var(--border)] [border-radius:var(--r-btn)] [background:var(--panel)] [color:var(--text-faint)] [font-size:var(--fs-cap)] cursor-pointer max-w-80 hover:[border-color:var(--border-strong)] hover:[color:var(--text-dim)] [&_.chip-tag]:ml-0" aria-label={`专题：${topic?.title ?? "不选"}`} onClick={() => setPicking("topic")} data-testid="quick-topic">
+            <span className="quick-pick-lab flex-none [letter-spacing:0.06em]">专题</span>
+            <span className={topic ? "quick-pick-value min-w-0 overflow-hidden text-ellipsis whitespace-nowrap [color:var(--primary)] font-semibold [&.none]:[color:var(--text-dim)] [&.none]:font-normal" : "quick-pick-value min-w-0 overflow-hidden text-ellipsis whitespace-nowrap [color:var(--primary)] font-semibold [&.none]:[color:var(--text-dim)] [&.none]:font-normal none"}>{topic?.title ?? "不选"}</span>
             <span aria-hidden="true">▾</span>
           </button>
-          <button type="button" className="quick-pick" aria-label={`项目：${project?.name ?? "不选"}`} onClick={() => setPicking("project")} data-testid="quick-project">
-            <span className="quick-pick-lab">项目</span>
-            <span className={project ? "quick-pick-value" : "quick-pick-value none"}>{project?.name ?? "不选"}</span>
+          <button type="button" className="quick-pick inline-flex items-center gap-1.5 h-6.5 [padding:0_9px] [border:1px_solid_var(--border)] [border-radius:var(--r-btn)] [background:var(--panel)] [color:var(--text-faint)] [font-size:var(--fs-cap)] cursor-pointer max-w-80 hover:[border-color:var(--border-strong)] hover:[color:var(--text-dim)] [&_.chip-tag]:ml-0" aria-label={`项目：${project?.name ?? "不选"}`} onClick={() => setPicking("project")} data-testid="quick-project">
+            <span className="quick-pick-lab flex-none [letter-spacing:0.06em]">项目</span>
+            <span className={project ? "quick-pick-value min-w-0 overflow-hidden text-ellipsis whitespace-nowrap [color:var(--primary)] font-semibold [&.none]:[color:var(--text-dim)] [&.none]:font-normal" : "quick-pick-value min-w-0 overflow-hidden text-ellipsis whitespace-nowrap [color:var(--primary)] font-semibold [&.none]:[color:var(--text-dim)] [&.none]:font-normal none"}>{project?.name ?? "不选"}</span>
             {project && rows.preferred.includes(project.id) && <span className="chip-tag">{GROUP_HEADINGS.topic}</span>}
             <span aria-hidden="true">▾</span>
           </button>
         </div>
         <MentionList mentions={mentions} inline />
         {error && (
-          <span className="form-error quick-error" role="alert">
+          <span className="form-error quick-error block [padding:8px_16px_0]" role="alert">
             {error}
           </span>
         )}
-        <div className="quick-foot">
+        <div className="quick-foot flex items-center gap-2 flex-wrap mt-2.5 [padding:10px_14px] [border-top:1px_solid_var(--border)] [background:var(--panel-raised)]">
           <ModelRow link={link} profiles={profiles} pick={draft.pick} onPick={(pick) => update({ pick })} drawer={false} small />
           {model && model.efforts.length > 0 && (
             <EffortBars efforts={model.efforts} value={draft.options.effort ?? null} fallback={model.defaultEffort} onChange={(effort) => update({ options: { ...draft.options, effort } })} small />
           )}
           <FastToggle fast={model?.fast} value={draft.options.fast} onChange={(fast) => update({ options: { ...draft.options, fast } })} small />
-          <span className="quick-hints">
+          <span className="quick-hints ml-auto flex items-center gap-2.5 text-[11px] [color:var(--text-faint)] [&_>_span]:inline-flex [&_>_span]:items-center [&_>_span]:gap-1 [&_.link-btn]:inline-flex [&_.link-btn]:items-center [&_.link-btn]:gap-1">
             <span>
               <kbd>↵</kbd>开始
             </span>

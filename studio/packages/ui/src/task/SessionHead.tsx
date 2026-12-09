@@ -102,9 +102,9 @@ export function SessionHead({
     f();
   };
   return (
-    <div className={lead || extra ? "thread-head docked" : "thread-head"} data-testid="thread-head">
+    <div className={lead || extra ? "thread-head [.wb-tab-panel_&]:min-h-9 [.wb-tab-panel_&]:[padding:3px_12px] [.wb-tab-panel_&]:flex-wrap [.wb-tab-panel_&]:[gap:3px_7px] [.wb-tab-panel_&.docked_.bar-label]:hidden [.wb-tab-panel_&.docked]:absolute [.wb-tab-panel_&.docked]:top-2 [.wb-tab-panel_&.docked]:right-3 [.wb-tab-panel_&.docked]:z-6 [.wb-tab-panel_&.docked]:w-auto [.wb-tab-panel_&.docked]:min-h-0 [.wb-tab-panel_&.docked]:p-0.5 [.wb-tab-panel_&.docked]:gap-0.25 [.wb-tab-panel_&.docked]:[border:1px_solid_var(--border)] [.wb-tab-panel_&.docked]:[border-radius:10px] [.wb-tab-panel_&.docked]:[background:var(--popover)] [.wb-tab-panel_&.docked]:[box-shadow:0_4px_14px_var(--wb-shadow)] [.wb-tab-panel_&.docked]:[opacity:0.45] [.wb-tab-panel_&.docked]:[transition:opacity_120ms_ease] [.wb-tab-panel_.thread-col:hover_>_&.docked]:opacity-100 [.wb-tab-panel_&.docked:focus-within]:opacity-100 [.wb-tab-panel_&.docked_:is(.thread-task-state,.thread-task-name,.thread-crumb,.thread-title,.thread-model,.thread-project,.spacer)]:hidden [.wb-tab-panel_&.docked_+_:is(.archived-banner,.handoff-banner,.cowork-bar,.tower-switch)]:mt-12 [.wb-tab-panel_&.docked]:[max-width:calc(100%_-_24px)] [.wb-tab-panel_&.docked]:flex-wrap [.wb-tab-panel_&.docked]:justify-end flex items-center [border-bottom:1px_solid_var(--border)] [background:var(--panel)] flex-nowrap gap-2.5 [padding:6px_16px_6px_24px] min-h-11 box-border [@media(max-width:_1000px)]:gap-1.5 [@media(max-width:_1000px)]:pl-4 [&_.btn-ghost]:[border-color:transparent] [&_.btn-ghost]:bg-transparent [&_.btn-ghost:hover:not(:disabled)]:[border-color:var(--border)] [&_.btn-ghost:hover:not(:disabled)]:[background:var(--panel-raised)] docked" : "thread-head [.wb-tab-panel_&]:min-h-9 [.wb-tab-panel_&]:[padding:3px_12px] [.wb-tab-panel_&]:flex-wrap [.wb-tab-panel_&]:[gap:3px_7px] [.wb-tab-panel_&.docked_.bar-label]:hidden [.wb-tab-panel_&.docked]:absolute [.wb-tab-panel_&.docked]:top-2 [.wb-tab-panel_&.docked]:right-3 [.wb-tab-panel_&.docked]:z-6 [.wb-tab-panel_&.docked]:w-auto [.wb-tab-panel_&.docked]:min-h-0 [.wb-tab-panel_&.docked]:p-0.5 [.wb-tab-panel_&.docked]:gap-0.25 [.wb-tab-panel_&.docked]:[border:1px_solid_var(--border)] [.wb-tab-panel_&.docked]:[border-radius:10px] [.wb-tab-panel_&.docked]:[background:var(--popover)] [.wb-tab-panel_&.docked]:[box-shadow:0_4px_14px_var(--wb-shadow)] [.wb-tab-panel_&.docked]:[opacity:0.45] [.wb-tab-panel_&.docked]:[transition:opacity_120ms_ease] [.wb-tab-panel_.thread-col:hover_>_&.docked]:opacity-100 [.wb-tab-panel_&.docked:focus-within]:opacity-100 [.wb-tab-panel_&.docked_:is(.thread-task-state,.thread-task-name,.thread-crumb,.thread-title,.thread-model,.thread-project,.spacer)]:hidden [.wb-tab-panel_&.docked_+_:is(.archived-banner,.handoff-banner,.cowork-bar,.tower-switch)]:mt-12 [.wb-tab-panel_&.docked]:[max-width:calc(100%_-_24px)] [.wb-tab-panel_&.docked]:flex-wrap [.wb-tab-panel_&.docked]:justify-end flex items-center [border-bottom:1px_solid_var(--border)] [background:var(--panel)] flex-nowrap gap-2.5 [padding:6px_16px_6px_24px] min-h-11 box-border [@media(max-width:_1000px)]:gap-1.5 [@media(max-width:_1000px)]:pl-4 [&_.btn-ghost]:[border-color:transparent] [&_.btn-ghost]:bg-transparent [&_.btn-ghost:hover:not(:disabled)]:[border-color:var(--border)] [&_.btn-ghost:hover:not(:disabled)]:[background:var(--panel-raised)]"} data-testid="thread-head">
       {lead}
-      <span className="thread-title">
+      <span className="thread-title [.wb-tab-panel_.task-session-meta_&]:[flex:1_1_100%] [.wb-tab-panel_.task-session-meta_&]:min-w-0 [.wb-tab-panel_.task-session-meta_&]:overflow-hidden [.wb-tab-panel_&]:flex-auto [.wb-tab-panel_&]:min-w-27.5 [.wb-tab-panel_&]:overflow-hidden [.wb-tab-panel_&]:text-ellipsis [.wb-tab-panel_.thread-head.docked_&]:flex-none [.wb-tab-panel_.thread-head.docked_&]:min-w-0 [.wb-tab-panel_.thread-head.docked_&]:[max-width:45%] [.wb-tab-panel_.thread-head.docked_&]:text-[14px] [.wb-tab-panel_.thread-head.docked_&]:font-semibold [.wb-tab-panel_.thread-head.docked_&]:text-ellipsis [.wb-tab-panel_.thread-head.docked_&]:whitespace-nowrap font-semibold [&:not(amo-x)]:[.thread-head_&]:min-w-0 [.thread-head_&]:overflow-hidden [.thread-head_&]:text-[15px]">
         <EditableName
           value={session.title}
           placeholder="新会话"
@@ -113,30 +113,30 @@ export function SessionHead({
           onSave={onRename}
         />
       </span>
-      <span className="thread-model" data-testid="thread-model">
+      <span className="thread-model [.wb-tab-panel_.thread-head.docked_&]:[flex:0_1_auto] [.wb-tab-panel_.thread-head.docked_&]:min-w-0 [.wb-tab-panel_.thread-head.docked_&]:[max-width:none] [.wb-tab-panel_.thread-head.docked_&]:[padding:1px_8px] @max-[520px]:[.wb-tab-panel_.thread-head.docked_&]:hidden flex-none [max-width:40%] overflow-hidden text-ellipsis [padding:2px_9px] [border-radius:10px] [background:var(--chip)] text-[12px] leading-[16px] [color:var(--text-dim)] whitespace-nowrap" data-testid="thread-model">
         {model}
       </span>
       {project !== undefined && (
-        <span className="thread-project" title={project ? `项目：${project}${remote ? "（在那台电脑上）" : ""}${dir ? `
+        <span className="thread-project [.wb-tab-panel_.thread-head.docked_&]:hidden [flex:0_6_auto] min-w-3.5 [max-width:30%] inline-flex items-center gap-1 text-[12px] leading-[16px] [color:var(--text-dim)] whitespace-nowrap" title={project ? `项目：${project}${remote ? "（在那台电脑上）" : ""}${dir ? `
 ${dir}` : ""}` : `在公共目录里运行${dir ? `：${dir}` : ""}`} data-testid="session-project">
           {folderIcon}
-          <span className="thread-project-name">{project ?? "未指定项目"}</span>
+          <span className="thread-project-name min-w-0 overflow-hidden text-ellipsis">{project ?? "未指定项目"}</span>
         </span>
       )}
-      {!lead && <CopyId id={session.id} label="会话" className="thread-id" testId="session-id" />}
+      {!lead && <CopyId id={session.id} label="会话" className="thread-id flex-none h-5.5 [padding:0_5px] border-0 [border-radius:var(--r-btn)] bg-transparent [font-family:var(--font-code)] text-[11.5px] cursor-pointer whitespace-nowrap hover:[background:var(--tint)] hover:[color:var(--text)]" testId="session-id" />}
       {/* 仅工作台 is the usual case and says nothing; the other writers matter. */}
       {writer && !session.archivedAt && session.writer !== "workbench" && (
-        <span className="writer" style={{ color: writer.color }} data-testid="writer">
+        <span className="writer [.wb-tab-panel_.thread-head.docked_&]:[padding:0_6px] [.wb-tab-panel_.thread-head.docked_&]:text-[11px] text-[12px]" style={{ color: writer.color }} data-testid="writer">
           {writer.label}
         </span>
       )}
-      <span className="spacer" />
+      <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
       {/* 追踪 (2026-11-03, 问题 #15): the same as 置顶 in Focus — the task stays on top there; the button shows whether it
           is. VS Code, 资源管理器 and 在终端打开 went into ⋯ to make room (the user's call, same issue). */}
       {onTrack && (
         <button
           type="button"
-          className={tracked ? "bar-btn labeled track on" : "bar-btn labeled track"}
+          className={tracked ? "bar-btn [.wb-tab-panel_.thread-head.docked_&]:h-7 [.wb-tab-panel_.thread-head.docked_&]:min-w-7 [.wb-tab-panel_.thread-head.docked_&]:[padding:0_5px] [.wb-tab-panel_.thread-head.docked_&_svg]:w-4 [.wb-tab-panel_.thread-head.docked_&_svg]:h-4 flex-none h-7.5 min-w-7.5 [padding:0_7px] box-border inline-flex items-center justify-center gap-1.5 [border:1px_solid_transparent] [border-radius:var(--r-btn)] bg-transparent [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-sm)] cursor-pointer [&_svg]:w-4.25 [&_svg]:h-4.25 [&_svg]:flex-none [&_svg]:[fill:none] [&_svg]:[stroke:currentColor] [&_svg]:[stroke-width:1.5] [&_svg]:[stroke-linecap:round] [&_svg]:[stroke-linejoin:round] [&_svg.filled]:[fill:currentColor] [&_svg.filled]:[stroke:none] enabled:hover:[color:var(--text)] enabled:hover:[border-color:var(--border)] enabled:hover:[background:var(--panel-raised)] focus-visible:[outline:2px_solid_var(--primary)] focus-visible:[outline-offset:1px] disabled:[opacity:0.45] disabled:cursor-default [&.labeled]:[padding:0_10px_0_8px] [&.soft-danger:hover:not(:disabled)]:[background:var(--danger-soft-bg)] [&.soft-danger:hover:not(:disabled)]:[border-color:var(--danger-soft-border)] [&.soft-danger:hover:not(:disabled)]:[color:var(--danger-soft-text)] [&.track.on]:[color:var(--primary)] [&.track.on]:[background:color-mix(in_srgb,var(--primary)_12%,transparent)] [&.track.on:hover:not(:disabled)]:[color:var(--primary)] [&.track.on:hover:not(:disabled)]:[border-color:color-mix(in_srgb,var(--primary)_40%,transparent)] [&.track.on:hover:not(:disabled)]:[background:color-mix(in_srgb,var(--primary)_16%,transparent)] [@media(max-width:_1000px)]:[&_.bar-label]:hidden [@media(max-width:_1000px)]:[&.labeled]:[padding:0_7px] labeled track on" : "bar-btn [.wb-tab-panel_.thread-head.docked_&]:h-7 [.wb-tab-panel_.thread-head.docked_&]:min-w-7 [.wb-tab-panel_.thread-head.docked_&]:[padding:0_5px] [.wb-tab-panel_.thread-head.docked_&_svg]:w-4 [.wb-tab-panel_.thread-head.docked_&_svg]:h-4 flex-none h-7.5 min-w-7.5 [padding:0_7px] box-border inline-flex items-center justify-center gap-1.5 [border:1px_solid_transparent] [border-radius:var(--r-btn)] bg-transparent [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-sm)] cursor-pointer [&_svg]:w-4.25 [&_svg]:h-4.25 [&_svg]:flex-none [&_svg]:[fill:none] [&_svg]:[stroke:currentColor] [&_svg]:[stroke-width:1.5] [&_svg]:[stroke-linecap:round] [&_svg]:[stroke-linejoin:round] [&_svg.filled]:[fill:currentColor] [&_svg.filled]:[stroke:none] enabled:hover:[color:var(--text)] enabled:hover:[border-color:var(--border)] enabled:hover:[background:var(--panel-raised)] focus-visible:[outline:2px_solid_var(--primary)] focus-visible:[outline-offset:1px] disabled:[opacity:0.45] disabled:cursor-default [&.labeled]:[padding:0_10px_0_8px] [&.soft-danger:hover:not(:disabled)]:[background:var(--danger-soft-bg)] [&.soft-danger:hover:not(:disabled)]:[border-color:var(--danger-soft-border)] [&.soft-danger:hover:not(:disabled)]:[color:var(--danger-soft-text)] [&.track.on]:[color:var(--primary)] [&.track.on]:[background:color-mix(in_srgb,var(--primary)_12%,transparent)] [&.track.on:hover:not(:disabled)]:[color:var(--primary)] [&.track.on:hover:not(:disabled)]:[border-color:color-mix(in_srgb,var(--primary)_40%,transparent)] [&.track.on:hover:not(:disabled)]:[background:color-mix(in_srgb,var(--primary)_16%,transparent)] [@media(max-width:_1000px)]:[&_.bar-label]:hidden [@media(max-width:_1000px)]:[&.labeled]:[padding:0_7px] labeled track"}
           aria-pressed={!!tracked}
           aria-label="在 Focus 里追踪"
           title={tracked ? "追踪中：这个任务置顶在 Focus 最上面。点一下取消" : "追踪：把这个任务置顶在 Focus 最上面（和在 Focus 里点置顶一样）"}
@@ -145,7 +145,7 @@ ${dir}` : ""}` : `在公共目录里运行${dir ? `：${dir}` : ""}`} data-testi
         >
           <svg viewBox="0 0 16 16" aria-hidden="true">
             <circle cx="8" cy="8" r="5.6" />
-            <circle cx="8" cy="8" r="2.1" className={tracked ? "dot on" : "dot"} />
+            <circle cx="8" cy="8" r="2.1" className={tracked ? "dot [.wb-statusbar_.usage-toggle_&]:w-1.5 [.wb-statusbar_.usage-toggle_&]:h-1.5 w-1.75 h-1.75 [border-radius:50%] flex-none [.usage-toggle_&]:w-1.75 [.usage-toggle_&]:h-1.75 [.usage-toggle_&]:[background:var(--muted-dot)] [.usage-toggle_&.live]:[background:var(--running)] [.bar-btn.track_&]:[fill:none] [.bar-btn.track.on_&]:[fill:currentColor] [&:not(amo-x)]:[.remote-presence_&]:[background:var(--text-faint)] [&:not(amo-x)]:[.remote-presence-online_&]:[background:var(--running)] [&:not(amo-x):not(amo-x)]:[.remote-presence-lost_&]:[background:var(--attention)] on" : "dot [.wb-statusbar_.usage-toggle_&]:w-1.5 [.wb-statusbar_.usage-toggle_&]:h-1.5 w-1.75 h-1.75 [border-radius:50%] flex-none [.usage-toggle_&]:w-1.75 [.usage-toggle_&]:h-1.75 [.usage-toggle_&]:[background:var(--muted-dot)] [.usage-toggle_&.live]:[background:var(--running)] [.bar-btn.track_&]:[fill:none] [.bar-btn.track.on_&]:[fill:currentColor] [&:not(amo-x)]:[.remote-presence_&]:[background:var(--text-faint)] [&:not(amo-x)]:[.remote-presence-online_&]:[background:var(--running)] [&:not(amo-x):not(amo-x)]:[.remote-presence-lost_&]:[background:var(--attention)]"} />
             <path d="M8 .9v2.2M8 12.9v2.2M.9 8h2.2M12.9 8h2.2" />
           </svg>
           <span className="bar-label">{tracked ? "追踪中" : "追踪"}</span>
@@ -154,14 +154,14 @@ ${dir}` : ""}` : `在公共目录里运行${dir ? `：${dir}` : ""}`} data-testi
       {/* 归档 out of ⋯ (2026-10-28; 分支 went into ⋯ 2026-11-10); an archived session is restored from its banner below. */}
       {/* A remote task's session is archived on its own computer too (2026-10-30). */}
       {!session.archivedAt && (
-        <button type="button" className="bar-btn labeled soft-danger" aria-label="归档会话" title="归档会话：变成只读，从它开出的分支一起归档；之后可以恢复" disabled={busy} onClick={onArchive} data-testid="session-archive">
+        <button type="button" className="bar-btn [.wb-tab-panel_.thread-head.docked_&]:h-7 [.wb-tab-panel_.thread-head.docked_&]:min-w-7 [.wb-tab-panel_.thread-head.docked_&]:[padding:0_5px] [.wb-tab-panel_.thread-head.docked_&_svg]:w-4 [.wb-tab-panel_.thread-head.docked_&_svg]:h-4 flex-none h-7.5 min-w-7.5 [padding:0_7px] box-border inline-flex items-center justify-center gap-1.5 [border:1px_solid_transparent] [border-radius:var(--r-btn)] bg-transparent [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-sm)] cursor-pointer [&_svg]:w-4.25 [&_svg]:h-4.25 [&_svg]:flex-none [&_svg]:[fill:none] [&_svg]:[stroke:currentColor] [&_svg]:[stroke-width:1.5] [&_svg]:[stroke-linecap:round] [&_svg]:[stroke-linejoin:round] [&_svg.filled]:[fill:currentColor] [&_svg.filled]:[stroke:none] enabled:hover:[color:var(--text)] enabled:hover:[border-color:var(--border)] enabled:hover:[background:var(--panel-raised)] focus-visible:[outline:2px_solid_var(--primary)] focus-visible:[outline-offset:1px] disabled:[opacity:0.45] disabled:cursor-default [&.labeled]:[padding:0_10px_0_8px] [&.soft-danger:hover:not(:disabled)]:[background:var(--danger-soft-bg)] [&.soft-danger:hover:not(:disabled)]:[border-color:var(--danger-soft-border)] [&.soft-danger:hover:not(:disabled)]:[color:var(--danger-soft-text)] [&.track.on]:[color:var(--primary)] [&.track.on]:[background:color-mix(in_srgb,var(--primary)_12%,transparent)] [&.track.on:hover:not(:disabled)]:[color:var(--primary)] [&.track.on:hover:not(:disabled)]:[border-color:color-mix(in_srgb,var(--primary)_40%,transparent)] [&.track.on:hover:not(:disabled)]:[background:color-mix(in_srgb,var(--primary)_16%,transparent)] [@media(max-width:_1000px)]:[&_.bar-label]:hidden [@media(max-width:_1000px)]:[&.labeled]:[padding:0_7px] labeled soft-danger" aria-label="归档会话" title="归档会话：变成只读，从它开出的分支一起归档；之后可以恢复" disabled={busy} onClick={onArchive} data-testid="session-archive">
           <ArchiveIcon />
           <span className="bar-label">归档</span>
         </button>
       )}
       <button
         type="button"
-        className="bar-btn"
+        className="bar-btn [.wb-tab-panel_.thread-head.docked_&]:h-7 [.wb-tab-panel_.thread-head.docked_&]:min-w-7 [.wb-tab-panel_.thread-head.docked_&]:[padding:0_5px] [.wb-tab-panel_.thread-head.docked_&_svg]:w-4 [.wb-tab-panel_.thread-head.docked_&_svg]:h-4 flex-none h-7.5 min-w-7.5 [padding:0_7px] box-border inline-flex items-center justify-center gap-1.5 [border:1px_solid_transparent] [border-radius:var(--r-btn)] bg-transparent [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-sm)] cursor-pointer [&_svg]:w-4.25 [&_svg]:h-4.25 [&_svg]:flex-none [&_svg]:[fill:none] [&_svg]:[stroke:currentColor] [&_svg]:[stroke-width:1.5] [&_svg]:[stroke-linecap:round] [&_svg]:[stroke-linejoin:round] [&_svg.filled]:[fill:currentColor] [&_svg.filled]:[stroke:none] enabled:hover:[color:var(--text)] enabled:hover:[border-color:var(--border)] enabled:hover:[background:var(--panel-raised)] focus-visible:[outline:2px_solid_var(--primary)] focus-visible:[outline-offset:1px] disabled:[opacity:0.45] disabled:cursor-default [&.labeled]:[padding:0_10px_0_8px] [&.soft-danger:hover:not(:disabled)]:[background:var(--danger-soft-bg)] [&.soft-danger:hover:not(:disabled)]:[border-color:var(--danger-soft-border)] [&.soft-danger:hover:not(:disabled)]:[color:var(--danger-soft-text)] [&.track.on]:[color:var(--primary)] [&.track.on]:[background:color-mix(in_srgb,var(--primary)_12%,transparent)] [&.track.on:hover:not(:disabled)]:[color:var(--primary)] [&.track.on:hover:not(:disabled)]:[border-color:color-mix(in_srgb,var(--primary)_40%,transparent)] [&.track.on:hover:not(:disabled)]:[background:color-mix(in_srgb,var(--primary)_16%,transparent)] [@media(max-width:_1000px)]:[&_.bar-label]:hidden [@media(max-width:_1000px)]:[&.labeled]:[padding:0_7px]"
         aria-label="会话的更多操作"
         title={["更多", [canFork && "分支", dir && vscode && "VS Code", dir && "资源管理器", terminal && "在终端打开", "书签", onBindTodo && "绑定到待办", onCowork && "拉进协作"].filter(Boolean).join("、")].join("：")}
         onClick={(e) => setSessionMenu(below(e.currentTarget))}
@@ -191,7 +191,7 @@ ${dir}` : ""}` : `在公共目录里运行${dir ? `：${dir}` : ""}`} data-testi
               </button>
               {/* Said in the menu, not only on hover (2026-11-12): why a remote task's 分支 is greyed. */}
               {forkOff && (
-                <span className="menu-note fork-off-note" data-testid="session-fork-off">
+                <span className="menu-note max-w-[260px] pt-0 leading-[1.45]" data-testid="session-fork-off">
                   {forkOff}
                 </span>
               )}
@@ -257,9 +257,9 @@ export function SessionBanners({ session, taskArchived, busy, onRestore, onRecla
   return (
     <>
       {session.archivedAt && !taskArchived && (
-        <div className="archived-banner" role="status" data-testid="session-archived-banner">
+        <div className="archived-banner flex items-center gap-3 [margin:0_16px_8px] [padding:10px_14px] [border-radius:10px] [border:1px_solid_var(--border-strong)] [background:repeating-linear-gradient(135deg,var(--chip)_0_8px,var(--panel)_8px_16px)] [color:var(--text)] text-[13px] [&.task]:[margin:10px_24px_0]" role="status" data-testid="session-archived-banner">
           <ArchiveIcon />
-          <span className="archived-banner-text">
+          <span className="archived-banner-text flex-1 min-w-0 flex flex-wrap items-baseline [gap:4px_10px] [&_b]:font-bold [&_span]:[color:var(--text-dim)]">
             <b>已归档 · 只读</b>
             <span>{formatDay(session.archivedAt)} 归档。这个会话只能查看，恢复后才能继续。</span>
           </span>
@@ -269,11 +269,11 @@ export function SessionBanners({ session, taskArchived, busy, onRestore, onRecla
         </div>
       )}
       {session.writer === "terminal-handoff" && (
-        <div className="handoff-banner" role="status" data-testid="handoff-banner">
+        <div className="handoff-banner flex items-center gap-3 [margin:0_16px] [padding:10px_14px] [border-radius:10px] [border:1px_solid_var(--attention-border)] [background:var(--attention-bg)] [color:var(--attention)] text-[13px] [&_span]:flex-1" role="status" data-testid="handoff-banner">
           <span>
             这个会话正在终端里的 Claude 中继续。为避免两边同时写入丢失内容，工作台暂时只读；关闭终端后会自动收回，并带回终端里的新内容。
           </span>
-          <button type="button" className="btn-outline-attention" disabled={busy} onClick={onReclaim}>
+          <button type="button" className="btn-outline-attention h-8 [padding:0_14px] [border-radius:8px] [border:1px_solid_var(--attention-border)] bg-transparent [color:var(--text)] cursor-pointer" disabled={busy} onClick={onReclaim}>
             立即收回
           </button>
         </div>

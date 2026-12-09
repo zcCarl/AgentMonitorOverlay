@@ -77,10 +77,10 @@ export function FileSelector({
   };
 
   return (
-    <div className="file-picker-scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="file-picker" role="dialog" aria-label="找文件" data-testid="file-picker">
+    <div className="file-picker-scrim fixed inset-0 z-60 flex items-start justify-center pt-22 [background:rgba(239,237,232,0.66)] [:root[data-theme='dark']_&]:[background:rgba(0,0,0,0.45)]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="file-picker [&.topic-picker]:[width:min(480px,calc(100vw_-_32px))] [width:min(760px,calc(100vw_-_40px))] flex flex-col overflow-hidden [border:1px_solid_var(--border-strong)] [border-radius:var(--r-l)] [background:var(--panel)] [box-shadow:0_14px_36px_var(--shadow)]" role="dialog" aria-label="找文件" data-testid="file-picker">
         <input
-          className="file-picker-input"
+          className="file-picker-input [height:var(--ctl-l)] m-2.5 [padding:0_var(--ctl-px)] [border:1px_solid_var(--border)] [border-radius:var(--r-m)] [background:var(--bg-header)] [color:var(--text)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-body)] outline-none focus:[border-color:var(--border-strong)]"
           autoFocus
           value={query}
           placeholder="输入文件名或路径的一部分，空格分开多个词"
@@ -103,7 +103,7 @@ export function FileSelector({
             }
           }}
         />
-        <div className="file-picker-list" role="listbox" aria-label="文件" ref={list}>
+        <div className="file-picker-list [.choice-picker_&_button]:[padding:6px_8px] [.choice-picker_&_button]:[font-size:var(--fs-sm)] [.commit-picker_&_button]:gap-2.5 [.commit-picker_&_button.current]:[background:color-mix(in_srgb,var(--attention)_12%,transparent)] [.commit-picker_&_button.current]:[box-shadow:inset_3px_0_0_var(--attention)] [.commit-picker_&_button.current.hl]:[background:color-mix(in_srgb,var(--attention)_20%,transparent)] [max-height:min(56vh,480px)] overflow-y-auto [padding:0_6px_6px] [&_button]:w-full [&_button]:flex [&_button]:items-center [&_button]:gap-3 [&_button]:[padding:5px_8px] [&_button]:border-0 [&_button]:[border-radius:var(--r-s)] [&_button]:bg-transparent [&_button]:[color:var(--text)] [&_button]:text-left [&_button]:cursor-pointer [&_button.hl]:[background:var(--selected)]" role="listbox" aria-label="文件" ref={list}>
           {files.map((f, i) => (
             <button
               key={f.path}
@@ -117,24 +117,24 @@ export function FileSelector({
               onMouseMove={() => setHighlight(i)}
               onClick={() => pick(i)}
             >
-              <span className="file-row-path">
+              <span className="file-row-path flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap [font-family:var(--font-code)] text-[12.5px] [&_mark]:bg-transparent [&_mark]:[color:var(--attention)] [&_mark]:font-semibold">
                 {highlightRuns(f.path, f.match ?? []).map((r, k) => (r.hit ? <mark key={k}>{r.text}</mark> : <span key={k}>{r.text}</span>))}
               </span>
-              <span className="file-row-meta">{f.size === null ? "" : formatBytes(f.size)}</span>
-              <span className="file-row-meta when">{f.modifiedAt ? formatWhen(f.modifiedAt) : ""}</span>
+              <span className="file-row-meta flex-none w-16 text-right [color:var(--text-faint)] text-[11.5px] tabular-nums [&.when]:w-18">{f.size === null ? "" : formatBytes(f.size)}</span>
+              <span className="file-row-meta flex-none w-16 text-right [color:var(--text-faint)] text-[11.5px] tabular-nums [&.when]:w-18 when">{f.modifiedAt ? formatWhen(f.modifiedAt) : ""}</span>
             </button>
           ))}
-          {result && !files.length && <div className="file-picker-empty">{query.trim() ? "没有匹配的文件" : "这个项目里没有文件"}</div>}
-          {error && <div className="file-picker-empty error">{error}</div>}
+          {result && !files.length && <div className="file-picker-empty [padding:18px_8px] [color:var(--text-faint)] [font-size:var(--fs-sm)] text-center [&.error]:[color:var(--error-text)]">{query.trim() ? "没有匹配的文件" : "这个项目里没有文件"}</div>}
+          {error && <div className="file-picker-empty [padding:18px_8px] [color:var(--text-faint)] [font-size:var(--fs-sm)] text-center [&.error]:[color:var(--error-text)] error">{error}</div>}
         </div>
-        <div className="file-picker-foot">
+        <div className="file-picker-foot flex gap-3.5 [padding:7px_14px] [border-top:1px_solid_var(--divider)] [color:var(--text-faint)] text-[11.5px] items-center">
           <span>{result ? (query.trim() ? `${result.total} 个匹配` : `共 ${result.total} 个文件`) : "正在读取文件列表…"}</span>
           {result?.source === "walk" && <span>{result.partial ? "不是 git 仓库，只扫描了一部分文件" : "不是 git 仓库，按目录扫描（跳过 node_modules 等）"}</span>}
-          <span className="spacer" />
+          <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
           {onMark && (
             <>
               {marked && <span data-testid="file-picker-marked">{marked}</span>}
-              <button type="button" className="file-picker-mark" disabled={!files[highlight]} onClick={() => mark(highlight)} data-testid="file-picker-mark">
+              <button type="button" className="file-picker-mark border-0 p-0 bg-none [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] text-[11.5px] cursor-pointer underline [text-underline-offset:2px] enabled:hover:[color:var(--text)] disabled:[opacity:0.5] disabled:cursor-default" disabled={!files[highlight]} onClick={() => mark(highlight)} data-testid="file-picker-mark">
                 加到书签（Ctrl+M）
               </button>
             </>

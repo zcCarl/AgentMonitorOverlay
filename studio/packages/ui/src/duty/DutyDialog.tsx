@@ -23,10 +23,10 @@ export function DutyDialog({ link, state, onClose, onOpenTask, onSettings }: { l
   const items = dutyTree(duty?.items ?? [], (a, b) => Number(b.enabled) - Number(a.enabled));
 
   return (
-    <Modal portal className="duty-dialog" label="值守" testId="duty-dialog" onClose={onClose}>
+    <Modal portal className="duty-dialog w-190 [&_.modal-head]:gap-3" label="值守" testId="duty-dialog" onClose={onClose}>
       <div className="modal-head">
         <span className="modal-title">值守</span>
-        <span className="spacer" />
+        <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
         <button type="button" className="link-btn" onClick={onSettings} data-testid="duty-dialog-settings">
           新建、编辑在设置里
         </button>
@@ -35,27 +35,27 @@ export function DutyDialog({ link, state, onClose, onOpenTask, onSettings }: { l
         </button>
       </div>
       {!duty ? (
-        <span className="settings-hint">读取中…</span>
+        <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">读取中…</span>
       ) : items.length === 0 ? (
-        <span className="settings-hint">还没有值守项。在 设置 → 值守 里建，或者让 AI 用「开始维护」这类模板建。</span>
+        <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">还没有值守项。在 设置 → 值守 里建，或者让 AI 用「开始维护」这类模板建。</span>
       ) : (
-        <ul className="duty-list">
+        <ul className="duty-list list-none m-0 p-0 flex flex-col gap-2">
           {items.map(({ item, parent }) => {
             const run = duty.runs.find((r) => r.itemId === item.id);
             const running = duty.running.includes(item.id);
             const taskId = item.action.kind === "session" ? item.action.taskId : null;
             const held = !!parent && !parent.enabled && !item.enabled;
             return (
-              <li key={item.id} className={`duty-item${parent ? " duty-child" : ""}`} data-testid="duty-dialog-item" data-enabled={item.enabled} data-parent={parent?.id}>
-                <div className="duty-item-head">
-                  <label className="duty-toggle" title={held ? `挂在「${parent!.title}」下面，先开「${parent!.title}」` : undefined}>
+              <li key={item.id} className={`duty-item flex flex-col gap-1 [padding:8px_10px] [border:1px_solid_var(--border)] [border-radius:8px] [background:var(--panel)] [&.duty-child]:ml-5.5 [&.duty-child]:[border-left:3px_solid_var(--border-strong,var(--border))]${parent ? " duty-child" : ""}`} data-testid="duty-dialog-item" data-enabled={item.enabled} data-parent={parent?.id}>
+                <div className="duty-item-head [.duty-item[data-enabled='false']_&_b]:[color:var(--text-dim)] flex items-center gap-2 flex-wrap [&_.grow]:flex-1">
+                  <label className="duty-toggle inline-flex items-center gap-1.5 cursor-pointer" title={held ? `挂在「${parent!.title}」下面，先开「${parent!.title}」` : undefined}>
                     <input type="checkbox" checked={item.enabled} disabled={held} onChange={(e) => act(() => call(link, "PATCH /api/duty/items/:id", { id: item.id }, { enabled: e.target.checked }))} aria-label={`开启「${item.title}」`} />
                     <b>{item.title}</b>
                   </label>
-                  {parent && <span className="settings-tag" title="父值守关掉时它也跟着关">挂在「{parent.title}」下</span>}
-                  {item.builtin && <span className="settings-tag">Studio 自带</span>}
-                  {item.by === "agent" && <span className="settings-tag" title="AI 用 duty_save 建的或最后改的（你批准过）">AI 建的</span>}
-                  <span className="settings-hint">{scheduleText(item.schedule)}</span>
+                  {parent && <span className="settings-tag [padding:0_6px] [border-radius:8px] [background:var(--chip)] text-[11px] [color:var(--text-dim)]" title="父值守关掉时它也跟着关">挂在「{parent.title}」下</span>}
+                  {item.builtin && <span className="settings-tag [padding:0_6px] [border-radius:8px] [background:var(--chip)] text-[11px] [color:var(--text-dim)]">Studio 自带</span>}
+                  {item.by === "agent" && <span className="settings-tag [padding:0_6px] [border-radius:8px] [background:var(--chip)] text-[11px] [color:var(--text-dim)]" title="AI 用 duty_save 建的或最后改的（你批准过）">AI 建的</span>}
+                  <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">{scheduleText(item.schedule)}</span>
                   <span className="grow" />
                   {live(taskId) && (
                     <button type="button" className="btn-ghost small" onClick={() => onOpenTask(taskId!)}>
@@ -71,9 +71,9 @@ export function DutyDialog({ link, state, onClose, onOpenTask, onSettings }: { l
                     立即运行
                   </button>
                 </div>
-                <div className="settings-hint">{actionText(item.action, ctx)}</div>
-                <div className="duty-run">
-                  <span className={`duty-mark ${running || run?.ok === null ? "on" : run?.ok === false && !run.skipped ? "bad" : ""}`}>{runMark(run, running)}</span>
+                <div className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">{actionText(item.action, ctx)}</div>
+                <div className="duty-run flex items-baseline gap-2 flex-wrap text-[12.5px] [&_>_span:nth-child(2)]:min-w-0 [&_>_span:nth-child(2)]:wrap-anywhere">
+                  <span className={`duty-mark flex-none [color:var(--text-dim)] [&.on]:[color:var(--primary)] [&:not(amo-x)]:[&.bad]:[color:var(--error)] ${running || run?.ok === null ? "on" : run?.ok === false && !run.skipped ? "bad" : ""}`}>{runMark(run, running)}</span>
                   {run && (
                     <span>
                       {when(run.startedAt)}
@@ -85,14 +85,14 @@ export function DutyDialog({ link, state, onClose, onOpenTask, onSettings }: { l
                       看它开的会话
                     </button>
                   )}
-                  {item.enabled && duty.next[item.id] && !running && <span className="settings-hint">下次 {when(duty.next[item.id])}</span>}
+                  {item.enabled && duty.next[item.id] && !running && <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">下次 {when(duty.next[item.id])}</span>}
                 </div>
               </li>
             );
           })}
         </ul>
       )}
-      {error && <span className="settings-hint error">{error}</span>}
+      {error && <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0] error">{error}</span>}
     </Modal>
   );
 }

@@ -23,6 +23,22 @@
 /* Set by use-reduce-visual-effects for the setting or OS reduced transparency. */
 @custom-variant reduce-effects (&:where(:root[data-reduce-effects] *));
 
+/* AMO (2026-12-09, plans/orca-ui.md 阶段 3): AMO's menus (lib/ContextMenu.tsx, lib/menu.ts) are a box of buttons
+   with menuitem roles, rendered by many components; the box draws every row as Orca's menu-item.ts does through these
+   variants, so no row needs classes of its own. The canvas's colour swatches are not rows. */
+@custom-variant menu-row (& :where([role^='menuitem']):not(.color-swatch));
+@custom-variant menu-row-active (& :where([role^='menuitem']):not(.color-swatch, :disabled):is(:hover, :focus-visible));
+@custom-variant menu-row-disabled (& :where([role^='menuitem']):not(.color-swatch):disabled);
+@custom-variant menu-row-danger (& :where([role^='menuitem']).menu-danger);
+@custom-variant menu-row-danger-active (& :where([role^='menuitem']).menu-danger:not(:disabled):is(:hover, :focus-visible));
+@custom-variant menu-row-new (& :where([role^='menuitem']).menu-new);
+@custom-variant menu-row-checked (& :where([role^='menuitem'])[aria-checked='true']);
+@custom-variant menu-sep (& :where(.menu-sep, .menu-rule));
+@custom-variant menu-sub (& :where(.menu-sub));
+@custom-variant menu-trail (& :where(.menu-sub-arrow, .menu-key, kbd));
+@custom-variant menu-check (& :where(.menu-check));
+@custom-variant menu-note (& :where(.menu-note));
+
 .theme-transition-disabled *,
 .theme-transition-disabled *::before,
 .theme-transition-disabled *::after {

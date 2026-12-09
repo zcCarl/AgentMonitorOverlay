@@ -1,6 +1,8 @@
 import { useEffect, useRef, type MouseEvent } from "react";
 import type { ModelOption, ModelProfile, PermissionOption, ProfileChoices } from "@amo-studio/protocol";
 import { effortLabel, modelName } from "../lib/choices.js";
+import { MENU_CLASS } from "../lib/menu.js";
+import { cn } from "../orca/lib/class-names.js";
 
 // One-click choosers for 型号 / 思考强度 / 权限 (design/ui-directions/new-task.html), shared by the new-task page, the
 // quick bar and the session composer. No dropdowns: everything that can be picked is on screen.
@@ -59,7 +61,7 @@ export function ModelTile({
   return (
     <button
       type="button"
-      className={small ? "mtile small" : "mtile"}
+      className={small ? "mtile inline-flex items-center gap-1.75 [height:var(--ctl)] [padding:0_10px_0_4px] [border:1px_solid_var(--border)] [border-radius:var(--r-btn)] [background:var(--panel)] [color:var(--text)] [font-size:var(--fs-sm)] whitespace-nowrap cursor-pointer enabled:hover:[border-color:var(--text-faint)] aria-pressed:[border-color:var(--primary)] aria-pressed:[box-shadow:inset_0_0_0_1px_var(--primary)] disabled:[opacity:0.45] disabled:cursor-default [&.small]:h-6 [&.small]:[padding:0_8px_0_3px] [&.small]:gap-1.5 [&.small]:[font-size:var(--fs-cap)] [html_&[aria-pressed='true']]:[border-color:color-mix(in_srgb,var(--foreground)_35%,var(--background))] [html_&[aria-pressed='true']]:[box-shadow:none] [html_&[aria-pressed='true']]:[background:var(--accent)] small" : "mtile inline-flex items-center gap-1.75 [height:var(--ctl)] [padding:0_10px_0_4px] [border:1px_solid_var(--border)] [border-radius:var(--r-btn)] [background:var(--panel)] [color:var(--text)] [font-size:var(--fs-sm)] whitespace-nowrap cursor-pointer enabled:hover:[border-color:var(--text-faint)] aria-pressed:[border-color:var(--primary)] aria-pressed:[box-shadow:inset_0_0_0_1px_var(--primary)] disabled:[opacity:0.45] disabled:cursor-default [&.small]:h-6 [&.small]:[padding:0_8px_0_3px] [&.small]:gap-1.5 [&.small]:[font-size:var(--fs-cap)] [html_&[aria-pressed='true']]:[border-color:color-mix(in_srgb,var(--foreground)_35%,var(--background))] [html_&[aria-pressed='true']]:[box-shadow:none] [html_&[aria-pressed='true']]:[background:var(--accent)]"}
       aria-pressed={pressed}
       disabled={disabled}
       onClick={onClick}
@@ -69,7 +71,7 @@ export function ModelTile({
     >
       <Mark profile={profile} small={small} />
       <span className="mtile-main">{label.main}</span>
-      {label.sub && !small && <span className="mtile-sub">{label.sub}</span>}
+      {label.sub && !small && <span className="mtile-sub [color:var(--text-faint)] text-[11px]">{label.sub}</span>}
     </button>
   );
 }
@@ -117,9 +119,9 @@ export function EffortBars({
   }, [n > 0]);
   if (!efforts.length) return null;
   return (
-    <span ref={box} className={small ? "effort small" : "effort"} role="group" aria-label="思考强度" title="点竖条或滚动鼠标滚轮调整" data-testid="effort">
-      {showCaption && !small && <span className="effort-cap">思考</span>}
-      <span className="effort-bars">
+    <span ref={box} className={small ? "effort [.wb-tab-panel_.chat-bar_&]:[order:7] @max-[560px]/pane:[.wb-tab-panel_.chat-bar_&]:hidden inline-flex items-center gap-2 [height:var(--ctl)] [padding:0_10px] [border:1px_solid_var(--border)] [border-radius:var(--r-btn)] [background:var(--panel)] [font-size:var(--fs-sm)] [&.small]:h-6 [&.small]:gap-1.5 [&.small]:[padding:0_7px] [&.small]:[font-size:var(--fs-cap)] [.status-line_&]:[border-color:transparent] [.status-line_&]:bg-transparent [.status-line_&:hover]:[border-color:var(--border)] small" : "effort [.wb-tab-panel_.chat-bar_&]:[order:7] @max-[560px]/pane:[.wb-tab-panel_.chat-bar_&]:hidden inline-flex items-center gap-2 [height:var(--ctl)] [padding:0_10px] [border:1px_solid_var(--border)] [border-radius:var(--r-btn)] [background:var(--panel)] [font-size:var(--fs-sm)] [&.small]:h-6 [&.small]:gap-1.5 [&.small]:[padding:0_7px] [&.small]:[font-size:var(--fs-cap)] [.status-line_&]:[border-color:transparent] [.status-line_&]:bg-transparent [.status-line_&:hover]:[border-color:var(--border)]"} role="group" aria-label="思考强度" title="点竖条或滚动鼠标滚轮调整" data-testid="effort">
+      {showCaption && !small && <span className="effort-cap [color:var(--text-faint)] [font-size:var(--fs-cap)]">思考</span>}
+      <span className="effort-bars inline-flex items-end gap-0.75 h-4 [.effort.small_&]:h-3.25 [.effort.small_&]:gap-0.5 [&_button]:w-1.75 [&_button]:p-0 [&_button]:border-0 [&_button]:[border-radius:1px] [&_button]:[background:var(--chip)] [&_button]:cursor-pointer [.effort.small_&_button]:w-1.25 [&_button.on]:[background:var(--primary)] [&_button:hover:not(:disabled)]:[outline:1px_solid_var(--text-faint)] [&_button:hover:not(:disabled)]:[outline-offset:1px] [&_button:disabled]:cursor-default">
         {efforts.map((e, i) => (
           <button
             key={e}
@@ -134,7 +136,7 @@ export function EffortBars({
           />
         ))}
       </span>
-      <span className="effort-label" data-testid="effort-label">
+      <span className="effort-label [min-width:2em] font-semibold [color:var(--primary)]" data-testid="effort-label">
         {current ? effortLabel(current) : "默认"}
       </span>
     </span>
@@ -168,7 +170,7 @@ export function FastToggle({
   return (
     <button
       type="button"
-      className={small ? "fast-toggle small" : "fast-toggle"}
+      className={small ? "fast-toggle [.wb-tab-panel_.chat-bar_&]:[order:7] @max-[560px]/pane:[.wb-tab-panel_.chat-bar_&]:hidden inline-flex items-center gap-1 [height:var(--ctl)] [padding:0_10px] [border:1px_solid_var(--border)] [border-radius:var(--r-btn)] [background:var(--panel)] [color:var(--text-faint)] [font-size:var(--fs-sm)] cursor-pointer whitespace-nowrap [&.small]:h-6 [&.small]:[padding:0_7px] [&.small]:[font-size:var(--fs-cap)] enabled:hover:[color:var(--text)] enabled:hover:[border-color:var(--text-faint)] aria-pressed:[color:var(--primary)] aria-pressed:[border-color:var(--primary)] aria-pressed:[background:var(--tint)] aria-pressed:font-semibold disabled:cursor-default disabled:[opacity:0.6] [.status-line_&]:[border-color:transparent] [.status-line_&]:bg-transparent [.status-line_&[aria-pressed='true']]:[border-color:var(--primary)] [.status-line_&[aria-pressed='true']]:[background:var(--tint)] [html_&[aria-pressed='true']]:[color:var(--foreground)] [html_&[aria-pressed='true']]:[border-color:color-mix(in_srgb,var(--foreground)_18%,var(--background))] [html_&[aria-pressed='true']]:[background:var(--accent)] [html_&[aria-pressed='true']]:font-medium small" : "fast-toggle [.wb-tab-panel_.chat-bar_&]:[order:7] @max-[560px]/pane:[.wb-tab-panel_.chat-bar_&]:hidden inline-flex items-center gap-1 [height:var(--ctl)] [padding:0_10px] [border:1px_solid_var(--border)] [border-radius:var(--r-btn)] [background:var(--panel)] [color:var(--text-faint)] [font-size:var(--fs-sm)] cursor-pointer whitespace-nowrap [&.small]:h-6 [&.small]:[padding:0_7px] [&.small]:[font-size:var(--fs-cap)] enabled:hover:[color:var(--text)] enabled:hover:[border-color:var(--text-faint)] aria-pressed:[color:var(--primary)] aria-pressed:[border-color:var(--primary)] aria-pressed:[background:var(--tint)] aria-pressed:font-semibold disabled:cursor-default disabled:[opacity:0.6] [.status-line_&]:[border-color:transparent] [.status-line_&]:bg-transparent [.status-line_&[aria-pressed='true']]:[border-color:var(--primary)] [.status-line_&[aria-pressed='true']]:[background:var(--tint)] [html_&[aria-pressed='true']]:[color:var(--foreground)] [html_&[aria-pressed='true']]:[border-color:color-mix(in_srgb,var(--foreground)_18%,var(--background))] [html_&[aria-pressed='true']]:[background:var(--accent)] [html_&[aria-pressed='true']]:font-medium"}
       aria-pressed={on}
       disabled={disabled}
       title={`Fast ${on ? "已开" : "已关"}：${note}${when ? `。${when}` : ""}`}
@@ -225,7 +227,7 @@ export function PermissionSegments({
   // The current one always shows, even when it sits behind "更多".
   const shown = expanded ? all : all.filter((p, i) => i < 4 || p.id === current);
   return (
-    <span className="perm" role="group" aria-label="权限" data-testid="permissions">
+    <span className="perm inline-flex [height:var(--ctl)] [border:1px_solid_var(--border)] [border-radius:var(--r-btn)] [background:var(--panel)] overflow-hidden [&_button]:[border-width:medium] [&_button]:[border-style:none] [&_button]:[border-color:currentcolor] [&_button]:[border-right-width:1px] [&_button]:[border-right-style:solid] [&_button]:[border-right-color:var(--border)] [&_button]:bg-transparent [&_button]:[padding:0_10px] [&_button]:[font-size:var(--fs-cap)] [&_button]:[color:var(--text-dim)] [&_button]:cursor-pointer [&_button]:whitespace-nowrap [&_button:last-child]:[border-right:none] [&_button:hover:not(:disabled)]:[color:var(--text)] [&_button[aria-pressed='true']]:[background:var(--tint)] [&_button[aria-pressed='true']]:[color:var(--primary)] [&_button[aria-pressed='true']]:font-semibold [&_button.risky[aria-pressed='true']]:[background:var(--error-bg)] [&:not(amo-x)]:[&_button.risky[aria-pressed='true']]:[color:var(--error-text)] [&:not(amo-x)]:[&_button.more]:[color:var(--text-faint)] [&_button:disabled]:[opacity:0.45] [&_button:disabled]:cursor-default [html_&_button[aria-pressed='true']]:[background:var(--accent)] [html_&_button[aria-pressed='true']]:[color:var(--foreground)] [html_&_button[aria-pressed='true']]:font-medium" role="group" aria-label="权限" data-testid="permissions">
       {shown.map((p) => (
         <button
           key={p.id}
@@ -240,7 +242,7 @@ export function PermissionSegments({
         </button>
       ))}
       {!expanded && shown.length < all.length && onExpand && (
-        <button type="button" className="more" onClick={onExpand} title="更多权限设置">
+        <button type="button" className="more [.chip&]:bg-transparent [.chip&]:[color:var(--text-dim)]" onClick={onExpand} title="更多权限设置">
           更多
         </button>
       )}
@@ -267,12 +269,12 @@ const SHORT: Record<string, string> = {
 export function PermissionTiles({ choices, value, onChange, disabled }: { choices: ProfileChoices; value: string | null; onChange(id: string): void; disabled?: boolean }) {
   const current = value ?? choices.defaultPermission;
   return (
-    <div className="tray-row" role="group" aria-label="权限">
+    <div className="tray-row flex gap-1.5 flex-wrap items-stretch" role="group" aria-label="权限">
       {orderedPermissions(choices.permissions).map((p) => (
         <button
           key={p.id}
           type="button"
-          className={RISKY_PERMISSIONS.has(p.id) ? "ptile risky" : "ptile"}
+          className={RISKY_PERMISSIONS.has(p.id) ? "ptile w-42 flex flex-col gap-0.5 [padding:8px_10px] [border:1px_solid_var(--border)] [border-radius:var(--r-m)] [background:var(--panel)] [color:var(--text)] text-left cursor-pointer [&_b]:[font-size:var(--fs-sm)] [&_b]:font-semibold [&_span]:text-[11px] [&_span]:[line-height:1.45] [&_span]:[color:var(--text-faint)] aria-pressed:[border-color:var(--primary)] aria-pressed:[box-shadow:inset_0_0_0_1px_var(--primary)] [&.risky_b]:[color:var(--error-text)] [&.risky[aria-pressed='true']]:[border-color:var(--error)] [&.risky[aria-pressed='true']]:[box-shadow:inset_0_0_0_1px_var(--error)] disabled:[opacity:0.45] disabled:cursor-default [html_&[aria-pressed='true']]:[border-color:color-mix(in_srgb,var(--foreground)_35%,var(--background))] [html_&[aria-pressed='true']]:[box-shadow:none] [html_&[aria-pressed='true']]:[background:var(--accent)] risky" : "ptile w-42 flex flex-col gap-0.5 [padding:8px_10px] [border:1px_solid_var(--border)] [border-radius:var(--r-m)] [background:var(--panel)] [color:var(--text)] text-left cursor-pointer [&_b]:[font-size:var(--fs-sm)] [&_b]:font-semibold [&_span]:text-[11px] [&_span]:[line-height:1.45] [&_span]:[color:var(--text-faint)] aria-pressed:[border-color:var(--primary)] aria-pressed:[box-shadow:inset_0_0_0_1px_var(--primary)] [&.risky_b]:[color:var(--error-text)] [&.risky[aria-pressed='true']]:[border-color:var(--error)] [&.risky[aria-pressed='true']]:[box-shadow:inset_0_0_0_1px_var(--error)] disabled:[opacity:0.45] disabled:cursor-default [html_&[aria-pressed='true']]:[border-color:color-mix(in_srgb,var(--foreground)_35%,var(--background))] [html_&[aria-pressed='true']]:[box-shadow:none] [html_&[aria-pressed='true']]:[background:var(--accent)]"}
           aria-pressed={p.id === current}
           disabled={disabled || !!p.unavailable}
           title={p.unavailable ?? p.description}
@@ -326,17 +328,17 @@ export function ModelMenu({
   const left = Math.min(x, window.innerWidth - 240);
   const top = Math.min(y, window.innerHeight - 40 - (models?.length ?? 1) * 32);
   return (
-    <div className="model-menu ctx-menu" role="menu" aria-label={`${profile?.label ?? "模型"} 的型号`} style={{ left, top }} data-testid="model-menu">
-      <span className="model-menu-h">
+    <div className={cn(MENU_CLASS, "model-menu max-w-[280px]")} role="menu" aria-label={`${profile?.label ?? "模型"} 的型号`} style={{ left, top }} data-testid="model-menu">
+      <span className="flex items-center gap-1.5 px-2.5 pt-1.5 pb-1 text-xs text-muted-foreground">
         <Mark profile={profile} small />
         {profile?.label ?? "模型"}
       </span>
-      {models === null && <span className="model-menu-note">正在读取…</span>}
+      {models === null && <span className="menu-note">正在读取…</span>}
       {models?.map((m) => {
         const on = current !== undefined && (current === m.id || (current === null && !!m.isDefault));
         return (
           <button key={m.id} type="button" role="menuitemradio" aria-checked={on} title={m.description} onClick={() => onPick(m)}>
-            <span className="model-menu-check">{on ? "✓" : ""}</span>
+            <span className="w-3 flex-none">{on ? "✓" : ""}</span>
             {m.label}
           </button>
         );

@@ -114,31 +114,31 @@ export function TeamSendCard({ link, send, from, className = "teamsend-card" }: 
   };
   return (
     <div className={className} role="group" aria-label="中转" data-testid="teamsend-card">
-      <span className="teamsend-head">
-        <span className="teamsend-mark">中转</span>
+      <span className="teamsend-head flex items-center gap-2 [font-size:var(--fs-sm)] font-semibold flex-wrap">
+        <span className="teamsend-mark [padding:0_6px] [border-radius:var(--r-btn)] [background:var(--attention)] [color:var(--on-attention,#1b1b1b)] text-[11px] leading-[18px]">中转</span>
         {send.kind === "ask" ? `AI 想找 ${send.to} 确认` : `AI 想在会话里追问 ${send.to}`}
-        {from && <span className="teamsend-from">· {from}</span>}
+        {from && <span className="teamsend-from font-normal [color:var(--text-dim)]">· {from}</span>}
       </span>
-      <span className="teamsend-title">{send.title}</span>
-      <p className="teamsend-body">{send.body}</p>
+      <span className="teamsend-title [font-size:var(--fs-sm)] font-semibold">{send.title}</span>
+      <p className="teamsend-body m-0 [font-size:var(--fs-sm)] [line-height:1.6] whitespace-pre-wrap [max-height:9.6em] overflow-auto [.focus-teamsend_&]:text-[12px] [.focus-teamsend_&]:[max-height:6.4em]">{send.body}</p>
       {send.questions.length > 0 && (
-        <ol className="teamsend-questions">
+        <ol className="teamsend-questions m-0 pl-5 [font-size:var(--fs-sm)] [line-height:1.6]">
           {send.questions.map((q, i) => (
             <li key={i}>
               {q.text}
-              {q.options?.length ? <span className="teamsend-options">（{q.options.join(" / ")}）</span> : null}
+              {q.options?.length ? <span className="teamsend-options [color:var(--text-dim)]">（{q.options.join(" / ")}）</span> : null}
             </li>
           ))}
         </ol>
       )}
-      {send.files.length > 0 && <span className="teamsend-files">带上：{send.files.map((f) => f.split(/[\\/]/).pop()).join("、")}</span>}
+      {send.files.length > 0 && <span className="teamsend-files text-[12px] [color:var(--text-dim)]">带上：{send.files.map((f) => f.split(/[\\/]/).pop()).join("、")}</span>}
       {error && (
         <span className="form-error" role="alert">
           {error}
         </span>
       )}
-      <span className="teamsend-actions">
-        <span className="teamsend-note" title="不想每次都确认：设置 → 功能 → 中转">用你的账号发出，标着「AI 代发」；回复会自动回到这个会话。</span>
+      <span className="teamsend-actions flex items-center justify-end gap-2">
+        <span className="teamsend-note flex-1 text-[12px] [color:var(--text-dim)] [.focus-teamsend_&]:hidden" title="不想每次都确认：设置 → 功能 → 中转">用你的账号发出，标着「AI 代发」；回复会自动回到这个会话。</span>
         <button type="button" className="btn-ghost small" disabled={busy} onClick={() => void act("dismiss")} data-testid="teamsend-dismiss">
           不发
         </button>
@@ -166,16 +166,16 @@ export function TeamRelayBanner({ link, sends, threads, sessions }: { link: Host
   if (!pending.length && !open.length && !taken.length) return null;
   const rows = [
     ...open.map((t) => (
-      <span key={t.threadId} className="teamsend-wait" data-testid="team-wait">
-        <span className="teamsend-wait-text">
+      <span key={t.threadId} className="teamsend-wait flex items-center gap-2.5 [padding:2px_12px] [font-size:var(--fs-sm)] [color:var(--text-dim)] [&.taken]:[color:var(--text)] [&_.btn-ghost]:flex-none [.teamsend-fold-line_>_&]:[flex:0_1_auto] [.teamsend-fold-line_>_&]:min-w-0" data-testid="team-wait">
+        <span className="teamsend-wait-text [flex:0_1_auto] min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">
           ◐ 等 {t.to} 回复（中转）· 已等 {waitedText(now - t.since)} · {t.title}
         </span>
         {relay && <OpenInRelay threadId={t.threadId} />}
       </span>
     )),
     ...taken.map((t) => (
-      <span key={t.threadId} className="teamsend-wait taken" data-testid="team-taken" title="对方看过了，不需要回复；这个会话不会再收到消息">
-        <span className="teamsend-wait-text">{takenText(t)}</span>
+      <span key={t.threadId} className="teamsend-wait flex items-center gap-2.5 [padding:2px_12px] [font-size:var(--fs-sm)] [color:var(--text-dim)] [&.taken]:[color:var(--text)] [&_.btn-ghost]:flex-none [.teamsend-fold-line_>_&]:[flex:0_1_auto] [.teamsend-fold-line_>_&]:min-w-0 taken" data-testid="team-taken" title="对方看过了，不需要回复；这个会话不会再收到消息">
+        <span className="teamsend-wait-text [flex:0_1_auto] min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">{takenText(t)}</span>
         {relay && <OpenInRelay threadId={t.threadId} />}
         <button type="button" className="btn-ghost small dim" title="不再显示这一条（看板卡片上也不显示）" onClick={() => dismiss(t.threadId)} data-testid="team-taken-dismiss">
           知道了
@@ -185,16 +185,16 @@ export function TeamRelayBanner({ link, sends, threads, sessions }: { link: Host
   ];
   const folded = rows.length > 1 && !unfolded;
   return (
-    <div className="teamsend-banner" data-testid="teamsend-banner">
+    <div className="teamsend-banner flex flex-col gap-1.5 [margin:0_0_8px]" data-testid="teamsend-banner">
       {pending.map((s) => (
         <TeamSendCard key={s.id} link={link} send={s} />
       ))}
       {rows.length > 1 ? (
         <>
           {/* The toggle at the end of the first line: folded, all of 中转 takes one line. */}
-          <span className="teamsend-fold-line">
+          <span className="teamsend-fold-line flex items-center min-w-0">
             {rows[0]}
-            <button type="button" className="teamsend-fold" aria-expanded={!folded} onClick={() => setUnfolded(folded)} data-testid="team-fold">
+            <button type="button" className="teamsend-fold flex-none p-0 whitespace-nowrap border-0 bg-none [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-sm)] [color:var(--text-dim)] cursor-pointer hover:[color:var(--text)]" aria-expanded={!folded} onClick={() => setUnfolded(folded)} data-testid="team-fold">
               {folded ? `还有 ${rows.length - 1} 条中转 ▾` : "收起 ▴"}
             </button>
           </span>

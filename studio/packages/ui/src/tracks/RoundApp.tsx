@@ -111,15 +111,15 @@ function RoundWindow({ link, state, ask, task, session }: { link: HostLink; stat
 
   const forkRuntime = sessionRuntime(task, session);
   return (
-    <div className="round-win" data-testid="round-window">
-      <div className="round-win-head titlebar" data-testid="round-head">
-        <span className="round-win-title" data-testid="round-title">
+    <div className="round-win [height:100vh] flex flex-col [background:var(--panel)] [color:var(--text)]" data-testid="round-window">
+      <div className="round-win-head flex-none flex items-center gap-1 min-w-0 h-9.5 [padding:0_6px_0_12px] [border-bottom:1px_solid_var(--divider)] [background:var(--panel-raised)] titlebar [-webkit-app-region:drag] select-none [&_:is(button,input,select,textarea,a,label,[title],[role='button'],[contenteditable])]:[-webkit-app-region:no-drag] [&:has(_>_.win-controls)]:pt-0 [&:has(_>_.win-controls)]:pb-0 [&:has(_>_.win-controls)]:pr-0 [&:has(_>_.win-controls)]:[min-height:var(--titlebar-h,44px)] [.mk-head&:has(_>_.win-controls)]:min-h-0" data-testid="round-head">
+        <span className="round-win-title flex-1 min-w-0 flex items-baseline gap-2 overflow-hidden whitespace-nowrap [font-size:var(--fs-sm)] [color:var(--text)] [&_b]:[flex:0_1_auto] [&_b]:[max-width:60%] [&_b]:overflow-hidden [&_b]:text-ellipsis [&_b]:font-semibold" data-testid="round-title">
           <b>{title}</b>
-          {ask.title && <span className="round-win-sub">{ask.title}</span>}
+          {ask.title && <span className="round-win-sub min-w-0 overflow-hidden text-ellipsis [color:var(--text-dim)] [font-size:var(--fs-cap)]">{ask.title}</span>}
         </span>
         <button
           type="button"
-          className={`round-win-btn${pinned ? " on" : ""}`}
+          className={`round-win-btn flex-none inline-flex items-center justify-center h-6.5 [padding:0_8px] [border:1px_solid_transparent] [border-radius:var(--r-m)] bg-transparent [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-cap)] cursor-pointer enabled:hover:[background:var(--chip)] enabled:hover:[color:var(--text)] [&.on]:[border-color:var(--border-strong)] [&.on]:[background:var(--chip)] [&.on]:[color:var(--text)] [&.on]:font-semibold [&.on]:cursor-default [&.icon]:w-7.5 [&.icon]:p-0 [&.icon:hover]:[background:var(--error)] [&.icon:hover]:[color:#fff]${pinned ? " on" : ""}`}
           aria-pressed={pinned}
           disabled={pinned}
           title={pinned ? "已固定：点楼里别的卡片会另开一个窗口，这个留着；点 × 关掉它" : "固定：这个窗口留着不动，点楼的空白处、按 Esc 都不关；再点楼里的卡片会另开一个窗口"}
@@ -128,14 +128,14 @@ function RoundWindow({ link, state, ask, task, session }: { link: HostLink; stat
         >
           {pinned ? "已固定" : "固定"}
         </button>
-        <button type="button" className="round-win-btn" title="在工作台里切回对话视图，停在这里看到的地方；这个窗口关掉" onClick={() => void window.amo?.round?.toChat(readingRow(ask.itemId) ?? undefined)} data-testid="round-chat">
+        <button type="button" className="round-win-btn flex-none inline-flex items-center justify-center h-6.5 [padding:0_8px] [border:1px_solid_transparent] [border-radius:var(--r-m)] bg-transparent [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-cap)] cursor-pointer enabled:hover:[background:var(--chip)] enabled:hover:[color:var(--text)] [&.on]:[border-color:var(--border-strong)] [&.on]:[background:var(--chip)] [&.on]:[color:var(--text)] [&.on]:font-semibold [&.on]:cursor-default [&.icon]:w-7.5 [&.icon]:p-0 [&.icon:hover]:[background:var(--error)] [&.icon:hover]:[color:#fff]" title="在工作台里切回对话视图，停在这里看到的地方；这个窗口关掉" onClick={() => void window.amo?.round?.toChat(readingRow(ask.itemId) ?? undefined)} data-testid="round-chat">
           到对话里看
         </button>
-        <button type="button" className="round-win-btn icon" aria-label="关闭弹窗" title="关闭" onClick={close} data-testid="round-close">
+        <button type="button" className="round-win-btn flex-none inline-flex items-center justify-center h-6.5 [padding:0_8px] [border:1px_solid_transparent] [border-radius:var(--r-m)] bg-transparent [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] [font-size:var(--fs-cap)] cursor-pointer enabled:hover:[background:var(--chip)] enabled:hover:[color:var(--text)] [&.on]:[border-color:var(--border-strong)] [&.on]:[background:var(--chip)] [&.on]:[color:var(--text)] [&.on]:font-semibold [&.on]:cursor-default [&.icon]:w-7.5 [&.icon]:p-0 [&.icon:hover]:[background:var(--error)] [&.icon:hover]:[color:#fff] icon" aria-label="关闭弹窗" title="关闭" onClick={close} data-testid="round-close">
           <IconX />
         </button>
       </div>
-      <div className="round-win-body thread-col">
+      <div className="round-win-body flex-1 min-h-0 thread-col [.wb-tab-panel_&]:min-w-0 [.wb-tab-panel_&]:[background:var(--chat-canvas)] [.wb-tab-panel_&]:relative flex-1 min-w-0 flex flex-col [background:var(--panel)] relative">
         <SessionThread
           link={link}
           task={task}

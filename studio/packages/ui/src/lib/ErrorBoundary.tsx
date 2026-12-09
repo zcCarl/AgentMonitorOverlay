@@ -105,7 +105,7 @@ export function WindowBoundary({ children, title }: { children: ReactNode; title
         );
         if (!title) return message;
         return (
-          <div className="win-placeholder">
+          <div className="win-placeholder h-full flex flex-col [background:var(--bg)] [&_>_:not(.win-titlebar)]:flex-1 [&_>_:not(.win-titlebar)]:min-h-0">
             <TitleBar title={title} />
             <div>{message}</div>
           </div>

@@ -49,7 +49,7 @@ function Marked({ name, query }: { name: string; query: string }) {
   return (
     <>
       {name.slice(0, at)}
-      <mark className="folder-match">{name.slice(at, at + q.length)}</mark>
+      <mark className="folder-match p-0 [border-radius:2px] [background:color-mix(in_srgb,var(--attention)_30%,transparent)] [color:inherit]">{name.slice(at, at + q.length)}</mark>
       {name.slice(at + q.length)}
     </>
   );
@@ -213,13 +213,13 @@ export function FolderPicker({ start, onDone }: { start: string | null; onDone(p
 
   const drive = listing?.path.slice(0, 3);
   const editRow = (
-    <div className="folder-row editing">
-      <span className="folder-icon" aria-hidden>
+    <div className="folder-row flex items-center gap-2 min-h-7 [padding:2px_8px] [border-radius:var(--r-s)] cursor-default select-none hover:[background:var(--menu-hover)] [&.hl]:[background:var(--selected)] [&.editing]:[background:var(--selected)] editing">
+      <span className="folder-icon flex-none [color:var(--text-faint)] text-[10px]" aria-hidden>
         ▸
       </span>
       <input
         ref={editBox}
-        className="field folder-edit"
+        className="field folder-edit flex-1 min-w-0 h-6.5"
         value={edit?.text ?? ""}
         aria-label={edit?.kind === "new" ? "新文件夹的名字" : "新名字"}
         disabled={busy}
@@ -246,7 +246,7 @@ export function FolderPicker({ start, onDone }: { start: string | null; onDone(p
 
   return (
     <div
-      className="folder-picker-scrim"
+      className="folder-picker-scrim fixed inset-0 z-80 flex items-start justify-center pt-18 [background:rgba(0,0,0,0.35)]"
       onMouseDown={(e) => e.target === e.currentTarget && onDone(null)}
       onKeyDown={(e) => {
         if (e.key === "Escape" && !edit) {
@@ -258,10 +258,10 @@ export function FolderPicker({ start, onDone }: { start: string | null; onDone(p
         }
       }}
     >
-      <div className="folder-picker" role="dialog" aria-modal="true" aria-label="选择文件夹" data-testid="folder-picker">
-        <div className="folder-picker-head">
+      <div className="folder-picker [width:min(640px,calc(100vw_-_40px))] flex flex-col gap-2.5 [padding:14px_16px_14px] [border:1px_solid_var(--border-strong)] [border-radius:calc(var(--r-l)_+_4px)] [background:var(--panel)] [box-shadow:0_14px_36px_var(--shadow)]" role="dialog" aria-modal="true" aria-label="选择文件夹" data-testid="folder-picker">
+        <div className="folder-picker-head flex items-center gap-3 flex-wrap">
           <span className="modal-title">选择文件夹</span>
-          <div className="folder-drives" role="group" aria-label="磁盘">
+          <div className="folder-drives flex gap-1.5 flex-wrap ml-auto" role="group" aria-label="磁盘">
             {drives.map((d) => (
               <button key={d} type="button" className="chip" aria-pressed={d === drive} disabled={busy} onClick={() => void go(d)}>
                 {d.slice(0, 2)}
@@ -270,7 +270,7 @@ export function FolderPicker({ start, onDone }: { start: string | null; onDone(p
           </div>
         </div>
         <form
-          className="folder-path"
+          className="folder-path flex gap-1.5 items-center [&_.field]:flex-1 [&_.field]:min-w-0 [&_.field]:[font-family:var(--font-code)] [&_.field]:text-[12.5px]"
           onSubmit={(e) => {
             e.preventDefault();
             void go(pathText);
@@ -291,7 +291,7 @@ export function FolderPicker({ start, onDone }: { start: string | null; onDone(p
             前往
           </button>
         </form>
-        <div className="folder-search">
+        <div className="folder-search flex gap-2 items-center [&_.field]:flex-1 [&_.field]:min-w-0">
           <input
             ref={searchBox}
             className="field"
@@ -314,12 +314,12 @@ export function FolderPicker({ start, onDone }: { start: string | null; onDone(p
             }}
           />
           {query.trim() && (
-            <span className="folder-search-count" data-testid="folder-search-count">
+            <span className="folder-search-count flex-none [color:var(--text-faint)] text-[11.5px] tabular-nums" data-testid="folder-search-count">
               {shown.length} / {folders.length}
             </span>
           )}
         </div>
-        <div className="folder-list" role="listbox" aria-label="文件夹" tabIndex={0} ref={list} onKeyDown={onListKey}>
+        <div className="folder-list [height:min(48vh,400px)] overflow-y-auto p-1 [border:1px_solid_var(--border)] [border-radius:var(--r-m)] [background:var(--bg-header)] outline-none focus-visible:[border-color:var(--border-strong)]" role="listbox" aria-label="文件夹" tabIndex={0} ref={list} onKeyDown={onListKey}>
           {edit?.kind === "new" && editRow}
           {shown.map((name) =>
             edit?.kind === "rename" && edit.name === name ? (
@@ -331,19 +331,19 @@ export function FolderPicker({ start, onDone }: { start: string | null; onDone(p
                 aria-selected={name === selected}
                 data-name={name}
                 data-testid="folder-row"
-                className={`folder-row${name === selected ? " hl" : ""}`}
+                className={`folder-row flex items-center gap-2 min-h-7 [padding:2px_8px] [border-radius:var(--r-s)] cursor-default select-none hover:[background:var(--menu-hover)] [&.hl]:[background:var(--selected)] [&.editing]:[background:var(--selected)]${name === selected ? " hl" : ""}`}
                 onClick={() => select(name)}
                 onDoubleClick={() => listing && void go(inside(listing.path, name))}
               >
-                <span className="folder-icon" aria-hidden>
+                <span className="folder-icon flex-none [color:var(--text-faint)] text-[10px]" aria-hidden>
                   ▸
                 </span>
-                <span className="folder-name">
+                <span className="folder-name flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">
                   <Marked name={name} query={query} />
                 </span>
                 <button
                   type="button"
-                  className="folder-action"
+                  className="folder-action flex-none invisible border-0 [padding:0_2px] bg-none [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] text-[11.5px] cursor-pointer [.folder-row:hover_&]:visible [.folder-row.hl_&]:visible hover:[color:var(--text)] hover:underline hover:[text-underline-offset:2px]"
                   onClick={(e) => {
                     e.stopPropagation();
                     select(name);
@@ -354,7 +354,7 @@ export function FolderPicker({ start, onDone }: { start: string | null; onDone(p
                 </button>
                 <button
                   type="button"
-                  className="folder-action"
+                  className="folder-action flex-none invisible border-0 [padding:0_2px] bg-none [color:var(--text-dim)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] text-[11.5px] cursor-pointer [.folder-row:hover_&]:visible [.folder-row.hl_&]:visible hover:[color:var(--text)] hover:underline hover:[text-underline-offset:2px]"
                   onClick={(e) => {
                     e.stopPropagation();
                     if (listing) void go(inside(listing.path, name));
@@ -365,23 +365,23 @@ export function FolderPicker({ start, onDone }: { start: string | null; onDone(p
               </div>
             ),
           )}
-          {listing && !folders.length && edit?.kind !== "new" && <div className="folder-empty">这里没有文件夹</div>}
+          {listing && !folders.length && edit?.kind !== "new" && <div className="folder-empty [padding:18px_8px] [color:var(--text-faint)] [font-size:var(--fs-sm)] text-center">这里没有文件夹</div>}
           {listing && folders.length > 0 && !shown.length && edit?.kind !== "new" && (
-            <div className="folder-empty">这一层没有名字含「{query.trim()}」的文件夹（不找更深的层）</div>
+            <div className="folder-empty [padding:18px_8px] [color:var(--text-faint)] [font-size:var(--fs-sm)] text-center">这一层没有名字含「{query.trim()}」的文件夹（不找更深的层）</div>
           )}
-          {!listing && !error && <div className="folder-empty">正在读取…</div>}
+          {!listing && !error && <div className="folder-empty [padding:18px_8px] [color:var(--text-faint)] [font-size:var(--fs-sm)] text-center">正在读取…</div>}
         </div>
         {error && (
-          <span className="form-error folder-error" role="alert">
+          <span className="form-error folder-error wrap-anywhere" role="alert">
             {error}
           </span>
         )}
-        <div className="folder-picker-foot">
+        <div className="folder-picker-foot flex items-center gap-2 flex-wrap">
           <button type="button" className="btn-ghost small" disabled={busy || !listing || !!edit} onClick={startNew}>
             + 新建文件夹
           </button>
-          <span className="folder-hint">双击打开 · F2 改名 · Backspace 上一级</span>
-          <span className="spacer" />
+          <span className="folder-hint [color:var(--text-faint)] text-[11.5px]">双击打开 · F2 改名 · Backspace 上一级</span>
+          <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
           <button type="button" className="btn-ghost small" onClick={() => onDone(null)}>
             取消
           </button>

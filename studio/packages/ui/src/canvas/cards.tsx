@@ -51,7 +51,7 @@ export function TaskCard({ node, task, sessions, workspaces, selected, flag, lin
   const lines = node.size ? descLines(size.h) : 2;
   return (
     <div
-      className={`canvas-card${archived ? " is-archived" : ""}${selected ? " selected" : ""}${linking ? " link-target" : ""}`}
+      className={`canvas-card absolute box-border [padding:10px_12px] [border-radius:var(--r-l)] [border:1px_solid_var(--border)] [background:var(--panel)] [color:var(--text)] flex flex-col gap-1.5 cursor-pointer select-none [box-shadow:0_1px_0_var(--shadow-soft)] hover:[border-color:var(--border-strong)] [&.selected]:[border-color:var(--primary)] [&.selected]:[box-shadow:0_0_0_1px_var(--primary),0_4px_14px_var(--shadow-soft)] [&.is-archived]:[background:var(--chip)] [&.is-archived]:[border-style:dashed] [&:not(amo-x)]:[&.is-archived]:[border-color:var(--border-strong)] [&:not(amo-x)]:[&.is-archived]:[box-shadow:none] data-[color=red]:[--mark:var(--mark-red)] data-[color=yellow]:[--mark:var(--mark-yellow)] data-[color=green]:[--mark:var(--mark-green)] data-[color=blue]:[--mark:var(--mark-blue)] [&:not(amo-x):not(amo-x)]:data-[color]:[border-color:var(--mark)] [&:not(amo-x):not(amo-x)]:data-[color]:[box-shadow:0_0_0_2px_var(--mark),0_4px_14px_var(--shadow-soft)] [&[data-color].selected]:[box-shadow:0_0_0_2px_var(--mark),0_0_0_4px_var(--primary)] [.canvas-viewport[data-linking]_&]:[cursor:crosshair] [&.link-target:hover]:[border-color:var(--primary)] [&:not(amo-x)]:[&.link-target:hover]:[box-shadow:0_0_0_2px_var(--primary)] [.canvas-viewport[data-connecting]_&]:[cursor:crosshair] [&:not(amo-x):not(amo-x):not(amo-x)]:data-[callout=question]:[border-color:var(--attention)] [&:not(amo-x):not(amo-x):not(amo-x)]:data-[callout=question]:[box-shadow:0_0_0_2px_var(--attention),0_4px_14px_var(--shadow-soft)] [&:not(amo-x):not(amo-x):not(amo-x)]:data-[callout=note]:[border-color:var(--primary)] [&:not(amo-x):not(amo-x):not(amo-x)]:data-[callout=note]:[box-shadow:0_0_0_1px_var(--primary),0_4px_14px_var(--shadow-soft)]${archived ? " is-archived" : ""}${selected ? " selected" : ""}${linking ? " link-target" : ""}`}
       style={{ left: node.pos.x, top: node.pos.y, width: size.w, height: size.h }}
       role="button"
       tabIndex={0}
@@ -66,9 +66,9 @@ export function TaskCard({ node, task, sessions, workspaces, selected, flag, lin
       onDoubleClick={onOpen}
       onKeyDown={(e) => e.key === "Enter" && onOpen()}
     >
-      <span className="canvas-card-title">
+      <span className="canvas-card-title [font-family:var(--font-display)] font-semibold whitespace-nowrap overflow-hidden text-ellipsis [.canvas-card.is-archived_&]:[color:var(--text-dim)] [.canvas-ref.gone_&]:[color:var(--text-dim)] flex-none min-w-0">
         {archived && (
-          <span className="archived-mark" title="任务已归档：打开只能查看，在任务页「恢复任务」可放回看板" data-testid="canvas-card-archived">
+          <span className="archived-mark inline-block mr-1.5 [padding:0_5px] [border-radius:var(--r-btn)] [background:var(--text-faint)] [color:var(--panel)] [font-family:var(--font-ui)] font-semibold text-[11px] leading-[17px] [vertical-align:2px]" title="任务已归档：打开只能查看，在任务页「恢复任务」可放回看板" data-testid="canvas-card-archived">
             已归档
           </span>
         )}
@@ -79,19 +79,19 @@ export function TaskCard({ node, task, sessions, workspaces, selected, flag, lin
         )}
         {task.title || "未命名任务"}
       </span>
-      <span className="canvas-card-meta">
+      <span className="canvas-card-meta flex items-center gap-1.5 text-[12px] [color:var(--text-dim)] whitespace-nowrap overflow-hidden flex-none min-w-0 [&_>_span]:flex-none [&_>_span:last-child]:[flex:0_1_auto] [&_>_span:last-child]:min-w-0 [&_>_span:last-child]:overflow-hidden [&_>_span:last-child]:text-ellipsis">
         {archived ? (
           <span>{[where, task.archivedAt ? `${relativeTime(task.archivedAt)}归档` : ""].filter(Boolean).join(" · ")}</span>
         ) : (
           <>
-            <span className="dot" style={{ background: look?.dot ?? "var(--muted-dot)" }} />
+            <span className="dot [.wb-statusbar_.usage-toggle_&]:w-1.5 [.wb-statusbar_.usage-toggle_&]:h-1.5 w-1.75 h-1.75 [border-radius:50%] flex-none [.usage-toggle_&]:w-1.75 [.usage-toggle_&]:h-1.75 [.usage-toggle_&]:[background:var(--muted-dot)] [.usage-toggle_&.live]:[background:var(--running)] [.bar-btn.track_&]:[fill:none] [.bar-btn.track.on_&]:[fill:currentColor] [&:not(amo-x)]:[.remote-presence_&]:[background:var(--text-faint)] [&:not(amo-x)]:[.remote-presence-online_&]:[background:var(--running)] [&:not(amo-x):not(amo-x)]:[.remote-presence-lost_&]:[background:var(--attention)]" style={{ background: look?.dot ?? "var(--muted-dot)" }} />
             <span style={{ color: look?.text ?? "var(--text-dim)" }}>{look?.label ?? "未开始"}</span>
             <span>· {[where, live ? `${live} 个会话` : ""].filter(Boolean).join(" · ")}</span>
           </>
         )}
       </span>
       {task.description && lines > 0 && (
-        <span className="canvas-card-desc" title={task.description} style={lines !== 2 ? { WebkitLineClamp: lines } : undefined} data-testid="canvas-card-desc">
+        <span className="canvas-card-desc [.canvas-card.is-archived_&]:[opacity:0.8] text-[12px] leading-[17px] [color:var(--text-dim)] [white-space:pre-line] overflow-hidden [display:-webkit-box] [-webkit-line-clamp:2] [-webkit-box-orient:vertical] flex-none min-w-0 wrap-anywhere" title={task.description} style={lines !== 2 ? { WebkitLineClamp: lines } : undefined} data-testid="canvas-card-desc">
           {task.description}
         </span>
       )}
@@ -110,7 +110,7 @@ export function RefCard({ node, target, topics, sessions, workspaces, selected, 
   const lines = node.size ? descLines(size.h) : 2;
   return (
     <div
-      className={`canvas-card canvas-ref${gone ? " gone" : ""}${selected ? " selected" : ""}`}
+      className={`canvas-card absolute box-border [padding:10px_12px] [border-radius:var(--r-l)] [border:1px_solid_var(--border)] [background:var(--panel)] [color:var(--text)] flex flex-col gap-1.5 cursor-pointer select-none [box-shadow:0_1px_0_var(--shadow-soft)] hover:[border-color:var(--border-strong)] [&.selected]:[border-color:var(--primary)] [&.selected]:[box-shadow:0_0_0_1px_var(--primary),0_4px_14px_var(--shadow-soft)] [&.is-archived]:[background:var(--chip)] [&.is-archived]:[border-style:dashed] [&:not(amo-x)]:[&.is-archived]:[border-color:var(--border-strong)] [&:not(amo-x)]:[&.is-archived]:[box-shadow:none] data-[color=red]:[--mark:var(--mark-red)] data-[color=yellow]:[--mark:var(--mark-yellow)] data-[color=green]:[--mark:var(--mark-green)] data-[color=blue]:[--mark:var(--mark-blue)] [&:not(amo-x):not(amo-x)]:data-[color]:[border-color:var(--mark)] [&:not(amo-x):not(amo-x)]:data-[color]:[box-shadow:0_0_0_2px_var(--mark),0_4px_14px_var(--shadow-soft)] [&[data-color].selected]:[box-shadow:0_0_0_2px_var(--mark),0_0_0_4px_var(--primary)] [.canvas-viewport[data-linking]_&]:[cursor:crosshair] [&.link-target:hover]:[border-color:var(--primary)] [&:not(amo-x)]:[&.link-target:hover]:[box-shadow:0_0_0_2px_var(--primary)] [.canvas-viewport[data-connecting]_&]:[cursor:crosshair] [&:not(amo-x):not(amo-x):not(amo-x)]:data-[callout=question]:[border-color:var(--attention)] [&:not(amo-x):not(amo-x):not(amo-x)]:data-[callout=question]:[box-shadow:0_0_0_2px_var(--attention),0_4px_14px_var(--shadow-soft)] [&:not(amo-x):not(amo-x):not(amo-x)]:data-[callout=note]:[border-color:var(--primary)] [&:not(amo-x):not(amo-x):not(amo-x)]:data-[callout=note]:[box-shadow:0_0_0_1px_var(--primary),0_4px_14px_var(--shadow-soft)] canvas-ref [&:not(amo-x)]:[border-style:dashed] [&:not(amo-x)]:[border-color:var(--border-strong)] [box-shadow:none] [&.gone]:[opacity:0.6]${gone ? " gone" : ""}${selected ? " selected" : ""}`}
       style={{ left: node.pos.x, top: node.pos.y, width: size.w, height: size.h }}
       role="button"
       tabIndex={0}
@@ -126,17 +126,17 @@ export function RefCard({ node, target, topics, sessions, workspaces, selected, 
       onDoubleClick={onOpen}
       onKeyDown={(e) => e.key === "Enter" && onOpen()}
     >
-      <span className="canvas-card-title">
-        <span className="ref-mark">引用</span>
+      <span className="canvas-card-title [font-family:var(--font-display)] font-semibold whitespace-nowrap overflow-hidden text-ellipsis [.canvas-card.is-archived_&]:[color:var(--text-dim)] [.canvas-ref.gone_&]:[color:var(--text-dim)] flex-none min-w-0">
+        <span className="ref-mark inline-block mr-1.5 [padding:0_5px] [border-radius:var(--r-btn)] [border:1px_solid_var(--border-strong)] [font-family:var(--font-ui)] font-medium text-[11px] leading-[16px] [color:var(--text-dim)] [vertical-align:1px]">引用</span>
         {gone && target ? `${gone} · ${target.title || "未命名任务"}` : gone || target?.title || "未命名任务"}
       </span>
-      <span className="canvas-card-meta">
-        {!gone && <span className="dot" style={{ background: refLook?.dot ?? "var(--muted-dot)" }} />}
+      <span className="canvas-card-meta flex items-center gap-1.5 text-[12px] [color:var(--text-dim)] whitespace-nowrap overflow-hidden flex-none min-w-0 [&_>_span]:flex-none [&_>_span:last-child]:[flex:0_1_auto] [&_>_span:last-child]:min-w-0 [&_>_span:last-child]:overflow-hidden [&_>_span:last-child]:text-ellipsis">
+        {!gone && <span className="dot [.wb-statusbar_.usage-toggle_&]:w-1.5 [.wb-statusbar_.usage-toggle_&]:h-1.5 w-1.75 h-1.75 [border-radius:50%] flex-none [.usage-toggle_&]:w-1.75 [.usage-toggle_&]:h-1.75 [.usage-toggle_&]:[background:var(--muted-dot)] [.usage-toggle_&.live]:[background:var(--running)] [.bar-btn.track_&]:[fill:none] [.bar-btn.track.on_&]:[fill:currentColor] [&:not(amo-x)]:[.remote-presence_&]:[background:var(--text-faint)] [&:not(amo-x)]:[.remote-presence-online_&]:[background:var(--running)] [&:not(amo-x):not(amo-x)]:[.remote-presence-lost_&]:[background:var(--attention)]" style={{ background: refLook?.dot ?? "var(--muted-dot)" }} />}
         {!gone && <span style={{ color: refLook?.text ?? "var(--text-dim)" }}>{refLook?.label ?? "未开始"}</span>}
-        <span className="ref-home">{gone ? "可以删掉这张卡片" : `· ${home}`}</span>
+        <span className="ref-home overflow-hidden text-ellipsis">{gone ? "可以删掉这张卡片" : `· ${home}`}</span>
       </span>
       {described && lines > 0 && (
-        <span className="canvas-card-desc" title={target.description} style={lines !== 2 ? { WebkitLineClamp: lines } : undefined}>
+        <span className="canvas-card-desc [.canvas-card.is-archived_&]:[opacity:0.8] text-[12px] leading-[17px] [color:var(--text-dim)] [white-space:pre-line] overflow-hidden [display:-webkit-box] [-webkit-line-clamp:2] [-webkit-box-orient:vertical] flex-none min-w-0 wrap-anywhere" title={target.description} style={lines !== 2 ? { WebkitLineClamp: lines } : undefined}>
           {target.description}
         </span>
       )}
@@ -151,7 +151,7 @@ export function NoteCard({ node, selected, flag, handles, onMouseDown, onContext
   const lines = size ? Math.max(1, Math.floor((size.h - 20) / NOTE_LINE)) : null;
   return (
     <div
-      className={`canvas-note${size ? " is-sized" : ""}${selected ? " selected" : ""}`}
+      className={`canvas-note absolute box-border [padding:10px_12px] [border-radius:8px] [border:1px_solid_var(--attention-border)] [background:var(--attention-bg)] [color:var(--note-text)] text-[12.5px] whitespace-pre-wrap cursor-pointer select-none [box-shadow:0_4px_14px_var(--shadow-soft)] [&.selected]:[border-color:var(--attention)] data-[color=red]:[--mark:var(--mark-red)] data-[color=yellow]:[--mark:var(--mark-yellow)] data-[color=green]:[--mark:var(--mark-green)] data-[color=blue]:[--mark:var(--mark-blue)] [&:not(amo-x)]:data-[color]:[border-color:var(--mark)] data-[color]:[box-shadow:0_0_0_2px_var(--mark),0_4px_14px_var(--shadow-soft)] [&[data-color].selected]:[box-shadow:0_0_0_2px_var(--mark),0_0_0_4px_var(--primary)] [.canvas-viewport[data-connecting]_&]:[cursor:crosshair] [&:not(amo-x):not(amo-x)]:data-[callout=question]:[border-color:var(--attention)] [&:not(amo-x)]:data-[callout=question]:[box-shadow:0_0_0_2px_var(--attention),0_4px_14px_var(--shadow-soft)] [&:not(amo-x):not(amo-x)]:data-[callout=note]:[border-color:var(--primary)] [&:not(amo-x)]:data-[callout=note]:[box-shadow:0_0_0_1px_var(--primary),0_4px_14px_var(--shadow-soft)] [&.is-sized]:flex [&.is-sized]:flex-col${size ? " is-sized" : ""}${selected ? " selected" : ""}`}
       style={size ? { left: node.pos.x, top: node.pos.y, width: size.w, height: size.h } : { left: node.pos.x, top: node.pos.y, width: NOTE_W, minHeight: NOTE_H }}
       data-testid="canvas-note"
       data-node-id={node.id}
@@ -163,7 +163,7 @@ export function NoteCard({ node, selected, flag, handles, onMouseDown, onContext
       onDoubleClick={onEdit}
     >
       {lines ? (
-        <span className="canvas-note-text" style={{ WebkitLineClamp: lines }} title={node.text || undefined}>
+        <span className="canvas-note-text [display:-webkit-box] [-webkit-box-orient:vertical] overflow-hidden leading-[18px] wrap-anywhere" style={{ WebkitLineClamp: lines }} title={node.text || undefined}>
           {node.text || <span className="dim">空便签，双击或在侧栏编辑</span>}
         </span>
       ) : (

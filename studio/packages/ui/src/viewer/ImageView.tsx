@@ -169,7 +169,7 @@ export function ImageView({
 
   return (
     <div
-      className={`iv${className ? ` ${className}` : ""}${pannable ? " pannable" : ""}${dragging ? " dragging" : ""}`}
+      className={`iv relative flex-1 min-w-0 min-h-0 overflow-hidden outline-none select-none [touch-action:none] focus-visible:[box-shadow:inset_0_0_0_2px_var(--primary)] [&.pannable]:cursor-grab [&:not(amo-x)]:[&.dragging]:[cursor:grabbing]${className ? ` ${className}` : ""}${pannable ? " pannable" : ""}${dragging ? " dragging" : ""}`}
       ref={box}
       tabIndex={0}
       aria-label={`图片：${name}`}
@@ -184,13 +184,13 @@ export function ImageView({
       data-scale={shown ? shown.scale.toFixed(4) : ""}
     >
       {broken ? (
-        <div className="iv-broken" role="alert">
+        <div className="iv-broken absolute inset-0 flex items-center justify-center [color:var(--text-dim)] [font-size:var(--fs-sm)] [.iz-view_&]:[color:#e6e6e6]" role="alert">
           这张图打不开：{name}
         </div>
       ) : (
         <img
           ref={img}
-          className="iv-img"
+          className="iv-img absolute left-0 top-0 [max-width:none] [max-height:none] [outline:1px_solid_var(--border)] [background:var(--panel)] [.iz-view_&]:outline-none [.iz-view_&]:[box-shadow:0_4px_24px_rgba(0,0,0,0.5)] [.iz-view_&]:[background:#fff]"
           src={url}
           alt={name}
           draggable={false}
@@ -205,14 +205,14 @@ export function ImageView({
         />
       )}
       {natural && shown && (
-        <div className="iv-tools" onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()} data-testid="image-view-tools">
-          <span className="iv-size" title="图片大小（像素）">
+        <div className="iv-tools absolute right-2.5 bottom-2.5 flex items-center gap-0.5 [padding:3px_4px_3px_10px] [border-radius:6px] [border:1px_solid_var(--border)] [background:var(--panel-raised)] [color:var(--text)] [box-shadow:0_2px_10px_var(--shadow-soft)] [font-size:var(--fs-sm)] cursor-default [&_.btn-ghost[aria-pressed='true']]:[color:var(--primary)]" onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()} data-testid="image-view-tools">
+          <span className="iv-size mr-1.5 [color:var(--text-dim)] tabular-nums whitespace-nowrap" title="图片大小（像素）">
             {natural.w} × {natural.h}
           </span>
           <button type="button" className="btn-ghost small" aria-label="缩小" title="缩小（−）" disabled={shown.scale <= MIN_SCALE} onClick={() => zoomBy(1 / ZOOM_STEP)} data-testid="image-view-out">
             −
           </button>
-          <span className="iv-pct" data-testid="image-view-pct">
+          <span className="iv-pct min-w-11 text-center tabular-nums" data-testid="image-view-pct">
             {pct}%
           </span>
           <button type="button" className="btn-ghost small" aria-label="放大" title="放大（+，或滚轮）" disabled={shown.scale >= MAX_SCALE} onClick={() => zoomBy(ZOOM_STEP)} data-testid="image-view-in">
@@ -227,7 +227,7 @@ export function ImageView({
           {copyable && (
             <button type="button" className="btn-ghost small" title="把这张图片复制到剪贴板（Ctrl+C），可以粘贴到微信、Word、画图里" aria-keyshortcuts="Control+C" onClick={copy} data-testid="image-view-copy">
               复制
-              <kbd className="gr-key">Ctrl+C</kbd>
+              <kbd className="gr-key ml-1.5 [padding:0_4px] [border:1px_solid_var(--border)] [border-radius:3px] bg-transparent [color:var(--text-faint)] [font-family:var(--font-code)] text-[10.5px] leading-[14px] [button[aria-pressed='true']_&]:[color:var(--text-dim)] [button[aria-pressed='true']_&]:[border-color:var(--border-strong)] [.vw-keys_&]:[margin:0_3px_0_0] [.vp-list-keys_&]:[margin:0_3px_0_0]">Ctrl+C</kbd>
             </button>
           )}
         </div>

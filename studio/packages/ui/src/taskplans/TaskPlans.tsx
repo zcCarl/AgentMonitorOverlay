@@ -25,11 +25,11 @@ export function PlanBanner({ link, plans, tasks, workspaces, profiles }: { link:
   if (!waiting.length) return null;
   return (
     <>
-      <div className="plan-banner" role="status" data-testid="plan-banner" onMouseDown={(e) => e.stopPropagation()} onContextMenu={(e) => e.stopPropagation()}>
+      <div className="plan-banner [.taskpage_>_&]:[margin:10px_24px_0] flex flex-col gap-1.5 [.canvas-viewport_&]:absolute [.canvas-viewport_&]:left-3 [.canvas-viewport_&]:right-3 [.canvas-viewport_&]:top-13 [.canvas-viewport_&]:z-3 [&:not(amo-x)]:[.taskpage_&]:[margin:0_0_8px]" role="status" data-testid="plan-banner" onMouseDown={(e) => e.stopPropagation()} onContextMenu={(e) => e.stopPropagation()}>
         {waiting.map((p) => (
-          <div key={p.id} className="plan-banner-row">
-            <span className="plan-banner-mark">拆任务提案</span>
-            <span className="plan-banner-text">
+          <div key={p.id} className="plan-banner-row flex items-center gap-2.5 [padding:8px_12px] [border-radius:var(--r-l)] [border:1px_solid_var(--primary)] [background:var(--panel-float,var(--panel))] [box-shadow:0_8px_24px_var(--shadow)] [font-size:var(--fs-sm)]">
+            <span className="plan-banner-mark flex-none [padding:0_6px] [border-radius:var(--r-btn)] [background:var(--primary)] [color:var(--on-primary)] text-[11px] font-semibold leading-[18px]">拆任务提案</span>
+            <span className="plan-banner-text flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">
               主控「{tasks.find((t) => t.id === p.fromTaskId)?.title || "主控"}」提了 {p.tasks.length} 个任务：{p.summary.split("\n")[0]}
             </span>
             <button type="button" className="btn-primary small" onClick={() => setOpen(p.id)} data-testid="plan-open">
@@ -72,25 +72,25 @@ export function PlanDialog({ link, plan, workspaces, profiles, onClose }: { link
   const dismiss = () => act(() => call(link, "POST /api/task-plans/:id/dismiss", { id: plan.id }, dismissing?.trim() ? { note: dismissing.trim() } : {}));
 
   return (
-    <Modal className="plan-dialog" label="拆任务提案" testId="plan-dialog" onClose={onClose}>
+    <Modal className="plan-dialog w-190 gap-3" label="拆任务提案" testId="plan-dialog" onClose={onClose}>
       <span className="modal-title">拆任务提案</span>
-      <p className="plan-summary">{plan.summary}</p>
-      <div className="plan-tasks">
+      <p className="plan-summary m-0 whitespace-pre-wrap [font-size:var(--fs-sm)] [line-height:1.6] [color:var(--text-dim)]">{plan.summary}</p>
+      <div className="plan-tasks flex flex-col gap-2.5 [max-height:56vh] overflow-auto pr-1">
         {drafts.map((d) => (
-          <div key={d.key} className={d.include ? "plan-task" : "plan-task dropped"} data-testid="plan-task">
-            <div className="plan-task-head">
+          <div key={d.key} className={d.include ? "plan-task flex flex-col gap-1.5 p-2.5 [border-radius:var(--r-l)] [border:1px_solid_var(--border)] [background:var(--panel-raised)] [&.dropped]:[opacity:0.55]" : "plan-task flex flex-col gap-1.5 p-2.5 [border-radius:var(--r-l)] [border:1px_solid_var(--border)] [background:var(--panel-raised)] [&.dropped]:[opacity:0.55] dropped"} data-testid="plan-task">
+            <div className="plan-task-head flex items-center gap-2">
               <label className="plan-include" title="去掉的任务不会建">
                 <input type="checkbox" checked={d.include} onChange={(e) => change(d.key, { include: e.target.checked })} aria-label={`采用「${d.title}」`} />
               </label>
-              <input className="field plan-title" aria-label="任务名" value={d.title} disabled={!d.include} onChange={(e) => change(d.key, { title: e.target.value })} />
-              <select className="field plan-select" aria-label="项目" value={d.workspaceId} disabled={!d.include} onChange={(e) => change(d.key, { workspaceId: e.target.value })}>
+              <input className="field [html_&]:font-normal plan-title flex-1 min-w-0 font-semibold" aria-label="任务名" value={d.title} disabled={!d.include} onChange={(e) => change(d.key, { title: e.target.value })} />
+              <select className="field plan-select w-35 flex-none" aria-label="项目" value={d.workspaceId} disabled={!d.include} onChange={(e) => change(d.key, { workspaceId: e.target.value })}>
                 {projects.map((w) => (
                   <option key={w.id} value={w.id}>
                     {isCommon(w) ? "未指定项目" : w.name}
                   </option>
                 ))}
               </select>
-              <select className="field plan-select" aria-label="模型" value={d.profileId ?? ""} disabled={!d.include} onChange={(e) => change(d.key, { profileId: e.target.value })}>
+              <select className="field plan-select w-35 flex-none" aria-label="模型" value={d.profileId ?? ""} disabled={!d.include} onChange={(e) => change(d.key, { profileId: e.target.value })}>
                 {models.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.label}
@@ -100,20 +100,20 @@ export function PlanDialog({ link, plan, workspaces, profiles, onClose }: { link
             </div>
             {/* The proposed model and effort, while the proposed account stays (another account: its defaults). */}
             {d.options && d.profileId === plan.tasks.find((t) => t.key === d.key)?.profileId && (
-              <span className="plan-deps" data-testid="plan-options">
+              <span className="plan-deps text-[12px] [color:var(--text-dim)]" data-testid="plan-options">
                 {[d.options.model ? `型号 ${d.options.model}` : "", d.options.effort ? `思考强度 ${effortLabel(d.options.effort)}` : ""].filter(Boolean).join(" · ")}
               </span>
             )}
-            {d.dependsOn.length > 0 && <span className="plan-deps">依赖：{d.dependsOn.map(titleOf).join("、")}</span>}
+            {d.dependsOn.length > 0 && <span className="plan-deps text-[12px] [color:var(--text-dim)]">依赖：{d.dependsOn.map(titleOf).join("、")}</span>}
             {d.include && (
               <>
-                <label className="plan-field">
-                  <span className="plan-lab">说明</span>
-                  <textarea className="side-textarea plan-text" aria-label="说明" rows={2} placeholder="显示在画布卡片上" value={d.description ?? ""} onChange={(e) => change(d.key, { description: e.target.value })} />
+                <label className="plan-field flex flex-col gap-0.75">
+                  <span className="plan-lab text-[11.5px] [color:var(--text-dim)]">说明</span>
+                  <textarea className="side-textarea [padding:8px_10px] [border-radius:8px] [border:1px_solid_var(--border)] [background:var(--panel)] [color:var(--text)] text-[13px] [resize:vertical] plan-text min-h-0 [&:not(amo-x)]:text-[12.5px]" aria-label="说明" rows={2} placeholder="显示在画布卡片上" value={d.description ?? ""} onChange={(e) => change(d.key, { description: e.target.value })} />
                 </label>
-                <label className="plan-field">
-                  <span className="plan-lab">第一句话</span>
-                  <textarea className="side-textarea plan-text" aria-label="第一句话" rows={3} placeholder="立刻开跑时发给它的会话" value={d.firstMessage ?? ""} onChange={(e) => change(d.key, { firstMessage: e.target.value })} />
+                <label className="plan-field flex flex-col gap-0.75">
+                  <span className="plan-lab text-[11.5px] [color:var(--text-dim)]">第一句话</span>
+                  <textarea className="side-textarea [padding:8px_10px] [border-radius:8px] [border:1px_solid_var(--border)] [background:var(--panel)] [color:var(--text)] text-[13px] [resize:vertical] plan-text min-h-0 [&:not(amo-x)]:text-[12.5px]" aria-label="第一句话" rows={3} placeholder="立刻开跑时发给它的会话" value={d.firstMessage ?? ""} onChange={(e) => change(d.key, { firstMessage: e.target.value })} />
                 </label>
               </>
             )}
@@ -126,8 +126,8 @@ export function PlanDialog({ link, plan, workspaces, profiles, onClose }: { link
         </span>
       )}
       {dismissing !== null ? (
-        <div className="plan-actions">
-          <input className="field plan-note" aria-label="不采用的原因" placeholder="告诉主控为什么（可以不写）" value={dismissing} autoFocus onChange={(e) => setDismissing(e.target.value)} />
+        <div className="plan-actions flex items-center gap-2">
+          <input className="field plan-note flex-1" aria-label="不采用的原因" placeholder="告诉主控为什么（可以不写）" value={dismissing} autoFocus onChange={(e) => setDismissing(e.target.value)} />
           <button type="button" className="btn-ghost" onClick={() => setDismissing(null)}>
             返回
           </button>
@@ -136,12 +136,12 @@ export function PlanDialog({ link, plan, workspaces, profiles, onClose }: { link
           </button>
         </div>
       ) : (
-        <div className="plan-actions">
+        <div className="plan-actions flex items-center gap-2">
           <button type="button" className="btn-ghost" disabled={busy} onClick={() => setDismissing("")} data-testid="plan-dismiss">
             不采用…
           </button>
-          <span className="spacer" />
-          <span className="settings-hint">建 {kept} 个任务，放上画布并连好依赖</span>
+          <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
+          <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">建 {kept} 个任务，放上画布并连好依赖</span>
           <button type="button" className="btn-ghost" disabled={busy || !kept} title="建好任务，放在待办里，等你开始" onClick={() => void accept(false)} data-testid="plan-accept-todo">
             放进待办
           </button>

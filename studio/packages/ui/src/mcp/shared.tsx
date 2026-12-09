@@ -35,7 +35,7 @@ export function McpStatus({ status }: { status?: McpServerStatusSeen | undefined
         ? (status.error ?? "检查命令或地址")
         : `最近一次：${new Date(status.at).toLocaleString()}`;
   return (
-    <span className={`mcp-status mcp-status-${status.status}`} title={hint} data-testid="mcp-status">
+    <span className={`mcp-status [font-size:var(--fs-cap)] [color:var(--text-dim)] whitespace-nowrap mcp-status-${status.status}`} title={hint} data-testid="mcp-status">
       {s.mark} {s.text}
     </span>
   );
@@ -57,7 +57,7 @@ export function ChoiceChips({ entry, aboveLabel, disabled, onChange }: { entry: 
     ["off", "关", false],
   ];
   return (
-    <span className="chips mcp-choice" role="radiogroup" aria-label={`${entry.name} 开不开`}>
+    <span className="chips [html_&[role='radiogroup']]:gap-0 [html_&[role='radiogroup']]:justify-start mcp-choice flex-none justify-end gap-1" role="radiogroup" aria-label={`${entry.name} 开不开`}>
       {options.map(([id, label, value]) => (
         <button key={id} type="button" role="radio" className="chip small" aria-checked={current === id} aria-pressed={current === id} disabled={disabled} onClick={() => current !== id && onChange(value)} data-testid={`mcp-choice-${entry.name}-${id}`}>
           {label}
@@ -70,17 +70,17 @@ export function ChoiceChips({ entry, aboveLabel, disabled, onChange }: { entry: 
 /** One server's line: name, where it is from, what it runs, its note and status; `children` is the control. */
 export function EntryLine({ entry, children }: { entry: McpEntry; children?: React.ReactNode }) {
   return (
-    <div className="mcp-entry" data-testid={`mcp-entry-${entry.name}`} data-on={entry.on || undefined}>
-      <div className="mcp-entry-main">
-        <span className="mcp-name">{entry.name}</span>
-        <span className="mcp-source">{sourceLabel(entry)}</span>
+    <div className="mcp-entry flex items-center gap-2.5 [padding:6px_8px] [border-radius:var(--r-m)] hover:[background:var(--menu-hover)] [.mcp-tray-list_&]:[padding:4px_6px] [.mcp-tray-list_label&]:cursor-pointer" data-testid={`mcp-entry-${entry.name}`} data-on={entry.on || undefined}>
+      <div className="mcp-entry-main flex items-baseline gap-2 flex-wrap flex-1 min-w-0">
+        <span className="mcp-name font-semibold [font-family:var(--font-code)] text-[13px]">{entry.name}</span>
+        <span className="mcp-source [font-size:var(--fs-cap)] [color:var(--text-faint)]">{sourceLabel(entry)}</span>
         <McpStatus status={entry.status} />
         {entry.summary && (
-          <code className="mcp-summary" title={entry.summary}>
+          <code className="mcp-summary [font-family:var(--font-code)] text-[11.5px] [color:var(--text-dim)] max-w-full overflow-hidden text-ellipsis whitespace-nowrap [flex-basis:100%]" title={entry.summary}>
             {entry.summary}
           </code>
         )}
-        {entry.note && <span className="settings-hint mcp-note">{entry.note}</span>}
+        {entry.note && <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0] mcp-note [flex-basis:100%]">{entry.note}</span>}
       </div>
       {children}
     </div>

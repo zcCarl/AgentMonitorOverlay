@@ -41,48 +41,48 @@ export function McpPage({ link }: { link: HostLink }) {
   }
 
   const setGlobal = (body: { loadLocal?: boolean; choices?: McpChoices }) => run(() => call(link, "PUT /api/mcp", {}, body));
-  if (!state) return <section className="settings-section">{error ? <span className="form-error">{error}</span> : <span className="settings-hint">正在读取…</span>}</section>;
+  if (!state) return <section className="settings-section flex flex-col gap-2 pt-3 [border-top:1px_solid_var(--border)] [.settings-page_>_&:first-child]:[border-top:none] [.settings-page_>_&:first-child]:pt-0 [.models-detail_>_&:first-of-type]:[border-top:none] [.models-detail_>_&:first-of-type]:pt-0 [.channel-page_>_&:first-child]:[border-top:none] [.channel-page_>_&:first-child]:pt-0 [&_>_.chips]:justify-start">{error ? <span className="form-error">{error}</span> : <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">正在读取…</span>}</section>;
   const own = state.entries.filter((e) => e.source !== "studio");
 
   return (
     <>
-      <section className="settings-section" aria-label="MCP">
-        <span className="settings-heading">MCP</span>
-        <span className="settings-hint">
+      <section className="settings-section flex flex-col gap-2 pt-3 [border-top:1px_solid_var(--border)] [.settings-page_>_&:first-child]:[border-top:none] [.settings-page_>_&:first-child]:pt-0 [.models-detail_>_&:first-of-type]:[border-top:none] [.models-detail_>_&:first-of-type]:pt-0 [.channel-page_>_&:first-child]:[border-top:none] [.channel-page_>_&:first-child]:pt-0 [&_>_.chips]:justify-start" aria-label="MCP">
+        <span className="settings-heading [font-family:var(--font-display)] font-bold">MCP</span>
+        <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">
           会话除了 Studio 自带的 amo，还能用哪些 MCP。这里是全局的默认；某个项目可以在「编辑项目」里另外开关，某个会话可以在输入框上方的「MCP」按钮里开关。改了以后，正在运行的 Claude 会话下一次调用工具就能用上 Studio 里加的；换掉本机配置的那几个，要等这一轮回复结束后从下一条消息起生效。DeepSeek 会话从下一条消息起生效。Codex 只用 Studio 里加的、全局开着的，要等 Codex 下次启动（比如重启 Studio）才生效，也不能按项目或会话开关。
         </span>
-        <label className="settings-row feature-row">
+        <label className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5 feature-row items-start cursor-pointer [&_input]:mt-0.75 [&.off]:[opacity:0.55] [&.off]:cursor-default">
           <input type="checkbox" checked={state.loadLocal} disabled={busy} onChange={(e) => void setGlobal({ loadLocal: e.target.checked })} data-testid="mcp-load-local" />
-          <span className="feature-text">
-            <span className="settings-label">加载本机已配置的 MCP</span>
-            <span className="settings-hint">
+          <span className="feature-text flex flex-col gap-0.5 flex-1 min-w-0">
+            <span className="settings-label text-[13px] [color:var(--text-dim)] min-w-12 [.maintenance-cli_&]:min-w-22 [.maintenance-cli_&]:flex-none [.subsession-field_>_&]:flex-none [.subsession-field_>_&]:w-19 [.subsession-field_>_&]:pt-1.25">加载本机已配置的 MCP</span>
+            <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">
               和在终端里开 Claude Code 一样：读 <code>{state.claudeConfig || "~/.claude.json"}</code> 里的 MCP（<code>claude mcp add</code> 加的就在这里）和项目里的 <code>.mcp.json</code>。Studio 只读这些文件，不会改。关掉后只用下面 Studio 里加的。
             </span>
           </span>
         </label>
       </section>
 
-      <section className="settings-section" aria-label="Studio 的 MCP">
-        <div className="settings-row">
-          <span className="settings-heading">Studio 里加的</span>
-          <span className="spacer" />
+      <section className="settings-section flex flex-col gap-2 pt-3 [border-top:1px_solid_var(--border)] [.settings-page_>_&:first-child]:[border-top:none] [.settings-page_>_&:first-child]:pt-0 [.models-detail_>_&:first-of-type]:[border-top:none] [.models-detail_>_&:first-of-type]:pt-0 [.channel-page_>_&:first-child]:[border-top:none] [.channel-page_>_&:first-child]:pt-0 [&_>_.chips]:justify-start" aria-label="Studio 的 MCP">
+        <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5">
+          <span className="settings-heading [font-family:var(--font-display)] font-bold">Studio 里加的</span>
+          <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
           {editing === null && (
             <button type="button" className="btn-ghost small" onClick={() => setEditing("new")} disabled={busy} data-testid="mcp-add">
               添加 MCP
             </button>
           )}
         </div>
-        <span className="settings-hint">三种模型都能用。也可以直接在会话里跟 AI 说「帮我接入 xxx MCP」，它会把配置发给你确认后加进来。密钥存在 Windows 凭据管理器里，AI 看不到。</span>
+        <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">三种模型都能用。也可以直接在会话里跟 AI 说「帮我接入 xxx MCP」，它会把配置发给你确认后加进来。密钥存在 Windows 凭据管理器里，AI 看不到。</span>
         {editing === "new" && <ServerForm link={link} onDone={() => (setEditing(null), reload())} />}
-        <div className="mcp-list">
-          {state.servers.length === 0 && editing !== "new" && <span className="settings-hint">还没有。</span>}
+        <div className="mcp-list flex flex-col gap-0.5">
+          {state.servers.length === 0 && editing !== "new" && <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">还没有。</span>}
           {state.servers.map((s) => {
             const entry = state.entries.find((e) => e.serverId === s.id);
             if (editing !== "new" && editing?.id === s.id) return <ServerForm key={s.id} link={link} server={s} onDone={() => (setEditing(null), reload())} />;
             return (
               <EntryLine key={s.id} entry={entry ?? { name: s.name, source: "studio", summary: mcpSummary(s.spec), on: s.on, inherited: s.on, ...(s.note ? { note: s.note } : {}) }}>
-                <span className="mcp-actions">
-                  <label className="settings-hint" title="不勾：只在单独打开它的项目或会话里用">
+                <span className="mcp-actions flex gap-1 flex-none items-center">
+                  <label className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]" title="不勾：只在单独打开它的项目或会话里用">
                     <input type="checkbox" checked={s.on} disabled={busy} onChange={(e) => void run(() => call(link, "PATCH /api/mcp/servers/:id", { id: s.id }, { on: e.target.checked }))} data-testid={`mcp-default-${s.name}`} /> 默认启用
                   </label>
                   <button type="button" className="btn-ghost small" disabled={busy} onClick={() => setEditing(s)} data-testid={`mcp-edit-${s.name}`}>
@@ -105,13 +105,13 @@ export function McpPage({ link }: { link: HostLink }) {
       </section>
 
       {state.loadLocal && (
-        <section className="settings-section" aria-label="本机配置的 MCP">
-          <span className="settings-heading">本机配置的</span>
-          <span className="settings-hint">
+        <section className="settings-section flex flex-col gap-2 pt-3 [border-top:1px_solid_var(--border)] [.settings-page_>_&:first-child]:[border-top:none] [.settings-page_>_&:first-child]:pt-0 [.models-detail_>_&:first-of-type]:[border-top:none] [.models-detail_>_&:first-of-type]:pt-0 [.channel-page_>_&:first-child]:[border-top:none] [.channel-page_>_&:first-child]:pt-0 [&_>_.chips]:justify-start" aria-label="本机配置的 MCP">
+          <span className="settings-heading [font-family:var(--font-display)] font-bold">本机配置的</span>
+          <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">
             你的 Claude Code 里配置的用户级 MCP，以及 Claude 会话里见过的（插件、claude.ai 连接器等）。只属于某个项目的，在那个项目的「编辑项目」里看。「默认」是没人改过时的样子：<code>amo-relay</code> 和 Studio 自带的中转功能重复，默认不启用。
           </span>
-          <div className="mcp-list">
-            {own.length === 0 && <span className="settings-hint">没有找到。</span>}
+          <div className="mcp-list flex flex-col gap-0.5">
+            {own.length === 0 && <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">没有找到。</span>}
             {own.map((e) => (
               <EntryLine key={e.name} entry={e}>
                 <ChoiceChips entry={e} aboveLabel="默认" disabled={busy} onChange={(choice) => void setGlobal({ choices: { [e.name]: choice } })} />
@@ -163,17 +163,17 @@ function ServerForm({ link, server, onDone }: { link: HostLink; server?: StudioM
   }
 
   return (
-    <div className="mcp-form" data-testid="mcp-form">
-      <label className="stack-field">
+    <div className="mcp-form flex flex-col gap-2 p-2.5 [border:1px_solid_var(--border)] [border-radius:var(--r-l)] [background:var(--panel-raised)] [&_textarea]:[font-family:var(--font-code)] [&_textarea]:text-[12px] [&_textarea]:min-h-30 [&_textarea]:[resize:vertical]" data-testid="mcp-form">
+      <label className="stack-field flex flex-col gap-1 text-[11px] [color:var(--text-dim)] [&_select]:[height:var(--ctl-s)] [&_select]:[padding:0_6px] [&_select]:[border-radius:var(--r-btn)] [&_select]:[border:1px_solid_var(--border-strong)] [&_select]:[background:var(--panel)] [&_select]:[color:var(--text)] [&_select]:[font-size:var(--fs-cap)] [.canvas-detail_&_select]:min-w-0 [.duty-form_&_.field]:w-full">
         名字{server ? "" : "（粘贴的 JSON 里带名字时可以留空）"}
         <input className="field" value={name} onChange={(e) => setName(e.target.value)} placeholder="例如 figma" data-testid="mcp-form-name" />
       </label>
-      <label className="stack-field">
+      <label className="stack-field flex flex-col gap-1 text-[11px] [color:var(--text-dim)] [&_select]:[height:var(--ctl-s)] [&_select]:[padding:0_6px] [&_select]:[border-radius:var(--r-btn)] [&_select]:[border:1px_solid_var(--border-strong)] [&_select]:[background:var(--panel)] [&_select]:[color:var(--text)] [&_select]:[font-size:var(--fs-cap)] [.canvas-detail_&_select]:min-w-0 [.duty-form_&_.field]:w-full">
         配置（MCP 文档里给的 JSON，和 Claude Code 的 mcpServers 一样）
         <textarea className="field" value={json} onChange={(e) => setJson(e.target.value)} placeholder={EXAMPLE} spellCheck={false} data-testid="mcp-form-json" />
       </label>
-      {server && <span className="settings-hint">显示成 {MCP_SECRET_MASK} 的是已保存的密钥，不改就原样保留。</span>}
-      <label className="stack-field">
+      {server && <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">显示成 {MCP_SECRET_MASK} 的是已保存的密钥，不改就原样保留。</span>}
+      <label className="stack-field flex flex-col gap-1 text-[11px] [color:var(--text-dim)] [&_select]:[height:var(--ctl-s)] [&_select]:[padding:0_6px] [&_select]:[border-radius:var(--r-btn)] [&_select]:[border:1px_solid_var(--border-strong)] [&_select]:[background:var(--panel)] [&_select]:[color:var(--text)] [&_select]:[font-size:var(--fs-cap)] [.canvas-detail_&_select]:min-w-0 [.duty-form_&_.field]:w-full">
         备注（可以留空）
         <input className="field" value={note} onChange={(e) => setNote(e.target.value)} placeholder="例如：生图，用公司的账号" />
       </label>
@@ -182,7 +182,7 @@ function ServerForm({ link, server, onDone }: { link: HostLink; server?: StudioM
           {error}
         </span>
       )}
-      <div className="settings-row end">
+      <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5 end">
         <button type="button" className="btn-ghost small" onClick={onDone} disabled={busy}>
           取消
         </button>

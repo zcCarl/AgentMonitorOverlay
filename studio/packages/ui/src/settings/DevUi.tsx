@@ -29,14 +29,14 @@ export function DevUiSection({ link, dir }: { link: HostLink; dir: string | null
   }
 
   return (
-    <section className="settings-section" aria-label="开发界面目录">
-      <span className="settings-heading">开发界面目录</span>
-      <span className="settings-hint">
+    <section className="settings-section flex flex-col gap-2 pt-3 [border-top:1px_solid_var(--border)] [.settings-page_>_&:first-child]:[border-top:none] [.settings-page_>_&:first-child]:pt-0 [.models-detail_>_&:first-of-type]:[border-top:none] [.models-detail_>_&:first-of-type]:pt-0 [.channel-page_>_&:first-child]:[border-top:none] [.channel-page_>_&:first-child]:pt-0 [&_>_.chips]:justify-start" aria-label="开发界面目录">
+      <span className="settings-heading [font-family:var(--font-display)] font-bold">开发界面目录</span>
+      <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">
         开发 Studio 界面时用：填一个构建好的界面目录（里面有 index.html，比如某个 worktree 的 studio\packages\ui\dist），Studio 的窗口就从那里载入界面，那边重新构建后按「重新载入」就能看到，不用发版、不用重启。只换界面，后台（Host）和会话不受影响。重启 Studio 后自动回到安装版的界面。
       </span>
-      <div className="settings-row">
+      <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5">
         <input
-          className="field mono dev-ui-input"
+          className="field mono dev-ui-input flex-1 min-w-0"
           value={text}
           spellCheck={false}
           disabled={busy}
@@ -71,8 +71,8 @@ export function DevUiBar({ link, dir }: { link: HostLink; dir: string | null }) 
   const [busy, setBusy] = useState(false);
   if (!dir) return null;
   return (
-    <div className="dev-ui-bar" role="status" data-testid="dev-ui-bar">
-      <span className="dev-ui-bar-text">
+    <div className="dev-ui-bar flex items-center gap-2 [padding:3px_calc(10px_+_var(--window-controls-width,0px))_3px_10px] [background:var(--attention-bg)] [border-bottom:1px_solid_var(--attention-border)] [color:var(--text)] [font-size:var(--fs-sm)] flex-none [&_code]:[font-family:var(--font-code)]" role="status" data-testid="dev-ui-bar">
+      <span className="dev-ui-bar-text flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">
         界面来自开发目录 <code title={dir}>{dir}</code>（重启 Studio 后自动恢复安装版）
       </span>
       <button type="button" className="btn-ghost small" onClick={() => void reloadAll()} data-testid="dev-ui-reload">

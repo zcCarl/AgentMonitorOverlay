@@ -214,7 +214,7 @@ test("历史 opened from a commit's window marks that commit [CURRENT] and start
   const picker = shown.getByTestId("commit-picker");
   const current = picker.locator(`[data-testid="commit-row"][data-sha="${old}"]`);
   await expect(current).toContainText("[CURRENT]");
-  await expect(current).toHaveClass(/current/);
+  await expect(current).toHaveClass(/(^|\s)current(\s|$)/);
   await expect(current).toHaveAttribute("aria-selected", "true");
   await expect(picker.getByTestId("commit-current")).toHaveCount(1);
   await expect

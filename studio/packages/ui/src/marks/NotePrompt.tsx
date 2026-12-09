@@ -55,8 +55,8 @@ function NoteDialog({ ask }: { ask: Ask }) {
     // Esc closes it without a bookmark (and stays here, not closing what is underneath); a click outside does nothing.
     <Modal
       portal
-      backdropClassName="confirm-backdrop bookmark-note-backdrop"
-      className="confirm-modal bookmark-note"
+      backdropClassName="confirm-backdrop bookmark-note-backdrop z-210"
+      className="confirm-modal bookmark-note w-110 [&_textarea.field]:[resize:vertical] [&_textarea.field]:min-h-18 [&_textarea.field]:[font-style:inherit] [&_textarea.field]:[font-variant:inherit] [&_textarea.field]:[font-weight:inherit] [&_textarea.field]:[font-size:inherit] [&_textarea.field]:[font-family:inherit] [&_textarea.field]:[line-height:var(--lh)]"
       labelledBy="bookmark-note-title"
       testId="bookmark-note"
       closeOnBackdrop={false}
@@ -70,12 +70,12 @@ function NoteDialog({ ask }: { ask: Ask }) {
         <span className="modal-title" id="bookmark-note-title">
           书签说明
         </span>
-        <span className="spacer" />
+        <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
         <button type="button" className="icon-btn" aria-label="不加书签" title="不加书签（Esc）" onClick={() => close(null)} data-testid="bookmark-note-cancel">
           ×
         </button>
       </div>
-      <span className="bookmark-note-subject" title={ask.subject}>
+      <span className="bookmark-note-subject min-w-0 overflow-hidden text-ellipsis whitespace-nowrap [font-size:var(--fs-sm)] [color:var(--text-dim)]" title={ask.subject}>
         {ask.subject}
       </span>
       <textarea
@@ -94,7 +94,7 @@ function NoteDialog({ ask }: { ask: Ask }) {
         }}
         data-testid="bookmark-note-text"
       />
-      <div className="settings-row end">
+      <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5 end">
         <button type="submit" className="btn-primary small" title="确认（Ctrl+Enter）" data-testid="bookmark-note-ok">
           确认
         </button>

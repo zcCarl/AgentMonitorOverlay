@@ -398,10 +398,10 @@ export function CanvasPage({ link, topic, tasks, allTasks = tasks, topics = [top
   const handlesOf = (nodeId: Id) => (
     <>
       {CANVAS_SIDES.map((side) => (
-        <span key={side} className="canvas-handle" data-side={side} title="拖到另一张卡片上，连一条线" onMouseDown={(e) => startConnect(e, nodeId, side)} onDoubleClick={(e) => e.stopPropagation()} data-testid="canvas-handle" />
+        <span key={side} className="canvas-handle absolute z-3 w-2.5 h-2.5 [margin:-6px_0_0_-6px] [border-radius:50%] [box-sizing:content-box] [border:1.5px_solid_var(--link-line)] [background:var(--panel)] opacity-0 [cursor:crosshair] [transition:opacity_0.12s,transform_0.12s] data-[side=top]:[left:50%] data-[side=top]:top-0 data-[side=bottom]:[left:50%] data-[side=bottom]:[top:100%] data-[side=left]:left-0 data-[side=left]:[top:50%] data-[side=right]:[left:100%] data-[side=right]:[top:50%] [.canvas-card:hover_&]:opacity-100 [.canvas-note:hover_&]:opacity-100 [.canvas-card.selected_&]:opacity-100 [.canvas-note.selected_&]:opacity-100 [.canvas-viewport[data-connecting]_&]:opacity-100 hover:[transform:scale(1.35)] hover:[background:var(--primary)] hover:[border-color:var(--primary)]" data-side={side} title="拖到另一张卡片上，连一条线" onMouseDown={(e) => startConnect(e, nodeId, side)} onDoubleClick={(e) => e.stopPropagation()} data-testid="canvas-handle" />
       ))}
       <span
-        className="canvas-card-resize"
+        className="canvas-card-resize absolute z-3 right-0.25 bottom-0.25 w-3 h-3 box-border [cursor:nwse-resize] opacity-0 [border-right-width:2px] [border-right-style:solid] [border-right-color:var(--resize)] [border-bottom-width:2px] [border-bottom-style:solid] [border-bottom-color:var(--resize)] [border-radius:0_0_6px_0] [transition:opacity_0.12s] [.canvas-card:hover_&]:opacity-100 [.canvas-note:hover_&]:opacity-100 [.canvas-card.selected_&]:opacity-100 [.canvas-note.selected_&]:opacity-100 hover:[border-color:var(--primary)]"
         aria-label="调整卡片大小"
         title="拖动调整卡片大小；双击恢复原来的大小"
         onMouseDown={(e) => startResize(e, nodeId)}
@@ -705,36 +705,36 @@ export function CanvasPage({ link, topic, tasks, allTasks = tasks, topics = [top
   const detailAvoid = selectedRect && !compact ? (shown?.nodes ?? []).filter((n) => !(selection?.kind === "node" && n.id === selection.id)).map((n) => onScreen(rectOf(n))) : [];
 
   return (
-    <section className="canvas-page" aria-label="画布">
-      <div className="toaster">
+    <section className="canvas-page flex-1 flex flex-col min-h-0 p-0 [--mark-red:#d64545] [--mark-yellow:#d9a300] [--mark-green:#2f9e44] [--mark-blue:#3b6fd8] [.canvas-mini_&]:flex-1 [.canvas-mini_&]:min-h-0" aria-label="画布">
+      <div className="toaster fixed top-16 [left:50%] [transform:translateX(-50%)] z-80 flex flex-col items-center gap-1.5 [width:max-content] [max-width:min(560px,calc(100vw_-_32px))] pointer-events-none">
       {conflict && (
         <div role="status" className="toast" data-testid="canvas-conflict">
           <span>画布刚在别处更新过，已载入最新内容，刚才的改动没有保存。</span>
-          <button type="button" className="toast-close" aria-label="关闭提示" onClick={dismissConflict}>
+          <button type="button" className="toast-close absolute top-1.5 right-2 border-0 bg-transparent [color:var(--text-dim)] text-[16px] cursor-pointer" aria-label="关闭提示" onClick={dismissConflict}>
             ×
           </button>
         </div>
       )}
       {error && (
-        <div role="alert" className="toast toast-error" data-testid="canvas-error">
+        <div role="alert" className="toast toast-error [background:var(--error-bg)] [border-color:var(--error-border)] [color:var(--error-text)]" data-testid="canvas-error">
           <span>画布没有保存，已载入最新内容：{error}</span>
-          <button type="button" className="toast-close" aria-label="关闭提示" onClick={dismissError}>
+          <button type="button" className="toast-close absolute top-1.5 right-2 border-0 bg-transparent [color:var(--text-dim)] text-[16px] cursor-pointer" aria-label="关闭提示" onClick={dismissError}>
             ×
           </button>
         </div>
       )}
       {notice && (
-        <div role={notice.error ? "alert" : "status"} className={notice.error ? "toast toast-error" : "toast"} data-testid="canvas-notice">
+        <div role={notice.error ? "alert" : "status"} className={notice.error ? "toast toast-error [background:var(--error-bg)] [border-color:var(--error-border)] [color:var(--error-text)]" : "toast"} data-testid="canvas-notice">
           <span>{notice.text}</span>
-          <button type="button" className="toast-close" aria-label="关闭提示" onClick={() => setNotice(null)}>
+          <button type="button" className="toast-close absolute top-1.5 right-2 border-0 bg-transparent [color:var(--text-dim)] text-[16px] cursor-pointer" aria-label="关闭提示" onClick={() => setNotice(null)}>
             ×
           </button>
         </div>
       )}
       </div>
-      <div className="canvas-row">
+      <div className="canvas-row flex-1 min-h-0 flex">
       <div
-        className={drag?.kind === "pan" ? "canvas-viewport panning" : "canvas-viewport"}
+        className={drag?.kind === "pan" ? "canvas-viewport flex-1 min-h-0 relative [border-radius:var(--r-l)] [border:1px_solid_var(--border)] [background-color:var(--canvas-bg)] [background-image:radial-gradient(var(--canvas-dot)_1px,transparent_1.4px)] [background-size:20px_20px] cursor-grab [&.panning]:[cursor:grabbing] [.canvas-row_&]:m-3 [&:not(amo-x)]:data-[connecting]:[cursor:crosshair] [overflow:clip] [.canvas-mini_.canvas-row_&]:m-1.5 [&_.canvas-side-toggle]:absolute [&_.canvas-side-toggle]:right-3 [&_.canvas-side-toggle]:top-3 [&_.canvas-side-toggle]:z-5 [&_.canvas-side-toggle]:[background:var(--chip)] [&_.canvas-side-toggle[aria-pressed='true']]:[background:var(--tint)] panning" : "canvas-viewport flex-1 min-h-0 relative [border-radius:var(--r-l)] [border:1px_solid_var(--border)] [background-color:var(--canvas-bg)] [background-image:radial-gradient(var(--canvas-dot)_1px,transparent_1.4px)] [background-size:20px_20px] cursor-grab [&.panning]:[cursor:grabbing] [.canvas-row_&]:m-3 [&:not(amo-x)]:data-[connecting]:[cursor:crosshair] [overflow:clip] [.canvas-mini_.canvas-row_&]:m-1.5 [&_.canvas-side-toggle]:absolute [&_.canvas-side-toggle]:right-3 [&_.canvas-side-toggle]:top-3 [&_.canvas-side-toggle]:z-5 [&_.canvas-side-toggle]:[background:var(--chip)] [&_.canvas-side-toggle[aria-pressed='true']]:[background:var(--tint)]"}
         ref={viewport}
         style={gridStyle(view)}
         onMouseDown={startPan}
@@ -743,24 +743,24 @@ export function CanvasPage({ link, topic, tasks, allTasks = tasks, topics = [top
         data-linking={linkFrom ? "true" : undefined}
         data-connecting={drawing ? "true" : undefined}
       >
-        <div className="canvas-world" ref={world} data-testid="canvas-world" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})` }}>
+        <div className="canvas-world absolute left-0 top-0 w-0.25 h-0.25 [transform-origin:0_0]" ref={world} data-testid="canvas-world" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})` }}>
           {shown?.groups.map((g) => (
             <div
               key={g.id}
-              className={selection?.kind === "group" && selection.id === g.id ? "canvas-group selected" : "canvas-group"}
+              className={selection?.kind === "group" && selection.id === g.id ? "canvas-group absolute box-border [border-radius:var(--r-l)] [border:1px_solid_var(--group-border)] [background:var(--group-bg)] [&.selected]:[border-color:var(--primary)] data-[color=red]:[--mark:var(--mark-red)] data-[color=yellow]:[--mark:var(--mark-yellow)] data-[color=green]:[--mark:var(--mark-green)] data-[color=blue]:[--mark:var(--mark-blue)] [&:not(amo-x)]:data-[color]:[border:2px_solid_var(--mark)] selected" : "canvas-group absolute box-border [border-radius:var(--r-l)] [border:1px_solid_var(--group-border)] [background:var(--group-bg)] [&.selected]:[border-color:var(--primary)] data-[color=red]:[--mark:var(--mark-red)] data-[color=yellow]:[--mark:var(--mark-yellow)] data-[color=green]:[--mark:var(--mark-green)] data-[color=blue]:[--mark:var(--mark-blue)] [&:not(amo-x)]:data-[color]:[border:2px_solid_var(--mark)]"}
               style={{ left: g.rect.x, top: g.rect.y, width: g.rect.w, height: g.rect.h }}
               data-testid="canvas-group"
               data-group-id={g.id}
               data-color={g.color}
               onContextMenu={(e) => groupMenu(e, g)}
             >
-              <div className="canvas-group-bar" style={{ height: GROUP_HEADER }} onMouseDown={(e) => startDrag(e, "group-move", g.id)} onDoubleClick={() => setRenaming(g.id)}>
+              <div className="canvas-group-bar flex items-center gap-2 [padding:0_12px] [border-radius:var(--r-l)_var(--r-l)_0_0] [border-bottom:1px_solid_var(--border)] cursor-grab [font-size:var(--fs-sm)] select-none [background:var(--group-bar)] [&_.grip]:[color:var(--grip)] [.canvas-group[data-color]_&]:[background:color-mix(in_srgb,var(--mark)_16%,var(--group-bar))] [.canvas-group[data-color]_&]:[border-bottom-color:color-mix(in_srgb,var(--mark)_45%,var(--border))]" style={{ height: GROUP_HEADER }} onMouseDown={(e) => startDrag(e, "group-move", g.id)} onDoubleClick={() => setRenaming(g.id)}>
                 <span className="grip" aria-hidden="true">
                   ⠿
                 </span>
                 {renaming === g.id ? (
                   <input
-                    className="group-rename"
+                    className="group-rename h-5.5 [padding:0_6px] [border-radius:5px] [border:1px_solid_var(--primary)] [background:var(--bg)] [color:var(--text)] text-[12.5px]"
                     aria-label="分组名称"
                     defaultValue={g.title}
                     autoFocus
@@ -776,17 +776,17 @@ export function CanvasPage({ link, topic, tasks, allTasks = tasks, topics = [top
                     }}
                   />
                 ) : (
-                  <span className="group-title">{g.title}</span>
+                  <span className="group-title font-semibold [color:var(--code-text)]">{g.title}</span>
                 )}
-                {g.workspaceId && <span className="group-ws">· {wsName(g.workspaceId)}</span>}
+                {g.workspaceId && <span className="group-ws [color:var(--text-dim)]">· {wsName(g.workspaceId)}</span>}
                 {g.workspaceId && activity.get(g.workspaceId) && (
-                  <span className={activity.get(g.workspaceId)!.idle ? "group-activity idle" : "group-activity busy"} data-testid="group-activity">
+                  <span className={activity.get(g.workspaceId)!.idle ? "group-activity ml-2 text-[11.5px] [padding:1px_7px] [border-radius:9px] [border:1px_solid_var(--border)] [color:var(--text-dim)] [&.idle]:[color:var(--running-text)] [&.idle]:[border-color:currentColor] [&:not(amo-x)]:[&.busy]:[color:var(--text-dim)] idle" : "group-activity ml-2 text-[11.5px] [padding:1px_7px] [border-radius:9px] [border:1px_solid_var(--border)] [color:var(--text-dim)] [&.idle]:[color:var(--running-text)] [&.idle]:[border-color:currentColor] [&:not(amo-x)]:[&.busy]:[color:var(--text-dim)] busy"} data-testid="group-activity">
                     {activity.get(g.workspaceId)!.idle ? "空闲" : `忙碌 · ${activity.get(g.workspaceId)!.busy} 个会话`}
                   </span>
                 )}
                 <button
                   type="button"
-                  className="group-remove soft-danger"
+                  className="group-remove ml-auto w-5.5 h-5.5 flex-none border-0 [border-radius:var(--r-s)] bg-transparent [color:var(--text-faint)] text-[16px] [line-height:1] cursor-pointer opacity-0 [transition:opacity_100ms_ease] [.canvas-group:hover_&]:opacity-100 [.canvas-group.selected_&]:opacity-100 focus-visible:opacity-100 hover:[background:var(--error-bg)] hover:[color:var(--error-text)] [.canvas-group-bar_&.soft-danger]:[color:var(--danger-text)] [.canvas-group-bar_&.soft-danger:hover]:[background:var(--danger-soft-bg)] [.canvas-group-bar_&.soft-danger:hover]:[color:var(--danger-soft-text)] [.canvas-group-bar_&.soft-danger:hover]:[box-shadow:inset_0_0_0_1px_var(--danger-soft-border)] soft-danger"
                   aria-label={`删除分组 ${g.title}`}
                   title="删除分组（会问卡片留下还是一起删）"
                   onMouseDown={(e) => e.stopPropagation()}
@@ -796,10 +796,10 @@ export function CanvasPage({ link, topic, tasks, allTasks = tasks, topics = [top
                   ×
                 </button>
               </div>
-              <div className="canvas-group-resize" aria-label="调整分组大小" onMouseDown={(e) => startDrag(e, "group-resize", g.id)} />
+              <div className="canvas-group-resize absolute right-0.5 bottom-0.5 w-3.5 h-3.5 [cursor:nwse-resize] [border-right-width:2px] [border-right-style:solid] [border-right-color:var(--resize)] [border-bottom-width:2px] [border-bottom-style:solid] [border-bottom-color:var(--resize)] [border-radius:0_0_6px_0]" aria-label="调整分组大小" onMouseDown={(e) => startDrag(e, "group-resize", g.id)} />
             </div>
           ))}
-          <svg className="canvas-edges" aria-hidden="true">
+          <svg className="canvas-edges absolute left-0 top-0 w-0.25 h-0.25 overflow-visible pointer-events-none" aria-hidden="true">
             <defs>
               <marker id="amo-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
                 <path d="M0 0 L10 5 L0 10 Z" style={{ fill: "var(--edge)" }} />
@@ -815,10 +815,10 @@ export function CanvasPage({ link, topic, tasks, allTasks = tasks, topics = [top
               const { d } = linkCurve(sidePoint(rectOf(from), l.fromSide), l.fromSide, sidePoint(rectOf(to), l.toSide), l.toSide);
               return (
                 <g key={l.id}>
-                  <path d={d} className="canvas-link" markerEnd="url(#amo-link-arrow)" data-testid="canvas-link" data-link-id={l.id} />
+                  <path d={d} className="canvas-link [fill:none] [stroke:var(--link-line)] [stroke-width:2] [&.drawing]:[stroke-dasharray:6_4]" markerEnd="url(#amo-link-arrow)" data-testid="canvas-link" data-link-id={l.id} />
                   <path
                     d={d}
-                    className="canvas-edge-hit canvas-link-hit"
+                    className="canvas-edge-hit [stroke:transparent] [stroke-width:12] [pointer-events:stroke] [cursor:context-menu] canvas-link-hit [fill:none] cursor-pointer"
                     onMouseDown={(ev) => ev.stopPropagation()}
                     onDoubleClick={() => setEditingLink(l.id)}
                     onContextMenu={(ev) => linkMenu(ev, l)}
@@ -831,7 +831,7 @@ export function CanvasPage({ link, topic, tasks, allTasks = tasks, topics = [top
               (() => {
                 const from = nodeById.get(drawing.from);
                 if (!from) return null;
-                return <path d={linkCurve(sidePoint(rectOf(from), drawing.side), drawing.side, drawing.at, null).d} className="canvas-link drawing" markerEnd="url(#amo-link-arrow)" data-testid="canvas-link-drawing" />;
+                return <path d={linkCurve(sidePoint(rectOf(from), drawing.side), drawing.side, drawing.at, null).d} className="canvas-link [fill:none] [stroke:var(--link-line)] [stroke-width:2] [&.drawing]:[stroke-dasharray:6_4] drawing" markerEnd="url(#amo-link-arrow)" data-testid="canvas-link-drawing" />;
               })()}
             {shown?.edges.map((e) => {
               const from = cardOf.get(e.from);
@@ -840,9 +840,9 @@ export function CanvasPage({ link, topic, tasks, allTasks = tasks, topics = [top
               const { a, b } = arrowBetween(from, to);
               return (
                 <g key={e.id}>
-                  <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="canvas-edge" markerEnd="url(#amo-arrow)" data-testid="canvas-edge" />
+                  <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="canvas-edge [stroke:var(--edge)] [stroke-width:1.6]" markerEnd="url(#amo-arrow)" data-testid="canvas-edge" />
                   {/* A wider, invisible line takes the right-click. */}
-                  <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="canvas-edge-hit" data-testid="canvas-edge-hit" onMouseDown={(ev) => ev.stopPropagation()} onContextMenu={(ev) => edgeMenu(ev, e.id, e.from, e.to)} />
+                  <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="canvas-edge-hit [stroke:transparent] [stroke-width:12] [pointer-events:stroke] [cursor:context-menu]" data-testid="canvas-edge-hit" onMouseDown={(ev) => ev.stopPropagation()} onContextMenu={(ev) => edgeMenu(ev, e.id, e.from, e.to)} />
                 </g>
               );
             })}
@@ -928,7 +928,7 @@ export function CanvasPage({ link, topic, tasks, allTasks = tasks, topics = [top
               return (
                 <input
                   key={l.id}
-                  className="canvas-link-input"
+                  className="canvas-link-input absolute z-4 [transform:translate(-50%,-50%)] max-w-55 [padding:2px_8px] [border-radius:6px] [background:var(--panel)] [color:var(--text)] text-[12.5px] [line-height:1.5] w-45 outline-none [border-width:1px] [border-style:solid] [border-color:var(--primary)]"
                   style={{ left: mid.x, top: mid.y }}
                   defaultValue={l.label ?? ""}
                   maxLength={CANVAS_LINK_LABEL_MAX}
@@ -952,7 +952,7 @@ export function CanvasPage({ link, topic, tasks, allTasks = tasks, topics = [top
             return (
               <div
                 key={l.id}
-                className="canvas-link-label"
+                className="canvas-link-label absolute z-4 [transform:translate(-50%,-50%)] max-w-55 [padding:2px_8px] [border-radius:6px] [border:1px_solid_var(--border)] [background:var(--panel)] [color:var(--text)] text-[12.5px] [line-height:1.5] [width:max-content] whitespace-pre-wrap wrap-anywhere text-center cursor-text [box-shadow:0_1px_0_var(--shadow-soft)]"
                 style={{ left: mid.x, top: mid.y }}
                 title="双击修改文字，右键看更多"
                 onMouseDown={(e) => e.stopPropagation()}
@@ -967,7 +967,7 @@ export function CanvasPage({ link, topic, tasks, allTasks = tasks, topics = [top
           <CalloutLayer callouts={callouts} sessions={sessions} anchor={anchorOf} onOpen={focusCallout} onClose={closeCallout} onMore={() => showTab("talk")} />
         </div>
 
-        <div className="canvas-tools" onMouseDown={(e) => e.stopPropagation()} onContextMenu={(e) => e.stopPropagation()}>
+        <div className="canvas-tools absolute left-3 top-3 flex gap-1.5 [&_.btn-ghost]:[background:var(--chip)] [&_.canvas-asking]:[border-color:var(--attention)] [&_.canvas-asking]:[color:var(--attention)] [&_.canvas-asking]:[background:var(--attention-bg)] [&_.canvas-asking]:font-semibold" onMouseDown={(e) => e.stopPropagation()} onContextMenu={(e) => e.stopPropagation()}>
           {!compact && (
           <>
           {onNewTask && (
@@ -1001,7 +1001,7 @@ export function CanvasPage({ link, topic, tasks, allTasks = tasks, topics = [top
         <PlanBanner link={link} plans={plans} tasks={allTasks} workspaces={workspaces} profiles={profiles} />
 
         {linkFrom && (
-          <div className="canvas-linking" role="status" data-testid="canvas-linking" onMouseDown={(e) => e.stopPropagation()}>
+          <div className="canvas-linking absolute [left:50%] top-3 [transform:translateX(-50%)] flex items-center gap-2.5 [padding:6px_12px] [border-radius:var(--r-l)] [border:1px_solid_var(--primary)] [background:var(--panel-float)] [box-shadow:0_8px_24px_var(--shadow)] [font-size:var(--fs-sm)]" role="status" data-testid="canvas-linking" onMouseDown={(e) => e.stopPropagation()}>
             点另一张任务卡片：它要等「{anyTaskById.get(linkFrom)?.title || "这个任务"}」做完才开始
             <button type="button" className="link-btn" onClick={() => setLinkFrom(null)}>
               取消（Esc）
@@ -1022,7 +1022,7 @@ export function CanvasPage({ link, topic, tasks, allTasks = tasks, topics = [top
           />
         )}
 
-        <div className="canvas-zoom" onMouseDown={(e) => e.stopPropagation()} onContextMenu={(e) => e.stopPropagation()}>
+        <div className="canvas-zoom absolute right-3 bottom-3 flex items-center gap-1 p-1 [border-radius:9px] [background:var(--chip)] [border:1px_solid_var(--border)] [&_button]:w-7 [&_button]:h-7 [&_button]:border-0 [&_button]:[border-radius:6px] [&_button]:bg-transparent [&_button]:[color:var(--text)] [&_button]:cursor-pointer [&_button.canvas-reset]:w-auto [&_button.canvas-reset]:[padding:0_8px] [&_button.canvas-reset]:[color:var(--text-dim)] [&_button.canvas-reset]:text-[12px] [&_span]:min-w-11 [&_span]:text-center [&_span]:text-[12px] [&_span]:[color:var(--text-dim)]" onMouseDown={(e) => e.stopPropagation()} onContextMenu={(e) => e.stopPropagation()}>
           <button type="button" aria-label="缩小" onClick={() => zoomCenter(1 / 1.2)}>
             −
           </button>
@@ -1037,11 +1037,11 @@ export function CanvasPage({ link, topic, tasks, allTasks = tasks, topics = [top
             复位
           </button>
         </div>
-        {!compact && <div className="canvas-hint">拖空白处移动视角 · 滚轮缩放 · 从卡片边上的圆点拖出连线 · 单击看详情 · 右键看更多操作 · 双击打开任务</div>}
+        {!compact && <div className="canvas-hint absolute left-3 bottom-3 text-[12px] [color:var(--text-dim)] pointer-events-none">拖空白处移动视角 · 滚轮缩放 · 从卡片边上的圆点拖出连线 · 单击看详情 · 右键看更多操作 · 双击打开任务</div>}
         {!compact && (
           <button
             type="button"
-            className="btn-ghost small sidebar-toggle canvas-side-toggle"
+            className="btn-ghost enabled:hover:[background:var(--panel-raised)] [&.soft-danger:hover:not(:disabled)]:[background:var(--danger-soft-bg)] [&.soft-danger:hover:not(:disabled)]:[border-color:var(--danger-soft-text)] [&.danger:hover:not(:disabled)]:[border-color:var(--error)] [html_&]:gap-1.5 [html_&:hover:not(:disabled)]:[background:var(--accent)] [html_&:hover:not(:disabled)]:[border-color:color-mix(in_srgb,var(--muted-foreground)_35%,transparent)] [html.dark_&]:[border-color:var(--input)] [html.dark_&]:[background:color-mix(in_srgb,var(--input)_30%,transparent)] [html.dark_&:hover:not(:disabled)]:[background:color-mix(in_srgb,var(--input)_50%,transparent)] [html_&:focus-visible]:[border-color:var(--ring)] small sidebar-toggle [&_svg]:[fill:none] [&_svg]:[stroke:currentColor] [&_svg]:[stroke-width:1.4] [&_svg]:[stroke-linecap:round] [&_svg]:[stroke-linejoin:round] inline-flex items-center gap-1.25 aria-pressed:[background:var(--tint)] aria-pressed:[border-color:var(--border-strong)] canvas-side-toggle"
             aria-pressed={sideOpen}
             title={sideOpen ? "收起侧栏" : "显示侧栏：整体待办、沟通、文档、书签、agent 视角"}
             onMouseDown={(e) => e.stopPropagation()}
@@ -1054,7 +1054,7 @@ export function CanvasPage({ link, topic, tasks, allTasks = tasks, topics = [top
               <path d="M10 2.5v11" />
             </svg>
             侧栏
-            {!sideOpen && openQuestions.length > 0 && <span className="sidebar-count" title={`${openQuestions.length} 个问题待你确认`}>{openQuestions.length}</span>}
+            {!sideOpen && openQuestions.length > 0 && <span className="sidebar-count [.thread-task-actions_&]:ml-0.25 min-w-4 h-4 [padding:0_4px] box-border [border-radius:8px] [background:var(--attention)] [color:#fff] text-[10.5px] font-semibold inline-flex items-center justify-center" title={`${openQuestions.length} 个问题待你确认`}>{openQuestions.length}</span>}
           </button>
         )}
         {shown && selection && !compact && (

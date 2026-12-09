@@ -4,7 +4,9 @@ import { call, type HostLink } from "../../host/client.js";
 import { Markdown } from "../../lib/markdown.js";
 import { IconChevronDown, IconChevronRight, IconEdit, IconPlan } from "../icons.js";
 import { isLongPlan, planTitle, type QuestionItem } from "./flow.js";
+import { BAR_BUTTON, BAR_BUTTON_MUTED, BAR_PRIMARY, PLAN, PLAN_BAR } from "./look.js";
 import { QuestionSeatContext } from "./QuestionRecord.js";
+import { cn } from "../../orca/lib/class-names.js";
 
 // Claude's plan review (ExitPlanMode, session permission 只做计划), after DSH's plan-review card (ui-user-questions,
 // MIT): the plan itself stays in the conversation as a card (Markdown, folded when long); the decision sits above
@@ -27,21 +29,21 @@ function PlanRow({ item, open }: { item: QuestionItem; open(itemId: string): voi
   const feedback = item.feedback ? splitAnnotationRefs(item.feedback) : null;
   const notes = feedback?.refs.length ?? 0;
   return (
-    <div className="plan-card plan-row" data-testid="plan-card" data-state={item.state} data-revised={item.feedback ? "" : undefined}>
-      <div className="plan-card-head">
+    <div data-orca className={cn(PLAN.card, "plan-row")} data-testid="plan-card" data-state={item.state} data-revised={item.feedback ? "" : undefined}>
+      <div className={PLAN.head}>
         <IconPlan />
-        <span className="plan-card-title" title={title}>
+        <span className={PLAN.title} title={title}>
           Claude 的计划{title ? `：${title}` : ""}
         </span>
-        <span className={`plan-card-state ${item.state}`}>{state}</span>
-        <button type="button" className={item.state === "pending" ? "btn-primary small" : "btn-ghost small"} onClick={() => open(item.id)} data-testid="plan-card-open">
+        <span className={PLAN.state(item.state)}>{state}</span>
+        <button type="button" className={item.state === "pending" ? BAR_PRIMARY : BAR_BUTTON} onClick={() => open(item.id)} data-testid="plan-card-open">
           查看计划
         </button>
       </div>
       {feedback && (
-        <div className="plan-card-feedback">
-          <span className="plan-card-feedback-label">修改意见{notes ? `（带 ${notes} 条批注）` : ""}</span>
-          {feedback.text.trim() && <span className="plan-card-feedback-text">{feedback.text.trim()}</span>}
+        <div className={PLAN.feedback}>
+          <span className={PLAN.feedbackLabel}>修改意见{notes ? `（带 ${notes} 条批注）` : ""}</span>
+          {feedback.text.trim() && <span className={PLAN.feedbackText}>{feedback.text.trim()}</span>}
         </div>
       )}
     </div>
@@ -54,29 +56,29 @@ function PlanFull({ item }: { item: QuestionItem }) {
   const [open, setOpen] = useState(!long);
   const state = item.state === "answered" && item.feedback ? "已要求修改" : PLAN_STATE[item.state];
   return (
-    <div className="plan-card" data-testid="plan-card" data-state={item.state} data-revised={item.feedback ? "" : undefined}>
-      <div className="plan-card-head">
+    <div className={PLAN.card} data-testid="plan-card" data-state={item.state} data-revised={item.feedback ? "" : undefined}>
+      <div data-orca className={PLAN.head}>
         <IconPlan />
-        <span className="plan-card-title">Claude 的计划</span>
-        <span className={`plan-card-state ${item.state}`}>{state}</span>
+        <span className={PLAN.title}>Claude 的计划</span>
+        <span className={PLAN.state(item.state)}>{state}</span>
       </div>
       {plan ? (
-        <div className={`plan-card-body${open ? "" : " folded"}`}>
+        <div className={PLAN.body(!open)}>
           <Markdown source={plan} />
         </div>
       ) : (
-        <div className="plan-card-empty">Claude 没有给出计划正文。</div>
+        <div className={PLAN.empty}>Claude 没有给出计划正文。</div>
       )}
       {long && (
-        <button type="button" className="plan-card-toggle" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <button type="button" data-orca className={PLAN.toggle} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
           {open ? <IconChevronDown /> : <IconChevronRight />}
           {open ? "收起计划" : "展开全部计划"}
         </button>
       )}
       {item.feedback && (
-        <div className="plan-card-feedback">
-          <span className="plan-card-feedback-label">修改意见</span>
-          <span className="plan-card-feedback-text">{item.feedback}</span>
+        <div className={PLAN.feedback}>
+          <span className={PLAN.feedbackLabel}>修改意见</span>
+          <span className={PLAN.feedbackText}>{item.feedback}</span>
         </div>
       )}
     </div>
@@ -111,36 +113,36 @@ export function PlanReviewBar({ link, sessionId, item, revising, onOpen, onRevis
     }
   };
   return (
-    <div className="plan-bar" data-testid="plan-review-bar" role="group" aria-label="计划审阅">
-      <span className="plan-bar-dot" aria-hidden="true" />
-      <span className="plan-bar-text">
+    <div data-orca className={PLAN_BAR.bar} data-testid="plan-review-bar" role="group" aria-label="计划审阅">
+      <span className={PLAN_BAR.dot} aria-hidden="true" />
+      <span className={PLAN_BAR.text}>
         {revising ? "在下面写下要修改的地方，回车发给 Claude" : <>计划待审：{planTitle(item.plan ?? "")}</>}
       </span>
-      <span className="plan-bar-error" role="status">
+      <span className={PLAN_BAR.error} role="status">
         {error}
       </span>
       {onOpen ? (
         <>
-          <button type="button" className="btn-ghost small" disabled={busy} title="在计划窗口里看计划、写批注和修改意见" onClick={onOpen} data-testid="plan-bar-open">
+          <button type="button" className={BAR_BUTTON} disabled={busy} title="在计划窗口里看计划、写批注和修改意见" onClick={onOpen} data-testid="plan-bar-open">
             打开计划
           </button>
-          <button type="button" className="btn-primary small" disabled={busy} title="批准计划，会话的权限从“只做计划”换成“每次询问”" onClick={() => void send({ action: "approve" })}>
+          <button type="button" className={BAR_PRIMARY} disabled={busy} title="批准计划，会话的权限从“只做计划”换成“每次询问”" onClick={() => void send({ action: "approve" })}>
             {busy ? "处理中…" : "批准并开始"}
           </button>
         </>
       ) : revising ? (
-        <button type="button" className="btn-ghost small" disabled={busy} onClick={onCancelRevise}>
+        <button type="button" className={BAR_BUTTON} disabled={busy} onClick={onCancelRevise}>
           取消修改
         </button>
       ) : (
         <>
-          <button type="button" className="btn-ghost small dim" disabled={busy} title="不批准，留在只做计划" onClick={() => void send({ action: "dismiss" })}>
+          <button type="button" className={BAR_BUTTON_MUTED} disabled={busy} title="不批准，留在只做计划" onClick={() => void send({ action: "dismiss" })}>
             先不批准
           </button>
-          <button type="button" className="btn-ghost small" disabled={busy} onClick={onRevise}>
+          <button type="button" className={BAR_BUTTON} disabled={busy} onClick={onRevise}>
             <IconEdit /> 要修改
           </button>
-          <button type="button" className="btn-primary small" disabled={busy} title="批准计划，会话的权限从“只做计划”换成“每次询问”" onClick={() => void send({ action: "approve" })}>
+          <button type="button" className={BAR_PRIMARY} disabled={busy} title="批准计划，会话的权限从“只做计划”换成“每次询问”" onClick={() => void send({ action: "approve" })}>
             {busy ? "处理中…" : "批准并开始"}
           </button>
         </>

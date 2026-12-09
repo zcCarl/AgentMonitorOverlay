@@ -10,8 +10,8 @@ export function PresetChips({ presets, profiles, pick, options, onPick }: { pres
   const shown = presets.filter((p) => profiles.some((x) => x.id === p.profileId && !x.hidden && !x.unavailable));
   if (!shown.length) return null;
   return (
-    <div className="cbar presets" role="group" aria-label="常用预设">
-      <span className="pick-lab">预设</span>
+    <div className="cbar flex items-center gap-2 flex-wrap [padding:8px_10px] [border-top:1px_solid_var(--border)] [&.presets]:pt-1.5 [&.presets]:pb-2 [.new-session-dialog_.new-session-model_&]:flex [.new-session-dialog_.new-session-model_&]:flex-wrap [.new-session-dialog_.new-session-model_&]:items-center [.new-session-dialog_.new-session-model_&]:gap-2 presets" role="group" aria-label="常用预设">
+      <span className="pick-lab w-11 flex-none [font-size:var(--fs-cap)] [color:var(--text-faint)] [letter-spacing:0.06em]">预设</span>
       {shown.map((p) => {
         const next = { profileId: p.profileId, model: p.options.model ?? null };
         const { model: _model, ...rest } = p.options;

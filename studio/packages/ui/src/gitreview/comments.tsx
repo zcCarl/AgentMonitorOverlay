@@ -85,10 +85,10 @@ export function SendBar({
     });
   const preview = drafts.length ? (remote ? composeRemoteReviewMessage(drafts, remote.device, true) : composeGitReviewMessage(drafts, workspace.name)) : "还没有草稿批注";
   return (
-    <footer className="gr-bar">
+    <footer className="gr-bar flex items-center gap-3.5 [padding:8px_18px] [border-top:1px_solid_var(--border)] [background:var(--bg-header)] [font-size:var(--fs-sm)]">
       <span data-testid="review-draft-count">草稿批注 {drafts.length} 条</span>
       {children}
-      <span className="spacer" />
+      <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
       <button type="button" className="btn-ghost" disabled={busy || !drafts.length} title={preview} onClick={() => void copy(false)} data-testid="review-copy">
         复制注释{drafts.length ? `（${drafts.length}）` : ""}
       </button>

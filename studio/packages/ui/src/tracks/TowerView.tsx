@@ -111,8 +111,8 @@ export function TowerView({
   }, [popup]);
 
   return (
-    <div className="tower-view" data-testid="tower-view">
-      {!data && <div className="tower-loading">正在整理这个会话的脉络…</div>}
+    <div className="tower-view relative flex-1 min-w-0 flex [&_iframe]:flex-1 [&_iframe]:w-full [&_iframe]:h-full [&_iframe]:border-0 [&_iframe]:block" data-testid="tower-view">
+      {!data && <div className="tower-loading absolute inset-0 grid [place-items:center] [color:var(--text-dim)] text-[13px] pointer-events-none">正在整理这个会话的脉络…</div>}
       <iframe ref={frame} src="./tower.html" title="脉络" data-testid="tower-frame" />
     </div>
   );
@@ -127,15 +127,15 @@ export function TowerSwitch({ tower, on, off, tracks = true, board, onView, onTo
   // A remote task whose own computer cannot answer for it yet: said in the row's place (the task page, tracksOff).
   if (off)
     return (
-      <div className="tower-switch" data-testid="tower-switch">
-        <span className="tower-hint" data-testid="tower-off">
+      <div className="tower-switch flex-none flex items-center gap-3 [padding:4px_16px] [border-bottom:1px_solid_var(--divider)] text-[12.5px] [color:var(--text-dim)] whitespace-nowrap overflow-hidden" data-testid="tower-switch">
+        <span className="tower-hint overflow-hidden text-ellipsis [color:var(--text-faint)]" data-testid="tower-off">
           脉络：{off}
         </span>
       </div>
     );
   return (
-    <div className="tower-switch" data-testid="tower-switch">
-      <div className="tower-seg" role="tablist">
+    <div className="tower-switch flex-none flex items-center gap-3 [padding:4px_16px] [border-bottom:1px_solid_var(--divider)] text-[12.5px] [color:var(--text-dim)] whitespace-nowrap overflow-hidden" data-testid="tower-switch">
+      <div className="tower-seg inline-flex p-0.5 gap-0.5 [border-radius:var(--r-l)] [background:var(--chip)] [&_button]:border-0 [&_button]:bg-transparent [&_button]:[color:var(--text-dim)] [&_button]:[font:inherit] [&_button]:[padding:2px_12px] [&_button]:[border-radius:var(--r-m)] [&_button]:cursor-pointer [&_button[aria-selected='true']]:[background:var(--panel)] [&_button[aria-selected='true']]:[color:var(--text)] [&_button[aria-selected='true']]:font-semibold [&_button[aria-selected='true']]:[box-shadow:0_1px_2px_var(--shadow-soft)] [&_button_.wb-dot]:inline-block [&_button_.wb-dot]:w-1.5 [&_button_.wb-dot]:h-1.5 [&_button_.wb-dot]:ml-1.25 [&_button_.wb-dot]:[border-radius:50%] [&:not(amo-x)]:[&_button_.wb-dot]:[background:var(--attention)] [&_button_.wb-dot]:[vertical-align:1px]" role="tablist">
         <button type="button" role="tab" aria-selected={!tower && !board?.shown} onClick={() => onView(false)} data-testid="tower-view-chat">
           对话
         </button>
@@ -159,11 +159,11 @@ export function TowerSwitch({ tower, on, off, tracks = true, board, onView, onTo
 function TowerTick({ on, onToggle }: { on: boolean; onToggle(on: boolean): void }) {
   return (
     <>
-      <label className="tower-on" title="勾上以后：这个会话一打开就是脉络；AI 每轮结束时给这一轮写一行标题、记下你强调的事（从你发的下一条消息起）。以前的轮次没有 AI 写的标题，用对话里的话顶着。">
+      <label className="tower-on inline-flex items-center gap-1.25 [color:var(--text)] cursor-pointer [&_input]:m-0 [&_input]:[accent-color:var(--primary)]" title="勾上以后：这个会话一打开就是脉络；AI 每轮结束时给这一轮写一行标题、记下你强调的事（从你发的下一条消息起）。以前的轮次没有 AI 写的标题，用对话里的话顶着。">
         <input type="checkbox" checked={on} onChange={(e) => onToggle(e.target.checked)} data-testid="tower-on" />
         脉络会话
       </label>
-      <span className="tower-hint">{on ? "打开就是脉络；AI 每轮写一行标题" : "勾上后打开就是脉络，AI 每轮写一行标题"}</span>
+      <span className="tower-hint overflow-hidden text-ellipsis [color:var(--text-faint)]">{on ? "打开就是脉络；AI 每轮写一行标题" : "勾上后打开就是脉络，AI 每轮写一行标题"}</span>
     </>
   );
 }

@@ -158,7 +158,7 @@ test("annotate replies, edit, locate, and refer to them from the next message (�
   await expect(sentCards.first().getByTestId("annotation-pin")).toHaveAttribute("aria-pressed", "true");
   await annotate(page, "Boss_Lv20", "再看看这条");
   await cards.first().getByTestId("annotation-pin").click();
-  await expect(cards.first()).toHaveClass(/pinned/);
+  await expect(cards.first()).toHaveClass(/(^|\s)pinned(\s|$)/);
   await page.getByLabel("输入消息").press("Enter");
   await expect(page.getByTestId("msg-user").last().getByTestId("msg-annotation-ref")).toHaveText(["批注4"], { timeout: 30_000 });
   await expect(cards).toHaveCount(0);

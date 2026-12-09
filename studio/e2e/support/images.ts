@@ -68,7 +68,7 @@ export async function exerciseImageView(app: ElectronApplication, page: Page, { 
   await page.mouse.move(cx, cy);
   for (let i = 0; i < 5; i++) await page.mouse.wheel(0, -120);
   await expect(view).toHaveAttribute("data-fitted", "false");
-  await expect(view).toHaveClass(/pannable/);
+  await expect(view).toHaveClass(/(^|\s)pannable(\s|$)/);
   const zoomed = await box(page, imgTestId);
   expect(zoomed.width).toBeGreaterThan(fitted.width * 2);
   expect(await page.getByTestId("image-view-pct").textContent()).not.toBe(fitPct);

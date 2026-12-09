@@ -162,16 +162,16 @@ function ViewerPage({ link, state, target, remote }: { link: HostLink; state: St
   const back = useCanGoBack();
 
   return (
-    <div className="vw-app" data-testid="viewer" data-mode={mode}>
+    <div className="vw-app h-full flex flex-col [background:var(--bg)]" data-testid="viewer" data-mode={mode}>
       {/* The window's title bar (2026-10-29): it drags the window and ends with the window buttons. */}
-      <header className="vw-head titlebar" ref={head}>
+      <header className="vw-head flex items-center gap-3 [padding:8px_16px] [border-bottom:1px_solid_var(--border)] [background:var(--bg-header)] titlebar [-webkit-app-region:drag] select-none [&_:is(button,input,select,textarea,a,label,[title],[role='button'],[contenteditable])]:[-webkit-app-region:no-drag] [&:has(_>_.win-controls)]:pt-0 [&:has(_>_.win-controls)]:pb-0 [&:has(_>_.win-controls)]:pr-0 [&:has(_>_.win-controls)]:[min-height:var(--titlebar-h,44px)] [.mk-head&:has(_>_.win-controls)]:min-h-0" ref={head}>
         <TitleMark />
         {back && (
-          <button type="button" className="btn-ghost small vw-back" title="返回上一个文件（Alt+←）" aria-label="返回上一个文件" onClick={() => goBack()} data-testid="viewer-back">
+          <button type="button" className="btn-ghost [&.small]:[padding:0_9px] [&.small]:[font-size:var(--fs-cap)] [html_&]:text-[13px] small vw-back flex-none text-[15px] [line-height:1] px-2" title="返回上一个文件（Alt+←）" aria-label="返回上一个文件" onClick={() => goBack()} data-testid="viewer-back">
             ←
           </button>
         )}
-        <div className="gr-seg" role="group" aria-label="查看方式">
+        <div className="gr-seg [.gr-head_>_&]:flex-none inline-flex [border:1px_solid_var(--border-strong)] [border-radius:var(--r-btn)] overflow-hidden [&_button]:[height:var(--ctl-s)] [&_button]:[padding:0_10px] [&_button]:border-0 [&_button]:[background:var(--panel)] [&_button]:[color:var(--text-dim)] [&_button]:[font-size:var(--fs-cap)] [&_button]:cursor-pointer [&_button_+_button]:[border-left:1px_solid_var(--border)] [&_button:hover]:[color:var(--text)] [&_button:hover]:[background:var(--panel-raised)] [&_button[aria-pressed='true']]:[background:var(--selected)] [&_button[aria-pressed='true']]:[color:var(--text)] [&_button[aria-pressed='true']]:font-semibold [&.small_button]:h-5.5 [&.small_button]:[padding:0_8px] [&.small_button]:text-[11.5px] [.vw-head_>_&]:flex-none" role="group" aria-label="查看方式">
           {MODES.map((m) => {
             const off = m.id === "changes" && (!workspace || !repo);
             return (
@@ -189,28 +189,28 @@ function ViewerPage({ link, state, target, remote }: { link: HostLink; state: St
             );
           })}
         </div>
-        <div className="vw-title">
-          <span className="vw-name" title={remote ? remotePath : absolute} data-testid="viewer-name">
+        <div className="vw-title flex items-baseline gap-2 min-w-20 flex-auto overflow-hidden">
+          <span className="vw-name [font-family:var(--font-display)] font-semibold [font-size:var(--fs-title)] whitespace-nowrap" title={remote ? remotePath : absolute} data-testid="viewer-name">
             {fileName(remote?.rel ?? target.path)}
           </span>
           {where && mode === "file" && !(renderable && rendered) && (
-            <span className="vw-lines" data-testid="viewer-lines">
+            <span className="vw-lines flex-none [padding:0_6px] [border-radius:var(--r-btn)] [background:var(--attention-bg)] [color:var(--attention)] [font-size:var(--fs-cap)] tabular-nums" data-testid="viewer-lines">
               {where}
             </span>
           )}
           {remote ? (
-            <span className="vw-dir vw-dir-remote" title={`从 ${remote.device} 取来的，存在这台电脑上：${absolute}`} data-testid="viewer-remote-where">
-              <span className="remote-badge">远程</span> {remote.device} · {folderOf(remotePath)}
+            <span className="vw-dir min-w-0 overflow-hidden text-ellipsis whitespace-nowrap [direction:rtl] text-left [font-family:var(--font-code)] [font-size:var(--fs-cap)] [color:var(--text-dim)] vw-dir-remote [&:not(amo-x)]:[direction:ltr]" title={`从 ${remote.device} 取来的，存在这台电脑上：${absolute}`} data-testid="viewer-remote-where">
+              <span className="remote-badge flex-none [padding:0_5px] [border-radius:var(--r-btn)] [border:1px_solid_var(--primary)] [color:var(--primary)] font-semibold text-[11px] leading-[16px] [letter-spacing:0.05em] [.card.remote-off_&]:[border-color:var(--text-faint)] [.card.remote-off_&]:[color:var(--text-faint)] [.remote-banner.offline_&]:[border-color:var(--text-faint)] [.remote-banner.offline_&]:[color:var(--text-faint)] [.remote-banner.revoked_&]:[border-color:var(--text-faint)] [.remote-banner.revoked_&]:[color:var(--text-faint)] [.meta-item_&]:mr-1.25 [.remote-banner-head_&]:w-9 [.remote-banner-head_&]:box-border [.remote-banner-head_&]:text-center [.vw-dir_&]:inline-block [.vw-dir_&]:mr-0.5 [.vw-dir_&]:[font-family:var(--font-ui,inherit)]">远程</span> {remote.device} · {folderOf(remotePath)}
             </span>
           ) : (
-            <span className="vw-dir" title={absolute}>
+            <span className="vw-dir min-w-0 overflow-hidden text-ellipsis whitespace-nowrap [direction:rtl] text-left [font-family:var(--font-code)] [font-size:var(--fs-cap)] [color:var(--text-dim)]" title={absolute}>
               {workspace ? `${workspace.name} · ` : ""}
               {folderOf(absolute)}
             </span>
           )}
         </div>
         {/* The file's actions in 文件 mode; 改动 has its own on the file's head. */}
-        <div className="vw-actions">
+        <div className="vw-actions flex-none flex flex-nowrap justify-end items-center gap-1.5 [&_>_button]:whitespace-nowrap">
           {mode === "file" && (
             <>
               {renderable && <RenderedToggle rendered={rendered} onChange={setRendered} label={html ? "HTML" : "Markdown"} />}
@@ -252,13 +252,13 @@ function ViewerPage({ link, state, target, remote }: { link: HostLink; state: St
               {!remote && <MarkButton link={link} file={file} line={target.line ?? null} sessionId={target.sessionId ?? null} />}
               <button type="button" className="btn-ghost small dim" title={remote ? `从 ${remote.device} 重新取一次（R）` : "重新读取文件（R）"} onClick={() => (remote ? remote.reload() : setReload((n) => n + 1))} data-testid="viewer-reload">
                 重新载入
-                <kbd className="gr-key">R</kbd>
+                <kbd className="gr-key ml-1.5 [padding:0_4px] [border:1px_solid_var(--border)] [border-radius:3px] bg-transparent [color:var(--text-faint)] [font-family:var(--font-code)] text-[10.5px] leading-[14px] [button[aria-pressed='true']_&]:[color:var(--text-dim)] [button[aria-pressed='true']_&]:[border-color:var(--border-strong)] [.vw-keys_&]:[margin:0_3px_0_0] [.vp-list-keys_&]:[margin:0_3px_0_0]">R</kbd>
               </button>
             </>
           )}
           <button
           type="button"
-          className="btn-ghost small vw-pin"
+          className="btn-ghost enabled:hover:[background:var(--panel-raised)] [&.soft-danger:hover:not(:disabled)]:[background:var(--danger-soft-bg)] [&.soft-danger:hover:not(:disabled)]:[border-color:var(--danger-soft-text)] [&.soft-danger:hover:not(:disabled)]:[color:var(--danger-soft-text)] [&.danger:hover:not(:disabled)]:[border-color:var(--error)] [html_&:hover:not(:disabled)]:[background:var(--accent)] [html_&:hover:not(:disabled)]:[border-color:color-mix(in_srgb,var(--muted-foreground)_35%,transparent)] [html.dark_&]:[border-color:var(--input)] [html.dark_&]:[background:color-mix(in_srgb,var(--input)_30%,transparent)] [html.dark_&:hover:not(:disabled)]:[background:color-mix(in_srgb,var(--input)_50%,transparent)] [html_&:focus-visible]:[border-color:var(--ring)] small vw-pin aria-pressed:[color:var(--primary)] aria-pressed:[border-color:color-mix(in_srgb,var(--primary)_45%,transparent)] aria-pressed:[background:color-mix(in_srgb,var(--primary)_10%,transparent)] aria-pressed:opacity-100"
           aria-pressed={pinned}
           disabled={pinned}
           title={pinned ? "已锁定：这个窗口会保留，之后点开的文件在新窗口里" : "锁定这个窗口：之后点开的文件会在新窗口里打开，这个窗口保留"}
@@ -276,12 +276,12 @@ function ViewerPage({ link, state, target, remote }: { link: HostLink; state: St
         <WindowControls pin />
       </header>
       {remote?.stale && (
-        <div className="vw-stale" role="status" data-testid="viewer-remote-stale">
+        <div className="vw-stale flex-none [padding:6px_16px] [border-bottom:1px_solid_var(--border)] [background:var(--attention-bg)] [color:var(--attention)] [font-size:var(--fs-sm)]" role="status" data-testid="viewer-remote-stale">
           {remote.stale}
         </div>
       )}
-      <main className="vw-body">
-        <div className="vw-file" hidden={mode !== "file"} data-testid="viewer-file">
+      <main className="vw-body flex-1 min-h-0 flex flex-col relative">
+        <div className="vw-file flex-1 min-h-0 flex flex-col relative [background:var(--chat-code-bg,var(--code-bg))] [&[hidden]]:flex [&[hidden]]:absolute [&[hidden]]:inset-0 [&[hidden]]:invisible [&[hidden]]:pointer-events-none [.vp-item_>_&]:flex-1" hidden={mode !== "file"} data-testid="viewer-file">
           <RemoteReviewProvider value={notes?.review ?? null}>
           {code && loaded.state === "ok" ? (
             <FileReview
@@ -308,14 +308,14 @@ function ViewerPage({ link, state, target, remote }: { link: HostLink; state: St
               {...(remote ? { remote: { taskId: remote.taskId, rel: remote.rel, key: remote.key, host: link } } : {})}
             />
           ) : (
-            <div className="vw-content" ref={plain}>
+            <div className="vw-content flex-1 min-h-0 flex flex-col" ref={plain}>
               <FileContent link={link} file={file} loaded={loaded} line={target.line} endLine={target.endLine} rendered={rendered} reload={readVersion} />
             </div>
           )}
           </RemoteReviewProvider>
         </div>
         {changesShown && workspace && (
-          <div className="vw-changes" hidden={mode !== "changes"}>
+          <div className="vw-changes flex-1 min-h-0 flex flex-col [&[hidden]]:flex [&[hidden]]:absolute [&[hidden]]:inset-0 [&[hidden]]:invisible [&[hidden]]:pointer-events-none" hidden={mode !== "changes"}>
             <ReviewPage
               key={workspace.id}
               link={link}

@@ -35,25 +35,25 @@ function PagesSection({ link }: { link: HostLink }) {
   const count = pad.doc?.pages.length ?? 0;
   const kept = pad.doc?.keptPages ?? [];
   return (
-    <section className="settings-section" aria-label="便签页数">
-      <span className="settings-heading">页数</span>
-      <div className="settings-row">
-        <span className="pad-count">
-          <button type="button" className="pad-step" aria-label="减少页数" disabled={!pad.doc || count <= 1} onClick={() => pad.setPageCount(count - 1)}>
+    <section className="settings-section flex flex-col gap-2 pt-3 [border-top:1px_solid_var(--border)] [.settings-page_>_&:first-child]:[border-top:none] [.settings-page_>_&:first-child]:pt-0 [.models-detail_>_&:first-of-type]:[border-top:none] [.models-detail_>_&:first-of-type]:pt-0 [.channel-page_>_&:first-child]:[border-top:none] [.channel-page_>_&:first-child]:pt-0 [&_>_.chips]:justify-start" aria-label="便签页数">
+      <span className="settings-heading [font-family:var(--font-display)] font-bold">页数</span>
+      <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5">
+        <span className="pad-count inline-flex items-center gap-1.5 [font-size:var(--fs-sm)] [color:var(--text)] whitespace-nowrap">
+          <button type="button" className="pad-step w-5 h-5 p-0 [border:1px_solid_var(--border)] [border-radius:var(--r-s)] [background:var(--panel)] [color:var(--text)] text-[12px] [line-height:1] cursor-pointer disabled:[opacity:0.4] disabled:cursor-default" aria-label="减少页数" disabled={!pad.doc || count <= 1} onClick={() => pad.setPageCount(count - 1)}>
             −
           </button>
-          <span className="pad-count-value" data-testid="pad-page-count">
+          <span className="pad-count-value [min-width:1.5em] text-center [font-family:var(--font-code)]" data-testid="pad-page-count">
             {pad.doc ? count : "…"}
           </span>
-          <button type="button" className="pad-step" aria-label="增加页数" disabled={!pad.doc || count >= SCRATCHPAD_MAX_PAGES} onClick={() => pad.setPageCount(count + 1)}>
+          <button type="button" className="pad-step w-5 h-5 p-0 [border:1px_solid_var(--border)] [border-radius:var(--r-s)] [background:var(--panel)] [color:var(--text)] text-[12px] [line-height:1] cursor-pointer disabled:[opacity:0.4] disabled:cursor-default" aria-label="增加页数" disabled={!pad.doc || count >= SCRATCHPAD_MAX_PAGES} onClick={() => pad.setPageCount(count + 1)}>
             +
           </button>
         </span>
-        <span className="settings-hint">最多 {SCRATCHPAD_MAX_PAGES} 页，便签窗口里用 Alt+1…9 切换。</span>
+        <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">最多 {SCRATCHPAD_MAX_PAGES} 页，便签窗口里用 Alt+1…9 切换。</span>
       </div>
-      <span className="settings-hint">减少页数不会删掉内容：藏起来的页还留着，再增加页数就能看到。</span>
+      <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">减少页数不会删掉内容：藏起来的页还留着，再增加页数就能看到。</span>
       {kept.length > 0 && (
-        <span className="settings-hint" data-testid="pad-kept-pages">
+        <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]" data-testid="pad-kept-pages">
           第 {kept.join("、")} 页还有内容，现在藏着。
         </span>
       )}
@@ -84,10 +84,10 @@ function NewlinesSection({ link, safe }: { link: HostLink; safe: boolean }) {
   }
 
   return (
-    <section className="settings-section" aria-label="便签复制">
-      <span className="settings-heading">复制</span>
-      <div className="settings-row">
-        <span className="settings-label">复制时的换行</span>
+    <section className="settings-section flex flex-col gap-2 pt-3 [border-top:1px_solid_var(--border)] [.settings-page_>_&:first-child]:[border-top:none] [.settings-page_>_&:first-child]:pt-0 [.models-detail_>_&:first-of-type]:[border-top:none] [.models-detail_>_&:first-of-type]:pt-0 [.channel-page_>_&:first-child]:[border-top:none] [.channel-page_>_&:first-child]:pt-0 [&_>_.chips]:justify-start" aria-label="便签复制">
+      <span className="settings-heading [font-family:var(--font-display)] font-bold">复制</span>
+      <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5">
+        <span className="settings-label text-[13px] [color:var(--text-dim)] min-w-12 [.maintenance-cli_&]:min-w-22 [.maintenance-cli_&]:flex-none [.subsession-field_>_&]:flex-none [.subsession-field_>_&]:w-19 [.subsession-field_>_&]:pt-1.25">复制时的换行</span>
         <div role="radiogroup" aria-label="复制时的换行" className="chips">
           {NEWLINE_CHOICES.map((c) => (
             <button
@@ -107,7 +107,7 @@ function NewlinesSection({ link, safe }: { link: HostLink; safe: boolean }) {
           ))}
         </div>
       </div>
-      <span className="settings-hint">{NEWLINE_CHOICES.find((c) => c.safe === safe)!.hint}便签窗口的「复制」按这里的设置。</span>
+      <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">{NEWLINE_CHOICES.find((c) => c.safe === safe)!.hint}便签窗口的「复制」按这里的设置。</span>
       {error && (
         <span className="form-error" role="alert">
           {error}

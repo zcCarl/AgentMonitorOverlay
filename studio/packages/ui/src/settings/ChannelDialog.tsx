@@ -176,32 +176,32 @@ export function ChannelDialog({ link, channel, kind = "claude", onClose, onSaved
 
   const tpl = BALANCE_TEMPLATES.find((t) => t.id === d.template);
   return (
-    <Modal portal backdropClassName="confirm-backdrop" className="channel-modal" labelledBy="channel-title" testId="channel-dialog" onClose={onClose}>
+    <Modal portal backdropClassName="confirm-backdrop" className="channel-modal [width:min(620px,calc(100vw_-_32px))] [max-height:calc(100vh_-_48px)] overflow-auto flex flex-col gap-3 [&_>_*]:shrink-0" labelledBy="channel-title" testId="channel-dialog" onClose={onClose}>
       <span className="modal-title" id="channel-title">
         {editing ? `编辑渠道「${channel.label}」` : "添加第三方渠道"}
       </span>
       {!editing && (
-        <div className="kind-choices" role="radiogroup" aria-label="渠道类型">
+        <div className="kind-choices grid [grid-template-columns:1fr_1fr] gap-2" role="radiogroup" aria-label="渠道类型">
           {(["claude", "codex", "dsh"] as const).map((k) => (
-            <button key={k} type="button" role="radio" aria-checked={d.kind === k} className="kind-choice" onClick={() => set({ kind: k, keyFrom: null })} data-testid={`channel-kind-${k}`}>
+            <button key={k} type="button" role="radio" aria-checked={d.kind === k} className="kind-choice flex flex-col items-start gap-0.5 [padding:8px_12px] [border:1px_solid_var(--border-strong)] [border-radius:var(--r-l)] [background:var(--panel)] [color:var(--text)] [font-style:inherit] [font-variant:inherit] [font-size:inherit] [line-height:inherit] [font-family:inherit] font-semibold text-left cursor-pointer aria-checked:[border-color:var(--primary)] aria-checked:[background:var(--tint)] [html_&[aria-checked='true']]:[border-color:color-mix(in_srgb,var(--foreground)_35%,var(--background))] [html_&[aria-checked='true']]:[background:var(--accent)]" onClick={() => set({ kind: k, keyFrom: null })} data-testid={`channel-kind-${k}`}>
               {CHANNEL_KIND_LABEL[k]}
-              <span className="kind-sub">{k === "claude" ? "用 Claude Code 跑" : k === "codex" ? "用 Codex 跑" : "用 DSH 跑"}</span>
+              <span className="kind-sub text-[12px] font-normal [color:var(--text-dim)]">{k === "claude" ? "用 Claude Code 跑" : k === "codex" ? "用 Codex 跑" : "用 DSH 跑"}</span>
             </button>
           ))}
         </div>
       )}
-      <div className="channel-form">
-        <label className="channel-field">
+      <div className="channel-form flex flex-col gap-2">
+        <label className="channel-field grid [grid-template-columns:96px_1fr] items-center gap-2 text-[13px] [&_>_span:first-child]:[color:var(--text-dim)] [&_.field.mono]:[font-family:var(--font-code)] [&_.field.mono]:text-[12.5px] [@media(max-width:_560px)]:[grid-template-columns:1fr]">
           <span>名字</span>
           <input ref={first} className="field" value={d.label} maxLength={40} onChange={(e) => set({ label: e.target.value })} placeholder={d.kind === "claude" ? "例如 中转 Claude" : d.kind === "dsh" ? "例如 中转 DeepSeek" : "例如 GPT-Dxx"} aria-label="渠道名字" data-testid="channel-label" />
         </label>
-        <label className="channel-field">
+        <label className="channel-field grid [grid-template-columns:96px_1fr] items-center gap-2 text-[13px] [&_>_span:first-child]:[color:var(--text-dim)] [&_.field.mono]:[font-family:var(--font-code)] [&_.field.mono]:text-[12.5px] [@media(max-width:_560px)]:[grid-template-columns:1fr]">
           <span>网址</span>
           <input className="field mono" value={d.baseUrl} spellCheck={false} onChange={(e) => set({ baseUrl: e.target.value })} placeholder={PLACEHOLDER[d.kind]} aria-label="渠道网址" data-testid="channel-url" />
         </label>
-        <label className="channel-field">
+        <label className="channel-field grid [grid-template-columns:96px_1fr] items-center gap-2 text-[13px] [&_>_span:first-child]:[color:var(--text-dim)] [&_.field.mono]:[font-family:var(--font-code)] [&_.field.mono]:text-[12.5px] [@media(max-width:_560px)]:[grid-template-columns:1fr]">
           <span>API Key</span>
-          <span className="channel-key">
+          <span className="channel-key flex gap-1.5 items-center min-w-0 [&_.field]:flex-1 [&_.field]:min-w-0">
             <input
               className="field"
               type="password"
@@ -228,16 +228,16 @@ export function ChannelDialog({ link, channel, kind = "claude", onClose, onSaved
           </span>
         </label>
         {d.kind !== "dsh" && (
-          <label className="channel-field">
+          <label className="channel-field grid [grid-template-columns:96px_1fr] items-center gap-2 text-[13px] [&_>_span:first-child]:[color:var(--text-dim)] [&_.field.mono]:[font-family:var(--font-code)] [&_.field.mono]:text-[12.5px] [@media(max-width:_560px)]:[grid-template-columns:1fr]">
             <span>模型</span>
             <input className="field mono" value={d.model} spellCheck={false} onChange={(e) => set({ model: e.target.value })} placeholder={d.kind === "claude" ? "留空用 Claude Code 自己的；例如 claude-opus-5-5" : "留空用 Codex 默认的；例如 gpt-5.6-sol"} aria-label="模型" data-testid="channel-model" />
           </label>
         )}
         {d.kind === "dsh" && (
           <>
-            <div className="channel-field">
+            <div className="channel-field grid [grid-template-columns:96px_1fr] items-center gap-2 text-[13px] [&_>_span:first-child]:[color:var(--text-dim)] [&_.field.mono]:[font-family:var(--font-code)] [&_.field.mono]:text-[12.5px] [@media(max-width:_560px)]:[grid-template-columns:1fr]">
               <span>模型</span>
-              <span className="channel-models">
+              <span className="channel-models flex gap-1.5 items-start min-w-0 [&_textarea]:flex-1 [&_textarea]:min-w-0 [&_textarea]:[resize:vertical] [&_textarea]:min-h-15 [&_textarea]:[line-height:1.5] [&_textarea]:pt-1.5">
                 <textarea
                   className="field mono"
                   rows={3}
@@ -254,7 +254,7 @@ export function ChannelDialog({ link, channel, kind = "claude", onClose, onSaved
               </span>
             </div>
             {siteModels && siteModels.length > 0 && (
-              <div className="channel-site-models" role="group" aria-label="网址上的模型" data-testid="channel-site-models">
+              <div className="channel-site-models flex flex-wrap gap-1.5 ml-26 max-h-30 overflow-auto [&_.chip.mono]:[font-family:var(--font-code)] [&_.chip.mono]:text-[12px] [&_.chip[aria-pressed='true']]:[border-color:var(--primary)] [&_.chip[aria-pressed='true']]:[color:var(--primary)] [&_.chip[aria-pressed='true']]:[background:color-mix(in_srgb,var(--primary)_10%,transparent)] [@media(max-width:_560px)]:ml-0" role="group" aria-label="网址上的模型" data-testid="channel-site-models">
                 {siteModels.map((m) => (
                   <button key={m} type="button" className="chip small mono" aria-pressed={typed.includes(m)} onClick={() => toggleModel(m)}>
                     {m}
@@ -264,9 +264,9 @@ export function ChannelDialog({ link, channel, kind = "claude", onClose, onSaved
             )}
             {/* 2026-11-11, the person: 渠道里标哪个型号能看图 — DSH sends pictures only to the names lit here. */}
             {typed.length > 0 && (
-              <div className="channel-field">
+              <div className="channel-field grid [grid-template-columns:96px_1fr] items-center gap-2 text-[13px] [&_>_span:first-child]:[color:var(--text-dim)] [&_.field.mono]:[font-family:var(--font-code)] [&_.field.mono]:text-[12.5px] [@media(max-width:_560px)]:[grid-template-columns:1fr]">
                 <span>能看图</span>
-                <span className="channel-images" role="group" aria-label="能看图的型号" data-testid="channel-image-models">
+                <span className="channel-images flex flex-wrap gap-1.5 min-w-0 [&_.chip.mono]:[font-family:var(--font-code)] [&_.chip.mono]:text-[12px] [&_.chip[aria-pressed='true']]:[border-color:var(--primary)] [&_.chip[aria-pressed='true']]:[color:var(--primary)] [&_.chip[aria-pressed='true']]:[background:color-mix(in_srgb,var(--primary)_10%,transparent)]" role="group" aria-label="能看图的型号" data-testid="channel-image-models">
                   {typed.map((m) => {
                     const on = imageChecked(m, d.images, channel);
                     return (
@@ -278,20 +278,20 @@ export function ChannelDialog({ link, channel, kind = "claude", onClose, onSaved
                 </span>
               </div>
             )}
-            <span className="settings-hint" data-testid="channel-dsh-hint">
+            <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]" data-testid="channel-dsh-hint">
               DSH 用 Anthropic 接口连 DeepSeek：网址要填第三方的 Anthropic 兼容地址（不是 /v1 的 OpenAI 接口）。第三方的模型名和官方不一样时（比如 deepseek/deepseek-v4-pro），在上面列出来，DSH 就按这些名字发请求。「能看图」里点亮的型号才能在会话里发图片：DeepSeek 能看图的是 DeepSeek-V4.1-Flash（官方名 deepseek-flash，填进来会自动点亮），第三方给它起了别的名字时自己点亮。
             </span>
           </>
         )}
         {d.kind === "claude" && (
           <>
-            <label className="channel-field">
+            <label className="channel-field grid [grid-template-columns:96px_1fr] items-center gap-2 text-[13px] [&_>_span:first-child]:[color:var(--text-dim)] [&_.field.mono]:[font-family:var(--font-code)] [&_.field.mono]:text-[12.5px] [@media(max-width:_560px)]:[grid-template-columns:1fr]">
               <span>快速模型</span>
               <input className="field mono" value={d.smallModel} spellCheck={false} onChange={(e) => set({ smallModel: e.target.value })} placeholder="后台小任务用的（ANTHROPIC_DEFAULT_HAIKU_MODEL），可留空" aria-label="快速模型" />
             </label>
-            <div className="channel-field">
+            <div className="channel-field grid [grid-template-columns:96px_1fr] items-center gap-2 text-[13px] [&_>_span:first-child]:[color:var(--text-dim)] [&_.field.mono]:[font-family:var(--font-code)] [&_.field.mono]:text-[12.5px] [@media(max-width:_560px)]:[grid-template-columns:1fr]">
               <span>Key 的传法</span>
-              <span className="settings-row">
+              <span className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5">
                 {(
                   [
                     ["bearer", "Authorization: Bearer（多数中转）"],
@@ -308,29 +308,29 @@ export function ChannelDialog({ link, channel, kind = "claude", onClose, onSaved
         )}
       </div>
 
-      <div className="channel-balance">
-        <span className="settings-label">余额查询</span>
-        <div className="settings-row" role="radiogroup" aria-label="余额查询方式">
+      <div className="channel-balance flex flex-col gap-2 pt-2.5 [border-top:1px_solid_var(--border)]">
+        <span className="settings-label text-[13px] [color:var(--text-dim)] min-w-12 [.maintenance-cli_&]:min-w-22 [.maintenance-cli_&]:flex-none [.subsession-field_>_&]:flex-none [.subsession-field_>_&]:w-19 [.subsession-field_>_&]:pt-1.25">余额查询</span>
+        <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5" role="radiogroup" aria-label="余额查询方式">
           {[{ id: "none" as const, label: "不查", hint: "不查询余额" }, ...BALANCE_TEMPLATES].map((t) => (
             <button key={t.id} type="button" role="radio" className="chip small" aria-checked={d.template === t.id} aria-pressed={d.template === t.id} title={t.hint} onClick={() => set({ template: t.id })} data-testid={`balance-${t.id}`}>
               {t.label}
             </button>
           ))}
         </div>
-        {tpl && <span className="settings-hint">{tpl.hint}</span>}
+        {tpl && <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">{tpl.hint}</span>}
         {(d.template === "newapi" || d.template === "sub2api" || d.template === "openai" || d.template === "general") && (
-          <label className="channel-field">
+          <label className="channel-field grid [grid-template-columns:96px_1fr] items-center gap-2 text-[13px] [&_>_span:first-child]:[color:var(--text-dim)] [&_.field.mono]:[font-family:var(--font-code)] [&_.field.mono]:text-[12.5px] [@media(max-width:_560px)]:[grid-template-columns:1fr]">
             <span>{d.template === "newapi" ? "面板网址" : "查询网址"}</span>
             <input className="field mono" value={d.balanceUrl} spellCheck={false} onChange={(e) => set({ balanceUrl: e.target.value })} placeholder="留空用上面的网址" aria-label="查询网址" />
           </label>
         )}
         {d.template === "newapi" && (
           <>
-            <label className="channel-field">
+            <label className="channel-field grid [grid-template-columns:96px_1fr] items-center gap-2 text-[13px] [&_>_span:first-child]:[color:var(--text-dim)] [&_.field.mono]:[font-family:var(--font-code)] [&_.field.mono]:text-[12.5px] [@media(max-width:_560px)]:[grid-template-columns:1fr]">
               <span>用户 ID</span>
               <input className="field" value={d.userId} onChange={(e) => set({ userId: e.target.value })} placeholder="面板 → 个人设置里的 ID" aria-label="用户 ID" />
             </label>
-            <label className="channel-field">
+            <label className="channel-field grid [grid-template-columns:96px_1fr] items-center gap-2 text-[13px] [&_>_span:first-child]:[color:var(--text-dim)] [&_.field.mono]:[font-family:var(--font-code)] [&_.field.mono]:text-[12.5px] [@media(max-width:_560px)]:[grid-template-columns:1fr]">
               <span>系统访问令牌</span>
               <input className="field" type="password" autoComplete="off" value={d.accessToken} onChange={(e) => set({ accessToken: e.target.value })} placeholder={channel?.accessTokenSaved ? "已保存；粘贴新令牌以替换" : "面板 → 个人设置 → 生成系统访问令牌"} aria-label="系统访问令牌" />
             </label>
@@ -338,11 +338,11 @@ export function ChannelDialog({ link, channel, kind = "claude", onClose, onSaved
         )}
         {d.template === "custom" && (
           <>
-            <label className="channel-field">
+            <label className="channel-field grid [grid-template-columns:96px_1fr] items-center gap-2 text-[13px] [&_>_span:first-child]:[color:var(--text-dim)] [&_.field.mono]:[font-family:var(--font-code)] [&_.field.mono]:text-[12.5px] [@media(max-width:_560px)]:[grid-template-columns:1fr]">
               <span>查询地址</span>
               <input className="field mono" value={d.balanceUrl} spellCheck={false} onChange={(e) => set({ balanceUrl: e.target.value })} placeholder="{{baseUrl}}/api/balance（GET，自动带 Bearer Key）" aria-label="查询地址" data-testid="balance-url" />
             </label>
-            <div className="channel-paths">
+            <div className="channel-paths grid [grid-template-columns:1fr_1fr_1fr] gap-1.5 pl-26 [@media(max-width:_560px)]:[grid-template-columns:1fr_1fr] [@media(max-width:_560px)]:pl-0">
               <input className="field mono" value={d.remainingPath} onChange={(e) => set({ remainingPath: e.target.value })} placeholder="剩余：data.balance" aria-label="剩余的位置" data-testid="balance-remaining-path" />
               <input className="field mono" value={d.usedPath} onChange={(e) => set({ usedPath: e.target.value })} placeholder="已用：data.used" aria-label="已用的位置" />
               <input className="field mono" value={d.totalPath} onChange={(e) => set({ totalPath: e.target.value })} placeholder="总额：data.total" aria-label="总额的位置" />
@@ -352,12 +352,12 @@ export function ChannelDialog({ link, channel, kind = "claude", onClose, onSaved
           </>
         )}
         {d.template !== "none" && (
-          <div className="settings-row">
+          <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5">
             <button type="button" className="btn-ghost small" disabled={busy} onClick={() => void runTest()} data-testid="balance-test">
               测试查询
             </button>
             {test && (
-              <span className={test.ok ? "credential-state saved" : "form-error"} role="status" data-testid="balance-test-result">
+              <span className={test.ok ? "credential-state text-[12px] [color:var(--text-dim)] [&.saved]:[color:var(--running-text)] saved" : "form-error"} role="status" data-testid="balance-test-result">
                 {balanceText(test)}
               </span>
             )}
@@ -370,8 +370,8 @@ export function ChannelDialog({ link, channel, kind = "claude", onClose, onSaved
           {error}
         </span>
       )}
-      <span className="settings-hint">Key 和令牌只存进 Windows 凭据管理器；Studio 启动会话时放进它的环境变量，不写任何文件。</span>
-      <div className="settings-row end">
+      <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">Key 和令牌只存进 Windows 凭据管理器；Studio 启动会话时放进它的环境变量，不写任何文件。</span>
+      <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5 end">
         <button type="button" className="btn-ghost small" onClick={onClose}>
           取消
         </button>

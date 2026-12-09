@@ -76,34 +76,34 @@ export function QuickModelsSection({ link, settings, profiles }: { link: HostLin
 
   const models = choices.get(profileId)?.models ?? [];
   return (
-    <section className="settings-section" aria-label="快速选择">
-      <div className="settings-row">
-        <span className="settings-heading">快速选择</span>
+    <section className="settings-section flex flex-col gap-2 pt-3 [border-top:1px_solid_var(--border)] [.settings-page_>_&:first-child]:[border-top:none] [.settings-page_>_&:first-child]:pt-0 [.models-detail_>_&:first-of-type]:[border-top:none] [.models-detail_>_&:first-of-type]:pt-0 [.channel-page_>_&:first-child]:[border-top:none] [.channel-page_>_&:first-child]:pt-0 [&_>_.chips]:justify-start" aria-label="快速选择">
+      <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5">
+        <span className="settings-heading [font-family:var(--font-display)] font-bold">快速选择</span>
         {auto && (
-          <span className="settings-tag" data-testid="quick-auto">
+          <span className="settings-tag [padding:0_6px] [border-radius:8px] [background:var(--chip)] text-[11px] [color:var(--text-dim)]" data-testid="quick-auto">
             自动 · 最近用过的
           </span>
         )}
-        <span className="spacer" />
+        <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
         {!auto && (
           <button type="button" className="btn-ghost small" onClick={() => void save([])} data-testid="quick-reset">
             改回最近用过的
           </button>
         )}
       </div>
-      <span className="settings-hint">
+      <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">
         新建任务、快速开始和新会话里那一排模型（Alt 1–{MAX_QUICK_MODELS}），最多 {MAX_QUICK_MODELS} 个。拖动调整顺序（也可以选中一行按 Alt ↑ / Alt ↓）。
         {auto ? "还没设置时自动显示最近用过的组合（同一个渠道的不同型号各占一个），再用渠道的默认型号补满；拖动、移除或添加之后就固定成你的这一排。" : ""}
       </span>
       {list.length > 0 && (
-        <ol className="quick-list" data-testid="quick-list">
+        <ol className="quick-list list-none m-0 p-0 flex flex-col" data-testid="quick-list">
           {list.map((q, i) => {
             const key = keyOf(q);
             return (
               <li
                 key={key}
                 tabIndex={0}
-                className="quick-row"
+                className="quick-row relative flex items-center gap-2 [padding:6px_4px] [border-bottom:1px_solid_var(--border)] cursor-grab focus-visible:[outline:2px_solid_var(--primary)] focus-visible:[outline-offset:-2px] data-[dragging]:[opacity:0.45] [&[data-over='before']::before]:[content:''] [&[data-over='before']::before]:absolute [&[data-over='before']::before]:left-0 [&[data-over='before']::before]:right-0 [&[data-over='before']::before]:h-0.5 [&[data-over='before']::before]:[background:var(--primary)] [&[data-over='after']::after]:[content:''] [&[data-over='after']::after]:absolute [&[data-over='after']::after]:left-0 [&[data-over='after']::after]:right-0 [&[data-over='after']::after]:h-0.5 [&[data-over='after']::after]:[background:var(--primary)] [&[data-over='before']::before]:-top-0.25 [&[data-over='after']::after]:-bottom-0.25 last:[border-bottom:0] [&_.quick-btn]:w-6.5 [&_.quick-btn]:h-6.5 [&_.quick-btn]:[border:1px_solid_transparent] [&_.quick-btn]:[border-radius:6px] [&_.quick-btn]:bg-transparent [&_.quick-btn]:[color:var(--text-dim)] [&_.quick-btn]:cursor-pointer [&_.quick-btn:hover:not(:disabled)]:[border-color:var(--border)] [&_.quick-btn:hover:not(:disabled)]:[color:var(--text)] [&_.quick-btn:disabled]:[opacity:0.35] [&_.quick-btn:disabled]:cursor-default"
                 draggable
                 data-dragging={dragging === key || undefined}
                 data-over={over?.key === key ? (over.after ? "after" : "before") : undefined}
@@ -126,14 +126,14 @@ export function QuickModelsSection({ link, settings, profiles }: { link: HostLin
                 data-testid="quick-row"
                 {...dropOn(key)}
               >
-                <span className="model-grip" aria-hidden="true">
+                <span className="model-grip flex-none [color:var(--text-faint)] [letter-spacing:-2px]" aria-hidden="true">
                   ⋮⋮
                 </span>
-                <span className="quick-key">Alt {i + 1}</span>
+                <span className="quick-key w-10 flex-none [font-family:var(--font-code)] text-[11.5px] [color:var(--text-dim)]">Alt {i + 1}</span>
                 <Mark profile={profile(q.profileId)} small />
-                <span className="quick-name">
+                <span className="quick-name flex flex-col flex-1 min-w-0 [&_b]:font-semibold">
                   <b>{nameOf(q)}</b>
-                  <span className="channel-sub">{profile(q.profileId)?.label ?? q.profileId}</span>
+                  <span className="channel-sub text-[12px] [color:var(--text-dim)] overflow-hidden text-ellipsis whitespace-nowrap">{profile(q.profileId)?.label ?? q.profileId}</span>
                 </span>
                 <button type="button" className="quick-btn" aria-label={`移除 ${nameOf(q)}`} title="移除" onClick={() => void save(list.filter((_, j) => j !== i))} data-testid="quick-remove">
                   ✕
@@ -144,7 +144,7 @@ export function QuickModelsSection({ link, settings, profiles }: { link: HostLin
         </ol>
       )}
       {list.length < MAX_QUICK_MODELS && (
-        <div className="settings-row">
+        <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5">
           <select className="field" value={profileId} onChange={(e) => (setProfileId(e.target.value), setModel(""))} aria-label="快速选择的渠道" data-testid="quick-profile">
             {visible.map((p) => (
               <option key={p.id} value={p.id}>

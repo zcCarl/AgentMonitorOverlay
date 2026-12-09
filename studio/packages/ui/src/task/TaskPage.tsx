@@ -415,7 +415,7 @@ export function TaskPage({ link, task, sessions, tasks = [task], workspaces, top
           {!task.archivedAt && !(copy && copy.state === "revoked") && (
             <button
               type="button"
-              className="btn-ghost small with-icon"
+              className="btn-ghost [html_&]:gap-1.5 small with-icon inline-flex items-center gap-1.25 [&_svg]:[fill:none] [&_svg]:[stroke:currentColor] [&_svg]:[stroke-width:1.4] [&_svg]:[stroke-linecap:round] [&_svg]:[stroke-linejoin:round] [&_svg]:flex-none"
               aria-haspopup="dialog"
               title={copy ? `在这个任务里开一个新会话（在 ${copy.name} 上跑，只能选那边允许的模型）` : "在这个任务里开一个新会话"}
               onClick={() => setCreating(true)}
@@ -431,7 +431,7 @@ export function TaskPage({ link, task, sessions, tasks = [task], workspaces, top
           {gitRepo && (
             <button
               type="button"
-              className="btn-ghost small with-icon"
+              className="btn-ghost [html_&]:gap-1.5 small with-icon inline-flex items-center gap-1.25 [&_svg]:[fill:none] [&_svg]:[stroke:currentColor] [&_svg]:[stroke-width:1.4] [&_svg]:[stroke-linecap:round] [&_svg]:[stroke-linejoin:round] [&_svg]:flex-none"
               title="Git Review：查看项目的改动并逐行批注，批注发回当前会话"
               onClick={() => {
                 const target = session && !session.archivedAt ? session : latestMainSession(sessions, task.id);
@@ -447,7 +447,7 @@ export function TaskPage({ link, task, sessions, tasks = [task], workspaces, top
             </button>
           )}
           {!copy && !docked && (
-          <button type="button" className="btn-ghost small with-icon" title="书签：这个专题记下的文件和对话片段（Ctrl+Shift+M）" onClick={() => openMarks({ topicId: task.topicId ?? "none", workspaceId: task.workspaceId, taskId: task.id })} data-testid="task-marks">
+          <button type="button" className="btn-ghost [html_&]:gap-1.5 small with-icon inline-flex items-center gap-1.25 [&_svg]:[fill:none] [&_svg]:[stroke:currentColor] [&_svg]:[stroke-width:1.4] [&_svg]:[stroke-linecap:round] [&_svg]:[stroke-linejoin:round] [&_svg]:flex-none" title="书签：这个专题记下的文件和对话片段（Ctrl+Shift+M）" onClick={() => openMarks({ topicId: task.topicId ?? "none", workspaceId: task.workspaceId, taskId: task.id })} data-testid="task-marks">
             <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
               <path d="M4.5 2.5h7v11l-3.5-2.6-3.5 2.6z" />
             </svg>
@@ -456,19 +456,19 @@ export function TaskPage({ link, task, sessions, tasks = [task], workspaces, top
           )}
           {/* 归档 on its own, left of ⋯ (2026-10-23). */}
           {!task.archivedAt && !docked && (
-            <button type="button" className="btn-ghost small with-icon soft-danger" title={copy ? `归档：清掉这台电脑上的副本（任务在 ${copy.name} 上照常${copy.state === "revoked" ? "" : "；以后那边重新授权才会再出现"}）` : "归档任务：任务和它的会话变成只读，之后可以恢复"} disabled={busy} onClick={() => void archiveTask()} data-testid="task-archive">
+            <button type="button" className="btn-ghost [html_&]:gap-1.5 small with-icon inline-flex items-center gap-1.25 [&_svg]:[fill:none] [&_svg]:[stroke:currentColor] [&_svg]:[stroke-width:1.4] [&_svg]:[stroke-linecap:round] [&_svg]:[stroke-linejoin:round] [&_svg]:flex-none soft-danger" title={copy ? `归档：清掉这台电脑上的副本（任务在 ${copy.name} 上照常${copy.state === "revoked" ? "" : "；以后那边重新授权才会再出现"}）` : "归档任务：任务和它的会话变成只读，之后可以恢复"} disabled={busy} onClick={() => void archiveTask()} data-testid="task-archive">
               <ArchiveIcon size={15} />
               <span className="btn-label">归档</span>
             </button>
           )}
-          <button type="button" className={docked ? "btn-ghost small with-icon" : "btn-ghost small icon-only"} aria-label="任务的更多操作" title={docked ? "任务：复制编号、书签、说明、归档任务…" : "更多"} onClick={(e) => setTaskMenu(below(e.currentTarget))} data-testid="task-more">
+          <button type="button" className={docked ? "btn-ghost [html_&]:gap-1.5 small with-icon inline-flex items-center gap-1.25 [&_svg]:[fill:none] [&_svg]:[stroke:currentColor] [&_svg]:[stroke-width:1.4] [&_svg]:[stroke-linecap:round] [&_svg]:[stroke-linejoin:round] [&_svg]:flex-none" : "btn-ghost [&.small]:[padding:0_9px] small icon-only min-w-7 [padding:0_6px] inline-flex items-center justify-center [&_svg]:[fill:none] [&_svg]:[stroke:currentColor] [&_svg]:[stroke-width:1.4] [&_svg]:[stroke-linecap:round] [&_svg]:[stroke-linejoin:round]"} aria-label="任务的更多操作" title={docked ? "任务：复制编号、书签、说明、归档任务…" : "更多"} onClick={(e) => setTaskMenu(below(e.currentTarget))} data-testid="task-more">
             {/* Beside the session's own ⋯ in the workbench: this one says it is the task's. */}
             {docked ? <><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="1.5" /><path d="m5.5 8 1.8 1.8 3.4-3.6" /></svg><span className="btn-label">任务</span></> : "⋯"}
           </button>
-          <span className="head-sep" aria-hidden="true" />
+          <span className="head-sep [.thread-task-actions_&]:hidden w-0.25 h-5 [background:var(--border)] [margin:0_2px] [.thread-head_&]:h-4.5 [.thread-head_&]:m-0" aria-hidden="true" />
           <button
             type="button"
-            className="btn-ghost small sidebar-toggle"
+            className="btn-ghost enabled:hover:[background:var(--panel-raised)] [&.soft-danger:hover:not(:disabled)]:[background:var(--danger-soft-bg)] [&.soft-danger:hover:not(:disabled)]:[border-color:var(--danger-soft-text)] [&.danger:hover:not(:disabled)]:[border-color:var(--error)] [html_&]:gap-1.5 [html_&:hover:not(:disabled)]:[background:var(--accent)] [html_&:hover:not(:disabled)]:[border-color:color-mix(in_srgb,var(--muted-foreground)_35%,transparent)] [html.dark_&]:[border-color:var(--input)] [html.dark_&]:[background:color-mix(in_srgb,var(--input)_30%,transparent)] [html.dark_&:hover:not(:disabled)]:[background:color-mix(in_srgb,var(--input)_50%,transparent)] [html_&:focus-visible]:[border-color:var(--ring)] small sidebar-toggle [&_svg]:[fill:none] [&_svg]:[stroke:currentColor] [&_svg]:[stroke-width:1.4] [&_svg]:[stroke-linecap:round] [&_svg]:[stroke-linejoin:round] inline-flex items-center gap-1.25 aria-pressed:[background:var(--tint)] aria-pressed:[border-color:var(--border-strong)]"
             aria-pressed={!sessionsHidden}
             title={sessionsHidden ? "显示会话列表" : "隐藏会话列表"}
             onClick={() => setSessionsHidden(!sessionsHidden)}
@@ -479,11 +479,11 @@ export function TaskPage({ link, task, sessions, tasks = [task], workspaces, top
               <path d="M6 2.5v11" />
             </svg>
             <span className="btn-label">会话</span>
-            {sessionsHidden && liveCount > 1 && <span className="sidebar-count">{liveCount}</span>}
+            {sessionsHidden && liveCount > 1 && <span className="sidebar-count [.thread-task-actions_&]:ml-0.25 min-w-4 h-4 [padding:0_4px] box-border [border-radius:8px] [background:var(--attention)] [color:#fff] text-[10.5px] font-semibold inline-flex items-center justify-center">{liveCount}</span>}
           </button>
           <button
             type="button"
-            className="btn-ghost small sidebar-toggle"
+            className="btn-ghost enabled:hover:[background:var(--panel-raised)] [&.soft-danger:hover:not(:disabled)]:[background:var(--danger-soft-bg)] [&.soft-danger:hover:not(:disabled)]:[border-color:var(--danger-soft-text)] [&.danger:hover:not(:disabled)]:[border-color:var(--error)] [html_&]:gap-1.5 [html_&:hover:not(:disabled)]:[background:var(--accent)] [html_&:hover:not(:disabled)]:[border-color:color-mix(in_srgb,var(--muted-foreground)_35%,transparent)] [html.dark_&]:[border-color:var(--input)] [html.dark_&]:[background:color-mix(in_srgb,var(--input)_30%,transparent)] [html.dark_&:hover:not(:disabled)]:[background:color-mix(in_srgb,var(--input)_50%,transparent)] [html_&:focus-visible]:[border-color:var(--ring)] small sidebar-toggle [&_svg]:[fill:none] [&_svg]:[stroke:currentColor] [&_svg]:[stroke-width:1.4] [&_svg]:[stroke-linecap:round] [&_svg]:[stroke-linejoin:round] inline-flex items-center gap-1.25 aria-pressed:[background:var(--tint)] aria-pressed:[border-color:var(--border-strong)]"
             aria-pressed={sidebar}
             title={sidebar ? "收起侧栏" : "显示侧栏：进度、批注、留言、清单"}
             onClick={() => setSidebar(!sidebar)}
@@ -494,7 +494,7 @@ export function TaskPage({ link, task, sessions, tasks = [task], workspaces, top
               <path d="M10 2.5v11" />
             </svg>
             <span className="btn-label">{dock ? "检查器" : "侧栏"}</span>
-            {!sidebar && sideCount > 0 && <span className="sidebar-count">{sideCount}</span>}
+            {!sidebar && sideCount > 0 && <span className="sidebar-count [.thread-task-actions_&]:ml-0.25 min-w-4 h-4 [padding:0_4px] box-border [border-radius:8px] [background:var(--attention)] [color:#fff] text-[10.5px] font-semibold inline-flex items-center justify-center">{sideCount}</span>}
           </button>
     </>
   );
@@ -503,8 +503,8 @@ export function TaskPage({ link, task, sessions, tasks = [task], workspaces, top
   // runs). The classic page head; in the workbench (2026-12-09) the first section of the 检查器, as the conversation's
   // own head there is one quiet row of icons.
   const headMain = (
-        <div className="task-head-main">
-          <div className="task-title-row">
+        <div className="task-head-main [.wb-tab-panel_&]:min-w-0 flex-1 min-w-0 flex flex-col gap-0.5">
+          <div className="task-title-row [.wb-tab-panel_.task-head-inspector_&]:flex-wrap [.wb-tab-panel_.task-head-inspector_&]:gap-y-0.5 flex items-center gap-2 min-w-0">
             <h1 className="task-title" data-testid="task-title">
               <EditableName
                 value={task.title}
@@ -521,7 +521,7 @@ export function TaskPage({ link, task, sessions, tasks = [task], workspaces, top
               )}
             </h1>
             {/* 复制编号 (2026-11-23): beside the name, outside it (the name's text stays the name). */}
-            <button type="button" className="btn-ghost small dim task-copy-ref" title={`复制「${taskRefText(task.title, task.id)}」，贴给 AI 或别人`} onClick={() => void copyTaskRef(task.title, task.id)} data-testid="task-copy-ref">
+            <button type="button" className="btn-ghost small dim task-copy-ref [.wb-tab-panel_&]:flex-none flex-none" title={`复制「${taskRefText(task.title, task.id)}」，贴给 AI 或别人`} onClick={() => void copyTaskRef(task.title, task.id)} data-testid="task-copy-ref">
               复制编号
             </button>
           </div>
@@ -538,11 +538,11 @@ export function TaskPage({ link, task, sessions, tasks = [task], workspaces, top
   );
 
   return (
-    <section className="taskpage" aria-label="任务">
-      {!docked && <div className="page-head task-head">
+    <section className="taskpage [.wb-tab-panel_&]:min-w-0 [.wb-tab-panel_&]:[container-type:inline-size] [.wb-tab-panel_&]:[background:var(--chat-canvas)] flex-1 flex flex-col min-h-0" aria-label="任务">
+      {!docked && <div className="page-head flex items-center gap-3 [padding:10px_24px] [border-bottom:1px_solid_var(--border)] [background:var(--bg-header)] flex-wrap task-head [.wb-tab-panel_&]:grid [.wb-tab-panel_&]:[grid-template-columns:auto_minmax(0,1fr)] [.wb-tab-panel_&]:[gap:4px_8px] [.wb-tab-panel_&]:items-center [.wb-tab-panel_&]:[background:var(--wb-base)] [.wb-tab-panel_&]:[padding:6px_12px] items-center [&:not(amo-x)]:flex-nowrap">
         <BackButton label={backLabel} onClick={onBack} />
         {headMain}
-        <div className="task-head-actions">{headActions}</div>
+        <div className="task-head-actions [.wb-tab-panel_&]:[grid-column:1_/_-1] [.wb-tab-panel_&]:flex-wrap [.wb-tab-panel_&]:justify-start [.wb-tab-panel_&]:gap-0.75 [.wb-tab-panel_&_.btn-ghost]:px-1.5 flex items-center gap-1.5 flex-none">{headActions}</div>
       </div>}
       {statusAt && <StatusMenu at={statusAt} value={task.column} onPick={(c) => void setColumn(c)} onClose={() => setStatusAt(null)} />}
       {picking === "topic" && (
@@ -673,14 +673,14 @@ export function TaskPage({ link, task, sessions, tasks = [task], workspaces, top
 
       {copy && <RemoteBanner task={task} copy={copy} sessions={own} profiles={profiles} usage={remote?.usage?.find((u) => u.account === task.remote?.account && u.device === task.remote?.device)} />}
       {granted.length > 0 && (
-        <div className="remote-banner granted" role="status" data-testid="granted-banner">
-          <span className="remote-badge">已授权</span>
-          <span className="remote-banner-text">
+        <div className="remote-banner flex-none flex items-center gap-3 [margin:10px_24px_8px] [padding:9px_14px] [border-radius:10px] [border:1px_solid_var(--border)] [background:var(--panel)] text-[13px] [&.offline]:[border-style:dashed] [&.offline]:[border-color:var(--border-strong)] [&.offline]:[background:repeating-linear-gradient(135deg,var(--chip)_0_8px,var(--panel)_8px_16px)] [&.revoked]:[border-style:dashed] [&.revoked]:[border-color:var(--border-strong)] [&.revoked]:[background:repeating-linear-gradient(135deg,var(--chip)_0_8px,var(--panel)_8px_16px)] data-[state]:flex-col data-[state]:items-stretch data-[state]:gap-0 data-[state]:p-0 data-[state]:[container:remote-banner_/_inline-size] [&_.remote-banner-usage]:[max-height:none] [&_.remote-banner-usage]:overflow-visible [&_.remote-banner-usage]:[margin:0_14px_8px_60px] [&_.remote-banner-usage]:p-0 [&_.remote-banner-usage]:max-w-130 granted" role="status" data-testid="granted-banner">
+          <span className="remote-badge flex-none [padding:0_5px] [border-radius:var(--r-btn)] [border:1px_solid_var(--primary)] [color:var(--primary)] font-semibold text-[11px] leading-[16px] [letter-spacing:0.05em] [.card.remote-off_&]:[border-color:var(--text-faint)] [.card.remote-off_&]:[color:var(--text-faint)] [.remote-banner.offline_&]:[border-color:var(--text-faint)] [.remote-banner.offline_&]:[color:var(--text-faint)] [.remote-banner.revoked_&]:[border-color:var(--text-faint)] [.remote-banner.revoked_&]:[color:var(--text-faint)] [.meta-item_&]:mr-1.25 [.remote-banner-head_&]:w-9 [.remote-banner-head_&]:box-border [.remote-banner-head_&]:text-center [.vw-dir_&]:inline-block [.vw-dir_&]:mr-0.5 [.vw-dir_&]:[font-family:var(--font-ui,inherit)]">已授权</span>
+          <span className="remote-banner-text flex-1 min-w-0 flex flex-wrap items-baseline [gap:4px_10px] [&_b]:font-bold [&_span]:[color:var(--text-dim)]">
             <span>
               {granted.map((g) => g.name).join("、")} 可以远程使用这个任务（会话还在这台电脑上跑）。{remoteHeld ? (alsoMine.has(task.id) ? "它在线，这台电脑的 Focus 也照常显示这个任务。" : "它在线，这个任务的提醒和进行中只在它那边的 Focus 出现。") : ""}
             </span>
           </span>
-          <label className="granted-also-mine" title="勾上后，对方在线时这台电脑的 Focus 也照常显示这个任务的提醒、完成待审核和进行中；对方发消息引出的那一轮里，agent 打开的查看包和 Review 也在这台电脑上弹（只记在这台电脑上）" data-testid="granted-also-mine">
+          <label className="granted-also-mine flex-none inline-flex items-center gap-1.25 [color:var(--text-dim)] text-[12px] whitespace-nowrap cursor-pointer [&_input]:m-0" title="勾上后，对方在线时这台电脑的 Focus 也照常显示这个任务的提醒、完成待审核和进行中；对方发消息引出的那一轮里，agent 打开的查看包和 Review 也在这台电脑上弹（只记在这台电脑上）" data-testid="granted-also-mine">
             <input type="checkbox" checked={alsoMine.has(task.id)} onChange={() => alsoMine.toggle(task.id)} />
             我也关心
           </label>
@@ -693,8 +693,8 @@ export function TaskPage({ link, task, sessions, tasks = [task], workspaces, top
       )}
 
       {task.description && (
-        <div className="task-desc" data-testid="task-description">
-          <p className="task-desc-text">{task.description}</p>
+        <div className="task-desc flex items-start gap-2.5 [margin:-4px_0_8px] [padding:8px_12px] [border-left:3px_solid_var(--border-strong)] [background:var(--panel-raised)] [.taskpage_>_&]:[margin:10px_24px_0]" data-testid="task-description">
+          <p className="task-desc-text m-0 flex-1 [font-size:var(--fs-sm)] [line-height:1.6] whitespace-pre-wrap [color:var(--text)] [max-height:6.4em] overflow-auto">{task.description}</p>
           {!task.archivedAt && !copy && (
             <button type="button" className="link-btn" onClick={() => setDescribing(true)}>
               编辑
@@ -744,9 +744,9 @@ export function TaskPage({ link, task, sessions, tasks = [task], workspaces, top
       <TeamRelayBanner link={link} sends={teamSends} threads={teamThreads} sessions={own} />
 
       {task.archivedAt && (
-        <div className="archived-banner task" role="status" data-testid="task-archived-banner">
+        <div className="archived-banner flex items-center gap-3 [margin:0_16px_8px] [padding:10px_14px] [border-radius:10px] [border:1px_solid_var(--border-strong)] [background:repeating-linear-gradient(135deg,var(--chip)_0_8px,var(--panel)_8px_16px)] [color:var(--text)] text-[13px] [&.task]:[margin:10px_24px_0] task" role="status" data-testid="task-archived-banner">
           <ArchiveIcon />
-          <span className="archived-banner-text">
+          <span className="archived-banner-text flex-1 min-w-0 flex flex-wrap items-baseline [gap:4px_10px] [&_b]:font-bold [&_span]:[color:var(--text-dim)]">
             <b>已归档 · 只读</b>
             <span>
               {formatDay(task.archivedAt)} 归档。任务和它的会话只能查看，恢复任务后才能继续。
@@ -758,7 +758,7 @@ export function TaskPage({ link, task, sessions, tasks = [task], workspaces, top
         </div>
       )}
 
-      <div className="task-body">
+      <div className="task-body [.wb-tab-panel_&]:min-w-0 [.wb-tab-panel_&]:relative [.wb-tab-panel_&]:[background:var(--chat-canvas)] flex-1 flex min-h-0">
         {!sessionsHidden && (
           <SessionTree
             link={link}
@@ -776,7 +776,7 @@ export function TaskPage({ link, task, sessions, tasks = [task], workspaces, top
             unread={unread}
           />
         )}
-        <div className="thread-col">
+        <div className="thread-col [.wb-tab-panel_&]:min-w-0 [.wb-tab-panel_&]:[background:var(--chat-canvas)] [.wb-tab-panel_&]:relative flex-1 min-w-0 flex flex-col [background:var(--panel)] relative">
           {head && (
             <SessionHead
               link={link}
@@ -799,18 +799,18 @@ export function TaskPage({ link, task, sessions, tasks = [task], workspaces, top
               {...(!copy ? { onCopyRef: () => void copySessionRef(link, head.id) } : {})}
               {...(docked ? {
                 lead: <>
-                  <button type="button" className="thread-task-state" disabled={!!task.archivedAt || busy || !!copy} title={`任务状态：${COLUMN_NAMES[task.column]}（点击修改）`} aria-label={`任务状态：${COLUMN_NAMES[task.column]}`} onClick={(e) => setStatusAt(below(e.currentTarget))} data-testid={sidebar ? undefined : "task-status"}>
-                    <span className="meta-dot" style={{ background: STATUS_DOT[task.column] }} />
+                  <button type="button" className="thread-task-state inline-flex items-center gap-1.25 flex-none h-6 [padding:0_7px_0_6px] [border:1px_solid_var(--wb-line)] [border-radius:12px] bg-none [color:var(--wb-muted)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] text-[12px] cursor-pointer enabled:hover:[background:var(--wb-hover)] enabled:hover:[color:var(--wb-ink)] @max-[520px]:[&_.btn-label]:hidden" disabled={!!task.archivedAt || busy || !!copy} title={`任务状态：${COLUMN_NAMES[task.column]}（点击修改）`} aria-label={`任务状态：${COLUMN_NAMES[task.column]}`} onClick={(e) => setStatusAt(below(e.currentTarget))} data-testid={sidebar ? undefined : "task-status"}>
+                    <span className="meta-dot [.thread-task-state_&]:w-1.75 [.thread-task-state_&]:h-1.75 [.thread-task-state_&]:[border-radius:50%] w-1.75 h-1.75 [border-radius:50%] flex-none" style={{ background: STATUS_DOT[task.column] }} />
                     <span className="btn-label">{COLUMN_NAMES[task.column]}</span>
                   </button>
                   {/* The task's name only where the session's says something else (most tasks have one session of the same name). */}
                   {/* The crumb outside the name's element, so the name reads as itself (tests and screen readers). The
                       element stays, hidden, where the names are the same: it is the task's title on this page. */}
                   {/* The test id goes with the 检查器's name while it is open (it is the one to rename there). */}
-                  {task.title && <span className="thread-task-name" title={`任务：${task.title}`} data-testid={sidebar ? undefined : "task-title"} hidden={task.title === head.title}>{task.title}</span>}
-                  {task.title && task.title !== head.title && <span className="thread-crumb" aria-hidden="true">/</span>}
+                  {task.title && <span className="thread-task-name [flex:0_1_auto] min-w-0 [max-width:32%] overflow-hidden text-ellipsis whitespace-nowrap [color:var(--wb-muted)] text-[13px] @max-[520px]:hidden" title={`任务：${task.title}`} data-testid={sidebar ? undefined : "task-title"} hidden={task.title === head.title}>{task.title}</span>}
+                  {task.title && task.title !== head.title && <span className="thread-crumb flex-none -ml-0.5 [color:var(--wb-soft)] @max-[520px]:hidden" aria-hidden="true">/</span>}
                 </>,
-                extra: <span className="thread-task-actions">{headActions}</span>,
+                extra: <span className="thread-task-actions flex items-center flex-none gap-0.25 pl-1.25 ml-0.5 [border-left:1px_solid_var(--wb-line)] [&_.btn-ghost.small]:inline-flex [&_.btn-ghost.small]:items-center [&_.btn-ghost.small]:gap-0.75 [&_.btn-ghost.small]:h-7 [&_.btn-ghost.small]:min-w-7 [&_.btn-ghost.small]:justify-center [&_.btn-ghost.small]:[padding:0_5px] [&_.btn-ghost.small]:[color:var(--wb-muted)] [&_.btn-ghost.small:hover:not(:disabled)]:[color:var(--wb-ink)] [&_.btn-ghost.small[aria-pressed='true']]:[color:var(--wb-ink)] [&_.btn-ghost.small[aria-pressed='true']]:[background:var(--wb-hover)] [&_.btn-label]:hidden [:root[data-layout='workbench']_.wb-shell_&_.btn-ghost.small]:h-7 [:root[data-layout='workbench']_.wb-shell_&_.btn-ghost.small]:min-w-7 [:root[data-layout='workbench']_.wb-shell_&_.btn-ghost.small]:[padding:0_5px] [:root[data-layout='workbench']_.wb-shell_&_.btn-ghost.small]:[border-color:transparent] [:root[data-layout='workbench']_.wb-shell_&_.btn-ghost.small]:bg-none [:root[data-layout='workbench']_.wb-shell_&_.btn-ghost.small]:[color:var(--wb-muted)] [:root[data-layout='workbench']_.wb-shell_&_.btn-ghost.small:hover:not(:disabled)]:[background:var(--wb-hover)] [:root[data-layout='workbench']_.wb-shell_&_.btn-ghost.small:hover:not(:disabled)]:[color:var(--wb-ink)] [:root[data-layout='workbench']_.wb-shell_&_.btn-ghost.small[aria-pressed='true']]:[background:var(--wb-hover)] [:root[data-layout='workbench']_.wb-shell_&_.btn-ghost.small[aria-pressed='true']]:[color:var(--wb-ink)] [.wb-tab-panel_.thread-head.docked_&]:m-0 [.wb-tab-panel_.thread-head.docked_&]:pl-0.75">{headActions}</span>,
               } : {})}
             />
           )}
@@ -884,15 +884,15 @@ export function TaskPage({ link, task, sessions, tasks = [task], workspaces, top
         <AnnotationPanel
           header={
             <>
-            {docked && <section className="task-head task-head-inspector" aria-label="任务信息" data-testid="task-inspector-head">
+            {docked && <section className="task-head [.wb-tab-panel_&]:grid [.wb-tab-panel_&]:[grid-template-columns:auto_minmax(0,1fr)] [.wb-tab-panel_&]:[gap:4px_8px] [.wb-tab-panel_&]:items-center [.wb-tab-panel_&]:[background:var(--wb-base)] [.wb-tab-panel_&]:[padding:6px_12px] items-center flex-nowrap task-head-inspector" aria-label="任务信息" data-testid="task-inspector-head">
               {headMain}
               {/* The conversation in front: its name (renamed here) and id. Its head in the workbench is a row of icons, the
                   name only on the tab. */}
-              {session && <div className="task-meta task-session-meta" data-testid="inspector-session">
+              {session && <div className="task-meta [.wb-tab-panel_.task-head-inspector_&]:pl-0 [.wb-tab-panel_.task-head-inspector_&]:mt-1 [.wb-tab-panel_.task-head-inspector_&]:gap-y-1 flex items-center gap-1.5 flex-wrap pl-1.75 text-[12.5px] [color:var(--text-dim)] task-session-meta" data-testid="inspector-session">
                 <span className="meta-label">会话</span>
-                <span className="thread-title"><EditableName value={session.title} placeholder="新会话" label="会话名" disabled={!!session.archivedAt}
+                <span className="thread-title [.wb-tab-panel_.task-session-meta_&]:[flex:1_1_100%] [.wb-tab-panel_.task-session-meta_&]:min-w-0 [.wb-tab-panel_.task-session-meta_&]:overflow-hidden [.wb-tab-panel_&]:flex-auto [.wb-tab-panel_&]:min-w-27.5 [.wb-tab-panel_&]:overflow-hidden [.wb-tab-panel_&]:text-ellipsis [.wb-tab-panel_.thread-head.docked_&]:flex-none [.wb-tab-panel_.thread-head.docked_&]:min-w-0 [.wb-tab-panel_.thread-head.docked_&]:[max-width:45%] [.wb-tab-panel_.thread-head.docked_&]:text-[14px] [.wb-tab-panel_.thread-head.docked_&]:font-semibold [.wb-tab-panel_.thread-head.docked_&]:text-ellipsis [.wb-tab-panel_.thread-head.docked_&]:whitespace-nowrap font-semibold [&:not(amo-x)]:[.thread-head_&]:min-w-0 [.thread-head_&]:overflow-hidden [.thread-head_&]:text-[15px]"><EditableName value={session.title} placeholder="新会话" label="会话名" disabled={!!session.archivedAt}
                   onSave={(title) => void run(() => call(link, "PATCH /api/sessions/:id", { id: session.id }, { title }))} /></span>
-                <CopyId id={session.id} label="会话" className="meta-item mono" testId="session-id" />
+                <CopyId id={session.id} label="会话" className="meta-item h-5.5 [padding:0_4px] [margin:0_-4px] border-0 [border-radius:var(--r-btn)] bg-transparent [color:inherit] [font:inherit] inline-flex items-center gap-1.25 cursor-pointer whitespace-nowrap enabled:hover:[background:var(--tint)] enabled:hover:[color:var(--text)] disabled:cursor-default [&.is-static]:cursor-default [&.status]:[color:var(--text)] [&.status]:font-semibold [&.mono]:[font-family:var(--font-code)] [&.mono]:text-[12px] mono" testId="session-id" />
               </div>}
             </section>}
             {/* 事项清单 (2026-11-15; 设置 → 测试功能 → 脉络): the loops the session in front has going. */}

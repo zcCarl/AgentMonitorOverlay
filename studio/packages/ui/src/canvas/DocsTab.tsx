@@ -54,15 +54,15 @@ export function DocsTab({ link, topicId, readOnly = false }: { link: HostLink; t
 
   if (editing) {
     return (
-      <div className="side-section docs-edit" role="group" aria-label={editing.id ? "编辑专题文档" : "新专题文档"}>
+      <div className="side-section flex flex-col gap-2.5 [.canvas-detail_&]:gap-2.25 docs-edit" role="group" aria-label={editing.id ? "编辑专题文档" : "新专题文档"}>
         <input className="field" aria-label="文档标题" placeholder="标题，例如「迁移计划」" value={editing.title} autoFocus onChange={(e) => setEditing({ ...editing, title: e.target.value })} />
-        <textarea className="side-textarea docs-body" aria-label="文档内容" placeholder="Markdown：计划、约定、决定……" value={editing.body} rows={14} onChange={(e) => setEditing({ ...editing, body: e.target.value })} />
+        <textarea className="side-textarea [padding:8px_10px] [border-radius:8px] [border:1px_solid_var(--border)] [background:var(--panel)] [color:var(--text)] text-[13px] [resize:vertical] docs-body min-h-65 [font-family:var(--font-code)] [&:not(amo-x)]:text-[12.5px]" aria-label="文档内容" placeholder="Markdown：计划、约定、决定……" value={editing.body} rows={14} onChange={(e) => setEditing({ ...editing, body: e.target.value })} />
         {error && (
           <span className="form-error" role="alert">
             {error}
           </span>
         )}
-        <div className="docs-actions">
+        <div className="docs-actions flex justify-end gap-2">
           <button type="button" className="btn-ghost small" onClick={() => setEditing(null)}>
             取消
           </button>
@@ -77,17 +77,17 @@ export function DocsTab({ link, topicId, readOnly = false }: { link: HostLink; t
   const shown = open ? docs?.find((d) => d.id === open) : undefined;
   if (shown) {
     return (
-      <div className="side-section" role="group" aria-label="专题文档">
-        <button type="button" className="link-btn docs-back" onClick={() => setOpen(null)}>
+      <div className="side-section flex flex-col gap-2.5 [.canvas-detail_&]:gap-2.25" role="group" aria-label="专题文档">
+        <button type="button" className="link-btn docs-back self-start" onClick={() => setOpen(null)}>
           ‹ 全部文档
         </button>
-        <span className="side-heading">{shown.title}</span>
-        <span className="side-note">{formatWhen(shown.updatedAt)} 更新</span>
-        <div className="docs-view md" data-testid="doc-view">
-          {shown.body.trim() ? <Markdown source={shown.body} /> : <span className="side-note">（空）</span>}
+        <span className="side-heading [font-family:var(--font-display)] font-bold [font-size:var(--fs-title)] wrap-anywhere [.canvas-detail_&]:pr-6.5 [.canvas-detail_&]:text-[15px] [.canvas-detail_&]:[line-height:1.4]">{shown.title}</span>
+        <span className="side-note text-[12px] [color:var(--text-dim)]">{formatWhen(shown.updatedAt)} 更新</span>
+        <div className="docs-view text-[13px] [line-height:1.6] [max-height:60vh] overflow-auto md" data-testid="doc-view">
+          {shown.body.trim() ? <Markdown source={shown.body} /> : <span className="side-note text-[12px] [color:var(--text-dim)]">（空）</span>}
         </div>
         {!readOnly && (
-          <div className="docs-actions">
+          <div className="docs-actions flex justify-end gap-2">
             <button type="button" className="btn-ghost small dim" onClick={() => void remove(shown)}>
               删除
             </button>
@@ -101,20 +101,20 @@ export function DocsTab({ link, topicId, readOnly = false }: { link: HostLink; t
   }
 
   return (
-    <div className="side-section" role="group" aria-label="专题文档">
-      <span className="side-note">只放推进这个专题的任务要用的：计划、约定、决定。agent 用 topic_docs 读，主控可以写。很专门的文档放在项目里，加到书签里，这里写上路径。</span>
+    <div className="side-section flex flex-col gap-2.5 [.canvas-detail_&]:gap-2.25" role="group" aria-label="专题文档">
+      <span className="side-note text-[12px] [color:var(--text-dim)]">只放推进这个专题的任务要用的：计划、约定、决定。agent 用 topic_docs 读，主控可以写。很专门的文档放在项目里，加到书签里，这里写上路径。</span>
       {error && (
         <span className="form-error" role="alert">
           {error}
         </span>
       )}
       {docs?.map((d) => (
-        <button key={d.id} type="button" className="docs-row" onClick={() => setOpen(d.id)} data-testid="doc-row">
-          <span className="docs-title">{d.title}</span>
-          <span className="side-note">{formatWhen(d.updatedAt)}</span>
+        <button key={d.id} type="button" className="docs-row flex items-baseline justify-between gap-2 w-full [padding:8px_10px] [border-radius:var(--r-l)] [border:1px_solid_var(--border)] [background:var(--panel)] [color:var(--text)] text-left cursor-pointer hover:[border-color:var(--border-strong)]" onClick={() => setOpen(d.id)} data-testid="doc-row">
+          <span className="docs-title font-semibold overflow-hidden text-ellipsis whitespace-nowrap">{d.title}</span>
+          <span className="side-note text-[12px] [color:var(--text-dim)]">{formatWhen(d.updatedAt)}</span>
         </button>
       ))}
-      {docs && !docs.length && <span className="side-note">还没有文档。</span>}
+      {docs && !docs.length && <span className="side-note text-[12px] [color:var(--text-dim)]">还没有文档。</span>}
       {!readOnly && (
         <button type="button" className="btn-ghost small" onClick={() => setEditing({ id: null, title: "", body: "" })} data-testid="doc-new">
           + 新文档

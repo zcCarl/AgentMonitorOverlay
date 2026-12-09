@@ -24,14 +24,14 @@ export function AgentTab({ link, topicId }: { link: HostLink; topicId: string })
   const text = data ? (mode === "outline" ? data.outline : JSON.stringify(data.json, null, 2)) : "";
 
   return (
-    <div className="side-section" role="group" aria-label="agent 视角">
-      <span className="side-note">agent 通过 MCP 读取画布时看到的就是这些：只有结构，没有坐标。</span>
-      <div className="agent-tools">
-        <div className="side-tabs small">
-          <button type="button" className="side-tab" aria-pressed={mode === "outline"} onClick={() => setMode("outline")}>
+    <div className="side-section flex flex-col gap-2.5 [.canvas-detail_&]:gap-2.25" role="group" aria-label="agent 视角">
+      <span className="side-note text-[12px] [color:var(--text-dim)]">agent 通过 MCP 读取画布时看到的就是这些：只有结构，没有坐标。</span>
+      <div className="agent-tools flex items-center justify-between gap-2">
+        <div className="side-tabs flex gap-0.5 p-0.75 [border-radius:9px] [background:var(--chip)] small">
+          <button type="button" className="side-tab flex-auto h-7 [padding:0_6px] whitespace-nowrap border-0 [border-radius:7px] bg-transparent [color:var(--text-dim)] text-[12.5px] cursor-pointer aria-selected:[background:var(--border)] aria-selected:[color:var(--text)] [.side-tabs.small_&]:h-6 [.side-tabs.small_&]:[padding:0_12px] aria-pressed:[background:var(--border)] aria-pressed:[color:var(--text)] [.item-status-row_&]:flex-auto [.item-status-row_&]:h-6.5" aria-pressed={mode === "outline"} onClick={() => setMode("outline")}>
             大纲
           </button>
-          <button type="button" className="side-tab" aria-pressed={mode === "json"} onClick={() => setMode("json")}>
+          <button type="button" className="side-tab flex-auto h-7 [padding:0_6px] whitespace-nowrap border-0 [border-radius:7px] bg-transparent [color:var(--text-dim)] text-[12.5px] cursor-pointer aria-selected:[background:var(--border)] aria-selected:[color:var(--text)] [.side-tabs.small_&]:h-6 [.side-tabs.small_&]:[padding:0_12px] aria-pressed:[background:var(--border)] aria-pressed:[color:var(--text)] [.item-status-row_&]:flex-auto [.item-status-row_&]:h-6.5" aria-pressed={mode === "json"} onClick={() => setMode("json")}>
             JSON
           </button>
         </div>
@@ -49,7 +49,7 @@ export function AgentTab({ link, topicId }: { link: HostLink; topicId: string })
           {copied ? "已复制" : "复制"}
         </button>
       </div>
-      <pre className="agent-view" data-testid="agent-view">
+      <pre className="agent-view m-0 [padding:10px_12px] [border-radius:8px] [border:1px_solid_var(--border)] [background:var(--code-bg)] [font-family:var(--font-code)] text-[12px] [color:var(--code-text)] whitespace-pre-wrap [word-break:break-word] [max-height:60vh] overflow-auto" data-testid="agent-view">
         {data ? text : "加载中…"}
       </pre>
     </div>

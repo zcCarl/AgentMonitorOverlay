@@ -80,29 +80,29 @@ export function DutyPage({ link, state: snapshot }: { link: HostLink; state: Sta
   };
 
   return (
-    <section className="settings-section" aria-label="值守">
-      <span className="settings-heading">值守</span>
-      <span className="settings-hint">到点了就做一件事：开一个会话、跑一条命令，或者 Studio 自带的任务。等待和计时不用模型，只有动作是开会话时才用额度；同一项上一次还没结束，这次就跳过。Studio 退出时值守也停。</span>
+    <section className="settings-section flex flex-col gap-2 pt-3 [border-top:1px_solid_var(--border)] [.settings-page_>_&:first-child]:[border-top:none] [.settings-page_>_&:first-child]:pt-0 [.models-detail_>_&:first-of-type]:[border-top:none] [.models-detail_>_&:first-of-type]:pt-0 [.channel-page_>_&:first-child]:[border-top:none] [.channel-page_>_&:first-child]:pt-0 [&_>_.chips]:justify-start" aria-label="值守">
+      <span className="settings-heading [font-family:var(--font-display)] font-bold">值守</span>
+      <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">到点了就做一件事：开一个会话、跑一条命令，或者 Studio 自带的任务。等待和计时不用模型，只有动作是开会话时才用额度；同一项上一次还没结束，这次就跳过。Studio 退出时值守也停。</span>
       {!state ? (
-        <span className="settings-hint">读取中…</span>
+        <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">读取中…</span>
       ) : (
-        <ul className="duty-list" data-testid="duty-list">
-          {state.items.length === 0 && <li className="settings-hint">还没有值守项。</li>}
+        <ul className="duty-list list-none m-0 p-0 flex flex-col gap-2" data-testid="duty-list">
+          {state.items.length === 0 && <li className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">还没有值守项。</li>}
           {dutyTree(state.items).map(({ item, parent }) => {
             const run = state.runs.find((r) => r.itemId === item.id);
             const running = state.running.includes(item.id);
             const held = !!parent && !parent.enabled && !item.enabled;
             return (
-              <li key={item.id} className={`duty-item${parent ? " duty-child" : ""}`} data-testid="duty-item" data-enabled={item.enabled} data-parent={parent?.id}>
-                <div className="duty-item-head">
-                  <label className="duty-toggle" title={held ? `挂在「${parent!.title}」下面，先开「${parent!.title}」` : undefined}>
+              <li key={item.id} className={`duty-item flex flex-col gap-1 [padding:8px_10px] [border:1px_solid_var(--border)] [border-radius:8px] [background:var(--panel)] [&.duty-child]:ml-5.5 [&.duty-child]:[border-left:3px_solid_var(--border-strong,var(--border))]${parent ? " duty-child" : ""}`} data-testid="duty-item" data-enabled={item.enabled} data-parent={parent?.id}>
+                <div className="duty-item-head [.duty-item[data-enabled='false']_&_b]:[color:var(--text-dim)] flex items-center gap-2 flex-wrap [&_.grow]:flex-1">
+                  <label className="duty-toggle inline-flex items-center gap-1.5 cursor-pointer" title={held ? `挂在「${parent!.title}」下面，先开「${parent!.title}」` : undefined}>
                     <input type="checkbox" checked={item.enabled} disabled={held} onChange={(e) => act(() => call(link, "PATCH /api/duty/items/:id", { id: item.id }, { enabled: e.target.checked }))} aria-label={`开启「${item.title}」`} />
                     <b>{item.title}</b>
                   </label>
-                  {parent && <span className="settings-tag" title="父值守关掉时它也跟着关">挂在「{parent.title}」下</span>}
-                  {item.builtin && <span className="settings-tag">Studio 自带</span>}
-                  {item.by === "agent" && <span className="settings-tag" title="AI 用 duty_save 建的或最后改的（你批准过）">AI 建的</span>}
-                  <span className="settings-hint">{scheduleText(item.schedule)}</span>
+                  {parent && <span className="settings-tag [padding:0_6px] [border-radius:8px] [background:var(--chip)] text-[11px] [color:var(--text-dim)]" title="父值守关掉时它也跟着关">挂在「{parent.title}」下</span>}
+                  {item.builtin && <span className="settings-tag [padding:0_6px] [border-radius:8px] [background:var(--chip)] text-[11px] [color:var(--text-dim)]">Studio 自带</span>}
+                  {item.by === "agent" && <span className="settings-tag [padding:0_6px] [border-radius:8px] [background:var(--chip)] text-[11px] [color:var(--text-dim)]" title="AI 用 duty_save 建的或最后改的（你批准过）">AI 建的</span>}
+                  <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">{scheduleText(item.schedule)}</span>
                   <span className="grow" />
                   <button type="button" className="btn-ghost small" disabled={running} onClick={() => act(() => call(link, "POST /api/duty/items/:id/run", { id: item.id }))}>
                     立即运行
@@ -116,11 +116,11 @@ export function DutyPage({ link, state: snapshot }: { link: HostLink; state: Sta
                     </button>
                   )}
                 </div>
-                <div className="settings-hint">{actionText(item.action, ctx)}</div>
-                <div className="duty-run" data-testid="duty-run">
-                  <span className={`duty-mark ${running || run?.ok === null ? "on" : run?.ok === false && !run.skipped ? "bad" : ""}`}>{runMark(run, running)}</span>
+                <div className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">{actionText(item.action, ctx)}</div>
+                <div className="duty-run flex items-baseline gap-2 flex-wrap text-[12.5px] [&_>_span:nth-child(2)]:min-w-0 [&_>_span:nth-child(2)]:wrap-anywhere" data-testid="duty-run">
+                  <span className={`duty-mark flex-none [color:var(--text-dim)] [&.on]:[color:var(--primary)] [&:not(amo-x)]:[&.bad]:[color:var(--error)] ${running || run?.ok === null ? "on" : run?.ok === false && !run.skipped ? "bad" : ""}`}>{runMark(run, running)}</span>
                   {run && <span>{when(run.startedAt)}{run.summary && run.ok !== null ? ` · ${run.summary}` : ""}</span>}
-                  {item.enabled && state.next[item.id] && !running && <span className="settings-hint">下次 {when(state.next[item.id])}</span>}
+                  {item.enabled && state.next[item.id] && !running && <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">下次 {when(state.next[item.id])}</span>}
                 </div>
                 {editing !== "new" && editing?.id === item.id && <DutyForm link={link} ctx={ctx} items={state.items} item={item} onDone={(s) => { if (s) setDuty(s); setEditing(null); }} />}
               </li>
@@ -131,13 +131,13 @@ export function DutyPage({ link, state: snapshot }: { link: HostLink; state: Sta
       {editing === "new" ? (
         <DutyForm link={link} ctx={ctx} items={state?.items ?? []} item={null} onDone={(s) => { if (s) setDuty(s); setEditing(null); }} />
       ) : (
-        <div className="settings-row">
+        <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5">
           <button type="button" className="btn-primary small" onClick={() => setEditing("new")} data-testid="duty-new">
             新建值守项
           </button>
         </div>
       )}
-      {message && <span className={`settings-hint${message.error ? " error" : ""}`}>{message.text}</span>}
+      {message && <span className={`settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]${message.error ? " error" : ""}`}>{message.text}</span>}
     </section>
   );
 }
@@ -201,14 +201,14 @@ function DutyForm({ link, ctx, items, item, onDone }: { link: HostLink; ctx: Dut
   }
 
   return (
-    <div className="duty-form" data-testid="duty-form">
-      <label className="stack-field">
+    <div className="duty-form flex flex-col gap-2 p-2.5 [border:1px_dashed_var(--border-strong)] [border-radius:8px] [&_textarea.field]:h-auto [&_textarea.field]:min-h-21 [&_textarea.field]:[resize:vertical] [&_textarea.field]:[font:inherit] [&_textarea.field]:[padding:6px_8px] [&_.field.mono]:[font-family:var(--font-code)] [&_.field.mono]:text-[12.5px]" data-testid="duty-form">
+      <label className="stack-field flex flex-col gap-1 text-[11px] [color:var(--text-dim)] [&_select]:[height:var(--ctl-s)] [&_select]:[padding:0_6px] [&_select]:[border-radius:var(--r-btn)] [&_select]:[border:1px_solid_var(--border-strong)] [&_select]:[background:var(--panel)] [&_select]:[color:var(--text)] [&_select]:[font-size:var(--fs-cap)] [.canvas-detail_&_select]:min-w-0 [.duty-form_&_.field]:w-full">
         名字
         <input className="field" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="例如 问题页：修新问题" aria-label="值守项名字" />
       </label>
       {parents.length > 0 && (
-        <div className="settings-row">
-          <span className="settings-label">挂在</span>
+        <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5">
+          <span className="settings-label text-[13px] [color:var(--text-dim)] min-w-12 [.maintenance-cli_&]:min-w-22 [.maintenance-cli_&]:flex-none [.subsession-field_>_&]:flex-none [.subsession-field_>_&]:w-19 [.subsession-field_>_&]:pt-1.25">挂在</span>
           <select className="field" value={parentId} onChange={(e) => setParentId(e.target.value)} aria-label="挂在哪个值守项下面">
             <option value="">不挂，单独一项</option>
             {parents.map((p) => (
@@ -217,11 +217,11 @@ function DutyForm({ link, ctx, items, item, onDone }: { link: HostLink; ctx: Dut
               </option>
             ))}
           </select>
-          <span className="settings-hint">只表示它们是一起的，各自照自己的时间跑；父值守关掉时它也跟着关。</span>
+          <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">只表示它们是一起的，各自照自己的时间跑；父值守关掉时它也跟着关。</span>
         </div>
       )}
-      <div className="settings-row">
-        <span className="settings-label">多久一次</span>
+      <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5">
+        <span className="settings-label text-[13px] [color:var(--text-dim)] min-w-12 [.maintenance-cli_&]:min-w-22 [.maintenance-cli_&]:flex-none [.subsession-field_>_&]:flex-none [.subsession-field_>_&]:w-19 [.subsession-field_>_&]:pt-1.25">多久一次</span>
         <div role="radiogroup" aria-label="多久一次" className="chips">
           <button type="button" role="radio" className="chip" aria-checked={mode === "every"} aria-pressed={mode === "every"} onClick={() => setMode("every")}>
             每隔
@@ -232,7 +232,7 @@ function DutyForm({ link, ctx, items, item, onDone }: { link: HostLink; ctx: Dut
         </div>
         {mode === "every" ? (
           <>
-            <input className="field duty-num" type="number" min={1} value={amount} onChange={(e) => setAmount(e.target.value)} aria-label="间隔" />
+            <input className="field duty-num w-18" type="number" min={1} value={amount} onChange={(e) => setAmount(e.target.value)} aria-label="间隔" />
             <select className="field" value={unit} onChange={(e) => setUnit(Number(e.target.value))} aria-label="间隔单位">
               {UNITS.map(([label, n]) => (
                 <option key={n} value={n}>
@@ -242,13 +242,13 @@ function DutyForm({ link, ctx, items, item, onDone }: { link: HostLink; ctx: Dut
             </select>
           </>
         ) : (
-          <input className="field duty-num" value={daily} onChange={(e) => setDaily(e.target.value)} placeholder="02:00" aria-label="每天几点" />
+          <input className="field duty-num w-18" value={daily} onChange={(e) => setDaily(e.target.value)} placeholder="02:00" aria-label="每天几点" />
         )}
       </div>
       {!builtin && (
         <>
-          <div className="settings-row">
-            <span className="settings-label">做什么</span>
+          <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5">
+            <span className="settings-label text-[13px] [color:var(--text-dim)] min-w-12 [.maintenance-cli_&]:min-w-22 [.maintenance-cli_&]:flex-none [.subsession-field_>_&]:flex-none [.subsession-field_>_&]:w-19 [.subsession-field_>_&]:pt-1.25">做什么</span>
             <div role="radiogroup" aria-label="做什么" className="chips">
               <button type="button" role="radio" className="chip" aria-checked={kind === "session"} aria-pressed={kind === "session"} onClick={() => setKind("session")}>
                 开会话
@@ -265,8 +265,8 @@ function DutyForm({ link, ctx, items, item, onDone }: { link: HostLink; ctx: Dut
           </div>
           {kind === "session" && (
             <>
-              <div className="settings-row">
-                <span className="settings-label">模型</span>
+              <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5">
+                <span className="settings-label text-[13px] [color:var(--text-dim)] min-w-12 [.maintenance-cli_&]:min-w-22 [.maintenance-cli_&]:flex-none [.subsession-field_>_&]:flex-none [.subsession-field_>_&]:w-19 [.subsession-field_>_&]:pt-1.25">模型</span>
                 <select
                   className="field"
                   value={profileId}
@@ -285,7 +285,7 @@ function DutyForm({ link, ctx, items, item, onDone }: { link: HostLink; ctx: Dut
                     </option>
                   ))}
                 </select>
-                <span className="settings-label">额度不够时改用</span>
+                <span className="settings-label text-[13px] [color:var(--text-dim)] min-w-12 [.maintenance-cli_&]:min-w-22 [.maintenance-cli_&]:flex-none [.subsession-field_>_&]:flex-none [.subsession-field_>_&]:w-19 [.subsession-field_>_&]:pt-1.25">额度不够时改用</span>
                 <select className="field" value={fallback} onChange={(e) => setFallback(e.target.value)} aria-label="额度不够时改用">
                   <option value="">不改用，跳过这次</option>
                   {ctx.profiles
@@ -298,8 +298,8 @@ function DutyForm({ link, ctx, items, item, onDone }: { link: HostLink; ctx: Dut
                 </select>
               </div>
               {choices && (
-                <div className="settings-row">
-                  <span className="settings-label">型号</span>
+                <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5">
+                  <span className="settings-label text-[13px] [color:var(--text-dim)] min-w-12 [.maintenance-cli_&]:min-w-22 [.maintenance-cli_&]:flex-none [.subsession-field_>_&]:flex-none [.subsession-field_>_&]:w-19 [.subsession-field_>_&]:pt-1.25">型号</span>
                   <select className="field" value={model} onChange={(e) => { setModel(e.target.value); setEffort(""); }} aria-label="值守会话的型号">
                     <option value="">默认{defaultModel(choices) ? `（${defaultModel(choices)!.label}）` : ""}</option>
                     {choices.models.map((m) => (
@@ -318,7 +318,7 @@ function DutyForm({ link, ctx, items, item, onDone }: { link: HostLink; ctx: Dut
                       ))}
                     </select>
                   )}
-                  <span className="settings-label">权限</span>
+                  <span className="settings-label text-[13px] [color:var(--text-dim)] min-w-12 [.maintenance-cli_&]:min-w-22 [.maintenance-cli_&]:flex-none [.subsession-field_>_&]:flex-none [.subsession-field_>_&]:w-19 [.subsession-field_>_&]:pt-1.25">权限</span>
                   <select className="field" value={permission} onChange={(e) => setPermission(e.target.value)} aria-label="值守会话的权限">
                     <option value="">默认（{choices.permissions.find((p) => p.id === choices.defaultPermission)?.label ?? choices.defaultPermission}）</option>
                     {choices.permissions.map((p) => (
@@ -329,9 +329,9 @@ function DutyForm({ link, ctx, items, item, onDone }: { link: HostLink; ctx: Dut
                   </select>
                 </div>
               )}
-              <span className="settings-hint">没人看着时，选一个不用逐条询问的权限，不然会话会停在等你批准。额度不够改用别的模型时，用那个模型的默认设置。</span>
-              <div className="settings-row">
-                <span className="settings-label">在哪</span>
+              <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">没人看着时，选一个不用逐条询问的权限，不然会话会停在等你批准。额度不够改用别的模型时，用那个模型的默认设置。</span>
+              <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5">
+                <span className="settings-label text-[13px] [color:var(--text-dim)] min-w-12 [.maintenance-cli_&]:min-w-22 [.maintenance-cli_&]:flex-none [.subsession-field_>_&]:flex-none [.subsession-field_>_&]:w-19 [.subsession-field_>_&]:pt-1.25">在哪</span>
                 <select className="field" value={taskId} onChange={(e) => setTaskId(e.target.value)} aria-label="在哪个任务里开会话">
                   <option value="">每次新建一个任务</option>
                   {tasks.map((t) => (
@@ -363,12 +363,12 @@ function DutyForm({ link, ctx, items, item, onDone }: { link: HostLink; ctx: Dut
                   </>
                 )}
               </div>
-              <label className="stack-field">
+              <label className="stack-field flex flex-col gap-1 text-[11px] [color:var(--text-dim)] [&_select]:[height:var(--ctl-s)] [&_select]:[padding:0_6px] [&_select]:[border-radius:var(--r-btn)] [&_select]:[border:1px_solid_var(--border-strong)] [&_select]:[background:var(--panel)] [&_select]:[color:var(--text)] [&_select]:[font-size:var(--fs-cap)] [.canvas-detail_&_select]:min-w-0 [.duty-form_&_.field]:w-full">
                 开会话时说的话
                 <textarea className="field" rows={4} value={prompt} onChange={(e) => setPrompt(e.target.value)} aria-label="开会话时说的话" />
               </label>
-              <div className="settings-row">
-                <span className="settings-label">先检查</span>
+              <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5">
+                <span className="settings-label text-[13px] [color:var(--text-dim)] min-w-12 [.maintenance-cli_&]:min-w-22 [.maintenance-cli_&]:flex-none [.subsession-field_>_&]:flex-none [.subsession-field_>_&]:w-19 [.subsession-field_>_&]:pt-1.25">先检查</span>
                 <div role="radiogroup" aria-label="先检查" className="chips">
                   <button type="button" role="radio" className="chip" aria-checked={checkKind === ""} aria-pressed={checkKind === ""} onClick={() => setCheckKind("")}>
                     不检查，到点就开
@@ -389,7 +389,7 @@ function DutyForm({ link, ctx, items, item, onDone }: { link: HostLink; ctx: Dut
                 </div>
               </div>
               {checkKind === "command" && (
-                <div className="settings-row">
+                <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5">
                   <input className="field mono duty-grow" value={checkCommand} onChange={(e) => setCheckCommand(e.target.value)} placeholder="例如 node scripts/check.mjs" aria-label="检查命令" />
                   <select className="field" value={checkWorkspace} onChange={(e) => setCheckWorkspace(e.target.value)} aria-label="检查命令所在的项目">
                     <option value="">公共目录</option>
@@ -402,7 +402,7 @@ function DutyForm({ link, ctx, items, item, onDone }: { link: HostLink; ctx: Dut
                 </div>
               )}
               {checkKind === "builtin" && (
-                <div className="settings-row">
+                <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5">
                   <select className="field" value={checkName} onChange={(e) => setCheckName(e.target.value)} aria-label="Studio 自带检查">
                     {ctx.checks.map((c) => (
                       <option key={c.name} value={c.name}>
@@ -410,11 +410,11 @@ function DutyForm({ link, ctx, items, item, onDone }: { link: HostLink; ctx: Dut
                       </option>
                     ))}
                   </select>
-                  <span className="settings-hint">{ctx.checks.find((c) => c.name === checkName)?.description}</span>
+                  <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">{ctx.checks.find((c) => c.name === checkName)?.description}</span>
                 </div>
               )}
-              {checkKind && <span className="settings-hint">到点先检查，有事才开会话，检查发现的内容接在上面那段话后面。{checkKind === "command" ? `检查命令有输出、退出码 0 算有事；没输出算没事；别的退出码算检查失败；输出一行 ${DUTY_DONE_MARK} 就在这次之后关掉值守。` : ""}和上次开会话时一模一样的发现不会再开一次。</span>}
-              <label className="duty-toggle">
+              {checkKind && <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">到点先检查，有事才开会话，检查发现的内容接在上面那段话后面。{checkKind === "command" ? `检查命令有输出、退出码 0 算有事；没输出算没事；别的退出码算检查失败；输出一行 ${DUTY_DONE_MARK} 就在这次之后关掉值守。` : ""}和上次开会话时一模一样的发现不会再开一次。</span>}
+              <label className="duty-toggle inline-flex items-center gap-1.5 cursor-pointer">
                 <input type="checkbox" checked={untilDone} onChange={(e) => setUntilDone(e.target.checked)} aria-label="AI 做完可以关掉值守" />
                 AI 判断事情做完、不用再盯了，可以自己关掉这个值守项
               </label>
@@ -422,12 +422,12 @@ function DutyForm({ link, ctx, items, item, onDone }: { link: HostLink; ctx: Dut
           )}
           {kind === "command" && (
             <>
-              <label className="stack-field">
+              <label className="stack-field flex flex-col gap-1 text-[11px] [color:var(--text-dim)] [&_select]:[height:var(--ctl-s)] [&_select]:[padding:0_6px] [&_select]:[border-radius:var(--r-btn)] [&_select]:[border:1px_solid_var(--border-strong)] [&_select]:[background:var(--panel)] [&_select]:[color:var(--text)] [&_select]:[font-size:var(--fs-cap)] [.canvas-detail_&_select]:min-w-0 [.duty-form_&_.field]:w-full">
                 命令
                 <input className="field mono" value={command} onChange={(e) => setCommand(e.target.value)} placeholder="例如 npm run relay:mac -- status" aria-label="命令" />
               </label>
-              <div className="settings-row">
-                <span className="settings-label">在哪个项目里跑</span>
+              <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5">
+                <span className="settings-label text-[13px] [color:var(--text-dim)] min-w-12 [.maintenance-cli_&]:min-w-22 [.maintenance-cli_&]:flex-none [.subsession-field_>_&]:flex-none [.subsession-field_>_&]:w-19 [.subsession-field_>_&]:pt-1.25">在哪个项目里跑</span>
                 <select className="field" value={workspaceId} onChange={(e) => setWorkspaceId(e.target.value)} aria-label="命令所在的项目">
                   <option value="">公共目录</option>
                   {projects.map((w) => (
@@ -436,15 +436,15 @@ function DutyForm({ link, ctx, items, item, onDone }: { link: HostLink; ctx: Dut
                     </option>
                   ))}
                 </select>
-                <span className="settings-label">超时</span>
-                <input className="field duty-num" type="number" min={1} value={timeoutMin} onChange={(e) => setTimeoutMin(e.target.value)} aria-label="超时分钟" />
-                <span className="settings-hint">分钟</span>
+                <span className="settings-label text-[13px] [color:var(--text-dim)] min-w-12 [.maintenance-cli_&]:min-w-22 [.maintenance-cli_&]:flex-none [.subsession-field_>_&]:flex-none [.subsession-field_>_&]:w-19 [.subsession-field_>_&]:pt-1.25">超时</span>
+                <input className="field duty-num w-18" type="number" min={1} value={timeoutMin} onChange={(e) => setTimeoutMin(e.target.value)} aria-label="超时分钟" />
+                <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">分钟</span>
               </div>
             </>
           )}
           {kind === "builtin" && (
-            <div className="settings-row">
-              <span className="settings-label">Studio 自带</span>
+            <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5">
+              <span className="settings-label text-[13px] [color:var(--text-dim)] min-w-12 [.maintenance-cli_&]:min-w-22 [.maintenance-cli_&]:flex-none [.subsession-field_>_&]:flex-none [.subsession-field_>_&]:w-19 [.subsession-field_>_&]:pt-1.25">Studio 自带</span>
               <select className="field" value={name} onChange={(e) => setName(e.target.value)} aria-label="Studio 自带的任务">
                 {ctx.builtins.map((b) => (
                   <option key={b.name} value={b.name}>
@@ -452,13 +452,13 @@ function DutyForm({ link, ctx, items, item, onDone }: { link: HostLink; ctx: Dut
                   </option>
                 ))}
               </select>
-              <span className="settings-hint">{ctx.builtins.find((b) => b.name === name)?.description}</span>
+              <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">{ctx.builtins.find((b) => b.name === name)?.description}</span>
             </div>
           )}
         </>
       )}
-      {error && <span className="settings-hint error">{error}</span>}
-      <div className="settings-row">
+      {error && <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0] error">{error}</span>}
+      <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5">
         <button type="button" className="btn-primary small" onClick={save} data-testid="duty-save">
           保存
         </button>

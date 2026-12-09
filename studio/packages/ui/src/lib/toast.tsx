@@ -53,7 +53,7 @@ export function Toaster() {
   }, []);
   if (!list.length) return null;
   return (
-    <div className="toaster" aria-live="polite">
+    <div className="toaster fixed top-16 [left:50%] [transform:translateX(-50%)] z-80 flex flex-col items-center gap-1.5 [width:max-content] [max-width:min(560px,calc(100vw_-_32px))] pointer-events-none" aria-live="polite">
       {list.map((t, i) => (
         <ToastView key={t.id} toast={t} newest={i === list.length - 1} />
       ))}
@@ -76,14 +76,14 @@ function ToastView({ toast, newest }: { toast: ToastItem; newest: boolean }) {
   return (
     <div
       role={toast.error ? "alert" : "status"}
-      className={toast.error ? "toast toast-error" : "toast"}
+      className={toast.error ? "toast toast-error [background:var(--error-bg)] [border-color:var(--error-border)] [color:var(--error-text)]" : "toast"}
       data-testid={toast.testId ?? (newest ? "toast" : "toast-older")}
       onMouseEnter={stop}
       onMouseLeave={start}
     >
       <span>{toast.text}</span>
       {toast.command && <code>{toast.command}</code>}
-      <button type="button" className="toast-close" aria-label="关闭提示" onClick={() => dismissToast(toast.id)}>
+      <button type="button" className="toast-close absolute top-1.5 right-2 border-0 bg-transparent [color:var(--text-dim)] text-[16px] cursor-pointer" aria-label="关闭提示" onClick={() => dismissToast(toast.id)}>
         ×
       </button>
     </div>

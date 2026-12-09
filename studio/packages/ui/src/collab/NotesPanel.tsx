@@ -37,28 +37,28 @@ export function NotesPanel({ link, taskId, notes, sessions }: { link: HostLink; 
     void call(link, "POST /api/tasks/:id/notes", { id: taskId }, { text: value }).catch(() => setText(value));
   };
   return (
-    <section className="mail-panel" aria-label="进度">
-      <div className="anno-head">
-        <span className="anno-title">进度</span>
-        <span className="anno-count" data-testid="note-count">
+    <section className="mail-panel flex flex-col gap-2 mb-3.5" aria-label="进度">
+      <div className="anno-head flex items-baseline gap-2">
+        <span className="anno-title font-semibold [font-size:var(--fs-sm)]">进度</span>
+        <span className="anno-count text-[12px] [color:var(--text-dim)]" data-testid="note-count">
           {notes.length}
         </span>
       </div>
       {handoff && (
-        <div className="note-card handoff" data-testid="handoff-note">
-          <span className="mail-route">
+        <div className="note-card flex flex-col gap-1 [padding:8px_10px] [border-radius:8px] [border:1px_solid_var(--border)] [background:var(--panel)] [&.handoff]:[border-color:var(--primary)] [&.handoff.old]:[border-color:var(--border)] handoff" data-testid="handoff-note">
+          <span className="mail-route text-[12px] [color:var(--text-dim)] whitespace-nowrap overflow-hidden text-ellipsis">
             交接摘要 · {author(handoff)} · {relativeTime(handoff.createdAt)}
           </span>
-          <span className="mail-text">{handoff.text}</span>
+          <span className="mail-text text-[13px] whitespace-pre-wrap [word-break:break-word]">{handoff.text}</span>
         </div>
       )}
       {shown.map((n) => (
-        <div key={n.id} className={n.kind === "handoff" ? "note-card handoff old" : "note-card"} data-testid="task-note">
-          <span className="mail-route">
+        <div key={n.id} className={n.kind === "handoff" ? "note-card flex flex-col gap-1 [padding:8px_10px] [border-radius:8px] [border:1px_solid_var(--border)] [background:var(--panel)] [&.handoff]:[border-color:var(--primary)] [&.handoff.old]:[border-color:var(--border)] handoff old" : "note-card flex flex-col gap-1 [padding:8px_10px] [border-radius:8px] [border:1px_solid_var(--border)] [background:var(--panel)] [&.handoff]:[border-color:var(--primary)] [&.handoff.old]:[border-color:var(--border)]"} data-testid="task-note">
+          <span className="mail-route text-[12px] [color:var(--text-dim)] whitespace-nowrap overflow-hidden text-ellipsis">
             {n.kind === "handoff" ? "较早的交接 · " : ""}
             {author(n)} · {relativeTime(n.createdAt)}
           </span>
-          <span className="mail-text">{n.text}</span>
+          <span className="mail-text text-[13px] whitespace-pre-wrap [word-break:break-word]">{n.text}</span>
         </div>
       ))}
       {rest.length > SHOWN && (
@@ -67,7 +67,7 @@ export function NotesPanel({ link, taskId, notes, sessions }: { link: HostLink; 
         </button>
       )}
       <form
-        className="decision-answer"
+        className="decision-answer flex gap-1.5 [&_.field]:flex-1 [&_.field]:min-w-0"
         onSubmit={(e) => {
           e.preventDefault();
           add();

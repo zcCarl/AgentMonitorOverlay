@@ -134,12 +134,12 @@ export function PromptTemplateDialog({ link, workspaceId, projects, remote, onDo
   const scopes = [...projects].sort((a, b) => Number(b.id === workspaceId) - Number(a.id === workspaceId));
 
   return (
-    <Modal portal className="prompt-modal" labelledBy="prompt-title" testId="prompt-dialog" onClose={escape} onBackdrop={() => onDone(null)}>
+    <Modal portal className="prompt-modal w-205 gap-3" labelledBy="prompt-title" testId="prompt-dialog" onClose={escape} onBackdrop={() => onDone(null)}>
       <span className="modal-title" id="prompt-title">
         提示词模板
       </span>
-      <div className="prompt-body">
-        <div className="prompt-side">
+      <div className="prompt-body [.resume-modal_&]:h-105 flex gap-3 h-95 min-h-0">
+        <div className="prompt-side w-65 flex-none flex flex-col gap-1.5 min-h-0">
           <input
             ref={search}
             className="field"
@@ -161,40 +161,40 @@ export function PromptTemplateDialog({ link, workspaceId, projects, remote, onDo
               }
             }}
           />
-          <div className="prompt-list" role="listbox" aria-label="模板">
+          <div className="prompt-list flex-1 min-h-0 overflow-auto flex flex-col gap-0.5" role="listbox" aria-label="模板">
             {shown.map((t) => (
               <button
                 key={t.id}
                 type="button"
                 role="option"
                 aria-selected={t.id === picked?.id}
-                className="prompt-item"
+                className="prompt-item flex flex-col gap-0.5 [padding:6px_8px] [border:1px_solid_transparent] [border-radius:var(--r-m)] bg-transparent [color:var(--text)] [font:inherit] text-left cursor-pointer hover:[background:var(--tint)] aria-selected:[border-color:var(--primary)] aria-selected:[background:var(--tint)] disabled:cursor-default disabled:[opacity:0.6]"
                 disabled={!!editing}
                 onClick={() => setPickedId(t.id)}
                 onDoubleClick={() => onDone(t.body)}
                 data-testid="prompt-item"
               >
-                <span className="prompt-item-title">{t.title}</span>
-                <span className="prompt-item-sub">
+                <span className="prompt-item-title text-[13px] font-medium wrap-anywhere">{t.title}</span>
+                <span className="prompt-item-sub text-[12px] [color:var(--text-dim)]">
                   {where(t)}
                   {t.by === "agent" ? " · AI 写的" : ""}
                 </span>
               </button>
             ))}
-            {thereError && <span className="settings-hint prompt-empty" data-testid="prompt-there-error">{`${remote?.name} 上的模板读不到：${thereError}`}</span>}
+            {thereError && <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0] prompt-empty [padding:6px_2px]" data-testid="prompt-there-error">{`${remote?.name} 上的模板读不到：${thereError}`}</span>}
             {templates && !shown.length && !(only && thereError) && (
-              <span className="settings-hint prompt-empty">
+              <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0] prompt-empty [padding:6px_2px]">
                 {templates.length ? "没有符合的模板。" : only ? `${remote?.name} 上还没有能用在这里的模板（全局的，或「${remote?.projectLabel}」的）。要在那台电脑上写。` : "还没有模板。点「新建模板」写一条，或者在对话里让 AI 帮你存：「把下面这段存成提示词模板」。"}
               </span>
             )}
           </div>
         </div>
-        <div className="prompt-main">
+        <div className="prompt-main flex-1 min-w-0 flex flex-col [border:1px_solid_var(--border)] [border-radius:var(--r-m)] [padding:10px_12px]">
           {editing ? (
-            <div className="prompt-form" data-testid="prompt-form">
+            <div className="prompt-form flex-1 min-h-0 flex flex-col gap-2 [&_select]:flex-1 [&_select]:min-w-0" data-testid="prompt-form">
               <input ref={title} className="field" value={editing.title} maxLength={PROMPT_TEMPLATE_LIMITS.title} placeholder="标题，比如：每日巡检" aria-label="模板标题" onChange={(e) => setEditing({ ...editing, title: e.target.value })} />
-              <label className="settings-row">
-                <span className="settings-label">在哪里出现</span>
+              <label className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5">
+                <span className="settings-label text-[13px] [color:var(--text-dim)] min-w-12 [.maintenance-cli_&]:min-w-22 [.maintenance-cli_&]:flex-none [.subsession-field_>_&]:flex-none [.subsession-field_>_&]:w-19 [.subsession-field_>_&]:pt-1.25">在哪里出现</span>
                 <select value={editing.workspaceId ?? ""} aria-label="在哪里出现" onChange={(e) => setEditing({ ...editing, workspaceId: e.target.value || null })}>
                   <option value="">全局：所有项目</option>
                   {scopes.map((w) => (
@@ -205,7 +205,7 @@ export function PromptTemplateDialog({ link, workspaceId, projects, remote, onDo
                 </select>
               </label>
               <textarea
-                className="field prompt-text"
+                className="field [html_&]:font-normal prompt-text flex-1 min-h-0 resize-none [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [font-family:inherit] text-[13px] [line-height:var(--lh)]"
                 value={editing.body}
                 maxLength={PROMPT_TEMPLATE_LIMITS.body}
                 placeholder="选中后粘进输入框的内容"
@@ -220,17 +220,17 @@ export function PromptTemplateDialog({ link, workspaceId, projects, remote, onDo
               />
             </div>
           ) : picked ? (
-            <div className="prompt-preview" data-testid="prompt-preview">
-              <div className="prompt-preview-head">
-                <span className="prompt-item-title">{picked.title}</span>
-                <span className="prompt-item-sub">
+            <div className="prompt-preview flex-1 min-h-0 flex flex-col gap-2" data-testid="prompt-preview">
+              <div className="prompt-preview-head flex items-baseline gap-2.5 flex-wrap">
+                <span className="prompt-item-title text-[13px] font-medium wrap-anywhere">{picked.title}</span>
+                <span className="prompt-item-sub text-[12px] [color:var(--text-dim)]">
                   {where(picked)}
                   {picked.by === "agent" ? " · AI 写的" : ""}
                 </span>
                 {picked.there ? (
-                  <span className="prompt-preview-actions settings-hint">要改去那台电脑上改</span>
+                  <span className="prompt-preview-actions ml-auto flex gap-1 [&_.link-btn.danger]:[color:var(--danger-text)] settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">要改去那台电脑上改</span>
                 ) : (
-                  <span className="prompt-preview-actions">
+                  <span className="prompt-preview-actions ml-auto flex gap-1 [&_.link-btn.danger]:[color:var(--danger-text)]">
                     <button type="button" className="link-btn" disabled={busy} onClick={() => edit({ id: picked.id, title: picked.title, body: picked.body, workspaceId: picked.workspaceId })}>
                       编辑
                     </button>
@@ -240,10 +240,10 @@ export function PromptTemplateDialog({ link, workspaceId, projects, remote, onDo
                   </span>
                 )}
               </div>
-              <pre className="prompt-preview-text">{picked.body}</pre>
+              <pre className="prompt-preview-text flex-1 min-h-0 overflow-auto m-0 [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [font-family:inherit] text-[13px] [line-height:var(--lh)] whitespace-pre-wrap wrap-anywhere">{picked.body}</pre>
             </div>
           ) : (
-            <span className="settings-hint prompt-empty">{templates ? "选一条模板看内容。" : "正在读取…"}</span>
+            <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0] prompt-empty [padding:6px_2px]">{templates ? "选一条模板看内容。" : "正在读取…"}</span>
           )}
         </div>
       </div>
@@ -252,10 +252,10 @@ export function PromptTemplateDialog({ link, workspaceId, projects, remote, onDo
           {error}
         </span>
       )}
-      <div className="settings-row end">
+      <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5 end">
         {editing ? (
           <>
-            <span className="settings-hint prompt-keys">Ctrl+Enter 保存</span>
+            <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0] prompt-keys mr-1">Ctrl+Enter 保存</span>
             <button type="button" className="btn-ghost small" onClick={closeEdit}>
               取消
             </button>
@@ -266,13 +266,13 @@ export function PromptTemplateDialog({ link, workspaceId, projects, remote, onDo
         ) : (
           <>
             {only ? (
-              <span className="prompt-new" />
+              <span className="prompt-new mr-auto" />
             ) : (
-              <button type="button" className="btn-ghost small prompt-new" onClick={() => edit({ id: null, title: "", body: "", workspaceId: null })} data-testid="prompt-new">
+              <button type="button" className="btn-ghost small prompt-new mr-auto" onClick={() => edit({ id: null, title: "", body: "", workspaceId: null })} data-testid="prompt-new">
                 新建模板
               </button>
             )}
-            <span className="settings-hint prompt-keys">↑↓ 选，回车粘进输入框</span>
+            <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0] prompt-keys mr-1">↑↓ 选，回车粘进输入框</span>
             <button type="button" className="btn-ghost small" onClick={() => onDone(null)}>
               取消
             </button>

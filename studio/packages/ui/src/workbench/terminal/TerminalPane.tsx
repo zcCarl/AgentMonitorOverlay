@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { FitAddon } from "@xterm/addon-fit";
 import { Terminal, type ITheme } from "@xterm/xterm";
 import "@xterm/xterm/css/xterm.css";
-import "./terminal.css";
 import type { HostLink } from "../../host/client.js";
 import { workbenchTerminal, type SshTerminalTarget } from "./bridge.js";
 import { HostTerminalBridge } from "./HostTerminalBridge.js";
@@ -210,10 +209,10 @@ export function TerminalPane({ cwd, active = true, hostSession, ssh }: { cwd: st
   };
 
   return (
-    <section className="workbench-terminal" aria-label="内嵌终端">
-      <header className="workbench-terminal-header">
-        <span className="workbench-terminal-cwd" title={localDirectory}>{endpoint || localDirectory}</span>
-        <span className="workbench-terminal-state" data-status={sshHost && status.phase === "running" && !status.connected ? "connecting" : status.phase} role="status" title={label}>{label}</span>
+    <section className="workbench-terminal flex-1 min-w-0 min-h-0 h-full flex flex-col overflow-hidden [background:var(--bg)] [color:var(--text)]" aria-label="内嵌终端">
+      <header className="workbench-terminal-header flex flex-none items-center gap-2.5 min-h-8.25 [padding:0_10px] [border-bottom:1px_solid_var(--border)] [color:var(--text-dim)] text-[12px] [&_button]:flex-none [&_button]:border-0 [&_button]:[border-radius:5px] [&_button]:bg-transparent [&_button]:[color:inherit] [&_button]:[padding:3px_6px] [&_button]:cursor-pointer [&_button:not(:disabled):hover]:[background:var(--chip)] [&_button:not(:disabled):hover]:[color:var(--text)] [&_button:disabled]:[opacity:0.5] [&_button:disabled]:cursor-default">
+        <span className="workbench-terminal-cwd overflow-hidden text-ellipsis whitespace-nowrap flex-1 [font-family:var(--font-code)]" title={localDirectory}>{endpoint || localDirectory}</span>
+        <span className="workbench-terminal-state overflow-hidden text-ellipsis whitespace-nowrap [&[data-status='running']::before]:[content:''] [&[data-status='running']::before]:inline-block [&[data-status='running']::before]:w-1.5 [&[data-status='running']::before]:h-1.5 [&[data-status='running']::before]:[margin:0_6px_2px_0] [&[data-status='running']::before]:[border-radius:50%] [&[data-status='running']::before]:[background:var(--green,#78ad84)] data-[status=connecting]:[color:var(--attention,#be8641)] data-[status=error]:[color:var(--danger,#b54a4a)]" data-status={sshHost && status.phase === "running" && !status.connected ? "connecting" : status.phase} role="status" title={label}>{label}</span>
         {sshHost && (!enabled || restartable) ? (
           <button type="button" onClick={connect}>{status.phase === "idle" ? "连接 SSH" : "重新连接"}</button>
         ) : sshHost ? (
@@ -224,7 +223,7 @@ export function TerminalPane({ cwd, active = true, hostSession, ssh }: { cwd: st
           <button type="button" onClick={() => terminal.current?.clear()} disabled={status.phase !== "running"}>清屏</button>
         )}
       </header>
-      <div className="workbench-terminal-surface" ref={viewport} data-testid="workbench-terminal-screen" />
+      <div className="workbench-terminal-surface flex-1 min-h-0 overflow-hidden [padding:8px_3px_4px_8px] [background:var(--bg)] [color:var(--text)] [&_>_.terminal]:h-full focus-within:[box-shadow:inset_0_-1px_0_var(--border)] [&_.xterm-viewport]:[background-color:transparent]!" ref={viewport} data-testid="workbench-terminal-screen" />
     </section>
   );
 }

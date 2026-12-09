@@ -62,8 +62,8 @@ function presenceText(p: RemotePeer, presence: PeerPresence): string {
 function Presence({ peer, testId }: { peer: RemotePeer | undefined; testId?: string }) {
   const presence = peer ? peerPresence(peer) : "unknown";
   return (
-    <span className={`remote-presence remote-presence-${presence}`} data-testid={testId} title={peer?.lastSeen && presence !== "online" ? `最后在线：${fmtTime(peer.lastSeen)}` : undefined}>
-      <span className="dot" aria-hidden="true" />
+    <span className={`remote-presence inline-flex items-center gap-1.25 text-[12px] [color:var(--text-dim)] whitespace-nowrap remote-presence-${presence}`} data-testid={testId} title={peer?.lastSeen && presence !== "online" ? `最后在线：${fmtTime(peer.lastSeen)}` : undefined}>
+      <span className="dot [.wb-statusbar_.usage-toggle_&]:w-1.5 [.wb-statusbar_.usage-toggle_&]:h-1.5 w-1.75 h-1.75 [border-radius:50%] flex-none [.usage-toggle_&]:w-1.75 [.usage-toggle_&]:h-1.75 [.usage-toggle_&]:[background:var(--muted-dot)] [.usage-toggle_&.live]:[background:var(--running)] [.bar-btn.track_&]:[fill:none] [.bar-btn.track.on_&]:[fill:currentColor] [&:not(amo-x)]:[.remote-presence_&]:[background:var(--text-faint)] [&:not(amo-x)]:[.remote-presence-online_&]:[background:var(--running)] [&:not(amo-x):not(amo-x)]:[.remote-presence-lost_&]:[background:var(--attention)]" aria-hidden="true" />
       {peer ? presenceText(peer, presence) : PEER_PRESENCE_LABEL.unknown}
     </span>
   );
@@ -76,10 +76,10 @@ function Presence({ peer, testId }: { peer: RemotePeer | undefined; testId?: str
 function RemoteModal({ label, testId, className, onClose, head, children }: { label: string; testId: string; className: string; onClose(): void; head: ReactNode; children: ReactNode }) {
   // Focus comes in when it opens (so Escape closes this one, not the one under it) and goes back when it closes (lib/Modal.tsx).
   return (
-    <Modal portal backdropClassName="remote-backdrop" className={`remote-modal ${className}`} label={label} testId={testId} onClose={onClose}>
-      <div className="modal-head remote-modal-head">
+    <Modal portal backdropClassName="remote-backdrop [&:has(.remote-settings-modal)]:pt-26 has-[.remote-settings-modal]:bg-black/20" className={`remote-modal gap-3.5 overflow-hidden pb-4 focus:outline-none ${className}`} label={label} testId={testId} onClose={onClose}>
+      <div className="modal-head remote-modal-head gap-2.5 flex-none">
         <span className="modal-title">{label}</span>
-        <span className="spacer" />
+        <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
         {head}
         <button type="button" className="modal-x" onClick={onClose} aria-label={`关闭${label}`} title="关闭" data-testid={`${testId}-close`}>
           <X aria-hidden="true" />
@@ -159,12 +159,12 @@ export function RemoteDialog({
   }
 
   const shell = (children: ReactNode, head?: ReactNode) => (
-    <RemoteModal label="远程" testId="remote-dialog" className="remote-main-modal" onClose={onClose} head={head}>
+    <RemoteModal label="远程" testId="remote-dialog" className="remote-main-modal [width:min(900px,calc(100vw_-_40px))] [height:min(720px,calc(100vh_-_120px))]" onClose={onClose} head={head}>
       {children}
     </RemoteModal>
   );
 
-  if (!remote) return shell(<div className="placeholder">读取中…</div>);
+  if (!remote) return shell(<div className="placeholder [padding:32px_24px] [color:var(--text-dim)] flex flex-col gap-3 items-start [.remote-modal_>_&]:flex-1 [.remote-modal_>_&]:min-h-0 [.remote-modal_>_&]:overflow-y-auto [.remote-modal_>_&]:pr-1">读取中…</div>);
 
   const { connection } = remote;
   // 2026-10-30 (the user: 远程默认关闭，手动开启后才开；只开 Studio 未登录时关闭且无法开启): off until turned on here,
@@ -173,27 +173,27 @@ export function RemoteDialog({
     const off = connection.state === "off";
     const account = remote.account;
     return shell(
-      <div className="remote-body">
-        <div className="remote-login" data-testid="remote-login" data-state={connection.state}>
-          <span className="remote-login-title" data-testid="remote-account">
+      <div className="remote-body [.remote-modal_>_&]:flex-1 [.remote-modal_>_&]:min-h-0 [.remote-modal_>_&]:overflow-y-auto [.remote-modal_>_&]:pr-1 flex flex-col gap-5.5 [.remote-settings-modal_>_&]:gap-3">
+        <div className="remote-login [margin:40px_auto_0] max-w-115 flex flex-col gap-2.5 items-center text-center" data-testid="remote-login" data-state={connection.state}>
+          <span className="remote-login-title [font-family:var(--font-display)] text-[18px] font-bold" data-testid="remote-account">
             {off ? "这个 Studio 没有开远程功能" : account ? "远程功能没有打开" : "在 AMO 平台里登录"}
           </span>
           {!off && (
-            <span className="settings-hint" data-testid="remote-login-hint">
+            <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]" data-testid="remote-login-hint">
               {account
                 ? `打开后，这台电脑用账号 ${account.name} 连上团队服务器 ${serverText(account.server)}，你自己的其他电脑可以和它配对、远程使用授权给它们的任务（会话还在这台电脑上跑，用这台电脑的模型账号）。默认关着，需要时再打开；关掉后配对和授权都保留。`
                 : "远程功能用的是团队服务器的账号，登录只在 AMO 平台里做（Studio 不另做登录）。登录后可以在这里打开远程功能（默认关着），不用重启 Studio。Studio 的其他功能不受影响。"}
             </span>
           )}
           {!off && (
-            <div className="settings-row">
+            <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5">
               <button type="button" className="btn-primary small" disabled={busy || !account} title={account ? undefined : "先在 AMO 平台里登录"} onClick={() => void run(() => call(link, "PUT /api/remote/enabled", {}, { enabled: true }))} data-testid="remote-enable">
                 打开远程功能
               </button>
             </div>
           )}
           {message && (
-            <span className={message.error ? "form-error" : "settings-hint remote-message"} role={message.error ? "alert" : "status"} data-testid="remote-message">
+            <span className={message.error ? "form-error" : "settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0] remote-message [&:not(amo-x)]:[color:var(--running-text)]"} role={message.error ? "alert" : "status"} data-testid="remote-message">
               {message.text}
             </span>
           )}
@@ -215,23 +215,23 @@ export function RemoteDialog({
   const shownCopies = copies.filter((t) => hit(t.title || "未命名任务", t.remote!.name));
   const shownAsks = remote.asks.filter((r) => hit(r.title, r.name));
   const listed = remote.grants.length + copies.length + remote.asks.length;
-  const noHit = <span className="settings-hint" data-testid="remote-filter-empty">没有含「{filter.trim()}」的任务。</span>;
+  const noHit = <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]" data-testid="remote-filter-empty">没有含「{filter.trim()}」的任务。</span>;
 
   return (
     <>
       {shell(
-        <div className="remote-body">
-          <div className="remote-self" data-testid="remote-self">
-            <span className="remote-self-line">
+        <div className="remote-body [.remote-modal_>_&]:flex-1 [.remote-modal_>_&]:min-h-0 [.remote-modal_>_&]:overflow-y-auto [.remote-modal_>_&]:pr-1 flex flex-col gap-5.5 [.remote-settings-modal_>_&]:gap-3">
+          <div className="remote-self flex items-center gap-2 flex-wrap text-[12.5px] [color:var(--text-dim)]" data-testid="remote-self">
+            <span className="remote-self-line inline-flex items-baseline flex-wrap [gap:4px_6px] min-w-0">
               <span data-testid="remote-account">{remote.account.name}</span>
-              <span className="remote-sep">·</span>
+              <span className="remote-sep [color:var(--text-faint)]">·</span>
               <span>团队服务器 {serverText(remote.account.server)}</span>
-              <span className="remote-sep">·</span>
-              <span className={`remote-conn remote-conn-${connection.state}`} data-testid="remote-connection" data-state={connection.state} title={connection.state === "online" && connection.since ? `自 ${fmtTime(connection.since)}` : undefined}>
+              <span className="remote-sep [color:var(--text-faint)]">·</span>
+              <span className={`remote-conn font-semibold remote-conn-${connection.state}`} data-testid="remote-connection" data-state={connection.state} title={connection.state === "online" && connection.since ? `自 ${fmtTime(connection.since)}` : undefined}>
                 {connection.state === "online" ? "✓ " : connection.state === "connecting" ? "◐ " : "! "}
                 {CONNECTION_LABEL[connection.state]}
               </span>
-              <span className="remote-sep">·</span>
+              <span className="remote-sep [color:var(--text-faint)]">·</span>
               <span>
                 本机「<span data-testid="remote-device-label">{remote.device?.name ?? "（还没有设备名）"}</span>」
               </span>
@@ -239,8 +239,8 @@ export function RemoteDialog({
           </div>
 
           {offline && (
-            <div className="remote-offline" role="alert" data-testid="remote-offline">
-              <span className="remote-offline-text">
+            <div className="remote-offline flex items-center gap-3 [padding:10px_12px] [border:1px_solid_var(--attention-border)] [border-radius:var(--r-m)] [background:var(--attention-bg)] [font-size:var(--fs-sm)]" role="alert" data-testid="remote-offline">
+              <span className="remote-offline-text flex-1 min-w-0 flex flex-col gap-0.75">
                 <strong>! {CONNECTION_LABEL[connection.state]}</strong>
                 {connection.message && <span>{connection.message}</span>}
                 {connection.state === "offline" && <span>{retryIn !== null && retryIn > 0 ? `${retryIn} 秒后自动重试` : "正在重试…"}；这段时间别的设备找不到这台电脑，远程任务也发不了消息。</span>}
@@ -253,34 +253,34 @@ export function RemoteDialog({
 
           {/* While 远程设置 is open, what it says shows there. */}
           {message && !settingsOpen && (
-            <span className={message.error ? "form-error" : "settings-hint remote-message"} role={message.error ? "alert" : "status"} data-testid="remote-message">
+            <span className={message.error ? "form-error" : "settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0] remote-message [&:not(amo-x)]:[color:var(--running-text)]"} role={message.error ? "alert" : "status"} data-testid="remote-message">
               {message.text}
             </span>
           )}
 
-          <section className="remote-section" aria-label="任务" data-testid="remote-tasks">
-            <div className="remote-section-head">
-              <h2 className="remote-heading">任务</h2>
-              <span className="spacer" />
+          <section className="remote-section flex flex-col gap-2.5" aria-label="任务" data-testid="remote-tasks">
+            <div className="remote-section-head flex items-center gap-2.5">
+              <h2 className="remote-heading m-0 [font-family:var(--font-display)] text-[15px] font-bold">任务</h2>
+              <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
               {listed > 0 && (
-                <input className="field remote-filter" type="search" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="按任务名或设备筛选" aria-label="筛选任务" data-testid="remote-task-filter" />
+                <input className="field remote-filter w-55" type="search" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="按任务名或设备筛选" aria-label="筛选任务" data-testid="remote-task-filter" />
               )}
             </div>
 
             {waiting > 0 && (
-              <div className="remote-group" aria-label="等你处理" data-testid="remote-waiting">
-                <span className="remote-group-title">等你处理</span>
+              <div className="remote-group flex flex-col gap-1.5 [padding:10px_12px] [border:1px_solid_var(--border)] [border-radius:var(--r-m)] [background:var(--panel)]" aria-label="等你处理" data-testid="remote-waiting">
+                <span className="remote-group-title text-[12.5px] font-semibold [color:var(--text-dim)]">等你处理</span>
                 {remote.incoming.length > 0 && (
-                  <div className="remote-cards" aria-label="收到的配对请求" data-testid="remote-incoming">
+                  <div className="remote-cards flex flex-col gap-1.5" aria-label="收到的配对请求" data-testid="remote-incoming">
                     {remote.incoming.map((r) => (
-                      <div key={r.id} className="remote-card attention" data-testid="remote-request">
-                        <span className="remote-card-title">
+                      <div key={r.id} className="remote-card flex flex-col gap-1 [padding:8px_10px] [border:1px_solid_var(--border)] [border-radius:var(--r-m)] [background:var(--panel)] [&.attention]:[border-color:var(--attention-border)] [&.attention]:[background:var(--attention-bg)] attention" data-testid="remote-request">
+                        <span className="remote-card-title [font-size:var(--fs-sm)] font-semibold">
                           {r.account}（{r.name}）想和这台电脑配对
                         </span>
-                        <span className="settings-hint">
+                        <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">
                           {relativeTime(r.createdAt)}发来 · 不处理的话 {fmtTime(r.expiresAt)} 作废。只在这是你自己的另一台电脑时允许：以后它能用这台电脑上的模型账号跑任务。
                         </span>
-                        <div className="settings-row end">
+                        <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5 end">
                           <button type="button" className="btn-ghost small" disabled={busy} onClick={() => void run(() => call(link, "POST /api/remote/requests/:id/answer", { id: r.id }, { allow: false }), `已拒绝 ${r.account}（${r.name}）`)} data-testid="remote-refuse">
                             拒绝
                           </button>
@@ -296,24 +296,24 @@ export function RemoteDialog({
               </div>
             )}
 
-            <div className="remote-group" aria-label="授权给别的设备的" data-testid="remote-grants">
-              <span className="remote-group-title">授权给别的设备的</span>
+            <div className="remote-group flex flex-col gap-1.5 [padding:10px_12px] [border:1px_solid_var(--border)] [border-radius:var(--r-m)] [background:var(--panel)]" aria-label="授权给别的设备的" data-testid="remote-grants">
+              <span className="remote-group-title text-[12.5px] font-semibold [color:var(--text-dim)]">授权给别的设备的</span>
               {remote.grants.length === 0 ? (
-                <span className="settings-hint" data-testid="remote-no-grants">
+                <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]" data-testid="remote-no-grants">
                   还没有。在任务页右上角的 ⋯ 里点「授权给…」，你的另一台电脑就能远程使用那个任务（会话还在这台电脑上跑）。
                 </span>
               ) : shownGrants.length === 0 ? (
                 noHit
               ) : (
                 // 最多露出 10 行，再多就在框里滚动（问题 #5）.
-                <div className="remote-list" data-testid="remote-grant-list">
+                <div className="remote-list [--remote-row-h:calc(var(--ctl-s)_+_13px)] flex flex-col [max-height:calc(10_*_var(--remote-row-h)_-_1px)] overflow-y-auto pr-1" data-testid="remote-grant-list">
                   {shownGrants.map((g) => {
                     const peer = remote.peers.find((p) => p.account === g.account && p.device === g.device && p.role === "owner");
                     return (
-                      <div key={`${g.taskId}\n${g.account}\n${g.device}`} className="remote-row" data-testid="remote-grant">
-                        <span className="remote-row-main">
-                          <span className="remote-card-title">{taskTitle(g.taskId)}</span>
-                          <span className="settings-hint">
+                      <div key={`${g.taskId}\n${g.account}\n${g.device}`} className="remote-row flex items-center gap-2 [padding:5px_0] [border-top:1px_solid_var(--border)] [font-size:var(--fs-sm)] [.remote-group-title_+_&]:[border-top:none] first:[border-top:none] [.remote-section_>_&]:[padding:6px_2px] [.remote-list_>_&]:flex-none [.remote-list_>_&]:[height:var(--remote-row-h)]" data-testid="remote-grant">
+                        <span className="remote-row-main flex-1 min-w-0 flex items-baseline flex-wrap [gap:2px_10px] wrap-anywhere">
+                          <span className="remote-card-title [font-size:var(--fs-sm)] font-semibold">{taskTitle(g.taskId)}</span>
+                          <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">
                             {projectOf(g.taskId)} · 给 {g.name}（{g.account}）· {relativeTime(g.grantedAt)}授权
                           </span>
                           <Presence peer={peer} />
@@ -329,31 +329,31 @@ export function RemoteDialog({
                   })}
                 </div>
               )}
-              {remote.grants.length > 0 && <span className="settings-hint">被授权的设备在线时，这些任务的提醒（审批、提问、回复完了）只在它那边出现；它断开 5 分钟后交回这台电脑。</span>}
+              {remote.grants.length > 0 && <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">被授权的设备在线时，这些任务的提醒（审批、提问、回复完了）只在它那边出现；它断开 5 分钟后交回这台电脑。</span>}
             </div>
 
-            <div className="remote-group" aria-label="在别的设备上跑的" data-testid="remote-copies">
-              <span className="remote-group-title">在别的设备上跑的</span>
+            <div className="remote-group flex flex-col gap-1.5 [padding:10px_12px] [border:1px_solid_var(--border)] [border-radius:var(--r-m)] [background:var(--panel)]" aria-label="在别的设备上跑的" data-testid="remote-copies">
+              <span className="remote-group-title text-[12.5px] font-semibold [color:var(--text-dim)]">在别的设备上跑的</span>
               {copies.length === 0 && remote.asks.length === 0 && (
-                <span className="settings-hint" data-testid="remote-no-copies">
+                <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]" data-testid="remote-no-copies">
                   还没有。别的设备把任务授权给这台电脑后，它出现在这里和看板上；会话在那台电脑上跑。
                 </span>
               )}
               {copies.length + remote.asks.length > 0 && shownCopies.length + shownAsks.length === 0 && noHit}
               {shownCopies.length + shownAsks.length > 0 && (
-                <div className="remote-list" data-testid="remote-copy-list">
+                <div className="remote-list [--remote-row-h:calc(var(--ctl-s)_+_13px)] flex flex-col [max-height:calc(10_*_var(--remote-row-h)_-_1px)] overflow-y-auto pr-1" data-testid="remote-copy-list">
                   {shownCopies.map((t) => {
                     const st = copyStatus(t, remote);
                     return (
-                      <div key={t.id} className="remote-row" data-testid="remote-copy" data-state={st?.state}>
-                        <span className="remote-row-main">
-                          <span className="remote-card-title">{t.title || "未命名任务"}</span>
-                          <span className="settings-hint" data-testid="remote-copy-where">
+                      <div key={t.id} className="remote-row flex items-center gap-2 [padding:5px_0] [border-top:1px_solid_var(--border)] [font-size:var(--fs-sm)] [.remote-group-title_+_&]:[border-top:none] first:[border-top:none] [.remote-section_>_&]:[padding:6px_2px] [.remote-list_>_&]:flex-none [.remote-list_>_&]:[height:var(--remote-row-h)]" data-testid="remote-copy" data-state={st?.state}>
+                        <span className="remote-row-main flex-1 min-w-0 flex items-baseline flex-wrap [gap:2px_10px] wrap-anywhere">
+                          <span className="remote-card-title [font-size:var(--fs-sm)] font-semibold">{t.title || "未命名任务"}</span>
+                          <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]" data-testid="remote-copy-where">
                             在 {t.remote!.name}
                             {t.remote!.project !== undefined && ` · ${t.remote!.project ?? "未指定项目"}`}
                           </span>
-                          <span className={`remote-presence remote-presence-${st?.state === "online" ? "online" : st?.state === "revoked" ? "offline" : "lost"}`}>
-                            <span className="dot" aria-hidden="true" />
+                          <span className={`remote-presence inline-flex items-center gap-1.25 text-[12px] [color:var(--text-dim)] whitespace-nowrap remote-presence-${st?.state === "online" ? "online" : st?.state === "revoked" ? "offline" : "lost"}`}>
+                            <span className="dot [.wb-statusbar_.usage-toggle_&]:w-1.5 [.wb-statusbar_.usage-toggle_&]:h-1.5 w-1.75 h-1.75 [border-radius:50%] flex-none [.usage-toggle_&]:w-1.75 [.usage-toggle_&]:h-1.75 [.usage-toggle_&]:[background:var(--muted-dot)] [.usage-toggle_&.live]:[background:var(--running)] [.bar-btn.track_&]:[fill:none] [.bar-btn.track.on_&]:[fill:currentColor] [&:not(amo-x)]:[.remote-presence_&]:[background:var(--text-faint)] [&:not(amo-x)]:[.remote-presence-online_&]:[background:var(--running)] [&:not(amo-x):not(amo-x)]:[.remote-presence-lost_&]:[background:var(--attention)]" aria-hidden="true" />
                             {st?.state === "online" ? "在线" : (st?.label ?? "")}
                           </span>
                         </span>
@@ -369,44 +369,44 @@ export function RemoteDialog({
             </div>
           </section>
 
-          <section className="remote-section" aria-label="已配对的设备" data-testid="remote-peers">
-            <div className="remote-section-head">
-              <h2 className="remote-heading">已配对的设备</h2>
-              {devices.length > 0 && <span className="settings-hint">{devices.length} 台</span>}
-              <span className="spacer" />
+          <section className="remote-section flex flex-col gap-2.5" aria-label="已配对的设备" data-testid="remote-peers">
+            <div className="remote-section-head flex items-center gap-2.5">
+              <h2 className="remote-heading m-0 [font-family:var(--font-display)] text-[15px] font-bold">已配对的设备</h2>
+              {devices.length > 0 && <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">{devices.length} 台</span>}
+              <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
               <button type="button" className="btn-ghost small" onClick={() => setPairing(true)} data-testid="remote-pair-open">
                 + 配对设备
               </button>
             </div>
             {devices.length === 0 ? (
-              <span className="settings-hint" data-testid="remote-no-peers">
+              <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]" data-testid="remote-no-peers">
                 还没有。点右上角「+ 配对设备」，从你账号下在线的其他电脑里选一台；或者在那台电脑上向这台发起。
               </span>
             ) : (
-              <div className="remote-peer-grid">
+              <div className="remote-peer-grid grid [grid-template-columns:repeat(auto-fill,minmax(340px,1fr))] gap-2.5">
                 {devices.map(({ key, peer: p, owner, guest }) => {
                   const pr = pings[key];
                   const online = peerPresence(p) === "online";
                   return (
-                    <div key={key} className="remote-card" data-testid="remote-peer" data-account={p.account} data-role={owner && guest ? "both" : owner ? "owner" : "guest"}>
-                      <div className="settings-row">
-                        <span className="remote-card-title">{p.name}</span>
-                        <span className="settings-hint">{p.account}</span>
-                        <span className="spacer" />
+                    <div key={key} className="remote-card flex flex-col gap-1 [padding:8px_10px] [border:1px_solid_var(--border)] [border-radius:var(--r-m)] [background:var(--panel)] [&.attention]:[border-color:var(--attention-border)] [&.attention]:[background:var(--attention-bg)]" data-testid="remote-peer" data-account={p.account} data-role={owner && guest ? "both" : owner ? "owner" : "guest"}>
+                      <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5">
+                        <span className="remote-card-title [font-size:var(--fs-sm)] font-semibold">{p.name}</span>
+                        <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">{p.account}</span>
+                        <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
                         <Presence peer={p} testId="remote-presence" />
                       </div>
-                      <span className="settings-hint">
+                      <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">
                         {owner && guest ? "互相允许" : owner ? "这台电脑允许了它" : "它允许了这台电脑"} · {fmtTime(p.pairedAt)} 配对
                       </span>
                       {/* 远程额度 (2026-11-06, the user): only a device this computer allowed can be granted tasks, so only it
                           can be shown the quota; the same account's always is (said so, not hidden). */}
                       {owner && <UsageShare peer={p} own={remote.account?.name ?? null} shared={(remote.usageShare ?? []).some((d) => peerKey(d) === key)} busy={busy} onChange={(on) => void run(() => call(link, "PUT /api/remote/usage-share", {}, { account: p.account, device: p.device, on }), on ? `${p.name} 的远程任务页上会显示这台电脑的额度` : `${p.name} 不再显示这台电脑的额度，已经发过去的清掉了`)} />}
                       {pr && pr !== "busy" && (
-                        <span className={pr.ok ? "remote-ping ok" : "remote-ping error"} role="status" data-testid="remote-ping-result">
+                        <span className={pr.ok ? "remote-ping text-[12.5px] [&.ok]:[color:var(--running-text)] [&:not(amo-x)]:[&.error]:[color:var(--error)] ok" : "remote-ping text-[12.5px] [&.ok]:[color:var(--running-text)] [&:not(amo-x)]:[&.error]:[color:var(--error)] error"} role="status" data-testid="remote-ping-result">
                           {pr.message}
                         </span>
                       )}
-                      <div className="settings-row remote-card-actions">
+                      <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5 remote-card-actions mt-0.5">
                         {/* A device that allowed this computer: a task on it from the new-task page's 「在别的设备上」 (2026-10-29). */}
                         {guest && (
                           <button
@@ -420,7 +420,7 @@ export function RemoteDialog({
                             在它上面新建任务
                           </button>
                         )}
-                        <span className="spacer" />
+                        <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
                         <button type="button" className="btn-ghost small" disabled={pr === "busy" || connection.state !== "online"} title={connection.state !== "online" ? "这台电脑没有连上服务器" : "经服务器发一个来回，看能不能找到对方"} onClick={() => void ping(p)} data-testid="remote-ping">
                           {pr === "busy" ? "测试中…" : "测试连接"}
                         </button>
@@ -436,8 +436,8 @@ export function RemoteDialog({
             {outgoing.map((r) => {
               const to = r.toDevice ? r.toDevice.name : r.to;
               return (
-                <div key={r.id} className="remote-row" data-testid="remote-outgoing" data-state={r.state}>
-                  <span className={r.state === "refused" ? "remote-row-main remote-ask-refused" : "remote-row-main settings-hint"}>
+                <div key={r.id} className="remote-row flex items-center gap-2 [padding:5px_0] [border-top:1px_solid_var(--border)] [font-size:var(--fs-sm)] [.remote-group-title_+_&]:[border-top:none] first:[border-top:none] [.remote-section_>_&]:[padding:6px_2px] [.remote-list_>_&]:flex-none [.remote-list_>_&]:[height:var(--remote-row-h)]" data-testid="remote-outgoing" data-state={r.state}>
+                  <span className={r.state === "refused" ? "remote-row-main flex-1 min-w-0 flex items-baseline flex-wrap [gap:2px_10px] wrap-anywhere remote-ask-refused [color:var(--attention)]" : "remote-row-main flex-1 min-w-0 flex items-baseline flex-wrap [gap:2px_10px] wrap-anywhere settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]"}>
                     {r.state === "pending" ? `等 ${to} 允许配对（${relativeTime(r.createdAt)}发出，${fmtTime(r.expiresAt)} 前有效）` : `${to}${r.answeredBy && !r.toDevice ? `（${r.answeredBy}）` : ""} 拒绝了配对`}
                   </span>
                   <button type="button" className="btn-ghost small" disabled={busy} onClick={() => void run(() => call(link, "DELETE /api/remote/requests/:id", { id: r.id }))} data-testid="remote-outgoing-withdraw">
@@ -454,10 +454,10 @@ export function RemoteDialog({
       )}
 
       {settingsOpen && (
-        <RemoteModal label="远程设置" testId="remote-settings" className="remote-settings-modal" onClose={() => setSettingsOpen(false)} head={null}>
-          <div className="remote-body">
+        <RemoteModal label="远程设置" testId="remote-settings" className="remote-settings-modal [width:min(640px,calc(100vw_-_60px))] [max-height:calc(100vh_-_150px)]" onClose={() => setSettingsOpen(false)} head={null}>
+          <div className="remote-body [.remote-modal_>_&]:flex-1 [.remote-modal_>_&]:min-h-0 [.remote-modal_>_&]:overflow-y-auto [.remote-modal_>_&]:pr-1 flex flex-col gap-5.5 [.remote-settings-modal_>_&]:gap-3">
             {message && (
-              <span className={message.error ? "form-error" : "settings-hint remote-message"} role={message.error ? "alert" : "status"} data-testid="remote-settings-message">
+              <span className={message.error ? "form-error" : "settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0] remote-message [&:not(amo-x)]:[color:var(--running-text)]"} role={message.error ? "alert" : "status"} data-testid="remote-settings-message">
                 {message.text}
               </span>
             )}
@@ -471,17 +471,17 @@ export function RemoteDialog({
               busy={busy}
               onSave={(next) => void run(() => call(link, "PUT /api/remote/allowed-projects", {}, next), "已保存远端允许的项目")}
             />
-            <div className="remote-subsection">
-              <span className="remote-subheading">被远程使用时</span>
-              <span className="settings-hint" data-testid="remote-awake-note">
+            <div className="remote-subsection flex flex-col gap-1.5 [padding:10px_12px] [border:1px_solid_var(--border)] [border-radius:var(--r-m)] [background:var(--panel)]">
+              <span className="remote-subheading text-[13px] font-semibold">被远程使用时</span>
+              <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]" data-testid="remote-awake-note">
                 有任务授权给在线的设备时，这台电脑不会自动睡眠（屏幕照常会关），免得那边用到一半断掉；设备都断开或授权都收回后恢复。托盘「完全退出」前也会先提醒。
               </span>
-              <span className="settings-hint">这台电脑主动连出到团队服务器，不对局域网开端口。</span>
+              <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">这台电脑主动连出到团队服务器，不对局域网开端口。</span>
             </div>
-            <div className="remote-subsection" aria-label="远程功能" data-testid="remote-switch">
-              <span className="remote-subheading">远程功能</span>
-              <span className="settings-hint">关掉后这台电脑马上断开团队服务器：配对的设备找不到它，授权出去的任务那边暂时不能操作，这台电脑上的远程任务也发不了消息。配对、授权和这些设置都保留，再打开就恢复。</span>
-              <div className="settings-row end">
+            <div className="remote-subsection flex flex-col gap-1.5 [padding:10px_12px] [border:1px_solid_var(--border)] [border-radius:var(--r-m)] [background:var(--panel)]" aria-label="远程功能" data-testid="remote-switch">
+              <span className="remote-subheading text-[13px] font-semibold">远程功能</span>
+              <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">关掉后这台电脑马上断开团队服务器：配对的设备找不到它，授权出去的任务那边暂时不能操作，这台电脑上的远程任务也发不了消息。配对、授权和这些设置都保留，再打开就恢复。</span>
+              <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5 end">
                 <button
                   type="button"
                   className="btn-ghost small danger"
@@ -516,7 +516,7 @@ export function RemoteDialog({
             void run(() => call(link, "POST /api/remote/unpair", {}, { account: p.account, device: p.device }), `已解除和 ${p.name} 的配对`).then(() => setUnpairing(null));
           }}
         >
-          <ul className="confirm-risks">
+          <ul className="confirm-risks m-0 pl-4.5 flex flex-col gap-1.5 [font-size:var(--fs-sm)] [line-height:var(--lh)] [color:var(--text)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [&_code]:wrap-anywhere">
             <li>两边的「已配对的设备」里都不再有对方（{unpairing.account} 的「{unpairing.name}」和这台电脑互相都找不到了）。</li>
             {(() => {
               const gone = remote.grants.filter((g) => g.account === unpairing.account && g.device === unpairing.device);
@@ -542,11 +542,11 @@ function DeviceName({ link, remote, busy, run }: { link: HostLink; remote: Remot
   const current = remote.device?.name ?? "";
   const save = () => name !== null && name.trim() && void run(() => call(link, "PUT /api/remote/device", {}, { name }).then(() => setName(null)), "设备名已保存");
   return (
-    <div className="remote-subsection">
-      <span className="remote-subheading">本机设备名</span>
+    <div className="remote-subsection flex flex-col gap-1.5 [padding:10px_12px] [border:1px_solid_var(--border)] [border-radius:var(--r-m)] [background:var(--panel)]">
+      <span className="remote-subheading text-[13px] font-semibold">本机设备名</span>
       {name === null ? (
-        <div className="settings-row">
-          <span className="remote-device-name" data-testid="remote-device-current">
+        <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5">
+          <span className="remote-device-name [font-size:var(--fs-sm)] font-semibold" data-testid="remote-device-current">
             {current || "（还没有）"}
           </span>
           <button type="button" className="btn-ghost small" disabled={!remote.device} onClick={() => setName(current)} data-testid="remote-device-rename">
@@ -554,7 +554,7 @@ function DeviceName({ link, remote, busy, run }: { link: HostLink; remote: Remot
           </button>
         </div>
       ) : (
-        <div className="settings-row">
+        <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5">
           <input
             className="field"
             value={name}
@@ -580,7 +580,7 @@ function DeviceName({ link, remote, busy, run }: { link: HostLink; remote: Remot
           </button>
         </div>
       )}
-      <span className="settings-hint">对方看到的就是这个名字。和 AMO 平台共用（存在 %APPDATA%\AMO\device.json）。</span>
+      <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">对方看到的就是这个名字。和 AMO 平台共用（存在 %APPDATA%\AMO\device.json）。</span>
     </div>
   );
 }
@@ -599,11 +599,11 @@ const START_LABEL: Record<RemoteStart, string> = { run: "直接开跑", confirm:
 function UsageShare({ peer, own, shared, busy, onChange }: { peer: RemotePeer; own: string | null; shared: boolean; busy: boolean; onChange(on: boolean): void }) {
   const mine = !!own && peer.account === own;
   return (
-    <label className="remote-usage-share" data-testid="remote-usage-share" data-mine={mine ? "1" : "0"}>
+    <label className="remote-usage-share flex items-start gap-2 mt-1 [font-size:var(--fs-sm)] cursor-pointer [&_input]:flex-none [&_input]:[margin:3px_0_0] [&_>_span]:flex [&_>_span]:flex-col [&_>_span]:gap-0.25 [&_>_span]:min-w-0 data-[mine=1]:cursor-default" data-testid="remote-usage-share" data-mine={mine ? "1" : "0"}>
       <input type="checkbox" checked={mine || shared} disabled={mine || busy} onChange={(e) => onChange(e.target.checked)} data-testid="remote-usage-share-box" />
       <span>
         让它看我的模型额度
-        <span className="settings-hint">
+        <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">
           {mine ? "同一个账号，默认能看：" : ""}它的远程任务页上会显示这台电脑已经读到的 Claude / GPT 额度和渠道余额（只是数字，不会替它去查）
         </span>
       </span>
@@ -615,10 +615,10 @@ function Security({ security, account, busy, onSave }: { security: RemoteSecurit
   const [next, setNext] = useState<RemoteSecurity>(security);
   const changed = next.sameAccount !== security.sameAccount || next.otherAccount !== security.otherAccount;
   const row = (key: keyof RemoteSecurity, label: string, hint: string) => (
-    <div className="settings-row remote-security-row">
-      <span className="remote-security-who">
+    <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5 remote-security-row justify-between [&:not(amo-x)]:flex-nowrap [padding:4px_0] [border-top:1px_solid_var(--border)] [.remote-security-row_+_&]:[border-top:1px_dashed_var(--border)]">
+      <span className="remote-security-who flex flex-col gap-0.25 [font-size:var(--fs-sm)] font-semibold min-w-0">
         <span>{label}</span>
-        <span className="settings-hint">{hint}</span>
+        <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">{hint}</span>
       </span>
       <select value={next[key]} onChange={(e) => setNext((n) => ({ ...n, [key]: e.target.value as RemoteStart }))} aria-label={label} data-testid={`remote-security-${key}`}>
         {(["run", "confirm"] as const).map((v) => (
@@ -631,18 +631,18 @@ function Security({ security, account, busy, onSave }: { security: RemoteSecurit
     </div>
   );
   return (
-    <div className="remote-subsection" aria-label="安全" data-testid="remote-security">
-      <span className="remote-subheading">安全：别的设备在这台电脑上建的任务</span>
-      <span className="settings-hint">配对的设备在它的新任务页选「在别的设备上」建任务时，是在这台电脑上直接开跑，还是先等你确认。</span>
+    <div className="remote-subsection flex flex-col gap-1.5 [padding:10px_12px] [border:1px_solid_var(--border)] [border-radius:var(--r-m)] [background:var(--panel)]" aria-label="安全" data-testid="remote-security">
+      <span className="remote-subheading text-[13px] font-semibold">安全：别的设备在这台电脑上建的任务</span>
+      <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">配对的设备在它的新任务页选「在别的设备上」建任务时，是在这台电脑上直接开跑，还是先等你确认。</span>
       {row("sameAccount", "同账号的设备", `也用 ${account} 登录的，你自己的其他电脑`)}
       {row("otherAccount", "别的账号的设备", "用其他账号登录的")}
-      <span className="settings-hint">「先等我确认」：任务先不建、不跑，这台电脑的 Focus 和「远程」里出现一条请求，看过项目、模型和第一句话后点「同意并开始」才开跑。那边发来的请求总要你同意；你授权出去的任务不受这里影响。</span>
+      <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">「先等我确认」：任务先不建、不跑，这台电脑的 Focus 和「远程」里出现一条请求，看过项目、模型和第一句话后点「同意并开始」才开跑。那边发来的请求总要你同意；你授权出去的任务不受这里影响。</span>
       {next.otherAccount === "run" && (
-        <span className="remote-warning" role="note" data-testid="remote-security-warning">
+        <span className="remote-warning [color:var(--attention)]" role="note" data-testid="remote-security-warning">
           ! 别的账号的设备建的任务会直接用这台电脑的模型账号跑，命令以你的用户身份运行。Claude、ChatGPT 的个人订阅不能给别人用。
         </span>
       )}
-      <div className="settings-row end">
+      <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5 end">
         <button type="button" className="btn-primary small" disabled={busy || !changed} onClick={() => onSave(next)} data-testid="remote-security-save">
           保存
         </button>
@@ -665,24 +665,24 @@ function AllowedModels({ allowed, profiles, busy, onSave }: { allowed: RemoteAll
   const changed = JSON.stringify([picked, first, permission, mcp]) !== JSON.stringify([allowed.profiles, allowed.defaultProfile ?? "", allowed.permission ?? "", allowed.mcp !== false]);
   const firstOk = !first || !picked.length || picked.includes(first);
   return (
-    <div className="remote-subsection" aria-label="远端允许的模型" data-testid="remote-allowed">
-      <span className="remote-subheading">远端允许的模型</span>
-      <span className="settings-hint">控制端（被授权的设备）在任务里新开会话、分支、建任务时能选的模型（会话里 agent 委派的会话也照这个来）。一个都不勾时，只能用这个任务现在的会话已经在用的模型。</span>
-      <div className="remote-allowed-list">
+    <div className="remote-subsection flex flex-col gap-1.5 [padding:10px_12px] [border:1px_solid_var(--border)] [border-radius:var(--r-m)] [background:var(--panel)]" aria-label="远端允许的模型" data-testid="remote-allowed">
+      <span className="remote-subheading text-[13px] font-semibold">远端允许的模型</span>
+      <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">控制端（被授权的设备）在任务里新开会话、分支、建任务时能选的模型（会话里 agent 委派的会话也照这个来）。一个都不勾时，只能用这个任务现在的会话已经在用的模型。</span>
+      <div className="remote-allowed-list flex flex-wrap [gap:4px_14px]">
         {own.map((p) => (
-          <label key={p.id} className="remote-allowed-item" data-testid="remote-allowed-item">
+          <label key={p.id} className="remote-allowed-item inline-flex items-center gap-1.5 [font-size:var(--fs-sm)]" data-testid="remote-allowed-item">
             <input type="checkbox" checked={picked.includes(p.id)} onChange={(e) => setPicked((l) => (e.target.checked ? [...l, p.id] : l.filter((x) => x !== p.id)))} />
             {RUNTIME_LABELS[p.runtime]} · {p.label}
           </label>
         ))}
       </div>
-      <label className="remote-allowed-item" data-testid="remote-allowed-mcp">
+      <label className="remote-allowed-item inline-flex items-center gap-1.5 [font-size:var(--fs-sm)]" data-testid="remote-allowed-mcp">
         <input type="checkbox" checked={mcp} onChange={(e) => setMcp(e.target.checked)} />
         允许控制端选 MCP
-        <span className="settings-hint">{mcp ? "控制端开会话时能开关这台电脑上的 MCP（只看得到名字，看不到命令和密钥）。" : "控制端看得到这台电脑上有哪些 MCP，但不能改：会话按这台电脑默认的 MCP 开。"}</span>
+        <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">{mcp ? "控制端开会话时能开关这台电脑上的 MCP（只看得到名字，看不到命令和密钥）。" : "控制端看得到这台电脑上有哪些 MCP，但不能改：会话按这台电脑默认的 MCP 开。"}</span>
       </label>
-      <div className="settings-row">
-        <span className="settings-label">默认</span>
+      <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5">
+        <span className="settings-label text-[13px] [color:var(--text-dim)] min-w-12 [.maintenance-cli_&]:min-w-22 [.maintenance-cli_&]:flex-none [.subsession-field_>_&]:flex-none [.subsession-field_>_&]:w-19 [.subsession-field_>_&]:pt-1.25">默认</span>
         <select value={first} onChange={(e) => setFirst(e.target.value)} aria-label="默认的模型" data-testid="remote-allowed-default">
           <option value="">（第一个允许的）</option>
           {(picked.length ? own.filter((p) => picked.includes(p.id)) : own).map((p) => (
@@ -692,8 +692,8 @@ function AllowedModels({ allowed, profiles, busy, onSave }: { allowed: RemoteAll
           ))}
         </select>
       </div>
-      <div className="settings-row">
-        <span className="settings-label">权限</span>
+      <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5">
+        <span className="settings-label text-[13px] [color:var(--text-dim)] min-w-12 [.maintenance-cli_&]:min-w-22 [.maintenance-cli_&]:flex-none [.subsession-field_>_&]:flex-none [.subsession-field_>_&]:w-19 [.subsession-field_>_&]:pt-1.25">权限</span>
         <select value={permission} onChange={(e) => setPermission(e.target.value as RemotePermission | "")} aria-label="远程会话的权限" data-testid="remote-allowed-permission">
           <option value="">模型自己的默认</option>
           {REMOTE_PERMISSIONS.map((l) => (
@@ -702,13 +702,13 @@ function AllowedModels({ allowed, profiles, busy, onSave }: { allowed: RemoteAll
             </option>
           ))}
         </select>
-        <span className="spacer" />
+        <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
         <button type="button" className="btn-primary small" disabled={busy || !changed || !firstOk} onClick={() => onSave({ profiles: picked, defaultProfile: first || null, permission: permission || null, ...(mcp ? {} : { mcp: false }) })} data-testid="remote-allowed-save">
           保存
         </button>
       </div>
       {!firstOk && <span className="form-error">默认的模型要在勾选的里面</span>}
-      <span className="settings-hint">远程会话的命令以这台电脑上你的用户身份运行，用的是这台电脑的模型账号。</span>
+      <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">远程会话的命令以这台电脑上你的用户身份运行，用的是这台电脑的模型账号。</span>
     </div>
   );
 }
@@ -728,28 +728,28 @@ function AllowedProjects({ allowed, workspaces, busy, onSave }: { allowed: Remot
   const open = remoteCreateOpen({ workspaceIds: picked, common });
   const toggle = (id: string, on: boolean) => setPicked((l) => (on ? [...l, id] : l.filter((x) => x !== id)));
   return (
-    <div className="remote-subsection" aria-label="远端允许的项目" data-testid="remote-allowed-projects">
-      <span className="remote-subheading">远端允许的项目</span>
-      <span className="settings-hint">配对的设备在它的新任务页选「在别的设备上」时，能把任务建在这台电脑的哪些项目里（直接开跑还是先等你确认，见上面的「安全」；模型照上面的「远端允许的模型」）。</span>
-      <div className="remote-allowed-list">
-        <label className="remote-allowed-item" data-testid="remote-allowed-common">
+    <div className="remote-subsection flex flex-col gap-1.5 [padding:10px_12px] [border:1px_solid_var(--border)] [border-radius:var(--r-m)] [background:var(--panel)]" aria-label="远端允许的项目" data-testid="remote-allowed-projects">
+      <span className="remote-subheading text-[13px] font-semibold">远端允许的项目</span>
+      <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">配对的设备在它的新任务页选「在别的设备上」时，能把任务建在这台电脑的哪些项目里（直接开跑还是先等你确认，见上面的「安全」；模型照上面的「远端允许的模型」）。</span>
+      <div className="remote-allowed-list flex flex-wrap [gap:4px_14px]">
+        <label className="remote-allowed-item inline-flex items-center gap-1.5 [font-size:var(--fs-sm)]" data-testid="remote-allowed-common">
           <input type="checkbox" checked={common} onChange={(e) => setCommon(e.target.checked)} />
           不选项目（公共文件夹）
         </label>
         {[...projects, ...gone].map((w) => (
-          <label key={w.id} className="remote-allowed-item" title={w.path} data-testid="remote-allowed-project">
+          <label key={w.id} className="remote-allowed-item inline-flex items-center gap-1.5 [font-size:var(--fs-sm)]" title={w.path} data-testid="remote-allowed-project">
             <input type="checkbox" checked={picked.includes(w.id)} onChange={(e) => toggle(w.id, e.target.checked)} />
             {w.name}
-            {w.archivedAt && <span className="settings-hint">（已归档）</span>}
+            {w.archivedAt && <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">（已归档）</span>}
           </label>
         ))}
       </div>
-      {projects.length === 0 && <span className="settings-hint">这台电脑还没有添加项目，只能勾公共文件夹。</span>}
-      <div className="settings-row">
-        <span className={open ? "settings-hint" : "settings-hint remote-allowed-closed"} data-testid="remote-allowed-projects-state">
+      {projects.length === 0 && <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">这台电脑还没有添加项目，只能勾公共文件夹。</span>}
+      <div className="settings-row flex items-center gap-2 flex-wrap [&.end]:justify-end [&_.field]:flex-1 [&_.field]:min-w-0 [.maintenance-cli_&]:flex-nowrap [.subsession-note_>_&]:justify-between [&:not(amo-x)]:[.subsession-defaults_&]:justify-start [.subsession-defaults_&]:gap-2 [.duty-form_&_.field]:[flex:0_1_auto] [.duty-form_&_.field.duty-grow]:flex-1 [.duty-form_&_.field.duty-grow]:min-w-55 [.subsession-more_>_&]:mt-1.5">
+        <span className={open ? "settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]" : "settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0] remote-allowed-closed [&:not(amo-x)]:[color:var(--attention)]"} data-testid="remote-allowed-projects-state">
           {open ? `别的设备可以在${common ? (picked.length ? `公共文件夹和 ${picked.length} 个项目` : "公共文件夹") : ` ${picked.length} 个项目`}里建任务。` : "! 一个都不勾：别的设备不能在这台电脑上建任务。"}
         </span>
-        <span className="spacer" />
+        <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
         <button type="button" className="btn-primary small" disabled={busy || !changed} onClick={() => onSave({ workspaceIds: picked, common })} data-testid="remote-allowed-projects-save">
           保存
         </button>

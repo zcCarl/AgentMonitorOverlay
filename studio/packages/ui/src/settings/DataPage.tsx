@@ -112,9 +112,9 @@ export function DataPage({ link }: { link: HostLink }) {
   const count = (k: DataKind | "all") => (entries ?? []).filter((e) => k === "all" || e.kind === k).length;
 
   return (
-    <section className="settings-section" aria-label="数据管理">
-      <span className="settings-heading">数据管理</span>
-      <span className="settings-hint">
+    <section className="settings-section flex flex-col gap-2 pt-3 [border-top:1px_solid_var(--border)] [.settings-page_>_&:first-child]:[border-top:none] [.settings-page_>_&:first-child]:pt-0 [.models-detail_>_&:first-of-type]:[border-top:none] [.models-detail_>_&:first-of-type]:pt-0 [.channel-page_>_&:first-child]:[border-top:none] [.channel-page_>_&:first-child]:pt-0 [&_>_.chips]:justify-start" aria-label="数据管理">
+      <span className="settings-heading [font-family:var(--font-display)] font-bold">数据管理</span>
+      <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">
         已归档的项目、专题、任务和会话。恢复后回到原处；彻底删除后找不回来。项目文件夹里的文件，以及 Codex、Claude Code 自己保存的对话记录，都不会被删除。
       </span>
       <div role="radiogroup" aria-label="类型" className="chips">
@@ -125,26 +125,26 @@ export function DataPage({ link }: { link: HostLink }) {
         ))}
       </div>
       {message && (
-        <span className={message.error ? "form-error" : "settings-hint"} role={message.error ? "alert" : "status"} data-testid="data-message">
+        <span className={message.error ? "form-error" : "settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]"} role={message.error ? "alert" : "status"} data-testid="data-message">
           {message.text}
         </span>
       )}
       {entries === null ? (
-        <span className="settings-hint">读取中…</span>
+        <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">读取中…</span>
       ) : shown.length === 0 ? (
-        <span className="settings-hint" data-testid="data-empty">
+        <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]" data-testid="data-empty">
           {filter === "all" ? "没有已归档的内容。" : `没有已归档的${DATA_KIND_LABEL[filter]}。`}
         </span>
       ) : (
-        <ul className="data-list" data-testid="data-list">
+        <ul className="data-list list-none m-0 p-0 flex flex-col gap-1" data-testid="data-list">
           {shown.map((e) => (
-            <li key={`${e.kind}:${e.id}`} className="data-row" data-testid="data-row" data-kind={e.kind}>
-              <span className="data-kind">{DATA_KIND_LABEL[e.kind]}</span>
-              <span className="data-main">
-                <span className="data-title">{e.title}</span>
-                <span className="data-meta">{[e.context, `${formatDay(e.archivedAt)} 归档`].filter(Boolean).join(" · ")}</span>
+            <li key={`${e.kind}:${e.id}`} className="data-row flex items-center gap-2.5 [padding:7px_10px] [border:1px_solid_var(--border)] [border-radius:var(--r-m)] [background:var(--panel)]" data-testid="data-row" data-kind={e.kind}>
+              <span className="data-kind flex-none min-w-8 [padding:1px_6px] [border-radius:4px] [background:var(--panel-raised)] [color:var(--text-dim)] [font-size:var(--fs-cap)] text-center">{DATA_KIND_LABEL[e.kind]}</span>
+              <span className="data-main flex-1 min-w-0 flex flex-col gap-0.25">
+                <span className="data-title [font-size:var(--fs-sm)] font-semibold overflow-hidden text-ellipsis whitespace-nowrap">{e.title}</span>
+                <span className="data-meta [font-size:var(--fs-cap)] [color:var(--text-dim)] overflow-hidden text-ellipsis whitespace-nowrap">{[e.context, `${formatDay(e.archivedAt)} 归档`].filter(Boolean).join(" · ")}</span>
               </span>
-              <span className="data-actions">
+              <span className="data-actions flex-none flex gap-1">
                 <button type="button" className="btn-ghost small" disabled={busy === e.id} onClick={() => void onRestore(e)} data-testid="data-restore">
                   恢复
                 </button>
@@ -166,7 +166,7 @@ export function DataPage({ link }: { link: HostLink }) {
           onConfirm={() => void onDelete()}
           testId="data-delete-confirm"
         >
-          <ul className="confirm-risks">
+          <ul className="confirm-risks m-0 pl-4.5 flex flex-col gap-1.5 [font-size:var(--fs-sm)] [line-height:var(--lh)] [color:var(--text)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [&_code]:wrap-anywhere">
             <li>一起删除：{takes(confirm.summary)}。</li>
             {confirm.entry.kind === "workspace" && <li>只删除 Studio 里的记录（任务、会话、批注、文件标记），项目文件夹本身和里面的文件不动。</li>}
             <li>Codex、Claude Code 自己保存的对话记录不会被删除。</li>

@@ -7,6 +7,7 @@ import { rawFileUrl } from "../../lib/openin.js";
 import { AttachLink, Lightbox } from "../../attach/MessageAttachments.js";
 import { IconChevronDown, IconChevronUp, IconTerminal } from "../icons.js";
 import { formatDuration, formatTokens } from "../turns.js";
+import { LINE, stateDot } from "../look.js";
 
 // Rows for what the CLIs report besides replies and tool calls (stage 12, S12-E): a compaction, the output of a
 // command that ran without the model, a notice (with how often it came), and images a tool showed.
@@ -25,10 +26,10 @@ export function compactionLabel(item: CompactionItem): string {
 
 export function CompactionRow({ item }: { item: CompactionItem }) {
   return (
-    <div className={`msg-compaction ${item.state}`} data-testid="compaction" data-state={item.state} role={item.state === "failed" ? "alert" : undefined}>
-      <span className="msg-compaction-rule" aria-hidden="true" />
-      <span className={`msg-compaction-text${item.state === "running" ? " shimmer" : ""}`}>{compactionLabel(item)}</span>
-      <span className="msg-compaction-rule" aria-hidden="true" />
+    <div className={`msg-compaction flex items-center gap-2.5 [margin:6px_0] text-[12px] [color:var(--chat-caption)] [&.failed]:[color:var(--chat-warn)] ${item.state}`} data-testid="compaction" data-state={item.state} role={item.state === "failed" ? "alert" : undefined}>
+      <span className="msg-compaction-rule flex-1 h-0.25 [background:var(--chat-hairline)]" aria-hidden="true" />
+      <span className={`msg-compaction-text flex-none [max-width:80%] overflow-hidden text-ellipsis whitespace-nowrap tabular-nums${item.state === "running" ? " shimmer" : ""}`}>{compactionLabel(item)}</span>
+      <span className="msg-compaction-rule flex-1 h-0.25 [background:var(--chat-hairline)]" aria-hidden="true" />
     </div>
   );
 }
@@ -40,25 +41,25 @@ export function CommandRecord({ item }: { item: CommandItem }) {
   const lines = item.output.split("\n").length;
   const [open, setOpen] = useState(lines <= 16);
   return (
-    <div className="msg-command" data-testid="command-output">
-      <button type="button" className="msg-command-head" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+    <div className="msg-command flex flex-col [border:1px_solid_var(--chat-hairline)] [border-radius:var(--r-l)] [background:var(--chat-code-bg)] overflow-hidden" data-testid="command-output">
+      <button type="button" className="msg-command-head flex items-center gap-2 h-8 [padding:0_12px] border-0 [background:var(--chat-code-banner)] [color:var(--chat-dim-hover)] [font-style:inherit] [font-variant:inherit] [font-weight:inherit] [line-height:inherit] [font-family:inherit] text-[12.5px] text-left cursor-pointer" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
         <IconTerminal />
-        <span className="msg-command-name">{item.name ? `/${item.name}` : "命令"} 的输出</span>
-        <span className="msg-command-chev" aria-hidden="true">
+        <span className="msg-command-name [font-family:var(--font-code)]">{item.name ? `/${item.name}` : "命令"} 的输出</span>
+        <span className="msg-command-chev ml-auto inline-flex [color:var(--chat-dim)]" aria-hidden="true">
           {open ? <IconChevronUp /> : <IconChevronDown />}
         </span>
       </button>
       {open &&
         (item.output.trim() ? (
           looksMarkdown(item.output) ? (
-            <div className="msg-command-body md-body">
+            <div className="msg-command-body m-0 [padding:10px_14px] max-h-90 overflow-auto [font-family:var(--font-code)] text-[12px] leading-[19px] [color:var(--chat-label)] whitespace-pre [&.md-body]:[font-family:inherit] [&.md-body]:text-[13px] [&.md-body]:leading-[21px] [&.md-body]:whitespace-normal [&.empty]:[font-family:inherit] [&.empty]:[color:var(--chat-dim)] md-body">
               <Markdown source={item.output} />
             </div>
           ) : (
-            <pre className="msg-command-body">{item.output}</pre>
+            <pre className="msg-command-body m-0 [padding:10px_14px] max-h-90 overflow-auto [font-family:var(--font-code)] text-[12px] leading-[19px] [color:var(--chat-label)] whitespace-pre [&.md-body]:[font-family:inherit] [&.md-body]:text-[13px] [&.md-body]:leading-[21px] [&.md-body]:whitespace-normal [&.empty]:[font-family:inherit] [&.empty]:[color:var(--chat-dim)]">{item.output}</pre>
           )
         ) : (
-          <div className="msg-command-body empty">（没有输出）</div>
+          <div className="msg-command-body m-0 [padding:10px_14px] max-h-90 overflow-auto [font-family:var(--font-code)] text-[12px] leading-[19px] [color:var(--chat-label)] whitespace-pre [&.md-body]:[font-family:inherit] [&.md-body]:text-[13px] [&.md-body]:leading-[21px] [&.md-body]:whitespace-normal [&.empty]:[font-family:inherit] [&.empty]:[color:var(--chat-dim)] empty">（没有输出）</div>
         ))}
     </div>
   );
@@ -66,11 +67,11 @@ export function CommandRecord({ item }: { item: CommandItem }) {
 
 export function NoticeRow({ item }: { item: NoticeItem }) {
   return (
-    <div className={item.level === "warning" ? "msg-notice warning" : "msg-notice"} data-testid="msg-notice">
-      <span className={`state-dot ${item.level === "warning" ? "warn" : "info"}`} aria-hidden="true" />
+    <div className={LINE.row(item.level === "warning" ? "warn" : "info")} data-testid="msg-notice">
+      <span className={stateDot(item.level === "warning" ? "warn" : "info")} aria-hidden="true" />
       <span>{item.message}</span>
       {item.count && item.count > 1 ? (
-        <span className="msg-notice-count" title={`出现了 ${item.count} 次`}>
+        <span className="msg-notice-count flex-none [padding:0_6px] [border-radius:999px] [background:var(--chat-hover)] text-[11px] leading-[18px] mt-0.5 tabular-nums" title={`出现了 ${item.count} 次`}>
           ×{item.count}
         </span>
       ) : null}
@@ -90,7 +91,7 @@ function FolderAccessButton({ item }: { item: NoticeItem }) {
   return (
     <button
       type="button"
-      className="btn-ghost small msg-notice-action"
+      className="btn-ghost small msg-notice-action flex-none -mt-0.25"
       disabled={running}
       title="给你自己加上这个文件夹（含子文件夹）的 Windows 完全控制权限，原来的权限先备份；DSH 沙箱的防护不变"
       onClick={() => {
@@ -113,11 +114,11 @@ export function ToolImages({ images }: { images: readonly MessageImage[] }) {
   const [open, setOpen] = useState<string | null>(null);
   if (!images.length || !link) return null;
   return (
-    <div className="pr-images" data-testid="tool-images">
+    <div className="pr-images flex flex-wrap gap-1.5 [margin:4px_0_4px_22px]" data-testid="tool-images">
       {images.map((img) => {
         const url = rawFileUrl(link, { path: img.path });
         return (
-          <button key={img.path} type="button" className="msg-image" title={`${img.path}\n查看大图`} onClick={() => setOpen(url)}>
+          <button key={img.path} type="button" className="msg-image p-0 border-0 bg-none [cursor:zoom-in] [border-radius:var(--r-m)] [&_img]:block [&_img]:max-w-60 [&_img]:max-h-40 [&_img]:min-w-10 [&_img]:min-h-10 [&_img]:[object-fit:contain] [&_img]:[border-radius:var(--r-m)] [&_img]:[border:1px_solid_var(--chat-hairline)] [&_img]:[background:var(--panel)] [.pr-images_&_img]:max-w-40 [.pr-images_&_img]:max-h-27.5" title={`${img.path}\n查看大图`} onClick={() => setOpen(url)}>
             <img src={url} alt={img.path.split(/[\\/]/).at(-1) ?? ""} loading="lazy" />
           </button>
         );
@@ -136,5 +137,5 @@ export function Elapsed({ since, after = 3000 }: { since: string; after?: number
   }, []);
   const ms = now - Date.parse(since);
   if (!(ms >= after)) return null;
-  return <span className="pr-elapsed">{formatDuration(ms)}</span>;
+  return <span className="pr-elapsed flex-none ml-1.5 text-[12px] [color:var(--chat-caption)] tabular-nums">{formatDuration(ms)}</span>;
 }

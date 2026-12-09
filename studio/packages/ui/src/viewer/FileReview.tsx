@@ -167,8 +167,8 @@ export function FileReview({
   };
 
   return (
-    <div className="vw-review" data-testid="viewer-code" data-highlighted={tokens ? "" : undefined}>
-      <div className="gr-scroll-wrap">
+    <div className="vw-review flex-1 min-h-0 flex flex-col" data-testid="viewer-code" data-highlighted={tokens ? "" : undefined}>
+      <div className="gr-scroll-wrap flex-1 min-h-0 relative flex">
         <FindBar active={active && !goto} container={scroller} texts={findTexts} rowSelector={(row) => `[data-row="${row}"] .gr-text`} cellSelector=".gr-text" fromRow={topRow} onCurrent={setActive} />
         {goto && (
           <GoToLine
@@ -181,7 +181,7 @@ export function FileReview({
             onClose={() => setGoto(false)}
           />
         )}
-        <div className="gr-scroll ruled" ref={scroller}>
+        <div className="gr-scroll flex-1 min-w-0 min-h-0 overflow-auto [background:var(--chat-code-bg)] [&.ruled::-webkit-scrollbar]:w-0 [&.ruled::-webkit-scrollbar]:h-2.5 [&.ruled::-webkit-scrollbar-track]:bg-transparent [&.ruled::-webkit-scrollbar-thumb]:[border:2px_solid_transparent] [&.ruled::-webkit-scrollbar-thumb]:[border-radius:6px] [&:not(amo-x)]:[&.ruled::-webkit-scrollbar-thumb]:[background:color-mix(in_srgb,var(--text)_22%,transparent)_padding-box] [&.ruled::-webkit-scrollbar-thumb:hover]:[background-color:color-mix(in_srgb,var(--text)_38%,transparent)] [&:not(amo-x):not(amo-x)]:[&.ruled::-webkit-scrollbar-corner]:bg-transparent [html_&]:[background:var(--editor-surface)] ruled" ref={scroller}>
           <DiffView
             diff={diff}
             rows={rows}
@@ -235,25 +235,25 @@ export function FileReview({
         {rows.length > 0 && <OverviewRuler scroller={scroller} kinds={plainKinds} marks={rulerMarks} />}
       </div>
       {/* The keys of this view, so they can be found (2026-10-23); r 重新载入 is on its button. */}
-      <div className="vw-keys" data-testid="viewer-keys">
+      <div className="vw-keys flex-none flex flex-wrap [gap:4px_16px] [padding:4px_16px] [border-top:1px_solid_var(--divider)] [background:var(--panel)] [color:var(--text-faint)] text-[11.5px] leading-[18px]" data-testid="viewer-keys">
         {markRows.length > 0 && (
           <span>
-            <kbd className="gr-key">Tab</kbd>
-            <kbd className="gr-key">Shift Tab</kbd> 下一处 / 上一处{highlights?.length ? "重点或批注" : "批注"}
+            <kbd className="gr-key ml-1.5 [padding:0_4px] [border:1px_solid_var(--border)] [border-radius:3px] bg-transparent [color:var(--text-faint)] [font-family:var(--font-code)] text-[10.5px] leading-[14px] [button[aria-pressed='true']_&]:[color:var(--text-dim)] [button[aria-pressed='true']_&]:[border-color:var(--border-strong)] [.vw-keys_&]:[margin:0_3px_0_0] [.vp-list-keys_&]:[margin:0_3px_0_0]">Tab</kbd>
+            <kbd className="gr-key ml-1.5 [padding:0_4px] [border:1px_solid_var(--border)] [border-radius:3px] bg-transparent [color:var(--text-faint)] [font-family:var(--font-code)] text-[10.5px] leading-[14px] [button[aria-pressed='true']_&]:[color:var(--text-dim)] [button[aria-pressed='true']_&]:[border-color:var(--border-strong)] [.vw-keys_&]:[margin:0_3px_0_0] [.vp-list-keys_&]:[margin:0_3px_0_0]">Shift Tab</kbd> 下一处 / 上一处{highlights?.length ? "重点或批注" : "批注"}
           </span>
         )}
         <span>
-          <kbd className="gr-key">W</kbd>
-          <kbd className="gr-key">S</kbd> 翻页
+          <kbd className="gr-key ml-1.5 [padding:0_4px] [border:1px_solid_var(--border)] [border-radius:3px] bg-transparent [color:var(--text-faint)] [font-family:var(--font-code)] text-[10.5px] leading-[14px] [button[aria-pressed='true']_&]:[color:var(--text-dim)] [button[aria-pressed='true']_&]:[border-color:var(--border-strong)] [.vw-keys_&]:[margin:0_3px_0_0] [.vp-list-keys_&]:[margin:0_3px_0_0]">W</kbd>
+          <kbd className="gr-key ml-1.5 [padding:0_4px] [border:1px_solid_var(--border)] [border-radius:3px] bg-transparent [color:var(--text-faint)] [font-family:var(--font-code)] text-[10.5px] leading-[14px] [button[aria-pressed='true']_&]:[color:var(--text-dim)] [button[aria-pressed='true']_&]:[border-color:var(--border-strong)] [.vw-keys_&]:[margin:0_3px_0_0] [.vp-list-keys_&]:[margin:0_3px_0_0]">S</kbd> 翻页
         </span>
         <span>
-          <kbd className="gr-key">Ctrl G</kbd> 跳到行
+          <kbd className="gr-key ml-1.5 [padding:0_4px] [border:1px_solid_var(--border)] [border-radius:3px] bg-transparent [color:var(--text-faint)] [font-family:var(--font-code)] text-[10.5px] leading-[14px] [button[aria-pressed='true']_&]:[color:var(--text-dim)] [button[aria-pressed='true']_&]:[border-color:var(--border-strong)] [.vw-keys_&]:[margin:0_3px_0_0] [.vp-list-keys_&]:[margin:0_3px_0_0]">Ctrl G</kbd> 跳到行
         </span>
         <span>
-          <kbd className="gr-key">Ctrl F</kbd> 查找
+          <kbd className="gr-key ml-1.5 [padding:0_4px] [border:1px_solid_var(--border)] [border-radius:3px] bg-transparent [color:var(--text-faint)] [font-family:var(--font-code)] text-[10.5px] leading-[14px] [button[aria-pressed='true']_&]:[color:var(--text-dim)] [button[aria-pressed='true']_&]:[border-color:var(--border-strong)] [.vw-keys_&]:[margin:0_3px_0_0] [.vp-list-keys_&]:[margin:0_3px_0_0]">Ctrl F</kbd> 查找
         </span>
         <span>
-          <kbd className="gr-key">Ctrl A</kbd> 全选代码，复制整个文件
+          <kbd className="gr-key ml-1.5 [padding:0_4px] [border:1px_solid_var(--border)] [border-radius:3px] bg-transparent [color:var(--text-faint)] [font-family:var(--font-code)] text-[10.5px] leading-[14px] [button[aria-pressed='true']_&]:[color:var(--text-dim)] [button[aria-pressed='true']_&]:[border-color:var(--border-strong)] [.vw-keys_&]:[margin:0_3px_0_0] [.vp-list-keys_&]:[margin:0_3px_0_0]">Ctrl A</kbd> 全选代码，复制整个文件
         </span>
       </div>
       {/* The project's drafts (written here or in Review) go out from here too; shown once there are some. */}
@@ -278,7 +278,7 @@ function GoToLine({ lines, onGo, onClose }: { lines: number; onGo(line: number):
   const ok = Number.isInteger(n) && n >= 1 && n <= lines;
   return (
     <form
-      className="find-bar goto-bar"
+      className="find-bar [.thread-wrap_>_&]:top-11 [.thread-wrap_>_&]:right-3.5 absolute top-2 right-7 z-5 flex items-center gap-1 [padding:4px_6px] [border:1px_solid_var(--border-strong)] [border-radius:var(--r-l)] [background:var(--panel-raised)] [box-shadow:0_4px_16px_var(--shadow-soft)] [font-size:var(--fs-sm)] [&_.field]:w-55 [&_.field]:h-6.5 [&_.field]:[padding:2px_8px] [&_.icon-btn[aria-pressed='true']]:[color:var(--primary)] [&_.icon-btn[aria-pressed='true']]:[background:color-mix(in_srgb,var(--primary)_12%,transparent)] [&_.icon-btn]:w-6 [&_.icon-btn]:h-6 [&_.icon-btn]:text-[12px] goto-bar [&:not(amo-x)]:[&_.field]:w-40"
       role="dialog"
       aria-label="跳到行"
       data-testid="goto-line"
@@ -305,7 +305,7 @@ function GoToLine({ lines, onGo, onClose }: { lines: number; onGo(line: number):
         aria-label="行号"
         data-testid="goto-input"
       />
-      <span className="find-count">{value && !ok ? `只有 ${lines} 行` : "Enter 跳过去"}</span>
+      <span className="find-count min-w-21 [padding:0_4px] [color:var(--text-dim)] [font-size:var(--fs-cap)] tabular-nums whitespace-nowrap">{value && !ok ? `只有 ${lines} 行` : "Enter 跳过去"}</span>
     </form>
   );
 }
