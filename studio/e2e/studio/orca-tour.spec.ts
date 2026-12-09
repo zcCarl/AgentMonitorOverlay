@@ -39,8 +39,12 @@ test("Studio's pages in Orca's look, light and dark", async () => {
   await expect(page.getByTestId("msg-agent").filter({ hasText: "DONE New-Item notes.md" })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("button", { name: "发送" })).toBeVisible({ timeout: 30_000 });
   await page.getByRole("textbox", { name: "输入消息" }).first().fill("再检查一遍导出");
+  const finishedTurn = page.getByTestId("turn-fold");
+  await expect(finishedTurn).toContainText("已完成");
+  await expect(finishedTurn).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await screenshot(app, "studio", "orca-conversation", page);
   await dark(page, true);
+  await expect(finishedTurn).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await screenshot(app, "studio", "orca-conversation-dark", page);
 
   await page.getByTestId("scope-all").click();
