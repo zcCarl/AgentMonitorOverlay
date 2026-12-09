@@ -1,7 +1,9 @@
 import { randomBytes } from "node:crypto";
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { HOST_DEFAULT_PORT, inTurn, type ModelProfile } from "@amo-studio/protocol";
+import { pidAlive } from "@amo-studio/locate/processes";
+import { clearHostLock, hostAnswers, lookAtHost, readHostLock, removeHostOwner, writeHostOwner } from "@amo-studio/locate/studio-host";
+import { HOST_DEFAULT_PORT, inTurn, type HostStartStep, type ModelProfile } from "@amo-studio/protocol";
 import { startHostServer, type HostServer } from "./http/server.js";
 import { CodexRuntime, type CodexServers } from "./runtime/codex/codex-runtime.js";
 import { BUILTIN_CLAUDE_PROVIDERS, type ClaudeProviderDef } from "./runtime/claude/claude-env.js";
@@ -93,6 +95,11 @@ export interface StartHostOptions {
   /** Studio's version, for /api/health (bin.ts: AMO_STUDIO_VERSION from the shell, else "dev"). */
   version?: string;
   /**
+   * Each step of the start as it begins (R3-11, 2026-12-04): bin.ts writes it to host.log and tells the shell, whose
+   * 启动窗口 shows it. After each the Host yields once, so the message goes out before a step that holds the loop.
+   */
+  onStep?: (step: HostStartStep) => void;
+  /**
    * After POST /api/shutdown has stopped this Host (2026-10-29): bin.ts ends the process. The route is there either way;
    * without this the Host only stops (tests).
    */
@@ -138,30 +145,45 @@ export function readHostInfo(dataDir: string): HostInfo | null {
   }
 }
 
-function pidAlive(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (err) {
-    return (err as NodeJS.ErrnoException).code === "EPERM";
-  }
-}
-
-/** Takes the lock, clearing it when the owner is gone. Returns a release function. */
-function acquireLock(dataDir: string): () => void {
+/**
+ * Takes the lock, clearing it when the owner is gone — its pid not running, or another program's by now (R4-11,
+ * 2026-12-08: Windows gives pids out again, and a crashed Host's data dir then said 「already running」 for good). Not
+ * certain: it counts as running. Returns a release function.
+ */
+async function acquireLock(dataDir: string, version: string): Promise<() => void> {
   const { lock } = hostPaths(dataDir);
+  let cleared = false;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const fd = openSync(lock, "wx");
       writeFileSync(fd, String(process.pid));
       closeSync(fd);
-      return () => rmSync(lock, { force: true });
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code !== "EEXIST") throw err;
-      const owner = Number(readFileSync(lock, "utf8").trim());
-      if (owner && pidAlive(owner)) throw new HostAlreadyRunningError(readHostInfo(dataDir));
-      rmSync(lock, { force: true });
+      const judged = readHostLock(dataDir);
+      if (judged && pidAlive(judged.pid)) {
+        // Answering is enough (Windows is asked only about one that does not).
+        if (await hostAnswers(dataDir, 1500)) throw new HostAlreadyRunningError(readHostInfo(dataDir));
+        const look = await lookAtHost(dataDir);
+        if (look.kind === "running" || look.kind === "unsure") throw new HostAlreadyRunningError(readHostInfo(dataDir));
+        if (look.kind === "foreign") console.log(`host.lock names pid ${judged.pid}, now another program (${look.name ?? "?"}): the Host that wrote it is gone, taking over`);
+      }
+      if (judged ? !clearHostLock(dataDir, judged) : (rmSync(lock, { force: true }), false)) throw new HostAlreadyRunningError(readHostInfo(dataDir));
+      cleared = true;
+      continue;
     }
+    // Two Hosts started at once may both have found the old lock stale, the second clearing the first one's new lock:
+    // only the one still named in it goes on.
+    if (cleared) {
+      await new Promise((r) => setTimeout(r, 200));
+      if (readHostLock(dataDir)?.pid !== process.pid) throw new HostAlreadyRunningError(readHostInfo(dataDir));
+    }
+    writeHostOwner(dataDir, version);
+    return () => {
+      if (readHostLock(dataDir)?.pid !== process.pid) return;
+      removeHostOwner(dataDir);
+      rmSync(lock, { force: true });
+    };
   }
   throw new HostAlreadyRunningError(readHostInfo(dataDir));
 }
@@ -179,7 +201,7 @@ function loadOrCreateToken(file: string): string {
 export async function startHost(options: StartHostOptions): Promise<RunningHost> {
   mkdirSync(options.dataDir, { recursive: true });
   const paths = hostPaths(options.dataDir);
-  const release = acquireLock(options.dataDir);
+  const release = await acquireLock(options.dataDir, options.version ?? "dev");
   let store: Store | undefined;
   let http: HostServer | undefined;
   let manager: CodexServerManager | undefined;
@@ -187,7 +209,13 @@ export async function startHost(options: StartHostOptions): Promise<RunningHost>
   let dsh: DshRuntime | undefined;
   let antigravity: AntigravityRuntime | undefined;
   let antigravitySetup: AntigravitySetup | undefined;
+  const step = async (s: HostStartStep): Promise<void> => {
+    if (!options.onStep) return;
+    options.onStep(s);
+    await new Promise((r) => setImmediate(r));
+  };
   try {
+    await step("database");
     // An earlier Host's 「asked to stop」 mark: this one has not been asked.
     rmSync(paths.exit, { force: true });
     const token = loadOrCreateToken(paths.token);
@@ -203,10 +231,12 @@ export async function startHost(options: StartHostOptions): Promise<RunningHost>
     const pruneStore = store;
     const pruning = setInterval(() => pruneStore.pruneEvents(EVENTS_KEPT), 60 * 60_000);
     pruning.unref();
+    await step("credentials");
     // One reader for everything, so a token saved in 设置 is what the next Claude session reads.
     const credentials = options.credentials ?? new WindowsCredentialReader();
     // All saved keys in one run that does not hold up the event loop, before anything reads one.
     if (credentials instanceof WindowsCredentialReader) await credentials.preload();
+    await step("channels");
     const agySetup = antigravitySetup = new AntigravitySetup(options.dataDir);
     const agyUsage = new AntigravityUsage(() => agySetup.listAccounts(), (id, signal) => agySetup.readUsage(id, signal));
     // The built-in profiles plus the person's own channels (设置 → 模型). The list and the provider tables are changed
@@ -226,6 +256,7 @@ export async function startHost(options: StartHostOptions): Promise<RunningHost>
         p.runtime === "dsh" && !options.dshAgent ? (dshUnavailable(liveKv) ?? undefined) : p.runtime === "claude" && !findClaudeCode() ? CLAUDE_CODE_MISSING : undefined,
     });
     const profiles = channels.profiles;
+    await step("codex");
     manager = options.servers
       ? undefined
       : new CodexServerManager({
@@ -267,6 +298,7 @@ export async function startHost(options: StartHostOptions): Promise<RunningHost>
         }
       },
     });
+    await step("claude");
     // Managed Claude sessions keep their transcripts in Studio's own config dir, unless the person chose the local login
     // (设置 → 模型): then sessions started with it use their Claude Code login and ~/.claude.
     const localClaudeHome = options.localClaudeHome ?? localClaudeHomeOf(options.claudeBaseEnv ?? process.env);
@@ -299,6 +331,7 @@ export async function startHost(options: StartHostOptions): Promise<RunningHost>
         }
       },
     });
+    await step("dsh");
     dsh = new DshRuntime({
       store,
       profiles,
@@ -339,6 +372,7 @@ export async function startHost(options: StartHostOptions): Promise<RunningHost>
     });
     const runtime = new RuntimeRouter(store, profiles, { codex, claude, dsh, antigravity: agyRuntime });
     const liveStore = store;
+    await step("features");
     const service: HostService = new HostService(store, runtime, profiles, {
       launcher: options.launcher ?? new WindowsTerminalLauncher(),
       credentials,
@@ -361,6 +395,7 @@ export async function startHost(options: StartHostOptions): Promise<RunningHost>
     // The features' and the runtimes' lines (a 停止 that did not take, a message that failed or hung…) into host.log.
     service.on("log", (line) => console.log(line));
     agyRuntime.recover();
+    await step("server");
     http = await startHostServer({
       service,
       token,

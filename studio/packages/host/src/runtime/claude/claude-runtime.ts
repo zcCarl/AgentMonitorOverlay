@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve as resolvePath } from "node:path";
 import { createSdkMcpServer, forkSession, getSessionInfo, getSessionMessages, query, renameSession, tool, type HookCallbackMatcher, type HookEvent, type SDKMessage, type SDKUserMessage, type SlashCommand as SdkSlashCommand } from "@anthropic-ai/claude-agent-sdk";
 import { inTurn, parseSlashCommand, type ApprovalDecision, type Attachment, type ChatSettings, type Id, type ModelOption, type ModelProfile, type ProfileChoices, type QuestionReply, type Session, type SessionItem, type SessionOptions, type UserDelivery, type SlashCommandList, type SlashCommandResult, type Workspace, type AccountUsage, type McpApply, type OutsideSessionList, type OutsideSessionPreview } from "@amo-studio/protocol";
+import { step } from "../../core/stalls.js";
 import { readChatSettings } from "../chat-settings.js";
 import { CLAUDE_BUILTIN_MODELS, CLAUDE_DEFAULT_PERMISSION, CLAUDE_PERMISSIONS, claudePermissionMode } from "../choices.js";
 import type { Store } from "../../store/store.js";
@@ -474,6 +475,9 @@ export class ClaudeRuntime extends RuntimeBase implements SessionRuntimeApi {
     let filled = 0;
     for (const s of this.store.listSessions()) {
       if (s.runtime !== "claude" || s.kind !== "sub" || s.status === "running") continue;
+      // One session per turn of the event loop (R3-11, 2026-12-04): looking at all 292 subagents in one go held the Host
+      // 1.3 s, 20 s after it started, while the windows were loading.
+      await new Promise((r) => setImmediate(r));
       const turn = this.store.findItems(s.id, "turn", {}, { newest: true, limit: 1 })[0];
       if (turn?.type !== "turn" || turn.decode) continue;
       await new Promise((r) => setTimeout(r, gapMs));
@@ -931,7 +935,7 @@ export class ClaudeRuntime extends RuntimeBase implements SessionRuntimeApi {
   }
 
   private onMessage(sessionId: Id, live: Live, m: SDKMessage): void {
-    this.messages.onMessage(sessionId, live, m);
+    step(`Claude ${m.type}`, () => this.messages.onMessage(sessionId, live, m));
   }
 
   /** The query ended: normally (closed), after an interrupt, or with an error. */
@@ -1021,7 +1025,8 @@ export class ClaudeRuntime extends RuntimeBase implements SessionRuntimeApi {
   private recoverAfterRestart(): void {
     for (const s of this.store.listSessions()) {
       if (s.runtime !== "claude") continue;
-      // Only what was under way, picked out by SQLite (2026-10-20: every item of every session was read and parsed).
+      // Only what was under way, picked out by SQLite (2026-10-20: every item of every session was read and parsed; R3-11
+      // 2026-12-04: from an index, as the scan of every item still held the start for seconds).
       for (const item of this.store.listUnfinishedItems(s.id)) if (item.type === "question" && item.state === "pending") this.asks.cancelQuestion(item.id);
       this.settleLeftovers(s.id, { approvals: true });
       if (inTurn(s.status)) {
@@ -1054,7 +1059,7 @@ export class ClaudeRuntime extends RuntimeBase implements SessionRuntimeApi {
       name: AMO_MCP_NAME,
       version: "0.5.0",
       instructions: this.options.mcpInstructions?.(sessionId) ?? AMO_MCP_INSTRUCTIONS,
-      tools: tools.map((t) => tool(t.name, t.description, t.inputSchema, async (args) => t.run(args as Record<string, unknown>), { annotations: { readOnlyHint: t.readOnly } })),
+      tools: tools.map((t) => tool(t.name, t.description, t.inputSchema, async (args) => step(`tool ${t.name}`, () => t.run(args as Record<string, unknown>)), { annotations: { readOnlyHint: t.readOnly } })),
       // Claude Code 2.1.304 (SDK 0.3.304) defers MCP tools behind ToolSearch by default: the agent would have to look
       // AMO's few, always-used tools up before every first use. They stay in the prompt (2026-10-20).
       alwaysLoad: true,

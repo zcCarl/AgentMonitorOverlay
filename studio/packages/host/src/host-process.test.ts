@@ -1,5 +1,7 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
 import { tmpdir } from "node:os";
+import { createServer } from "node:net";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { AntigravityStatus, ModelProfile, Session, Task, TerminalAttach, Workspace } from "@amo-studio/protocol";
@@ -7,6 +9,7 @@ import { removeTempDir } from "@amo-studio/testkit";
 import { HostAlreadyRunningError, hostPaths, readHostInfo, startHost, type RunningHost, type StartHostOptions } from "./host-process.js";
 import { FakeServers } from "./runtime/codex/fake-servers.test-support.js";
 import { TERMINAL_TOKEN_ENV } from "./service.js";
+import { listenInStudioRange, PortInUseError } from "./net.js";
 import { MIGRATIONS } from "./store/migrations.js";
 import { StoreTooNewError } from "./store/store.js";
 import { RecordingTerminalLauncher } from "./terminal/launcher.js";
@@ -77,6 +80,60 @@ describe("Host process", () => {
     // The lock belongs to this live process, so another start must fail rather than share the database.
     await expect(startHost({ dataDir, port: 0, profiles: PROFILES, servers: new FakeServers(PROFILES), launcher })).rejects.toBeInstanceOf(HostAlreadyRunningError);
   });
+
+  // R4-11 (2026-12-08): a crashed Host's pid given to another program kept every later start out (「already running」). This
+  // test's own process stands in for that program: no Host command, started before or after the lock was written.
+  it.skipIf(process.platform !== "win32")("takes over a lock whose pid is another program's by now; in doubt it does not", async () => {
+    const { lock, db } = hostPaths(dataDir);
+    mkdirSync(dataDir, { recursive: true });
+    const stale = (at: number) => {
+      writeFileSync(lock, String(process.pid));
+      utimesSync(lock, at / 1000, at / 1000);
+    };
+    // Written while this process ran: it may be the one that wrote it.
+    stale(Date.now());
+    await expect(boot()).rejects.toBeInstanceOf(HostAlreadyRunningError);
+    expect(readFileSync(lock, "utf8")).toBe(String(process.pid));
+    // Long before it started, but the database is open somewhere.
+    stale(performance.timeOrigin - 3600_000);
+    const open = new DatabaseSync(db);
+    open.exec("PRAGMA user_version = 0; CREATE TABLE held (a); DROP TABLE held");
+    await expect(boot()).rejects.toBeInstanceOf(HostAlreadyRunningError);
+    open.close();
+    const host = await boot();
+    expect(Number(readFileSync(lock, "utf8"))).toBe(process.pid);
+    expect(JSON.parse(readFileSync(join(dataDir, "host-owner.json"), "utf8"))).toMatchObject({ pid: process.pid, exe: process.execPath });
+    await host.shutdown();
+    running.splice(running.indexOf(host), 1);
+    expect(existsSync(join(dataDir, "host-owner.json"))).toBe(false);
+  }, 60_000);
+
+  // R3-23 (2026-12-06): the fixed port now waits a moment when taken and then fails with PortInUseError. A Studio Host
+  // already running on it must still be told apart first (the lock, before the port), so a second Studio connects to it.
+  it("on a fixed port: a Host already on it is HostAlreadyRunningError at once, another program on it PortInUseError with the data dir left free", async () => {
+    const probe = createServer();
+    const port = await listenInStudioRange(probe);
+    await new Promise<void>((r) => probe.close(() => r()));
+    const host = await boot({ port });
+    expect(host.info.url).toBe(`http://127.0.0.1:${port}`);
+    const started = Date.now();
+    await expect(startHost({ dataDir, port, profiles: PROFILES, servers: new FakeServers(PROFILES), launcher })).rejects.toBeInstanceOf(HostAlreadyRunningError);
+    expect(Date.now() - started).toBeLessThan(1000);
+    await host.shutdown();
+    running.splice(running.indexOf(host), 1);
+
+    const other = createServer();
+    await new Promise<void>((r) => other.listen(port, "127.0.0.1", () => r()));
+    try {
+      const err = await startHost({ dataDir, port, profiles: PROFILES, servers: new FakeServers(PROFILES), launcher }).catch((e: unknown) => e);
+      expect(err).toBeInstanceOf(PortInUseError);
+      expect((err as PortInUseError).message).toContain(`端口 ${port} 被别的程序占用`);
+      expect(existsSync(hostPaths(dataDir).lock)).toBe(false);
+      expect(readHostInfo(dataDir)).toBeNull();
+    } finally {
+      await new Promise<void>((r) => other.close(() => r()));
+    }
+  }, 15000);
 
   it("releases the lock on shutdown and keeps the token across restarts", async () => {
     const first = await boot();

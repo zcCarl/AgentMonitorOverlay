@@ -4,6 +4,7 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import type { HostService } from "../service.js";
 import { MCP_SESSION_HEADER, type McpIdentities } from "./identity.js";
 import { AMO_MCP_NAME, amoInstructions, amoToolsFor, type McpCaller } from "./tools.js";
+import { step } from "../core/stalls.js";
 import { PROMPTED_WRITE_TOOLS } from "./names.js";
 import { recordRole, roleCard } from "../features/guide/role.js";
 
@@ -21,7 +22,7 @@ export function createAmoMcpServer(service: HostService, caller: McpCaller | nul
   for (const t of amoToolsFor(service, caller)) {
     if (dsh && prompted.has(t.name)) continue;
     const annotations = { readOnlyHint: t.readOnly, destructiveHint: false, openWorldHint: false };
-    server.registerTool(t.name, { title: t.title, description: t.description, inputSchema: t.inputSchema, annotations }, (args: Record<string, unknown>) => t.run(args));
+    server.registerTool(t.name, { title: t.title, description: t.description, inputSchema: t.inputSchema, annotations }, (args: Record<string, unknown>) => step(`tool ${t.name}`, () => t.run(args)));
   }
   return server;
 }
