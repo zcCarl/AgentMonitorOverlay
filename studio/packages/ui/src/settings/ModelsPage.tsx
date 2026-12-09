@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { ChannelKind, ModelChannel, StudioSettings } from "@amo-studio/protocol";
+import type { ChannelKind, ModelChannel, ModelProfile, StudioSettings } from "@amo-studio/protocol";
 import type { HostLink } from "../host/client.js";
 import { CredentialMessage, useCredentials, type SettingsMessage } from "./CredentialsSection.js";
 import { PresetsSection } from "./PresetsSection.js";
@@ -10,6 +10,7 @@ import { DshSection } from "./DshSection.js";
 import { ClaudeCodeSection } from "./ClaudeCodeSection.js";
 import { ClaudeAccountsSection } from "./ClaudeAccountsSection.js";
 import { useProfiles } from "../lib/balance.js";
+import { AntigravityPage } from "./AntigravityPage.js";
 
 /** What each 「+ … 方案」 adds. */
 const ADD_HINT = {
@@ -25,8 +26,9 @@ const ADD_HINT = {
 
 /** The built-in Claude subscription channel: it signs in through the person's own Claude Code. */
 const CLAUDE_SUBSCRIPTION = "claude-subscription";
+const ANTIGRAVITY_NAV: ModelProfile = { id: "antigravity", label: "Antigravity", runtime: "antigravity", provider: null, model: null };
 
-type View = { kind: "channel"; id: string } | { kind: "quick" } | { kind: "presets" };
+type View = { kind: "channel"; id: string } | { kind: "antigravity" } | { kind: "quick" } | { kind: "presets" };
 
 /** What was open last: 设置 opens on it again (for this window). */
 let lastView: View | null = null;
@@ -44,12 +46,13 @@ export function ModelsPage({ link, settings }: { link: HostLink; settings: Studi
   const [message, setMessage] = useState<SettingsMessage>(null);
   if (!profiles) return <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">正在读取渠道…</span>;
 
-  const builtin = profiles.filter((p) => !p.custom);
-  const custom = profiles.filter((p) => p.custom);
+  const channelProfiles = profiles.filter((p) => p.runtime !== "antigravity");
+  const builtin = channelProfiles.filter((p) => !p.custom);
+  const custom = channelProfiles.filter((p) => p.custom);
   // The chosen channel, or the first one when nothing (or a channel since removed) is chosen.
-  const chosen = view?.kind === "channel" ? profiles.find((p) => p.id === view.id) : undefined;
-  const current: View = view && (view.kind !== "channel" || chosen) ? view : profiles[0] ? { kind: "channel", id: profiles[0].id } : { kind: "quick" };
-  const profile = current.kind === "channel" ? profiles.find((p) => p.id === current.id) : undefined;
+  const chosen = view?.kind === "channel" ? channelProfiles.find((p) => p.id === view.id) : undefined;
+  const current: View = view && (view.kind !== "channel" || chosen) ? view : channelProfiles[0] ? { kind: "channel", id: channelProfiles[0].id } : { kind: "antigravity" };
+  const profile = current.kind === "channel" ? channelProfiles.find((p) => p.id === current.id) : undefined;
   const channel = profile ? channels.find((c) => c.id === profile.id) : undefined;
 
   // A channel on Claude Code: which one it runs on (none in the portable build until installed), and the Claude
@@ -76,6 +79,7 @@ export function ModelsPage({ link, settings }: { link: HostLink; settings: Studi
         {builtin.map((p) => (
           <ChannelNavItem key={p.id} profile={p} channel={undefined} selected={current.kind === "channel" && current.id === p.id} onSelect={() => select({ kind: "channel", id: p.id })} />
         ))}
+        <ChannelNavItem profile={ANTIGRAVITY_NAV} channel={undefined} subtitle="Google 官方" selected={current.kind === "antigravity"} onSelect={() => select({ kind: "antigravity" })} />
         <span className="models-nav-group text-[11.5px] font-semibold [color:var(--text-dim)] [padding:10px_6px_4px] [letter-spacing:0.02em] first:pt-0">第三方</span>
         {custom.map((p) => (
           <ChannelNavItem key={p.id} profile={p} channel={channels.find((c) => c.id === p.id)} selected={current.kind === "channel" && current.id === p.id} onSelect={() => select({ kind: "channel", id: p.id })} />
@@ -112,6 +116,7 @@ export function ModelsPage({ link, settings }: { link: HostLink; settings: Studi
         )}
         {current.kind === "quick" && <QuickModelsSection link={link} settings={settings} profiles={profiles} />}
         {current.kind === "presets" && <PresetsSection link={link} presets={settings?.presets ?? []} />}
+        {current.kind === "antigravity" && <AntigravityPage link={link} settings={settings} profiles={profiles} />}
       </div>
       {dialog && (
         <ChannelDialog

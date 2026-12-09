@@ -17,11 +17,13 @@ const REVIEW_COMMAND: SlashCommand = { name: "review", description: "打开这�
 export class CliFeature extends Feature<"gitReview"> {
   async listCommands(sessionId: Id): Promise<SlashCommandList> {
     const session = this.requireSession(sessionId);
+    const remoteProfile = session.runtime === "remote" && session.taskId ? this.store.getTask(session.taskId)?.remote?.profiles.find((p) => p.id === session.profileId) : undefined;
+    const nativeCompact = session.runtime === "antigravity" || remoteProfile?.runtime === "antigravity";
     const [runtime, repo] = await Promise.all([
       this.wrap(() => this.runtime.listCommands?.(sessionId) ?? Promise.resolve({ commands: [] })),
       this.f.gitReview.status(session.workspaceId).then((s) => s.repo, () => false),
     ]);
-    const studio = [...STUDIO_COMMANDS, ...(repo ? [REVIEW_COMMAND] : [])];
+    const studio = [...(nativeCompact ? [] : STUDIO_COMMANDS), ...(repo ? [REVIEW_COMMAND] : [])];
     const taken = new Set(studio.map((c) => c.name));
     return { ...runtime, commands: [...studio, ...runtime.commands.filter((c) => !taken.has(c.name))] };
   }

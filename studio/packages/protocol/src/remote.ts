@@ -613,7 +613,7 @@ export const REMOTE_ATTACHMENTS_FOLDER = "附件";
  * `text` (2026-10-29, the user: B should open what a page links to, as A's viewer does — scripts, configs, logs): any
  * other file whose start has no NUL byte (A checks), shown as the viewer shows text, at most MAX_TEXT_FILE_BYTES.
  */
-export type RemoteFileKind = "html" | "markdown" | "image" | "text" | "font";
+export type RemoteFileKind = "html" | "markdown" | "image" | "text" | "font" | "attachment";
 /**
  * Fonts a page loads (页面旁边的文件, 2026-11-06): A sends them only when asked as a page's file (`pageAsset`); opened
  * on their own they stay refused, as other binary files (remoteFileKind says null).
@@ -660,6 +660,8 @@ export interface RemoteFileAsk {
   offset: number;
   /** A file a page loads beside it (页面旁边的文件, 2026-11-06): fonts are sent too. An older A ignores it. */
   pageAsset?: boolean;
+  /** Request the bytes of an inline PDF, text or audio file explicitly sent in this conversation. */
+  attachment?: boolean;
   /** B's kept copy: A answers `unchanged` when the file is still the same. */
   have?: { size: number; mtime: number; sha256: string };
   /** After the first piece: the file as it was then; changed since, A says so and B starts again. */
@@ -767,7 +769,7 @@ export interface RemoteTaskRequest {
    */
   preset?: { workspaceId: Id | null; topicId: Id | null; profileId: Id; /** The MCP choices picked there (2026-11-17). */ mcp?: Record<string, boolean> };
   /** What B sent along with it (kept on A until it is allowed or refused): pictures by A's attachment id, files by A's path. */
-  attached?: { images: Array<{ id: Id; name: string }>; files: Array<{ id: Id; path: string; name: string; startLine?: number | null; endLine?: number | null; note?: string }> };
+  attached?: { images: Array<{ id: Id; name: string; mime?: string }>; files: Array<{ id: Id; path: string; name: string; startLine?: number | null; endLine?: number | null; note?: string }> };
 }
 
 /** On A: what allowing a request needs — where the task goes and the model its session runs on. */

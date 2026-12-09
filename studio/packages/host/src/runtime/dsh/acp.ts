@@ -15,6 +15,11 @@ export interface AcpSpawn {
   env: NodeJS.ProcessEnv;
   /** Where the process's stderr goes (appended). */
   logFile?: string;
+  label?: string;
+  /** Releases a managed executable's lease when the child exits. */
+  release?: () => void;
+  onStdoutLine?: (line: string) => boolean;
+  onStderr?: (text: string) => void;
 }
 
 export class AcpError extends Error {
@@ -49,13 +54,15 @@ export class AcpConnection extends EventEmitter<AcpEvents> {
   private exitCode: number | null | undefined = undefined;
   /** The end of stderr, for the error when the process exits. */
   private stderrTail = "";
+  private readonly label: string;
   readonly exited: Promise<number | null>;
 
   constructor(
-    spec: AcpSpawn,
+    private readonly spec: AcpSpawn,
     private readonly onRequest: (method: string, params: unknown) => Promise<unknown>,
   ) {
     super();
+    this.label = spec.label ?? "DSH";
     this.child = spawn(spec.command, [...spec.args], { cwd: spec.cwd, env: spec.env, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
     lowerAgentPriority(this.child.pid);
     if (spec.logFile) {
@@ -67,7 +74,8 @@ export class AcpConnection extends EventEmitter<AcpEvents> {
     }
     this.child.stderr.on("data", (chunk: Buffer) => {
       this.log?.write(chunk);
-      this.stderrTail = (this.stderrTail + chunk.toString("utf8")).slice(-2000);
+      if (spec.onStderr) spec.onStderr(chunk.toString("utf8"));
+      else this.stderrTail = (this.stderrTail + chunk.toString("utf8")).slice(-2000);
     });
     this.child.stdout.setEncoding("utf8");
     this.child.stdout.on("data", (chunk: string) => this.read(chunk));
@@ -77,12 +85,14 @@ export class AcpConnection extends EventEmitter<AcpEvents> {
         if (this.exitCode !== undefined) return;
         this.exitCode = code;
         const last = this.stderrTail.trim().split(/\r?\n/).slice(-8).join(" | ").slice(-800);
-        const err = new AcpError(`DSH 进程已退出（${code ?? "被终止"}）${last ? `：${last}` : ""}`, -32000);
+        const err = new AcpError(`${this.label} 进程已退出（${code ?? "被终止"}）${last ? `：${last}` : ""}`, -32000);
         for (const p of this.pending.values()) {
           if (p.timer) clearTimeout(p.timer);
           p.reject(err);
         }
         this.pending.clear();
+        this.log?.end();
+        spec.release?.();
         this.emit("exit", code);
         resolve(code);
       };
@@ -104,12 +114,12 @@ export class AcpConnection extends EventEmitter<AcpEvents> {
 
   /** A request; `timeoutMs` 0 waits as long as it takes (a prompt runs until its turn ends). */
   request<T = unknown>(method: string, params: unknown, timeoutMs = 120_000): Promise<T> {
-    if (!this.alive) return Promise.reject(new AcpError("DSH 进程已退出", -32000));
+    if (!this.alive) return Promise.reject(new AcpError(`${this.label} 进程已退出`, -32000));
     const id = this.nextId++;
     return new Promise<T>((resolve, reject) => {
       const timer = timeoutMs > 0 ? setTimeout(() => {
         this.pending.delete(id);
-        reject(new AcpError(`DSH 没有回应 ${method}（${Math.round(timeoutMs / 1000)} 秒）`, -32001));
+        reject(new AcpError(`${this.label} 没有回应 ${method}（${Math.round(timeoutMs / 1000)} 秒）`, -32001));
       }, timeoutMs) : null;
       this.pending.set(id, { method, resolve: resolve as (v: unknown) => void, reject, timer });
       this.write({ jsonrpc: "2.0", id, method, params });
@@ -127,7 +137,6 @@ export class AcpConnection extends EventEmitter<AcpEvents> {
     const code = await Promise.race([this.exited, new Promise<"late">((r) => setTimeout(() => r("late"), graceMs).unref())]);
     if (code === "late") this.kill();
     await this.exited;
-    this.log?.end();
   }
 
   /** Kills the process tree at once (its shells included). */
@@ -148,7 +157,7 @@ export class AcpConnection extends EventEmitter<AcpEvents> {
     while ((nl = this.buffer.indexOf("\n")) >= 0) {
       const line = this.buffer.slice(0, nl).trim();
       this.buffer = this.buffer.slice(nl + 1);
-      if (!line) continue;
+      if (!line || this.spec.onStdoutLine?.(line)) continue;
       let msg: { id?: number | string; method?: string; params?: unknown; result?: unknown; error?: { code: number; message: string; data?: unknown } };
       try {
         msg = JSON.parse(line);

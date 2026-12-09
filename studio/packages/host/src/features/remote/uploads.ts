@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, closeSync, renameSync, rmSync, statSync, writeFileSync, appendFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { ATTACHMENT_MIMES, REMOTE_FILE_CHUNK, REMOTE_KINDS, REMOTE_UPLOAD_MAX_BYTES, REMOTE_UPLOAD_TOTAL_BYTES, splitFileRefItems, withFileRefs, type Attachment, type FileRefItem, type Id, type RemoteTaskRequest, type RemoteUpload } from "@amo-studio/protocol";
+import { ANTIGRAVITY_ATTACHMENT_MIMES, ATTACHMENT_MIMES, REMOTE_FILE_CHUNK, REMOTE_KINDS, REMOTE_UPLOAD_MAX_BYTES, REMOTE_UPLOAD_TOTAL_BYTES, splitFileRefItems, withFileRefs, type Attachment, type FileRefItem, type Id, type RemoteTaskRequest, type RemoteUpload } from "@amo-studio/protocol";
 import type { DeviceRef } from "@amo-studio/relay";
 import { HostError } from "../../core/shared.js";
 import type { RemoteContext } from "./grants.js";
@@ -30,7 +30,7 @@ export const NOTHING_CLAIMED: Claimed = { images: [], files: [] };
 export const claimedText = (text: string, c: Claimed): string => withFileRefs(text, c.files.map(({ path, startLine, endLine, note }) => ({ path, startLine: startLine ?? null, endLine: endLine ?? null, ...(note ? { note } : {}) })));
 
 /** As a held request keeps them (RemoteTaskRequest.attached). */
-export const heldOf = (c: Claimed): NonNullable<RemoteTaskRequest["attached"]> => ({ images: c.images.map((a) => ({ id: a.id, name: a.name })), files: c.files });
+export const heldOf = (c: Claimed): NonNullable<RemoteTaskRequest["attached"]> => ({ images: c.images.map((a) => ({ id: a.id, name: a.name, ...(a.mime.startsWith("image/") ? {} : { mime: a.mime }) })), files: c.files });
 
 /** A held request's files, as claimed again when it is allowed. */
 export function claimedOf(held: RemoteTaskRequest["attached"], get: (id: Id) => Attachment): Claimed {
@@ -108,7 +108,7 @@ export class UploadInbox {
    * none) as pictures, the rest as files. Each upload is used once; an unknown or unfinished one is refused, and what
    * was made before it is removed again.
    */
-  claim(from: DeviceRef, uploads: unknown, opts: { noImages?: boolean } = {}): Claimed {
+  claim(from: DeviceRef, uploads: unknown, opts: { noImages?: boolean; documents?: boolean } = {}): Claimed {
     if (uploads === undefined || uploads === null) return NOTHING_CLAIMED;
     if (!Array.isArray(uploads)) throw new HostError("bad_request", "uploads 要是文件的列表");
     const host = this.ctx.host;
@@ -125,9 +125,10 @@ export class UploadInbox {
         if (total > REMOTE_UPLOAD_TOTAL_BYTES) throw new HostError("bad_request", `一次传的文件太多（合计最多 ${REMOTE_UPLOAD_TOTAL_BYTES / 1024 / 1024} MB）`);
         const name = typeof u.name === "string" && basename(u.name).trim() ? basename(u.name).trim() : "file";
         const mime = typeof u.mime === "string" ? u.mime : "";
-        if (mime && !opts.noImages && (ATTACHMENT_MIMES as readonly string[]).includes(mime)) out.images.push(host.attachments.save(data, { name, mime }));
+        if (opts.documents && ANTIGRAVITY_ATTACHMENT_MIMES.includes(mime)) out.images.push(host.attachments.save(data, { name, mime, document: true }));
+        else if (mime && !opts.noImages && (ATTACHMENT_MIMES as readonly string[]).includes(mime)) out.images.push(host.attachments.save(data, { name, mime }));
         else {
-          const a = host.attachments.saveFile(data, name);
+          const a = host.attachments.saveFile(data, name, ANTIGRAVITY_ATTACHMENT_MIMES.includes(mime) ? mime : undefined);
           out.files.push({ id: a.id, name: a.name, path: a.path, ...(typeof u.startLine === "number" ? { startLine: u.startLine, endLine: typeof u.endLine === "number" ? u.endLine : null } : {}), ...(typeof u.note === "string" && u.note.trim() ? { note: u.note.trim() } : {}) });
         }
         rmSync(done, { force: true });

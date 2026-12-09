@@ -1,0 +1,144 @@
+import { expect, test } from "@playwright/test";
+import type { AntigravityStatus, ModelProfile, ProfileChoices, StateSnapshot, Workspace } from "@amo-studio/protocol";
+import { backToBoard, launchStudio, screenshot, type Studio } from "../support/studio.js";
+
+let studio: Studio | undefined;
+
+test.afterEach(async () => {
+  await studio?.close();
+  studio = undefined;
+});
+
+test("Antigravity can be set up without an existing account, and a pending Google sign-in can be completed after reopening settings", async () => {
+  studio = await launchStudio();
+  const { page, app } = studio;
+
+  const installed: AntigravityStatus["runtime"] = { path: "C:/Users/Demo/AppData/Roaming/AMO/antigravity/agy.exe", version: "1.5.12", source: "managed", managedVersion: "1.5.12", latestVersion: "1.5.12", installing: false };
+  let runtime: AntigravityStatus["runtime"] = { path: null, version: null, source: null, managedVersion: null, latestVersion: null, installing: false };
+  let readsDuringInstall = 0;
+  const account = { id: "demo", label: "个人账号", enabled: true, method: "oauth-personal", binaryPath: null, project: null, location: null, keySaved: false, signedIn: false };
+  const login = { id: "login-demo", accountId: account.id, phase: "waiting", url: "https://example.com/sign-in", needsCode: true };
+  let phase: "empty" | "configured" | "waiting" | "signed-in" = "empty";
+  let received: unknown;
+  // Replace the Google callback at the Host boundary. No real browser or saved credentials are involved.
+  await page.route(/\/api\/antigravity(?:\/.*)?$/, async (route) => {
+    const { pathname } = new URL(route.request().url());
+    const method = route.request().method();
+    if (method === "POST" && pathname.endsWith("/install")) {
+      runtime = { ...runtime, phase: "downloading", installing: true };
+    } else if (method === "GET" && pathname.endsWith("/antigravity") && runtime.installing && ++readsDuringInstall >= 2) {
+      runtime = installed;
+    } else if (method === "PUT" && pathname.endsWith("/accounts")) {
+      received = route.request().postDataJSON();
+      phase = "configured";
+    } else if (method === "POST" && pathname.endsWith("/login")) {
+      phase = "waiting";
+      return route.fulfill({ json: login });
+    } else if (method === "POST" && pathname.endsWith("/login/complete")) {
+      received = route.request().postDataJSON();
+      phase = "signed-in";
+    }
+    const signedIn = phase === "signed-in";
+    await route.fulfill({ json: { runtime, accounts: phase === "empty" ? [] : [{ ...account, signedIn, ...(signedIn ? { email: "demo@example.com" } : {}), ...(phase === "waiting" ? { login } : {}) }] } });
+  });
+
+  const open = async () => {
+    await page.getByRole("button", { name: "设置", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "设置", exact: true });
+    await dialog.getByRole("tab", { name: "模型" }).click();
+    await dialog.getByRole("button", { name: /^Antigravity/ }).click();
+    return dialog;
+  };
+  let dialog = await open();
+  const runtimeRegion = dialog.getByRole("region", { name: "Antigravity 运行时" });
+  await expect(runtimeRegion).toContainText("未找到 agy");
+  await screenshot(app, "studio", "antigravity-setup", page);
+  await runtimeRegion.getByRole("button", { name: "安装 Antigravity", exact: true }).click();
+  await expect(runtimeRegion.getByRole("button", { name: "取消安装" })).toBeVisible();
+  await expect(runtimeRegion).toContainText("1.5.12");
+  await dialog.getByRole("button", { name: "添加账号" }).click();
+  await dialog.getByLabel("账号名称").fill("个人账号");
+  await dialog.getByRole("button", { name: "保存账号" }).click();
+  await expect(dialog.getByRole("button", { name: "登录 Google" })).toBeEnabled();
+  expect(received).toMatchObject({ label: "个人账号", method: "oauth-personal" });
+  await dialog.getByRole("button", { name: "登录 Google" }).click();
+  await expect(dialog.getByLabel("授权码或回调地址")).toBeVisible();
+  await screenshot(app, "studio", "antigravity-login", page);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+
+  dialog = await open();
+  await dialog.getByLabel("授权码或回调地址").fill("demo-code");
+  await dialog.getByRole("button", { name: "完成登录" }).click();
+  await expect(dialog.getByText("demo@example.com", { exact: true })).toBeVisible();
+  expect(received).toEqual({ id: "login-demo", code: "demo-code" });
+  await screenshot(app, "studio", "antigravity-account", page);
+});
+
+test("new sessions keep the chosen Antigravity model and its supported thinking level", async () => {
+  studio = await launchStudio();
+  const { page, app } = studio;
+  const profile: ModelProfile = { id: "antigravity:demo", label: "Antigravity · 个人账号", runtime: "antigravity", provider: "antigravity", model: null, custom: true };
+  const choices: ProfileChoices = {
+    profileId: profile.id,
+    models: [
+      { id: "flash-test", label: "Gemini Flash", efforts: ["low"], defaultEffort: "low", isDefault: true },
+      { id: "pro-test", label: "Gemini Pro", efforts: ["medium", "high"], defaultEffort: "medium" },
+    ],
+    permissions: [{ id: "ask", label: "每次询问", description: "操作前询问你" }],
+    defaultPermission: "ask",
+    source: "cli",
+  };
+
+  const ws = await studio.api<Workspace>("POST", "/api/workspaces", { path: studio.workspace("测试项目") });
+  await studio.api("POST", "/api/tasks", { title: "测试模型选择", workspaceId: ws.id, firstSession: { profileId: "codex-mock" } });
+  await page.route("**/api/state", async (route) => {
+    const response = await route.fetch();
+    const state = await response.json() as StateSnapshot;
+    await route.fulfill({ response, json: { ...state, profiles: [...state.profiles, profile] } });
+  });
+  await page.route((url) => decodeURIComponent(url.pathname) === `/api/profiles/${profile.id}/choices`, (route) => route.fulfill({ json: choices }));
+  await page.route((url) => url.pathname === "/api/mcp/offer" && url.searchParams.get("profile") === profile.id, (route) => route.fulfill({ json: { entries: [], perSession: true } }));
+  await page.reload();
+  await page.getByTestId("task-card").filter({ hasText: "测试模型选择" }).click();
+  await page.getByTestId("new-session-toggle").click();
+  const dialog = page.getByTestId("new-session-dialog");
+  await dialog.getByTestId("all-models").click();
+  await dialog.getByRole("group", { name: profile.label, exact: true }).getByRole("button", { name: "Gemini Pro" }).click();
+  const effort = dialog.getByRole("group", { name: "思考强度" });
+  await expect(effort.getByRole("button")).toHaveCount(2);
+  await expect(effort.getByRole("button", { name: "低", exact: true })).toHaveCount(0);
+  await effort.getByRole("button", { name: "高", exact: true }).click();
+  await expect(dialog.getByTestId("new-session-mcp")).toContainText("Studio 自带的 amo 一直都在");
+  await screenshot(app, "studio", "antigravity-model", page);
+
+  await page.route(/\/api\/tasks\/[^/]+\/sessions$/, (route) => route.fulfill({ status: 400, json: { error: { code: "bad_request", message: "测试用会话" } } }));
+  const request = page.waitForRequest((r) => r.method() === "POST" && /\/api\/tasks\/[^/]+\/sessions$/.test(new URL(r.url()).pathname));
+  await dialog.getByRole("button", { name: "开始新会话" }).click();
+  expect((await request).postDataJSON()).toMatchObject({ profileId: profile.id, options: { model: "pro-test", effort: "high" } });
+  await expect(dialog.getByRole("button", { name: "开始新会话" })).toBeEnabled();
+  await page.keyboard.press("Escape");
+  await backToBoard(page);
+  await page.getByTestId("new-task").click();
+  await page.getByTestId("all-models").click();
+  await page.getByRole("group", { name: profile.label, exact: true }).getByRole("button", { name: "Gemini Pro" }).click();
+  const picked = page.getByRole("group", { name: "模型", exact: true }).getByTestId("model-tile").filter({ hasText: "Gemini Pro" });
+  await expect(picked).toHaveAttribute("aria-pressed", "true");
+  const upload = page.waitForRequest((r) => r.method() === "POST" && new URL(r.url()).pathname === "/api/attachments");
+  await page.getByTestId("draft-attach-input").setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("用于测试的文本附件") });
+  const uploaded = new URL((await upload).url());
+  expect(uploaded.searchParams.get("kind")).toBe("antigravity");
+  expect(uploaded.searchParams.get("type")).toBe("text/plain");
+  await expect(page.getByTestId("attach-media")).toHaveAttribute("data-state", "ready");
+  await expect(page.getByTestId("attach-media")).toContainText("notes.txt");
+  await expect(page.getByTestId("attach-tray").locator("img")).toHaveCount(0);
+
+  await page.getByRole("group", { name: "Mock Claude", exact: true }).getByRole("button").first().click();
+  const create = page.waitForRequest((r) => r.method() === "POST" && new URL(r.url()).pathname === "/api/tasks");
+  await page.route("**/api/tasks", (route) => route.fulfill({ status: 400, json: { error: { code: "bad_request", message: "测试用任务" } } }));
+  await page.getByLabel("第一句话").fill("看下这个附件");
+  await page.getByLabel("第一句话").press("Enter");
+  const first = (await create).postDataJSON().firstSession;
+  expect(first).toMatchObject({ profileId: "claude-mock", text: expect.stringContaining("notes.txt") });
+  expect(first.attachments).toBeUndefined();
+});

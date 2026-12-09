@@ -1,5 +1,5 @@
 import { useEffect, useRef, type MouseEvent } from "react";
-import type { ModelOption, ModelProfile, PermissionOption, ProfileChoices } from "@amo-studio/protocol";
+import { antigravityProfileId, parseRemoteProfileId, type ModelOption, type ModelProfile, type PermissionOption, type ProfileChoices } from "@amo-studio/protocol";
 import { effortLabel, modelName } from "../lib/choices.js";
 import { MENU_CLASS } from "../lib/menu.js";
 import { cn } from "../orca/lib/class-names.js";
@@ -9,6 +9,8 @@ import { cn } from "../orca/lib/class-names.js";
 
 /** The account behind a profile, as a two-letter mark with its own tone. */
 export function profileMark(p: ModelProfile | undefined): { text: string; tone: string } {
+  const remote = p?.runtime === "remote" ? parseRemoteProfileId(p.id) : null;
+  if (p?.runtime === "antigravity" || remote?.profileId.startsWith(antigravityProfileId(""))) return { text: "AG", tone: "agy" };
   const key = `${p?.id ?? ""} ${p?.provider ?? ""} ${p?.label ?? ""}`.toLowerCase();
   if (key.includes("mock")) return { text: "M", tone: "mock" };
   if (key.includes("deepseek")) return { text: "DS", tone: "ds" };
@@ -193,10 +195,10 @@ export function nextEffort(efforts: readonly string[], current: string | null | 
 }
 
 /** Settings that let commands run without asking: marked, so they are never picked by accident. */
-export const RISKY_PERMISSIONS = new Set(["full-auto", "bypassPermissions"]);
+export const RISKY_PERMISSIONS = new Set(["full-auto", "bypassPermissions", "full-access"]);
 
 /** The four most used first, the rest behind "更多" (Codex has six). */
-const PERMISSION_ORDER = ["ask", "default", "auto-review", "auto", "acceptEdits", "workspace-write", "plan", "full-auto", "bypassPermissions"];
+const PERMISSION_ORDER = ["ask", "default", "approval-required", "auto-review", "auto", "acceptEdits", "auto-accept-edits", "workspace-write", "plan", "full-auto", "bypassPermissions", "full-access"];
 
 function orderedPermissions(permissions: readonly PermissionOption[]): PermissionOption[] {
   const rank = (p: PermissionOption) => {

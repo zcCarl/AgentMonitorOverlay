@@ -330,7 +330,8 @@ export class RemoteCreates {
     const mcp = this.ctx.host.mcp.chooseFor(workspaceId ?? this.ctx.host.commonWorkspace().id, null, this.grants.runtimeOf(profileId), this.grants.mcpAsked(body.mcp), {});
     // Pictures and files B sent first (rt.upload) become this computer's attachments (a DSH session takes no pictures).
     const inbox = this.ctx.inbox();
-    const claimed: Claimed = inbox.claim(from, body.uploads, { noImages: this.ctx.host.profiles.find((p) => p.id === profileId)?.runtime === "dsh" });
+    const runtime = this.ctx.host.profiles.find((p) => p.id === profileId)?.runtime;
+    const claimed: Claimed = inbox.claim(from, body.uploads, { noImages: runtime === "dsh", documents: runtime === "antigravity" });
     // 安全: waits for a yes here (Focus, 远程) with what was picked and sent; nothing is made until then.
     if (this.confirms(from)) {
       const attached = claimed.images.length || claimed.files.length ? { attached: heldOf(claimed) } : {};

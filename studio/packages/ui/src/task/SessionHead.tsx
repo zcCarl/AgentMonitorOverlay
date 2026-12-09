@@ -96,7 +96,7 @@ export function SessionHead({
   // A copy's (2026-11-12) is made on the computer it runs on; its subagents and delegated sessions follow their parent there.
   const canFork = !session.archivedAt && !(remote && session.kind === "sub") && !(forkRuntime === "claude" && session.kind === "sub");
   // DSH sessions (stage 17) have no terminal of their own to hand to, and no fork.
-  const terminal = !session.archivedAt && !remote && session.writer !== "terminal-handoff" && session.runtime !== "dsh" && !(session.runtime === "claude" && session.kind === "sub");
+  const terminal = !session.archivedAt && !remote && session.writer !== "terminal-handoff" && session.runtime !== "dsh" && session.runtime !== "antigravity" && !(session.runtime === "claude" && session.kind === "sub");
   const pick = (f: () => void) => () => {
     setSessionMenu(null);
     f();

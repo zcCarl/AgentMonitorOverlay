@@ -154,6 +154,7 @@ export interface ChannelRegistryOptions {
   kv: Kv;
   credentials: CredentialReader | CredentialStore;
   builtins: readonly ModelProfile[];
+  externalProfiles?: () => readonly ModelProfile[];
   codexProviders: Record<string, CodexProviderDef>;
   claudeProviders: Record<string, ClaudeProviderDef>;
   /** DSH's third-party DeepSeek addresses, by channel id (2026-10-19). */
@@ -405,7 +406,7 @@ export class ChannelRegistry {
     for (const k of Object.keys(claudeProviders)) if (/^ch-/.test(k)) delete claudeProviders[k];
     const dshProviders = this.dshProviders;
     for (const k of Object.keys(dshProviders)) if (/^ch-/.test(k)) delete dshProviders[k];
-    const next: ModelProfile[] = builtins.map((p) => ({ ...p, ...(hidden.has(p.id) ? { hidden: true } : {}), ...(builtinBalance?.[p.id] ? { balance: true } : {}) }));
+    const next: ModelProfile[] = [...builtins, ...(this.options.externalProfiles?.() ?? [])].map((p) => ({ ...p, ...(hidden.has(p.id) ? { hidden: true } : {}), ...(builtinBalance?.[p.id] ? { balance: true } : {}) }));
     for (const c of channels) {
       const credentialId = c.keyFrom ?? keyId(c.id);
       const flags = { custom: true, ...(hidden.has(c.id) ? { hidden: true } : {}), ...(c.balance ? { balance: true } : {}) };

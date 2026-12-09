@@ -7,6 +7,7 @@ import { lineSuffix } from "@amo-studio/protocol";
 import { baseName, dirName, type FileRefItem } from "./refs.js";
 import { IconFile } from "./icons.js";
 import { FileLink, useFileLinks } from "../files/FileLinks.js";
+import { showError } from "../lib/toast.js";
 
 // What a person's message carries besides its text, as the transcript shows it: image thumbnails (click for a larger
 // view) and chips of the referenced files.
@@ -44,7 +45,7 @@ export function useRemoteImages(itemId: string | undefined) {
     if (!ASKED.has(once)) {
       ASKED.add(once);
       ask(key);
-    } else setMiss((m) => (m[key] ? m : { ...m, [key]: "这张图片在这台电脑上没有，也没能从运行任务的电脑取过来" }));
+    } else setMiss((m) => (m[key] ? m : { ...m, [key]: "这台电脑上没有这个附件，暂时也取不到" }));
   };
   return { miss, ask, failed };
 }
@@ -59,7 +60,7 @@ export function MissingImage({ path, state, onAgain }: { path: string; state: st
         <IconFile />
         <span className="file-chip-name [flex:0_1_auto] max-w-65 [font-family:var(--font-code)] text-[11.5px] overflow-hidden text-ellipsis [a.file-link.file-chip:hover_&]:underline [a.file-link.file-chip:hover_&]:[text-underline-offset:3px] [.attach-tray_.file-link:hover_&]:underline [.attach-tray_.file-link:hover_&]:[text-underline-offset:3px]">{baseName(path)}</span>
       </span>
-      <span className="msg-image-miss-note min-w-0 [color:var(--text-dim)] text-[11.5px] wrap-anywhere [&:empty]:hidden">{state === ASKING ? "正在从运行任务的电脑取这张图片…" : state}</span>
+      <span className="msg-image-miss-note min-w-0 [color:var(--text-dim)] text-[11.5px] wrap-anywhere [&:empty]:hidden">{state === ASKING ? "正在从运行任务的电脑获取附件…" : state}</span>
       {state !== ASKING && (
         <button type="button" className="link-btn" onClick={onAgain} data-testid="msg-image-again">
           再请求一次
@@ -89,6 +90,9 @@ export function MessageImages({ images, itemId }: { images: readonly MessageImag
         const key = `${i}:${img.id ?? img.path}`;
         const missing = remote?.miss[key];
         if (url && remote && missing !== undefined) return <MissingImage key={key} path={img.path} state={missing} onAgain={() => remote.ask(key)} />;
+        if (img.mime && !img.mime.startsWith("image/")) {
+          return <MediaChip key={key} file={img} url={url} onMissing={remote ? () => remote.failed(key) : undefined} />;
+        }
         const chip = (
           <span className="file-chip inline-flex items-center gap-1.25 max-w-full h-6 [padding:0_8px] [border:1px_solid_var(--border)] [border-radius:var(--r-m)] [background:var(--chip)] [color:var(--text)] text-[12px] whitespace-nowrap overflow-hidden [&_svg]:flex-none [&_svg]:[color:var(--text-dim)] [button&]:cursor-pointer [button&]:[font-style:inherit] [button&]:[font-variant:inherit] [button&]:[font-weight:inherit] [button&]:[line-height:inherit] [button&]:[font-family:inherit] [button&]:text-[12px] [button&:hover]:[border-color:var(--border-strong)] [.msg-user_&]:max-w-full [.msg-user_&]:[background:color-mix(in_srgb,var(--panel)_55%,transparent)] [a.file-link&]:no-underline [a.file-link&:hover]:[border-color:var(--border-strong)]" title={img.path}>
             <IconFile />
@@ -122,6 +126,27 @@ export function MessageImages({ images, itemId }: { images: readonly MessageImag
       {open && <Lightbox src={open} onClose={() => setOpen(null)} />}
     </div>
   );
+}
+
+function MediaChip({ file, url, onMissing }: { file: MessageImage; url: string | null; onMissing?(): void }) {
+  const basename = baseName(file.path);
+  const prefix = file.id ? `${file.id}-` : "";
+  const name = prefix && basename.startsWith(prefix) ? basename.slice(prefix.length) : basename;
+  const style = "inline-flex min-w-0 max-w-full items-center gap-1.5 px-2 py-1 text-xs rounded-md border [border-color:var(--border)] [background:var(--chip)] [color:var(--text)]";
+  const content = <><IconFile /><span className="truncate">{name}</span></>;
+  async function save() {
+    if (!url || !window.amo?.saveFile) return;
+    try {
+      const res = await window.amo.saveFile({ name, url });
+      if (res.error) throw new Error(res.error);
+    } catch (err) {
+      if (onMissing) onMissing();
+      else showError(err instanceof Error ? err.message : String(err));
+    }
+  }
+  if (!url) return <FileLink path={file.path} className={style} testId="msg-media" fallback={<span className={style}>{content}</span>}>{content}</FileLink>;
+  if (!window.amo?.saveFile) return <a className={style} href={url} target="_blank" rel="noopener noreferrer" download={name} data-testid="msg-media">{content}</a>;
+  return <button className={style} type="button" title={`另存为 ${name}`} data-testid="msg-media" onClick={() => void save()}>{content}</button>;
 }
 
 /**

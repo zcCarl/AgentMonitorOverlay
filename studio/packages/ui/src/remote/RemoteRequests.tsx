@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { isCommon, peerPresence, REMOTE_PERMISSION_LABEL, RUNTIME_LABELS, type ModelProfile, type RemotePeer, type RemoteState, type RemoteTaskRequest, type Topic, type Workspace } from "@amo-studio/protocol";
+import { isCommon, peerPresence, REMOTE_PERMISSION_LABEL, type ModelProfile, type RemotePeer, type RemoteState, type RemoteTaskRequest, type Topic, type Workspace } from "@amo-studio/protocol";
 import { call, HostApiError, type HostLink } from "../host/client.js";
 import { relativeTime } from "../lib/status.js";
 import { Modal } from "../lib/Modal.js";
+import { profileLabel } from "../lib/profiles.js";
 
 // 远程 step 4 (2026-10-29, plans/done/remote-session.md 方式 2): B asks one of the person's other computers (A) to run a task;
 // A's person picks where it goes and the model, and allows or refuses it. On B: the requests sent (等它同意 / 拒绝了 /
@@ -158,13 +159,13 @@ export function IncomingTaskRequests({
   );
 }
 
-const profileLabel = (p: ModelProfile) => `${RUNTIME_LABELS[p.runtime]} · ${p.label}`;
-
 /** What a task waiting for a yes brought along (2026-10-29 evening): kept here until it is allowed or refused. */
 function AttachedLine({ attached }: { attached: NonNullable<RemoteTaskRequest["attached"]> }) {
   const names = [...attached.images.map((i) => i.name), ...attached.files.map((f) => f.name)];
   if (!names.length) return null;
-  const what = [attached.images.length ? `${attached.images.length} 张图片` : "", attached.files.length ? `${attached.files.length} 个文件` : ""].filter(Boolean).join("、");
+  const media = attached.images.filter((i) => i.mime && !i.mime.startsWith("image/")).length;
+  const images = attached.images.length - media;
+  const what = [images ? `${images} 张图片` : "", media ? `${media} 个附件` : "", attached.files.length ? `${attached.files.length} 个文件` : ""].filter(Boolean).join("、");
   return (
     <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0] remote-attached" title={names.join("\n")} data-testid="remote-task-request-attached">
       带了 {what}：{names.join("、")}（同意后随第一句话发给会话，拒绝就删掉）

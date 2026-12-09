@@ -7,7 +7,7 @@ export function attachmentsRoutes(service: HostService): Route[] {
   return [
     route(
       "POST /api/attachments",
-      ({ body, query }) => service.attachments.save(bytes(body), { name: query.get("name") ?? undefined, mime: query.get("type") ?? undefined }),
+      ({ body, query }) => service.attachments.save(bytes(body), { name: query.get("name") ?? undefined, mime: query.get("type") ?? undefined, document: query.get("kind") === "antigravity" }),
       { rawBody: MAX_ATTACHMENT_BYTES },
     ),
     route(

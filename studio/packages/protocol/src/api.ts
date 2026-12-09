@@ -3,6 +3,7 @@ import type { AccountUsage, Annotation, FolderAccessStatus, CanvasDoc, Checklist
 import type { TaskIssueSource } from "./entities.js";
 import type { CanvasRoutes } from "./canvas.js";
 import type { ChannelRoutes } from "./channels.js";
+import type { AntigravityAccountInput, AntigravityLogin, AntigravityStatus } from "./antigravity.js";
 import type { ChatFileRoutes } from "./chatfiles.js";
 import type { CliRoutes } from "./cli.js";
 import type { DataRoutes } from "./datamgmt.js";
@@ -181,7 +182,7 @@ export interface SessionPreset {
   options: SessionOptions;
 }
 
-export type ApprovalDecision = "accept" | "decline";
+export type ApprovalDecision = "accept" | "decline" | { optionId: string };
 
 /** One page of the scratchpad: its text and the images pasted into it (attachment ids, in order). */
 export interface ScratchpadPage {
@@ -736,6 +737,18 @@ export interface HostRoutes
   /** Looks for it again (e.g. just installed); the channels on Claude Code follow (`profiles.updated`). */
   "POST /api/claude-code/check": { req: void; res: ClaudeCodeStatus };
   /** The DSH clone DeepSeek · DSH sessions use (stage 17). */
+  "GET /api/antigravity": { req: void; res: AntigravityStatus };
+  "POST /api/antigravity/check": { req: void; res: AntigravityStatus };
+  "POST /api/antigravity/install": { req: void; res: AntigravityStatus };
+  "POST /api/antigravity/install/cancel": { req: void; res: AntigravityStatus };
+  "POST /api/antigravity/remove": { req: void; res: AntigravityStatus };
+  "PUT /api/antigravity/accounts": { req: AntigravityAccountInput; res: AntigravityStatus };
+  "DELETE /api/antigravity/accounts/:id": { req: void; res: AntigravityStatus };
+  "POST /api/antigravity/accounts/:id/login": { req: void; res: AntigravityLogin };
+  "POST /api/antigravity/accounts/:id/login/complete": { req: { id: string; code: string }; res: AntigravityStatus };
+  "POST /api/antigravity/accounts/:id/login/cancel": { req: { id: string }; res: AntigravityStatus };
+  "POST /api/antigravity/accounts/:id/logout": { req: void; res: AntigravityStatus };
+  "POST /api/antigravity/accounts/:id/refresh": { req: void; res: AntigravityStatus };
   "GET /api/dsh": { req: void; res: DshStatus };
   /** Sets (or with null clears) the clone's folder; it must hold a DSH checkout (`apps/cli`). */
   "PUT /api/dsh": { req: { path?: string | null; source?: "auto" | "clone"; desktopPath?: string | null; auth?: "account" | "key" }; res: DshStatus };

@@ -4,7 +4,8 @@ import { readStored, writeStored } from "./stored.js";
 
 /** "Codex · DeepSeek", "Codex · GPT", "Claude · GLM", "DSH · DeepSeek" — the account behind a model. */
 export function profileLabel(p: ModelProfile): string {
-  return `${RUNTIME_LABELS[p.runtime] ?? p.runtime} · ${p.label}`;
+  const prefix = `${RUNTIME_LABELS[p.runtime] ?? p.runtime} · `;
+  return p.label.startsWith(prefix) ? p.label : prefix + p.label;
 }
 
 /** Short model name for session rows and chat headers. */

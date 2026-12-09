@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ClipboardEvent, type DragEvent } from "react";
 import { FILE_MARK_MIME, lineSuffix, parseFileMarkDrag } from "@amo-studio/protocol";
 import type { HostLink } from "../host/client.js";
-import { attachable, uploadAttachment } from "../lib/attachments.js";
+import { antigravityAttachmentMime, attachable, uploadAttachment } from "../lib/attachments.js";
 import type { FileRefItem } from "./refs.js";
 
 // What the composer holds besides its text: images pasted or dropped in (uploaded at once, sent by id) and file
@@ -10,11 +10,13 @@ import type { FileRefItem } from "./refs.js";
 export interface PendingImage {
   key: string;
   name: string;
-  /** A local object URL, so the thumbnail shows before the upload ends. */
-  preview: string;
+  /** Images have a local object URL so the thumbnail shows before the upload ends. */
+  preview: string | null;
   state: "uploading" | "ready" | "failed";
   /** The attachment id once uploaded. */
   id?: string;
+  /** A native document/audio upload can still be referenced by path after choosing another provider. */
+  localPath?: string;
   error?: string;
 }
 
@@ -49,7 +51,7 @@ export const refKey = (r: FileRefItem) => `${r.path}${lineSuffix(r.startLine, r.
 
 let seq = 0;
 
-export function useAttachments(link: HostLink) {
+export function useAttachments(link: HostLink, antigravity = false) {
   const [images, setImages] = useState<PendingImage[]>([]);
   const [files, setFiles] = useState<string[]>([]);
   // Range and note of the marked files among `files`, by key.
@@ -59,14 +61,14 @@ export function useAttachments(link: HostLink) {
   const live = useRef(new Set<string>());
 
   const addImages = useCallback(
-    (list: readonly File[]) => {
+    (list: readonly { file: File; nativeMime?: string }[]) => {
       if (!list.length) return;
-      const added = list.map((file) => ({ file, item: { key: `img-${++seq}`, name: file.name || "图片", preview: URL.createObjectURL(file), state: "uploading" as const } }));
+      const added = list.map(({ file, nativeMime }) => ({ file, nativeMime, item: { key: `img-${++seq}`, name: file.name || (nativeMime ? "附件" : "图片"), preview: nativeMime ? null : URL.createObjectURL(file), state: "uploading" as const } }));
       for (const a of added) live.current.add(a.item.key);
       setImages((cur) => [...cur, ...added.map((a) => a.item)]);
-      for (const { file, item } of added) {
-        uploadAttachment(link, file)
-          .then((att) => live.current.has(item.key) && setImages((cur) => cur.map((i) => (i.key === item.key ? { ...i, state: "ready", id: att.id } : i))))
+      for (const { file, item, nativeMime } of added) {
+        uploadAttachment(link, file, undefined, nativeMime)
+          .then((att) => live.current.has(item.key) && setImages((cur) => cur.map((i) => (i.key === item.key ? { ...i, state: "ready", id: att.id, ...(nativeMime ? { localPath: att.path } : {}) } : i))))
           .catch((err: unknown) =>
             live.current.has(item.key) && setImages((cur) => cur.map((i) => (i.key === item.key ? { ...i, state: "failed", error: err instanceof Error ? err.message : String(err) } : i))),
           );
@@ -92,25 +94,30 @@ export function useAttachments(link: HostLink) {
     setFiles((cur) => [...new Set([...cur, ...clean.map(refKey)])]);
   }, []);
 
-  /** Images become thumbnails; other files (and images too big or of another type) become path references. */
+  /** Images and supported Antigravity media upload, while remaining files become path references. */
   const addDropped = useCallback(
     (list: readonly File[]) => {
-      const pics = list.filter(attachable);
-      const others = list.filter((f) => !attachable(f));
-      addImages(pics);
-      const paths = others.map(pathOfFile);
+      const uploads: { file: File; nativeMime?: string }[] = [];
+      const paths: string[] = [];
+      for (const file of list) {
+        const nativeMime = antigravity ? antigravityAttachmentMime(file) : null;
+        if (nativeMime) uploads.push({ file, nativeMime });
+        else if (attachable(file)) uploads.push({ file });
+        else paths.push(pathOfFile(file));
+      }
+      addImages(uploads);
       addFiles(paths);
       const missing = paths.filter((p) => !p).length;
       setNotice(missing ? `有 ${missing} 个文件拿不到路径，没有加入引用` : null);
     },
-    [addImages, addFiles],
+    [addImages, addFiles, antigravity],
   );
 
   const removeImage = (key: string) => {
     live.current.delete(key);
     setImages((cur) => {
       const gone = cur.find((i) => i.key === key);
-      if (gone) URL.revokeObjectURL(gone.preview);
+      if (gone?.preview) URL.revokeObjectURL(gone.preview);
       return cur.filter((i) => i.key !== key);
     });
   };
@@ -133,12 +140,12 @@ export function useAttachments(link: HostLink) {
   const release = (a: ComposerAttachments) => {
     for (const i of a.images) {
       live.current.delete(i.key);
-      URL.revokeObjectURL(i.preview);
+      if (i.preview) URL.revokeObjectURL(i.preview);
     }
   };
   const reset = useCallback(() => {
     setImages((cur) => {
-      for (const i of cur) URL.revokeObjectURL(i.preview);
+      for (const i of cur) if (i.preview) URL.revokeObjectURL(i.preview);
       return [];
     });
     live.current.clear();

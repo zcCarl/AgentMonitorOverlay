@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
-import { DEFAULT_REMOTE_SECURITY, isCommon, NO_REMOTE_PROJECTS, PEER_PRESENCE_LABEL, peerPresence, projectWorkspaces, REMOTE_PERMISSION_LABEL, REMOTE_PERMISSIONS, remoteCreateOpen, RUNTIME_LABELS, type ModelProfile, type PeerPresence, type RemoteAllowed, type RemoteAllowedProjects, type RemoteConnection, type RemotePeer, type RemotePermission, type RemotePingResult, type RemoteSecurity, type RemoteStart, type RemoteState, type Task, type Topic, type Workspace } from "@amo-studio/protocol";
+import { DEFAULT_REMOTE_SECURITY, isCommon, NO_REMOTE_PROJECTS, PEER_PRESENCE_LABEL, peerPresence, projectWorkspaces, REMOTE_PERMISSION_LABEL, REMOTE_PERMISSIONS, remoteCreateOpen, type ModelProfile, type PeerPresence, type RemoteAllowed, type RemoteAllowedProjects, type RemoteConnection, type RemotePeer, type RemotePermission, type RemotePingResult, type RemoteSecurity, type RemoteStart, type RemoteState, type Task, type Topic, type Workspace } from "@amo-studio/protocol";
 import { call, HostApiError, type HostLink } from "../host/client.js";
 import { ConfirmDialog } from "../lib/ConfirmDialog.js";
 import { relativeTime } from "../lib/status.js";
@@ -8,6 +8,7 @@ import { copyStatus, useRemote } from "./remote.js";
 import { AskRows, IncomingTaskRequests } from "./RemoteRequests.js";
 import { PairDialog } from "./PairDialog.js";
 import { Modal } from "../lib/Modal.js";
+import { profileLabel } from "../lib/profiles.js";
 
 // 远程 (2026-10-29, plans/done/remote-page-and-new-task.md §1–3): opened from the top bar (设置 → 远程 before). A dialog since
 // the evening of 10-29 (the user: 「远程包成一个弹窗」; a page of its own before), and 远程设置 a second dialog on top of
@@ -672,7 +673,7 @@ function AllowedModels({ allowed, profiles, busy, onSave }: { allowed: RemoteAll
         {own.map((p) => (
           <label key={p.id} className="remote-allowed-item inline-flex items-center gap-1.5 [font-size:var(--fs-sm)]" data-testid="remote-allowed-item">
             <input type="checkbox" checked={picked.includes(p.id)} onChange={(e) => setPicked((l) => (e.target.checked ? [...l, p.id] : l.filter((x) => x !== p.id)))} />
-            {RUNTIME_LABELS[p.runtime]} · {p.label}
+            {profileLabel(p)}
           </label>
         ))}
       </div>
@@ -687,7 +688,7 @@ function AllowedModels({ allowed, profiles, busy, onSave }: { allowed: RemoteAll
           <option value="">（第一个允许的）</option>
           {(picked.length ? own.filter((p) => picked.includes(p.id)) : own).map((p) => (
             <option key={p.id} value={p.id}>
-              {RUNTIME_LABELS[p.runtime]} · {p.label}
+              {profileLabel(p)}
             </option>
           ))}
         </select>

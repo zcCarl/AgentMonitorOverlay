@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { ModelProfile, Session, Task, TerminalAttach, Workspace } from "@amo-studio/protocol";
+import type { AntigravityStatus, ModelProfile, Session, Task, TerminalAttach, Workspace } from "@amo-studio/protocol";
 import { removeTempDir } from "@amo-studio/testkit";
 import { HostAlreadyRunningError, hostPaths, readHostInfo, startHost, type RunningHost, type StartHostOptions } from "./host-process.js";
 import { FakeServers } from "./runtime/codex/fake-servers.test-support.js";
@@ -54,6 +54,22 @@ async function call<T>(host: RunningHost, method: string, path: string, body?: u
 }
 
 describe("Host process", () => {
+  it("persists Antigravity accounts and updates the normal model list without a Host restart", async () => {
+    const first = await boot();
+    expect((await fetch(`${first.info.url}/api/antigravity`)).status).toBe(401);
+    const { accounts: [account] } = await call<AntigravityStatus>(first, "PUT", "/api/antigravity/accounts", { label: "工作", method: "oauth-personal" });
+    expect(account).toMatchObject({ enabled: true, keySaved: false, signedIn: false });
+    const profileId = `antigravity:${account!.id}`;
+    expect(first.service.snapshot().profiles.find((profile) => profile.id === profileId)).toMatchObject({ label: "Antigravity · 工作", runtime: "antigravity", unavailable: "请先在设置中连接这个 Antigravity 账号" });
+    await call(first, "PUT", "/api/antigravity/accounts", { id: account!.id, label: "工作", method: "oauth-personal", enabled: false });
+    expect(first.service.snapshot().profiles.find((profile) => profile.id === profileId)?.hidden).toBe(true);
+    await first.shutdown();
+    const next = await boot();
+    expect(next.service.snapshot().profiles.find((profile) => profile.id === profileId)?.hidden).toBe(true);
+    await call(next, "DELETE", `/api/antigravity/accounts/${account!.id}`);
+    expect(next.service.snapshot().profiles.some((profile) => profile.id === profileId)).toBe(false);
+  });
+
   it("writes host.json and a token, and refuses a second instance on the same data dir", async () => {
     const host = await boot();
     expect(readHostInfo(dataDir)).toMatchObject({ url: host.info.url, pid: process.pid });

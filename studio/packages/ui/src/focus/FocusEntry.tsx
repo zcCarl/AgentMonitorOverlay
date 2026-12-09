@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import type { Session, SessionItem } from "@amo-studio/protocol";
+import type { ApprovalDecision, Session, SessionItem } from "@amo-studio/protocol";
 import { call, type HostLink } from "../host/client.js";
 import { useSessionItems } from "../host/useSessionItems.js";
 import { relativeTime, SESSION_LOOK, type StatusLook } from "../lib/status.js";
@@ -14,6 +14,7 @@ const SNIPPET_MAX = 300;
 
 /** Items a Focus entry reads: its latest (the Host adds pending questions and approvals from further back). */
 const FOCUS_TAIL = 60;
+const APPROVE_BUTTON = "focus-approve min-h-7 [padding:0_12px] [border-radius:3px] [border:1px_solid_var(--attention)] [background:var(--attention)] [color:var(--on-attention)] font-semibold cursor-pointer disabled:[opacity:0.6] disabled:cursor-default";
 
 /** Latest content worth showing: the pending approval, else a pending question (answered in the workbench), else the last agent reply. */
 export function latestSnippet(items: readonly SessionItem[]): { text: string; approval: Approval | null } {
@@ -112,11 +113,11 @@ export function FocusDetail({ link, session, onDone, children }: { link: HostLin
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const approve = async (a: Approval) => {
+  const approve = async (a: Approval, decision: ApprovalDecision) => {
     setBusy(true);
     setError(null);
     try {
-      await call(link, "POST /api/approvals/:approvalId", { approvalId: a.approvalId }, { sessionId: session.id, decision: "accept" });
+      await call(link, "POST /api/approvals/:approvalId", { approvalId: a.approvalId }, { sessionId: session.id, decision });
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -135,11 +136,14 @@ export function FocusDetail({ link, session, onDone, children }: { link: HostLin
         </span>
       )}
       <div className="focus-actions flex gap-2 flex-wrap">
-        {approval && (
-          <button type="button" className="focus-approve h-7 [padding:0_12px] [border-radius:3px] [border:1px_solid_var(--attention)] [background:var(--attention)] [color:var(--on-attention)] font-semibold cursor-pointer disabled:[opacity:0.6] disabled:cursor-default" disabled={busy} onClick={() => void approve(approval)}>
-            批准
+        {approval && (approval.choices?.length ? approval.choices.map((choice) => (
+          <button key={choice.id} type="button" className={APPROVE_BUTTON} disabled={busy} onClick={() => void approve(approval, { optionId: choice.id })}>
+            {choice.label}
+            {choice.warning && <span className="block text-[11px] whitespace-normal">{choice.warning}</span>}
           </button>
-        )}
+        )) : (
+          <button type="button" className={APPROVE_BUTTON} disabled={busy} onClick={() => void approve(approval, "accept")}>批准</button>
+        ))}
         <button
           type="button"
           className="focus-btn h-7 [padding:0_12px] [border-radius:3px] [border:1px_solid_var(--border-strong)] [background:var(--panel)] [color:var(--text)] cursor-pointer hover:[background:var(--chip)]"

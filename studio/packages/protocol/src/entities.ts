@@ -95,9 +95,9 @@ export interface Topic {
  * (远程, step 2, 2026-10-29): this computer's copy of a session that runs on a paired device; what is sent to it goes
  * there through the team server (features/remote/).
  */
-export type SessionRuntime = "codex" | "claude" | "dsh" | "remote";
+export type SessionRuntime = "codex" | "claude" | "dsh" | "antigravity" | "remote";
 /** How the runtime is named next to a profile ("Codex · DeepSeek", "DSH · DeepSeek"). */
-export const RUNTIME_LABELS: Record<SessionRuntime, string> = { codex: "Codex", claude: "Claude", dsh: "DSH", remote: "远程" };
+export const RUNTIME_LABELS: Record<SessionRuntime, string> = { codex: "Codex", claude: "Claude", dsh: "DSH", antigravity: "Antigravity", remote: "远程" };
 export type SessionKind = "main" | "fork" | "sub";
 
 /**
@@ -356,6 +356,8 @@ export type BackgroundState = "running" | "completed" | "failed" | "stopped";
 export interface MessageImage {
   id: Id | null;
   path: string;
+  /** Set for inline documents and audio attachments. Older records contain images only. */
+  mime?: string;
 }
 
 /**
@@ -451,7 +453,7 @@ export type SessionItem =
    * turn (forkSession's upToMessageId). Turns from before it have none: only the latest of them can be forked.
    */
   | (ItemBase & { type: "turn"; turnId: string; state: TurnState; startedAt: Timestamp; endedAt?: Timestamp; usage?: TurnUsage; decode?: TurnDecode; error?: string; retry?: TurnRetry; forkPoint?: string })
-  | (ItemBase & { type: "approval"; approvalId: string; kind: ApprovalKind; summary: string; detail?: string; state: ApprovalState })
+  | (ItemBase & { type: "approval"; approvalId: string; kind: ApprovalKind; summary: string; detail?: string; state: ApprovalState; choices?: Array<{ id: string; label: string; warning?: string }> })
   /** A question to the person, a form, or a plan to review (stage 12; see questions.ts). */
   | (ItemBase & { type: "question" } & QuestionFields)
   /** `usage`: what the agent spent over all its runs, when the runtime tells (Claude, 2026-10-17). */

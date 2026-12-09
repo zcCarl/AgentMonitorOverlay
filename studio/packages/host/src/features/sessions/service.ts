@@ -84,14 +84,14 @@ export class SessionsFeature extends Feature<"attachments" | "collab" | "config"
    * canvas, became a 主控…), a short note of what changed goes last (composeRoleUpdate).
    */
   async sendMessage(sessionId: Id, text: string, attachments: readonly Id[] = [], annotations: readonly Id[] = [], options: SendOptions = {}): Promise<{ mode: SendMode }> {
-    this.requireSession(sessionId);
+    const session = this.requireSession(sessionId);
     const referenced = annotations.length ? this.f.review.referencedAnnotations(sessionId, annotations) : null;
     if (referenced) {
       const result = await this.sendMessage(sessionId, composeAnnotationRefs(text ?? "", referenced.refs), attachments, [], options);
       referenced.markSent();
       return result;
     }
-    const images = this.images(attachments);
+    const images = this.images(attachments, session.runtime === "antigravity" || session.runtime === "remote");
     if (!text?.trim() && !images.length) throw new HostError("bad_request", "text is required");
     const role = this.roleUpdate(sessionId);
     // 脉络会话 (2026-11-15): its AI is asked to title its rounds, once after it was turned on and after each compaction.
@@ -172,15 +172,18 @@ export class SessionsFeature extends Feature<"attachments" | "collab" | "config"
   }
 
   /** The uploaded images a message carries, checked: known ids, at most MAX_MESSAGE_IMAGES. */
-  images(attachments: readonly Id[]): Attachment[] {
+  images(attachments: readonly Id[], documents = false): Attachment[] {
     if (!Array.isArray(attachments)) throw new HostError("bad_request", "attachments must be a list of ids");
     if (attachments.length > MAX_MESSAGE_IMAGES) throw new HostError("bad_request", `at most ${MAX_MESSAGE_IMAGES} images per message`);
     return [...new Set(attachments)].map((id) => {
+      let attachment: Attachment;
       try {
-        return this.f.attachments.get(String(id));
+        attachment = this.f.attachments.get(String(id));
       } catch {
         throw new HostError("bad_request", `attachment ${id} not found`);
       }
+      if (!documents && !attachment.mime.startsWith("image/")) throw new HostError("bad_request", "这个模型只支持图片附件，其他文件请用引用文件发送");
+      return attachment;
     });
   }
 
@@ -287,8 +290,9 @@ export class SessionsFeature extends Feature<"attachments" | "collab" | "config"
   }
 
   async respondApproval(sessionId: Id, approvalId: string, decision: ApprovalDecision): Promise<void> {
-    this.requireSession(sessionId);
-    if (decision !== "accept" && decision !== "decline") throw new HostError("bad_request", `unknown decision ${String(decision)}`);
+    const session = this.requireSession(sessionId);
+    const native = (session.runtime === "antigravity" || session.runtime === "remote") && !!decision && typeof decision === "object" && typeof decision.optionId === "string" && decision.optionId.length > 0 && decision.optionId.length <= 512;
+    if (decision !== "accept" && decision !== "decline" && !native) throw new HostError("bad_request", "无效的审批选项");
     await this.wrap(() => this.runtime.respondApproval(sessionId, approvalId, decision), "conflict");
   }
 
@@ -304,7 +308,7 @@ export class SessionsFeature extends Feature<"attachments" | "collab" | "config"
     const reply = questionReply(body);
     const fits =
       reply.action === "dismiss" ||
-      (reply.action === "answer" && (item.source === "claude-ask" || item.source === "codex-input" || item.source === "codex-async")) ||
+      (reply.action === "answer" && (item.source === "claude-ask" || item.source === "codex-input" || item.source === "codex-async" || item.source === "antigravity-input")) ||
       (reply.action === "submit" && item.source === "mcp-form") ||
       ((reply.action === "approve" || reply.action === "revise") && item.source === "plan-review");
     if (!fits) throw new HostError("bad_request", `a ${item.source} question cannot take "${reply.action}"`);
@@ -747,12 +751,14 @@ const PERMISSIONS: Record<PeerRuntime, Record<PermissionLevel, string>> = {
   // 帮我审批 and than Codex's and DSH's write, which run commands in their folder without asking.
   claude: { "read-only": "plan", write: "auto", full: "bypassPermissions" },
   dsh: { "read-only": "read-only", write: "workspace-write", full: "full-access" },
+  antigravity: { "read-only": "read-only", write: "approval-required", full: "full-access" },
 };
 /** Each runtime's permission options, narrowest first (for 「不比开它的会话宽」 on the same CLI). */
 const PERMISSION_ORDER: Record<PeerRuntime, string[]> = {
   codex: ["read-only", "ask", "workspace-write", "auto-review", "on-request", "full-auto"],
   claude: ["plan", "default", "acceptEdits", "auto", "bypassPermissions"],
   dsh: ["read-only", "workspace-write", "full-access"],
+  antigravity: ["read-only", "plan", "approval-required", "auto-accept-edits", "auto", "full-access"],
 };
 
 function isPeerRuntime(runtime: string): runtime is PeerRuntime {
@@ -761,7 +767,7 @@ function isPeerRuntime(runtime: string): runtime is PeerRuntime {
 
 /** The level a permission amounts to across CLIs: 0 read-only, 1 write (anything between), 2 full. */
 function permissionLevel(runtime: PeerRuntime, permission: string): number {
-  return permission === PERMISSIONS[runtime]["read-only"] ? 0 : permission === PERMISSIONS[runtime].full ? 2 : 1;
+  return permission === PERMISSIONS[runtime]["read-only"] || (runtime === "antigravity" && permission === "plan") ? 0 : permission === PERMISSIONS[runtime].full ? 2 : 1;
 }
 
 /** Whether `permission` (of `runtime`) lets a session do more than the caller's: by order on the same CLI, by level across. */

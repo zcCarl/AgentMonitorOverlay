@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
-import { ATTACHMENT_MIMES, MAX_ATTACHMENT_BYTES, type Attachment } from "@amo-studio/protocol";
+import { ANTIGRAVITY_ATTACHMENT_MIMES, ATTACHMENT_MIMES, MAX_ATTACHMENT_BYTES, type Attachment } from "@amo-studio/protocol";
 import { newId } from "../../store/store.js";
 import { HostError } from "../../core/shared.js";
 import { Feature } from "../../core/feature.js";
@@ -19,8 +19,12 @@ export class AttachmentsFeature extends Feature {
     return db === ":memory:" ? join(tmpdir(), "amo-studio-attachments") : join(dirname(db), "attachments");
   }
 
-  save(data: Buffer, input: { name?: unknown; mime?: unknown }): Attachment {
+  save(data: Buffer, input: { name?: unknown; mime?: unknown; document?: boolean }): Attachment {
     const mime = typeof input.mime === "string" ? input.mime.split(";")[0]!.trim().toLowerCase() : "";
+    if (input.document && ANTIGRAVITY_ATTACHMENT_MIMES.includes(mime)) {
+      if (!data.length) throw new HostError("bad_request", "附件为空");
+      return this.saveFile(data, typeof input.name === "string" ? input.name : "附件", mime);
+    }
     if (!(ATTACHMENT_MIMES as readonly string[]).includes(mime)) throw new HostError("bad_request", `only images can be attached (${ATTACHMENT_MIMES.join(", ")})`);
     if (!data.length) throw new HostError("bad_request", "the file is empty");
     if (data.length > MAX_ATTACHMENT_BYTES) throw new HostError("bad_request", "file too large");
@@ -40,14 +44,14 @@ export class AttachmentsFeature extends Feature {
    * A file of any kind (2026-10-29 evening: what a paired device sends along with a remote message or task). Kept as
    * `<id>-<name>` so an agent reading the path sees the file's own name; agents get it in the 引用文件 block.
    */
-  saveFile(data: Buffer, name: string): Attachment {
+  saveFile(data: Buffer, name: string, mime = "application/octet-stream"): Attachment {
     if (data.length > MAX_ATTACHMENT_BYTES) throw new HostError("bad_request", "file too large");
     const id = newId("att");
     const safe = (basename(name).trim().replace(/[\\/:*?"<>|\x00-\x1f]/g, "_") || "file").slice(0, 120);
     mkdirSync(this.dir(), { recursive: true });
     const path = join(this.dir(), `${id}-${safe}`);
     writeFileSync(path, data);
-    const attachment: Attachment = { id, name: safe, mime: "application/octet-stream", size: data.length, path, createdAt: new Date().toISOString() };
+    const attachment: Attachment = { id, name: safe, mime, size: data.length, path, createdAt: new Date().toISOString() };
     writeFileSync(join(this.dir(), `${id}.json`), JSON.stringify(attachment));
     return attachment;
   }

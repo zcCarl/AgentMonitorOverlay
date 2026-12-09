@@ -520,12 +520,17 @@ function ApprovalCard({ item, busy, onApprove }: { item: ApprovalItem; busy: boo
       <code className={APPROVAL.detail}>{item.summary}</code>
       {item.detail && <span className={APPROVAL.cwd}>{item.detail}</span>}
       <div className={APPROVAL.actions}>
-        <button type="button" className={APPROVAL.option(true)} disabled={busy} onClick={() => onApprove(item, "accept")}>
-          批准
-        </button>
-        <button type="button" className={APPROVAL.option(false)} disabled={busy} onClick={() => onApprove(item, "decline")}>
-          拒绝
-        </button>
+        {item.choices?.length ? item.choices.map((choice) => (
+          <button key={choice.id} type="button" className={APPROVAL.option(false)} disabled={busy} onClick={() => onApprove(item, { optionId: choice.id })}>
+            {choice.label}
+            {choice.warning && <span className="block text-[11px] [color:var(--attention)] whitespace-normal">{choice.warning}</span>}
+          </button>
+        )) : (
+          <>
+            <button type="button" className={APPROVAL.option(true)} disabled={busy} onClick={() => onApprove(item, "accept")}>批准</button>
+            <button type="button" className={APPROVAL.option(false)} disabled={busy} onClick={() => onApprove(item, "decline")}>拒绝</button>
+          </>
+        )}
       </div>
     </div>
   );

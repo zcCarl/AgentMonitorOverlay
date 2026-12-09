@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameS
 import { open, readFile, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, normalize, relative, resolve, sep } from "node:path";
-import { FILE_REFS_HEADING, MAX_TEXT_FILE_BYTES, PAGE_ASSET_TYPES, PREVIEW_IMAGE_TYPES, REMOTE_ATTACHMENTS_FOLDER, REMOTE_FILE_CHUNK, REMOTE_FILE_MAX_BYTES, REMOTE_FILES_SINCE, REMOTE_FONT_EXT, REMOTE_KINDS, REMOTE_TASK_FOLDER, remoteFileKind, splitFileRefItems, type Id, type RemoteFetchedFile, type RemoteFileAnswer, type RemoteFileAsk, type RemoteFileKind, type SessionItem } from "@amo-studio/protocol";
+import { ANTIGRAVITY_ATTACHMENT_MIMES, FILE_REFS_HEADING, MAX_TEXT_FILE_BYTES, PAGE_ASSET_TYPES, PREVIEW_IMAGE_TYPES, REMOTE_ATTACHMENTS_FOLDER, REMOTE_FILE_CHUNK, REMOTE_FILE_MAX_BYTES, REMOTE_FILES_SINCE, REMOTE_FONT_EXT, REMOTE_KINDS, REMOTE_TASK_FOLDER, remoteFileKind, splitFileRefItems, type Id, type RemoteFetchedFile, type RemoteFileAnswer, type RemoteFileAsk, type RemoteFileKind, type SessionItem } from "@amo-studio/protocol";
 import type { DeviceRef } from "@amo-studio/relay";
 import { HostError } from "../../core/shared.js";
 import type { RemoteContext } from "./grants.js";
@@ -42,6 +42,7 @@ export interface FileRoots {
 export interface AttachedFile {
   written: string;
   at: string;
+  mime?: string;
 }
 
 const win = process.platform === "win32";
@@ -150,7 +151,8 @@ export async function readRemoteFile(roots: FileRoots, ask: RemoteFileAsk, devic
   else if (attachments && inside(where, attachments) && attached.some((a) => key(real(a.at) ?? "") === key(where))) rel = `${REMOTE_ATTACHMENTS_FOLDER}/${basename(where)}`;
   else throw new HostError("read_only", "这个文件不在任务的文件夹里，不能远程查看（只能看任务文件夹和对话附件里的文件）");
   const ext = extOf(where);
-  const kind = remoteFileKind(where) ?? (ask.pageAsset === true && REMOTE_FONT_EXT.has(ext) ? "font" : null);
+  const sentMedia = ask.attachment === true && attachments && inside(where, attachments) && attached.some((a) => key(real(a.at) ?? "") === key(where) && "mime" in a && ANTIGRAVITY_ATTACHMENT_MIMES.includes(a.mime ?? ""));
+  const kind = sentMedia ? "attachment" : remoteFileKind(where) ?? (ask.pageAsset === true && REMOTE_FONT_EXT.has(ext) ? "font" : null);
   if (!kind) throw new HostError("bad_request", `远程任务不能看程序和二进制文件（这是 ${ext} 文件），只能看文本、HTML、Markdown 和图片`);
   const info = await stat(where);
   if (info.isDirectory()) throw new HostError("bad_request", "这是一个文件夹，不是文件");
@@ -174,7 +176,7 @@ export async function readRemoteFile(roots: FileRoots, ask: RemoteFileAsk, devic
   }
   if (ask.have && ask.have.size === info.size && ask.have.mtime === mtime && typeof ask.have.sha256 === "string") return { ...base, sha256: ask.have.sha256, unchanged: true };
   const data = await readFile(where);
-  if (!looksLike(kind, ext, data.subarray(0, 4096))) throw new HostError("bad_request", kind === "image" ? `这个文件的内容不像 ${ext} 图片，不能远程查看` : "这个文件是二进制文件，不是文本，不能远程查看");
+  if (kind !== "attachment" && !looksLike(kind, ext, data.subarray(0, 4096))) throw new HostError("bad_request", kind === "image" ? `这个文件的内容不像 ${ext} 图片，不能远程查看` : "这个文件是二进制文件，不是文本，不能远程查看");
   const sha256 = createHash("sha256").update(data).digest("hex");
   if (ask.have && ask.have.sha256 === sha256 && ask.have.size === data.length) return { ...base, sha256, unchanged: true };
   return { ...base, sha256, offset: 0, data: data.subarray(0, REMOTE_FILE_CHUNK).toString("base64") };
@@ -194,7 +196,7 @@ export function attachedFiles(items: Iterable<SessionItem>, dir: string, now: (i
     return basename(dirname(written)).toLowerCase() === basename(dir).toLowerCase() && existsSync(here) ? here : null;
   };
   for (const it of items) {
-    if ((it.type === "user" || it.type === "tool") && it.images) for (const im of it.images) if (im.path) out.push({ written: im.path, at: (im.id ? now(im.id) : null) ?? kept(im.path) ?? im.path });
+    if ((it.type === "user" || it.type === "tool") && it.images) for (const im of it.images) if (im.path) out.push({ written: im.path, at: (im.id ? now(im.id) : null) ?? kept(im.path) ?? im.path, ...(im.mime ? { mime: im.mime } : {}) });
     if (it.type !== "user" || !it.text.includes(FILE_REFS_HEADING)) continue;
     for (const ref of splitFileRefItems(it.text).refs) {
       const at = inside(normalize(ref.path), dir) ? ref.path : kept(ref.path);
@@ -350,11 +352,11 @@ export class RemoteFiles {
   }
 
   /** A file of a remote task: fetched from A (or found unchanged there), kept here. `fetchId` names its progress events. */
-  fetch(taskId: Id, path: string, cwd?: string, fetchId?: string, pageAsset = false): Promise<RemoteFetchedFile> {
-    const k = `${taskId}\n${cwd ?? ""}\n${path}\n${pageAsset}`;
+  fetch(taskId: Id, path: string, cwd?: string, fetchId?: string, pageAsset = false, attachment = false): Promise<RemoteFetchedFile> {
+    const k = `${taskId}\n${cwd ?? ""}\n${path}\n${pageAsset}\n${attachment}`;
     const had = this.running.get(k);
     if (had) return had;
-    const run = this.fetchNow(taskId, path, cwd, fetchId, false, pageAsset).finally(() => this.running.delete(k));
+    const run = this.fetchNow(taskId, path, cwd, fetchId, false, pageAsset, attachment).finally(() => this.running.delete(k));
     this.running.set(k, run);
     return run;
   }
@@ -364,14 +366,14 @@ export class RemoteFiles {
   }
 
   /** `again`: a second try that ignores the copy here (it was gone, or the file changed while it came). */
-  private async fetchNow(taskId: Id, path: string, cwd: string | undefined, fetchId: string | undefined, again = false, pageAsset = false): Promise<RemoteFetchedFile> {
+  private async fetchNow(taskId: Id, path: string, cwd: string | undefined, fetchId: string | undefined, again = false, pageAsset = false, attachment = false): Promise<RemoteFetchedFile> {
     const task = this.store.getTask(taskId);
     if (!task?.remote) throw new HostError("not_found", "这不是远程任务");
     const r = task.remote;
     const peer: DeviceRef = { account: r.account, device: r.device };
     const name = this.ctx.peer(peer)?.name ?? r.name;
     const index = this.index(taskId);
-    const askedKey = `${cwd ?? ""}\n${path}`;
+    const askedKey = `${cwd ?? ""}\n${path}${attachment ? "\nattachment" : ""}`;
     const keptRel = index.asked[askedKey];
     const keptAt = keptRel ? join(this.dirOf(taskId), safeRel(keptRel)) : null;
     const kept = keptRel && keptAt && existsSync(keptAt) ? index.files[keptRel] : undefined;
@@ -380,7 +382,7 @@ export class RemoteFiles {
       if (kept) return fromKept("授权已收回，显示的是上次取来的版本");
       throw new HostError("read_only", "授权已收回，不能再从那台电脑取文件");
     }
-    const body = (offset: number, extra: Partial<RemoteFileAsk> = {}): RemoteFileAsk => ({ taskId, path, ...(cwd ? { cwd } : {}), offset, ...(pageAsset ? { pageAsset: true } : {}), ...extra });
+    const body = (offset: number, extra: Partial<RemoteFileAsk> = {}): RemoteFileAsk => ({ taskId, path, ...(cwd ? { cwd } : {}), offset, ...(pageAsset ? { pageAsset: true } : {}), ...(attachment ? { attachment: true } : {}), ...extra });
     let first: RemoteFileAnswer;
     try {
       first = await this.ask<RemoteFileAnswer>(peer, REMOTE_KINDS.file, body(0, kept && !again ? { have: { size: kept.size, mtime: kept.mtime, sha256: kept.sha256 } } : {}), FILE_MS, `${name} 离线，取不到文件（回来后再打开一次）`);
@@ -409,7 +411,7 @@ export class RemoteFiles {
     if (first.unchanged) {
       // A said unchanged but the copy here is gone: ask again for all of it.
       if (again) throw new HostError("runtime_error", "取文件出了错，再打开一次");
-      return this.fetchNow(taskId, path, cwd, fetchId, true, pageAsset);
+      return this.fetchNow(taskId, path, cwd, fetchId, true, pageAsset, attachment);
     }
     if (first.size > REMOTE_FILE_MAX_BYTES) throw new HostError("bad_request", `文件太大（${mb(first.size)}），远程最多取 ${mb(REMOTE_FILE_MAX_BYTES)}`);
     const parts: Buffer[] = [Buffer.from(first.data ?? "", "base64")];
@@ -421,7 +423,7 @@ export class RemoteFiles {
         piece = await this.ask<RemoteFileAnswer>(peer, REMOTE_KINDS.file, body(received, { expect: { size: first.size, mtime: first.mtime } }), FILE_MS, `${name} 离线了，文件没取完（回来后再打开一次）`);
       } catch (err) {
         // Changed on A while it came: once more from the start.
-        if (err instanceof HostError && err.code === "conflict" && !again) return this.fetchNow(taskId, path, cwd, fetchId, true, pageAsset);
+        if (err instanceof HostError && err.code === "conflict" && !again) return this.fetchNow(taskId, path, cwd, fetchId, true, pageAsset, attachment);
         throw err;
       }
       const buf = Buffer.from(piece.data ?? "", "base64");

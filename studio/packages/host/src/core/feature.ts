@@ -39,6 +39,7 @@ export type FeatureName =
   | "stats"
   | "channels"
   | "dsh"
+  | "antigravity"
   | "maintenance"
   | "remote"
   | "teamRelay"

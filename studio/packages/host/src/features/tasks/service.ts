@@ -306,7 +306,7 @@ export class TasksFeature extends Feature<"canvases" | "config" | "mcp" | "remot
   /** The images the first message carries, checked before anything is created; DSH sessions take none. */
   private firstImages(input: NewSessionInput): Id[] {
     if (input.attachments === undefined) return [];
-    const ids = this.f.sessions.images(input.attachments).map((a) => a.id);
+    const ids = this.f.sessions.images(input.attachments, this.requireProfile(input.profileId).runtime === "antigravity").map((a) => a.id);
     return ids;
   }
 

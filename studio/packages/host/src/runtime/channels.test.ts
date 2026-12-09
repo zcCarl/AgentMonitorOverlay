@@ -25,6 +25,19 @@ function registry(secrets: Record<string, string> = {}) {
 }
 
 describe("ChannelRegistry", () => {
+  it("keeps provider-managed profiles when a third-party channel is saved or hidden", () => {
+    const accounts: ModelProfile[] = [];
+    const r = new ChannelRegistry({ kv: kv(), credentials: new StaticCredentialReader({}), builtins: BUILTINS, externalProfiles: () => accounts, codexProviders: {}, claudeProviders: {} });
+    const list = r.profiles;
+    accounts.push({ id: "antigravity:work", label: "Antigravity · 工作", runtime: "antigravity", provider: "antigravity", model: null });
+    r.refresh();
+    expect(list.find((p) => p.id === "antigravity:work")?.runtime).toBe("antigravity");
+    r.create({ kind: "codex", label: "中转", baseUrl: "https://relay.example/v1", model: "test", key: "test" });
+    expect(list.some((p) => p.id === "antigravity:work")).toBe(true);
+    r.setHidden("antigravity:work", true);
+    expect(list.find((p) => p.id === "antigravity:work")?.hidden).toBe(true);
+  });
+
   it("adds a Codex channel to the very profile list and provider table the runtimes hold", () => {
     const { r, codexProviders, credentials } = registry();
     const list = r.profiles;

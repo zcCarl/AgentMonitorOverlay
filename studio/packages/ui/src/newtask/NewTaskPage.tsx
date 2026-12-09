@@ -84,7 +84,8 @@ export function NewTaskPage({ link, workspaces, topics, tasks, sessions = [], pr
   const [showOnCanvas, setShowOnCanvas] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
   // Images and files pasted, dropped or picked go with the first sentence (2026-10-19); they are not kept in the draft.
-  const attach = useAttachments(link);
+  const nativeAntigravityMedia = profiles.some((p) => p.id === draft.pick.profileId && p.runtime === "antigravity");
+  const attach = useAttachments(link, nativeAntigravityMedia);
   const picker = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const settings = useSettings(link);
@@ -148,14 +149,19 @@ export function NewTaskPage({ link, workspaces, topics, tasks, sessions = [], pr
     if (file && !attach.empty) return setError("放进待办不带图片和文件：先移除它们，或者直接开始。");
     // A 子会话设定 lives with the session it is sent to: a filed task has none yet (2026-11-05).
     if (file && Object.entries(draft.refs ?? {}).some(([name, r]) => r.kind === "subsession" && draft.text.includes(`@${name}`))) return setError("放进待办不带子会话设定：直接开始，或者先去掉 @子会话。");
-    if (attach.uploading) return setError("图片还在上传，稍等一下。");
-    if (attach.failed) return setError("有图片上传失败，移除后再开始。");
+    if (attach.uploading) return setError("附件还在上传，稍等一下。");
+    if (attach.failed) return setError("有附件上传失败，移除后再开始。");
     setBusy(true);
     if (!file) setStarting(resume ? "正在接续会话…" : `正在启动 ${shortModel(profiles.find((p) => p.id === draft.pick.profileId))}…`);
     setError("");
     try {
-      const text = withFileRefs(draftText(draft), attach.files.map(attach.refOf));
-      const images = attach.images.flatMap((i) => (i.id ? [i.id] : []));
+      const refs = attach.files.map(attach.refOf);
+      const images: string[] = [];
+      for (const item of attach.images) {
+        if (item.localPath && !nativeAntigravityMedia) refs.push({ path: item.localPath });
+        else if (item.id) images.push(item.id);
+      }
+      const text = withFileRefs(draftText(draft), refs);
       const setups = draft.refs ? subSessionSetups(draft.text, new Map(Object.entries(draft.refs))) : [];
       const { refs: _refs, ...rest } = draft;
       const { mcp: _mcp, ...others } = rest.options;

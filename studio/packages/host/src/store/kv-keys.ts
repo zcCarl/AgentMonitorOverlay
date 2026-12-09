@@ -93,6 +93,7 @@ export const KV_KEYS: readonly KvKey[] = [
   { key: "annotation-seq:", scope: "session", owner: "features/review/service.ts", what: "批注编号" },
   { key: "report-turn:", scope: "session", owner: "features/sessions/service.ts", what: "已汇报过的那一轮" },
   { key: "claude.login:", scope: "session", owner: "runtime/claude/claude-login.ts", what: "会话用的 Claude 登录方式" },
+  { key: "antigravity-replay:", scope: "session", owner: "runtime/antigravity/antigravity-runtime.ts", what: "Antigravity 分支的历史待续接" },
   { key: "subsession-setup:", scope: "session", owner: "features/sessions/setups.ts", what: "@ 开子会话… 的设定（session_start 的 setup）" },
   { key: "tracks:", scope: "session", owner: "core/tracks.ts", what: "脉络会话：开没开、AI 用 track_note 写的每轮标题和要点" },
   { key: "review-progress:", scope: "session", owner: "core/reviewprogress.ts", what: "审阅进度：这个会话每条回复读到第几块、哪几块标了有问题" },

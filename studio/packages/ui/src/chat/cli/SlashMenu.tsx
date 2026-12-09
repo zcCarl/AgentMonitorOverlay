@@ -71,6 +71,7 @@ export function useSlashCommands(input: {
   };
 
   return {
+    commands,
     open: query !== null && (flat.length > 0 || loading || (!!list && fresh)),
     loading: loading && !commands.length,
     note: list?.note,

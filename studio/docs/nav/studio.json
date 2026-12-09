@@ -599,14 +599,14 @@
       "label": "runtime 公共层：路由、发送、自动压缩",
       "aliases": ["runtime", "RuntimeRouter", "RuntimeBase", "agent-env", "自动压缩", "auto compact", "items"],
       "category": "runtime",
-      "purpose": "三个模型后端（Codex、Claude、DSH）共用的接口和路由：RuntimeRouter 按 profile 把会话交给对应 runtime（远程副本交给 remote runtime）；会话行（items）、自动压缩、agent 命令的环境变量和 PATH。",
+      "purpose": "Codex、Claude、DSH、Antigravity 共用的接口和路由：RuntimeRouter 按 profile 把会话交给对应 runtime（远程副本交给 remote runtime）；会话行（items）、自动压缩、agent 命令的环境变量和 PATH。",
       "anchors": [
         { "label": "接口和路由", "path": "studio/packages/host/src/runtime/runtime.ts", "anchor": "export class RuntimeRouter" },
         { "label": "会话行", "path": "studio/packages/host/src/runtime/items.ts" },
         { "label": "自动压缩", "path": "studio/packages/host/src/runtime/compact.ts" },
         { "label": "agent 命令的环境", "path": "studio/packages/host/src/runtime/agent-env.ts" }
       ],
-      "related": ["runtime.claude", "runtime.codex", "runtime.dsh", "studio.sessions"],
+      "related": ["runtime.claude", "runtime.codex", "runtime.dsh", "runtime.antigravity", "studio.sessions"],
       "next": ["studio/plans/host-structure.md"]
     },
     {
@@ -660,6 +660,21 @@
       ],
       "related": ["runtime.common", "studio.channels"],
       "next": ["studio/plans/done/stage-17-dsh.md"]
+    },
+    {
+      "id": "runtime.antigravity",
+      "label": "Google Antigravity（反重力，ACP）",
+      "aliases": ["Google 反重力", "Antigravity", "agy", "Google 登录", "Gemini", "T3 Code"],
+      "category": "runtime",
+      "purpose": "设置 → 模型 → Antigravity：安装 Google 官方 CLI，分账号登录。Host 通过 agy acp 运行会话、接入 AMO 工具、读模型和思考等级，显示 Google 订阅额度。",
+      "anchors": [
+        { "label": "Antigravity 设置", "path": "studio/packages/ui/src/settings/AntigravityPage.tsx" },
+        { "label": "Host 账号管理", "path": "studio/packages/host/src/runtime/antigravity/setup.ts", "anchor": "export class AntigravitySetup" },
+        { "label": "ACP 会话", "path": "studio/packages/host/src/runtime/antigravity/antigravity-runtime.ts", "anchor": "export class AntigravityRuntime" },
+        { "label": "Google 额度", "path": "studio/packages/host/src/runtime/antigravity/usage.ts", "anchor": "export class AntigravityUsage" }
+      ],
+      "related": ["runtime.common", "runtime.dsh", "studio.channels"],
+      "next": ["studio/plans/antigravity.md"]
     },
     {
       "id": "app.shell",

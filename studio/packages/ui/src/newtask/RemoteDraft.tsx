@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { RemoteCatalog, RemoteState, Task } from "@amo-studio/protocol";
+import { antigravityProfileId, type RemoteCatalog, type RemoteState, type Task } from "@amo-studio/protocol";
 import { call, HostApiError, type HostLink } from "../host/client.js";
 import { onHostEvent } from "../host/events.js";
 import { StartingCover } from "../lib/StartingCover.js";
@@ -83,7 +83,7 @@ export function RemoteDraft({
   const [opening, setOpening] = useState<{ taskId: string; sessionId: string | null; name: string } | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   // Pictures and files go along (2026-10-29 evening): this computer's Host sends them to the device before the task.
-  const attach = useAttachments(link);
+  const attach = useAttachments(link, profileId?.startsWith(antigravityProfileId("")));
   const picker = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
 
@@ -197,8 +197,8 @@ export function RemoteDraft({
     if (!draft.text.trim()) return setError("写一句话再开始。");
     if (projectId === null && noCommon) return setError(`先选一个项目：${noCommon}。`);
     if (!profileId) return setError("先选一个模型。");
-    if (attach.uploading) return setError("图片还在准备，稍等一下。");
-    if (attach.failed) return setError("有图片没能加上，移除后再开始。");
+    if (attach.uploading) return setError("附件还在准备，稍等一下。");
+    if (attach.failed) return setError("有附件没能加上，移除后再开始。");
     setBusy(true);
     setError("");
     setNotice("");

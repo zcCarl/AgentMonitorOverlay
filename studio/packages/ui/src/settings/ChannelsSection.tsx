@@ -36,8 +36,8 @@ export function useChannels(link: HostLink): [ModelChannel[], () => void] {
 }
 
 /** One row of the list on the left. */
-export function ChannelNavItem({ profile, channel, selected, onSelect }: { profile: ModelProfile; channel: ModelChannel | undefined; selected: boolean; onSelect(): void }) {
-  const note = channel ? SCHEME[channel.kind] : RUNTIME_LABELS[profile.runtime];
+export function ChannelNavItem({ profile, channel, subtitle, selected, onSelect }: { profile: ModelProfile; channel: ModelChannel | undefined; subtitle?: string; selected: boolean; onSelect(): void }) {
+  const note = subtitle ?? (channel ? SCHEME[channel.kind] : RUNTIME_LABELS[profile.runtime]);
   return (
     <button
       type="button"

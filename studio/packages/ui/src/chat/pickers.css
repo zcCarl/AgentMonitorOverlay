@@ -18,6 +18,7 @@ kbd {
 .mark-cl { background: #9a5b3c; }
 .mark-glm { background: #5b5470; }
 .mark-mock { background: #6f6a62; }
+.mark-agy { background: #445bb2; }
 .chip.none[aria-pressed="true"] { border-color: var(--border-strong); background: var(--panel); color: var(--text); font-weight: 500; }
 .chip.add { border-style: dashed; color: var(--text-faint); }
 .tray {

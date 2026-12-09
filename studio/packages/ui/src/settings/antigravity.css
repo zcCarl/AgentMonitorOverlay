@@ -1,0 +1,30 @@
+.agy-page, .agy-box, .agy-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+.agy-page { gap: 14px; }
+.agy-box {
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-m);
+}
+.agy-field { gap: 4px; color: var(--text-dim); font-size: 12.5px; }
+.agy-field .field { width: 100%; min-width: 0; }
+.agy-form { gap: 10px; }
+.agy-line, .agy-actions, .agy-inline {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+.agy-line { justify-content: space-between; }
+.agy-line b, .agy-hint, .agy-path { overflow-wrap: anywhere; }
+.agy-inline input { accent-color: var(--primary); margin: 0; }
+.agy-hint { color: var(--text-dim); font-size: 12.5px; }
+.agy-path { font: 11.5px var(--font-code); color: var(--text-dim); }
+.agy-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(155px, 100%), 1fr)); gap: 8px; }
+.agy-login { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--border); padding-top: 8px; }
+.agy-status-ready { color: var(--running-text); }

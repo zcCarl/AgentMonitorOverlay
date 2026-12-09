@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { REMOTE_KINDS, TASK_DESCRIPTION_MAX, type Id, type RemoteAcceptInput, type RemotePush, type RemoteTaskRequest } from "@amo-studio/protocol";
+import { ANTIGRAVITY_ATTACHMENT_MIMES, REMOTE_KINDS, TASK_DESCRIPTION_MAX, type Id, type RemoteAcceptInput, type RemotePush, type RemoteTaskRequest } from "@amo-studio/protocol";
 import type { DeviceRef } from "@amo-studio/relay";
 import { HostError } from "../../core/shared.js";
 import type { RemoteContext, RemoteGrants } from "./grants.js";
@@ -149,7 +149,17 @@ export class TaskRequests {
     const topicId = typeof input.topicId === "string" && input.topicId ? input.topicId : null;
     // What B sent along with it (安全, held here): made part of the first message — a DSH session takes no pictures.
     const sent = claimedOf(r.attached, (aid) => host.attachments.get(aid));
-    const along = profile.runtime === "dsh" ? { images: [], files: [...sent.files, ...sent.images.map((a) => ({ id: a.id, name: a.name, path: a.path }))] } : sent;
+    const along = { images: sent.images.filter((a) => profile.runtime !== "dsh" && (profile.runtime === "antigravity" || a.mime.startsWith("image/"))), files: [...sent.files] };
+    for (const file of sent.images) if (!along.images.includes(file)) along.files.push({ id: file.id, name: file.name, path: file.path });
+    if (profile.runtime === "antigravity") along.files = along.files.filter((ref) => {
+      if (ref.startLine || ref.note) return true;
+      try {
+        const file = host.attachments.get(ref.id);
+        if (!ANTIGRAVITY_ATTACHMENT_MIMES.includes(file.mime)) return true;
+        along.images.push(file);
+        return false;
+      } catch { return true; }
+    });
     // The MCP choices picked there (2026-11-17): those this project offers, when the model takes choices per session.
     // 远程设置 turned picking off since it was asked (2026-11-17): the session gets this computer's defaults.
     const known = profile.runtime === "codex" || this.grants.mcpLocked() ? [] : host.mcp.names(input.workspaceId);

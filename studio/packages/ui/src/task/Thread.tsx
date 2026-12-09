@@ -88,7 +88,7 @@ interface ThreadProps {
   busy: boolean;
   onApprove(item: ApprovalItem, decision: ApprovalDecision): void;
   onJump(sessionId: string): void;
-  /** `attachments`: ids of uploaded images sent along; `now`: 立即发送 (Ctrl+Enter while it works, 2026-11-02). */
+  /** `attachments`: ids of uploaded media sent along; `now`: 立即发送 (Ctrl+Enter while it works, 2026-11-02). */
   /** `subsessions`: the 子会话设定 the message names (2026-11-05). */
   onSend(text: string, attachments: string[], now?: boolean, subsessions?: SubsessionSetup[]): Promise<boolean>;
   onInterrupt(): void;
@@ -219,7 +219,8 @@ export function Thread({ link, presets, session, firstMessage, profile, profiles
     if (away) flushDraft();
   }, [away, flushDraft]);
   const view = useTranscriptView();
-  const attach = useAttachments(link);
+  const nativeAntigravityMedia = session?.runtime === "antigravity" || forkRuntime === "antigravity";
+  const attach = useAttachments(link, nativeAntigravityMedia);
   // 找文件: the selector, opened with Ctrl+P or from the @ list (with what was typed after @).
   const [finding, setFinding] = useState<{ query: string } | null>(null);
   // How far the composer's text is scrolled, for the @ colour layer behind it.
@@ -238,6 +239,7 @@ export function Thread({ link, presets, session, firstMessage, profile, profiles
   });
   // `/` at the start: the command menu (stage 12, S12-E).
   const slash = useSlashCommands({ link, session, text: draft, setText: setDraft, onRun: (command, args) => void runCommand(command, args) });
+  const canCompact = session?.runtime !== "dsh" && (!nativeAntigravityMedia || slash.commands.some((command) => command.name === "compact" && command.group === "runtime"));
   const chat = useChatSettings(link);
   const suggestion = useMemo(() => latestSuggestion(items), [items]);
   const compacting = useMemo(() => items.some((i) => i.type === "compaction" && i.state === "running"), [items]);
@@ -473,7 +475,7 @@ export function Thread({ link, presets, session, firstMessage, profile, profiles
     [onDelivery],
   );
   // Images must finish uploading (or be removed when they failed) before the message can go.
-  const attachHold = attach.uploading ? "图片上传中…" : attach.failed ? "有图片上传失败，移除后再发送" : "";
+  const attachHold = attach.uploading ? "附件上传中…" : attach.failed ? "有附件上传失败，移除后再发送" : "";
   const referring = !isRevising && (annotationRefs?.list.length ?? 0) > 0;
   const canSend = !readOnly && !blocked && !attachHold && (!!draft.trim() || (!attach.empty && !isRevising) || referring);
 
@@ -823,7 +825,7 @@ ${d}` : back));
           )}
           <BackgroundTasks link={link} sessionId={session.id} items={items} readOnly={readOnly || isRemote} onError={(text) => onError?.(text)} />
           {!readOnly && !isRemote && <WakeBar link={link} session={session} />}
-          {!readOnly && !isRemote && <ContextHint link={link} session={session} context={stats.context} items={items} busy={generating || compacting} onCompact={() => void runCommand(COMPACT, "")} />}
+          {!readOnly && !isRemote && <ContextHint link={link} session={session} context={stats.context} items={items} busy={generating || compacting} canCompact={canCompact} onCompact={() => void runCommand(COMPACT, "")} />}
           {suggestion && chat.settings.promptSuggestions && !generating && !readOnly && !planReview && !draft.trim() && (
             <SuggestionChips
               text={suggestion}
@@ -931,7 +933,7 @@ ${d}` : back));
             </div>
           </div>
           )}
-          <ComposerStats stats={stats} canCompact={!readOnly && session?.runtime !== "dsh" && !isRemote} busy={generating || compacting} compacting={compacting} onCompact={() => void runCommand(COMPACT, "")} />
+          <ComposerStats stats={stats} canCompact={!readOnly && canCompact && !isRemote} busy={generating || compacting} compacting={compacting} onCompact={() => void runCommand(COMPACT, "")} />
         </div>
       )}
       </div>

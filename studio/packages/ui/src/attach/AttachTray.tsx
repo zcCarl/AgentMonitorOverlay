@@ -14,7 +14,7 @@ export function AttachTray({ attach, disabled }: { attach: AttachmentsState; dis
   if (attach.empty && !attach.notice) return null;
   return (
     <div className="attach-tray [.draft-composer_&]:[padding:12px_16px_0] flex flex-wrap items-center gap-2 [padding:2px_12px_6px]" data-testid="attach-tray">
-      {attach.images.map((img) => (
+      {attach.images.map((img) => img.preview ? (
         <div
           key={img.key}
           className="attach-thumb relative w-14 h-14 flex-none overflow-hidden [border:1px_solid_var(--border)] [border-radius:var(--r-m)] [background:var(--panel-raised)] [&_img]:w-full [&_img]:h-full [&_img]:[object-fit:cover] [&_img]:block [&[data-state='uploading']_img]:[opacity:0.45] data-[state=failed]:[border-color:var(--error)] [&[data-state='failed']_img]:[opacity:0.35]"
@@ -31,6 +31,14 @@ export function AttachTray({ attach, disabled }: { attach: AttachmentsState; dis
             <IconClose />
           </button>
         </div>
+      ) : (
+        <span key={img.key} className="inline-flex items-center gap-1.25 max-w-full min-h-6 px-2 border rounded-md [border-color:var(--border)] [background:var(--chip)] text-xs" title={img.error ?? img.name} data-testid="attach-media" data-state={img.state}>
+          <IconFile />
+          <span className="truncate">{img.name}</span>
+          {img.state === "uploading" && <span className="shrink-0 [color:var(--text-dim)]">上传中</span>}
+          {img.state === "failed" && <span className="shrink-0 [color:var(--error-text)]">上传失败</span>}
+          <button type="button" className="icon-btn shrink-0" aria-label={`移除 ${img.name}`} disabled={disabled} onClick={() => attach.removeImage(img.key)}><IconClose /></button>
+        </span>
       ))}
       {attach.files.map((path) => {
         // A marked file (S12-D) shows its note too.

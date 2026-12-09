@@ -65,6 +65,7 @@ export const PERMISSION_OF: Record<Exclude<ModelProfile["runtime"], "remote">, R
   codex: { "read-only": "read-only", write: "workspace-write", full: "full-auto" },
   claude: { "read-only": "plan", write: "acceptEdits", full: "bypassPermissions" },
   dsh: { "read-only": "read-only", write: "workspace-write", full: "full-access" },
+  antigravity: { "read-only": "read-only", write: "approval-required", full: "full-access" },
 };
 
 /**
@@ -417,7 +418,7 @@ export class RemoteGrants {
         case REMOTE_KINDS.send: {
           const s = this.sessionFor(from, id(b.sessionId, "sessionId"), true);
           // Pictures and files B sent first (rt.upload): this computer's attachments now; a DSH session takes no pictures.
-          const claimed = this.ctx.inbox().claim(from, b.uploads, { noImages: s.runtime === "dsh" });
+          const claimed = this.ctx.inbox().claim(from, b.uploads, { noImages: s.runtime === "dsh", documents: s.runtime === "antigravity" });
           const plain = claimed.images.length || claimed.files.length ? (typeof b.text === "string" ? b.text.slice(0, 100_000) : "") : boundedText(b.text, "text", 100_000);
           // Its user item (appended as it goes in) marks the turn as this device's (onHostEvent).
           this.sending.set(s.id, { account: from.account, device: from.device });
@@ -511,7 +512,8 @@ export class RemoteGrants {
           // Its name, as picked there (新会话 dialog, 2026-11-17).
           const title = typeof b.title === "string" && b.title.trim() ? boundedText(b.title, "title", 100).trim() : "";
           const options: SessionOptions | undefined = permission || mcp ? { ...(permission ? { permission } : {}), ...(mcp ? { mcp } : {}) } : undefined;
-          const claimed = this.ctx.inbox().claim(from, b.uploads, { noImages: this.ctx.host.profiles.find((p) => p.id === profileId)?.runtime === "dsh" });
+          const runtime = this.runtimeOf(profileId);
+          const claimed = this.ctx.inbox().claim(from, b.uploads, { noImages: runtime === "dsh", documents: runtime === "antigravity" });
           const text = claimedText(plain, claimed);
           try {
             if (text) this.sending.set(taskId, { account: from.account, device: from.device });

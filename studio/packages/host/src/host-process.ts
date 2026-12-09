@@ -9,6 +9,10 @@ import { ClaudeRuntime } from "./runtime/claude/claude-runtime.js";
 import { ClaudeAccounts } from "./runtime/claude/accounts.js";
 import { CLAUDE_CODE_MISSING, findClaudeCode } from "./runtime/claude/executable.js";
 import { DshRuntime } from "./runtime/dsh/dsh-runtime.js";
+import { AntigravityRuntime } from "./runtime/antigravity/antigravity-runtime.js";
+import { AntigravitySetup } from "./runtime/antigravity/setup.js";
+import { AntigravityUsage } from "./runtime/antigravity/usage.js";
+import { antigravityProfiles } from "./features/antigravity/service.js";
 import type { FolderAccess } from "./runtime/dsh/folder-access.js";
 import { dshUnavailable } from "./runtime/dsh/install.js";
 import { localClaudeHome as localClaudeHomeOf } from "./runtime/claude/claude-login.js";
@@ -181,6 +185,8 @@ export async function startHost(options: StartHostOptions): Promise<RunningHost>
   let manager: CodexServerManager | undefined;
   let claude: ClaudeRuntime | undefined;
   let dsh: DshRuntime | undefined;
+  let antigravity: AntigravityRuntime | undefined;
+  let antigravitySetup: AntigravitySetup | undefined;
   try {
     // An earlier Host's 「asked to stop」 mark: this one has not been asked.
     rmSync(paths.exit, { force: true });
@@ -201,12 +207,15 @@ export async function startHost(options: StartHostOptions): Promise<RunningHost>
     const credentials = options.credentials ?? new WindowsCredentialReader();
     // All saved keys in one run that does not hold up the event loop, before anything reads one.
     if (credentials instanceof WindowsCredentialReader) await credentials.preload();
+    const agySetup = antigravitySetup = new AntigravitySetup(options.dataDir);
+    const agyUsage = new AntigravityUsage(() => agySetup.listAccounts(), (id) => agySetup.oauthToken(id));
     // The built-in profiles plus the person's own channels (设置 → 模型). The list and the provider tables are changed
     // in place when a channel is added or edited, so every runtime below sees it at once.
     const channels = new ChannelRegistry({
       kv: store,
       credentials,
       builtins: options.profiles ?? BUILTIN_PROFILES,
+      externalProfiles: () => antigravityProfiles(agySetup.listAccounts()),
       codexProviders: { ...(options.providers ?? CODEX_PROVIDERS) },
       claudeProviders: { ...(options.claudeProviders ?? BUILTIN_CLAUDE_PROVIDERS) },
       dshProviders: {},
@@ -307,9 +316,30 @@ export async function startHost(options: StartHostOptions): Promise<RunningHost>
       ...(options.stopGraceMs !== undefined ? { stopGraceMs: options.stopGraceMs } : {}),
       ...(options.dshAutoStallMs !== undefined ? { autoStallMs: options.dshAutoStallMs } : {}),
     });
-    const runtime = new RuntimeRouter(store, profiles, { codex, claude, dsh });
+    const agyRuntime = antigravity = new AntigravityRuntime({
+      store, profiles, identities,
+      mcp: () => mcp,
+      mcpServers: { launch: (target, native): McpLaunch => service.mcp.launch(target, native) },
+      spawnSpec: (accountId, cwd) => {
+        service.antigravity.assertLaunch(accountId);
+        return agySetup.spawnSpec(accountId, cwd);
+      },
+      authMethod: (accountId) => agySetup.listAccounts().find((account) => account.id === accountId)?.method ?? "oauth-personal",
+      attachmentsDir: join(options.dataDir, "attachments"),
+      attachment: (id) => {
+        try {
+          const file = service.attachments.get(id);
+          return existsSync(file.path) ? file : undefined;
+        } catch {
+          return undefined;
+        }
+      },
+      usage: (accountId, refresh) => agyUsage.get(accountId, refresh),
+      cachedUsage: (accountId) => agyUsage.cached(accountId),
+    });
+    const runtime = new RuntimeRouter(store, profiles, { codex, claude, dsh, antigravity: agyRuntime });
     const liveStore = store;
-    const service = new HostService(store, runtime, profiles, {
+    const service: HostService = new HostService(store, runtime, profiles, {
       launcher: options.launcher ?? new WindowsTerminalLauncher(),
       credentials,
       localClaudeHome,
@@ -318,6 +348,7 @@ export async function startHost(options: StartHostOptions): Promise<RunningHost>
       claudeAccounts,
       channels,
       dsh,
+      antigravity: { setup: agySetup, runtime: agyRuntime, usage: agyUsage },
       // A Codex channel's address or key is fixed when its app-server starts: restart it, unless a session on it is busy.
       restartProfileServer: async (profileId) => {
         if (!manager?.handle(profileId)) return true;
@@ -329,6 +360,7 @@ export async function startHost(options: StartHostOptions): Promise<RunningHost>
     });
     // The features' and the runtimes' lines (a 停止 that did not take, a message that failed or hung…) into host.log.
     service.on("log", (line) => console.log(line));
+    agyRuntime.recover();
     http = await startHostServer({
       service,
       token,
@@ -404,6 +436,8 @@ export async function startHost(options: StartHostOptions): Promise<RunningHost>
         await finalHttp.close();
         await finalClaude.closeAll();
         await finalDsh.closeAll();
+        await agyRuntime.closeAll();
+        await agySetup.close();
         const s = finalManager ?? options.servers;
         if (keepServers) s?.detachAll?.();
         else await s?.stopAll?.();
@@ -416,6 +450,8 @@ export async function startHost(options: StartHostOptions): Promise<RunningHost>
   } catch (err) {
     await http?.close();
     await dsh?.closeAll();
+    await antigravity?.closeAll();
+    await antigravitySetup?.close();
     await manager?.stopAll();
     store?.close();
     release();

@@ -163,6 +163,17 @@ describe("remote files on A (step 3)", () => {
     await expect(readRemoteFile(roots, { taskId: "t", path: join(attachments, "att-other.png"), offset: 0 }, "A")).rejects.toThrow("不在任务的文件夹里");
   });
 
+  it("returns bytes of a typed conversation attachment without exposing arbitrary project PDFs", async () => {
+    const { root, attachments } = layout();
+    const path = join(attachments, "att-agy.pdf");
+    const document = Buffer.from("%PDF-1.4\nHello");
+    writeFileSync(path, document);
+    writeFileSync(join(root, "docs", "private.pdf"), document);
+    const roots: FileRoots = { root, attachments, attached: () => [{ written: path, at: path, mime: "application/pdf" }] };
+    expect(await readRemoteFile(roots, { taskId: "t", path, offset: 0, attachment: true }, "A")).toMatchObject({ kind: "attachment", data: document.toString("base64") });
+    await expect(readRemoteFile(roots, { taskId: "t", path: "docs/private.pdf", offset: 0, attachment: true }, "A")).rejects.toThrow("不能看程序和二进制文件");
+  });
+
   it("names a command's working directory by the task folder; keeps B's copies inside its folder", () => {
     const root = join(tmpdir(), "proj-x");
     const tool = { id: "i", sessionId: "s", seq: 1, createdAt: "", type: "tool", name: "shell", summary: "ls", status: "completed", cwd: join(root, "src") } as SessionItem;

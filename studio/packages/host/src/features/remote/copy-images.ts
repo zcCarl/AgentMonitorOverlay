@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
-import type { Attachment, Id, MessageImage, SessionItem } from "@amo-studio/protocol";
+import { ANTIGRAVITY_ATTACHMENT_MIMES, type Attachment, type Id, type MessageImage, type SessionItem } from "@amo-studio/protocol";
 import { HostError } from "../../core/shared.js";
 import type { RemoteContext } from "./grants.js";
 import type { RemoteFiles } from "./files.js";
@@ -90,13 +90,13 @@ export class CopyImages {
     let changed = false;
     const images = item.images.map((im): MessageImage => {
       if (!im.id || !(im.id in known)) {
-        if (im.id && !this.local(im.id)) this.fetch(taskId, item.id, im.id, im.path);
+        if (im.id && !this.local(im.id)) this.fetch(taskId, item.id, im.id, im.path, im.mime);
         return im;
       }
       const mineId = known[im.id];
       const a = mineId ? this.local(mineId) : null;
       changed = true;
-      return a ? { id: a.id, path: a.path } : { id: null, path: im.path };
+      return a ? { ...im, id: a.id, path: a.path } : { ...im, id: null };
     });
     return changed ? ({ ...item, images } as SessionItem) : item;
   }
@@ -106,14 +106,16 @@ export class CopyImages {
    * remembered for the task. A refusal is remembered too (null: not asked again by itself) and thrown; not reachable,
    * nothing is remembered and it is thrown.
    */
-  private fetchOne(taskId: Id, theirs: Id, path: string): Promise<Id | null> {
+  private fetchOne(taskId: Id, theirs: Id, path: string, media?: string): Promise<Id | null> {
     const had = this.fetching.get(theirs);
     if (had) return had;
     const ext = /\.[^./\\]+$/.exec(path)?.[0].toLowerCase() ?? "";
+    const document = media !== undefined && ANTIGRAVITY_ATTACHMENT_MIMES.includes(media);
     const run = this.files
-      .fetch(taskId, path)
+      .fetch(taskId, path, undefined, undefined, false, document)
       .then(
         (f) => {
+          if (document && f.kind === "attachment") return this.ctx.host.attachments.save(readFileSync(f.path), { name: basename(path), mime: media, document: true }).id;
           const mime = MIME[ext];
           return !mime || f.kind !== "image" ? null : this.ctx.host.attachments.save(readFileSync(f.path), { name: basename(path), mime }).id;
         },
@@ -140,8 +142,8 @@ export class CopyImages {
   }
 
   /** A picture of A's this computer does not have: fetched, kept as an attachment, the item put again. */
-  private fetch(taskId: Id, itemId: Id, theirs: Id, path: string): void {
-    void this.fetchOne(taskId, theirs, path).then(
+  private fetch(taskId: Id, itemId: Id, theirs: Id, path: string, mime?: string): void {
+    void this.fetchOne(taskId, theirs, path, mime).then(
       () => this.putAgain(taskId, itemId),
       // A refused it: the item shows its name (the refusal is remembered). Not reachable: the picture stays broken until
       // the person looks at it (request) or the item comes again.
@@ -171,7 +173,7 @@ export class CopyImages {
       const mine = known[im.id];
       if (mine && this.local(mine)) continue;
       try {
-        await this.fetchOne(taskId, im.id, im.path);
+        await this.fetchOne(taskId, im.id, im.path, im.mime);
       } catch (err) {
         failed ??= err;
       }
