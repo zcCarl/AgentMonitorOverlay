@@ -3,6 +3,7 @@ import { Feature } from "../../core/feature.js";
 import { liveDeskMembers, sameRetentionOwner } from "../../core/retention-scope.js";
 import { AUTO_ARCHIVED_KEY, PINNED_TASKS_KEY, readAutoArchived, readRetention, RETENTION_KEY } from "../../core/retention.js";
 import { HostError, SCHEDULER_TASK_KEY } from "../../core/shared.js";
+import { UnderArchive } from "./under.js";
 import { readClaudeCleanup, writeClaudeCleanup } from "../../runtime/claude/cleanup-setting.js";
 
 // 保留时间 (R4-19, 2026-12-08, plans/done/retention.md). The user: 「将 Studio 设置成比如说 60 天，然后 Claude 也会同步设置成
@@ -18,6 +19,9 @@ const breathe = () => new Promise<void>((r) => setImmediate(r));
 /** Still waiting for something, or at work: neither archived nor deleted. */
 const BUSY = new Set<Session["status"]>(["running", "awaiting-approval", "awaiting-answer", "awaiting-review"]);
 
+/** What still uses a session that is not at work itself; "member": only that it is in a live 小队. */
+export type SessionUse = "unsent" | "waiting" | "duty" | "lead" | "cowork" | "member";
+
 export class RetentionFeature extends Feature<"config" | "data" | "duty" | "sessions" | "tasks" | "teamRelay"> {
   private first: ReturnType<typeof setTimeout> | null = null;
   private daily: ReturnType<typeof setInterval> | null = null;
@@ -25,6 +29,8 @@ export class RetentionFeature extends Feature<"config" | "data" | "duty" | "sess
   private last: Promise<unknown> = Promise.resolve();
   /** Tests: another day. */
   now: () => number = Date.now;
+  /** 归档做完的子会话 (R5-4): by hand, not by these settings; here for `inUse`. */
+  readonly under = new UnderArchive(this.host, { inUse: (all) => this.inUse(all).sessions, now: () => this.now() });
 
   // ---- settings
 
@@ -132,23 +138,25 @@ export class RetentionFeature extends Feature<"config" | "data" | "duty" | "sess
   }
 
   /** The tasks and sessions something still uses: pinned, 工作台, 值守, a live 小队, a 协作, a question or message or draft waiting. */
-  private inUse(all: readonly Session[]): { tasks: Set<Id>; sessions: Set<Id> } {
+  private inUse(all: readonly Session[]): { tasks: Set<Id>; sessions: Map<Id, SessionUse> } {
     const tasks = new Set<Id>(this.read<Id[]>(PINNED_TASKS_KEY, []));
-    const sessions = new Set<Id>([...this.read<Id[]>(DRAFTS_KEY, []), ...this.f.sessions.inbox.waiting()]);
+    const sessions = new Map<Id, SessionUse>();
+    const use = (id: Id, why: SessionUse) => void ((sessions.get(id) ?? "member") === "member" && sessions.set(id, why));
+    for (const id of [...this.read<Id[]>(DRAFTS_KEY, []), ...this.f.sessions.inbox.waiting()]) use(id, "unsent");
     for (const id of [this.store.getKv(SCHEDULER_TASK_KEY)?.value, this.store.getKv("desk:task")?.value]) if (id) tasks.add(id);
     for (const i of this.f.duty.items()) {
-      if (i.setBy) sessions.add(i.setBy);
+      if (i.setBy) use(i.setBy, "duty");
       if (i.action.kind === "session" && i.action.taskId) tasks.add(i.action.taskId);
     }
-    for (const id of liveDeskMembers(this.store, all).keys()) sessions.add(id);
-    for (const j of this.f.teamRelay.cowork.joined()) sessions.add(j.sessionId);
+    for (const [id, why] of liveDeskMembers(this.store, all)) use(id, why);
+    for (const j of this.f.teamRelay.cowork.joined()) use(j.sessionId, "cowork");
     for (const d of this.store.listDecisions({ state: "open" })) {
-      sessions.add(d.sessionId);
+      use(d.sessionId, "waiting");
       if (d.taskId) tasks.add(d.taskId);
     }
     for (const m of this.store.listMail({ states: ["unread"] })) {
       if (m.to.kind === "task") tasks.add(m.to.taskId);
-      else if (m.to.kind === "session") sessions.add(m.to.sessionId);
+      else if (m.to.kind === "session") use(m.to.sessionId, "waiting");
     }
     return { tasks, sessions };
   }

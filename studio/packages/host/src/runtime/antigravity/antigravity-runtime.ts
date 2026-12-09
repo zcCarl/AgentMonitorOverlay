@@ -238,9 +238,12 @@ export class AntigravityRuntime extends RuntimeBase implements SessionRuntimeApi
 
   async archive(sessionId: Id): Promise<Session[]> {
     const archived = this.archiveTree(sessionId);
-    await Promise.all(archived.map((s) => this.release(s.id)));
+    await this.putAway(archived);
     return archived.map((s) => this.requireSession(s.id));
   }
+
+  async putAway(sessions: readonly Session[]): Promise<void> { await Promise.all(sessions.map((s) => this.release(s.id))); }
+  async takeBack(): Promise<void> {}
 
   async unarchive(sessionId: Id): Promise<Session[]> { return this.unarchiveTree(sessionId); }
 

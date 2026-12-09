@@ -1,4 +1,6 @@
 import { WorkbenchStatus } from "../workbench/WorkbenchStatus.js";
+import { ContextMenu } from "../lib/ContextMenu.js";
+import { ArchiveUnder, canArchiveUnder, RESTORE_IN_LIST } from "./ArchiveUnder.js";
 import { useEffect, useRef, useState, type JSX } from "react";
 import { buildSessionTree, type ModelProfile, type Session, type SessionNode, type Task, type Workspace } from "@amo-studio/protocol";
 import { shortModel } from "../lib/profiles.js";
@@ -36,6 +38,8 @@ interface SessionTreeProps {
   onSelect(id: string): void;
   link: HostLink;
   onRestore(id: string): void;
+  onRestoreAll(ids: string[]): void;
+  onArchive(id: string): void;
   /** Unread mail per session id. */
   unread?: ReadonlyMap<string, number>;
   /**
@@ -64,7 +68,7 @@ interface OrderCtl {
 }
 
 /** Left column of the task page: session tree (forks and subagents indented), new session, archived area. Shown or hidden as a whole by 会话 in the task head (2026-10-15). */
-export function SessionTree({ link: _link, task, sessions, workspaces, profiles, selected, busy, onSelect, onNewSession, onRestore, unread, onReorder, reorderBlocked }: SessionTreeProps) {
+export function SessionTree({ link, task, sessions, workspaces, profiles, selected, busy, onSelect, onNewSession, onRestore, onRestoreAll, onArchive, unread, onReorder, reorderBlocked }: SessionTreeProps) {
   // 拖拽排序 (2026-11-17): a new order shows at once; it stays until the sessions come back with it (or after a while).
   const [moved, setMoved] = useState<Record<string, number> | null>(null);
   const [orderNote, setOrderNote] = useState<string | null>(null);
@@ -83,6 +87,16 @@ export function SessionTree({ link: _link, task, sessions, workspaces, profiles,
   }, [sessions]); // eslint-disable-line react-hooks/exhaustive-deps
   // An archived subtree shows once, by its top-most archived session.
   const archivedRoots = sessions.filter((s) => s.archivedAt && !sessions.some((p) => p.id === s.parentId && p.archivedAt));
+  const groups = new Map<string, Session[]>();
+  if (!task.remote) for (const session of archivedRoots) {
+    const time = session.archivedAt!;
+    groups.set(time, [...(groups.get(time) ?? []), session]);
+  }
+  const batches = [...groups].filter(([, roots]) => roots.length > 1).sort(([a], [b]) => b.localeCompare(a));
+  const single = archivedRoots.filter((session) => !batches.some(([time]) => time === session.archivedAt));
+  const [openBatch, setOpenBatch] = useState<string | null>(null);
+  const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
+  const [tidy, setTidy] = useState<Session | null>(null);
   const [showArchived, setShowArchived] = useState(false);
   // The list's width, dragged at its right edge (2026-10-15).
   const listW = useDragWidth("amo.sessionListWidth", 236, 180, 480);
@@ -157,6 +171,41 @@ export function SessionTree({ link: _link, task, sessions, workspaces, profiles,
     return w ? (w.builtin === "common" ? "公共目录" : w.name) : null;
   };
 
+  const drawArchived = (s: Session) => {
+    const p = profile(s.profileId);
+    const modelText = (p && sessionModelName(storedChoices(p.id), s.options)) || shortModel(p);
+    const meta = [kindText(s, sessions), modelText].filter(Boolean).join(" · ");
+    return (
+      <div key={s.id} className="srow relative flex flex-col gap-0.75 w-auto min-w-0 [padding:8px_10px] border-0 [border-radius:var(--r-m)] bg-transparent [color:var(--text)] text-left [font:inherit] cursor-pointer [&:not(amo-x):not(amo-x)]:hover:[background:var(--chip)] [&:not(amo-x)]:[&[aria-current='true']]:[background:var(--selected)] [&[aria-current='true']]:[box-shadow:inset_2px_0_0_var(--border-strong)] [&.child::before]:[content:''] [&.child::before]:absolute [&.child::before]:-left-2 [&.child::before]:top-0 [&.child::before]:[bottom:50%] [&.child::before]:w-1.75 [&.child::before]:[border-left-width:1px] [&.child::before]:[border-left-style:solid] [&.child::before]:[border-left-color:var(--border)] [&.child::before]:[border-bottom-width:1px] [&.child::before]:[border-bottom-style:solid] [&.child::before]:[border-bottom-color:var(--border)] [&.child::before]:[border-bottom-left-radius:4px] [.tree-line_>_&.tree-row]:flex-1 [&:not(amo-x)]:[&.tree-row]:flex-row [&.tree-row]:items-center [&:not(amo-x):not(amo-x)]:[&.tree-row]:gap-2 [&.tree-row]:h-7.5 [&:not(amo-x):not(amo-x)]:[&.tree-row]:[padding:0_8px] [&:not(amo-x)]:[&.tree-row]:[box-shadow:none] [&.tree-row.child]:h-7 [&.tree-row[aria-current='true']]:[background:var(--selected)] [&.tree-row[aria-current='true']]:[box-shadow:none] [&.tree-row.child::before]:[content:none] archived-srow [.srow&]:flex-row [.srow&]:items-center [.srow&]:gap-1 [.srow&]:p-0 [.srow&]:cursor-default [&_.srow-open]:flex-1 [&_.srow-open]:min-w-0 [&_.srow-open]:flex [&:not(amo-x)]:[&_.srow-open]:flex-col [&:not(amo-x)]:[&_.srow-open]:gap-0.75 [&:not(amo-x)]:[&_.srow-open]:[padding:8px_10px] [&_.srow-open]:border-0 [&_.srow-open]:bg-transparent [&_.srow-open]:[color:inherit] [&_.srow-open]:text-left [&_.srow-open]:[font:inherit] [&:not(amo-x)]:[&_.srow-open]:cursor-pointer [&_.srow-open]:[opacity:0.62] [&:hover_.srow-open]:opacity-100 [&[aria-current='true']_.srow-open]:opacity-100 [&_.srow-actions]:absolute [&_.srow-actions]:right-1.5 [&_.srow-actions]:[top:50%] [&_.srow-actions]:[transform:translateY(-50%)] [&:not(amo-x)]:[&_.srow-actions]:hidden [&:not(amo-x):not(amo-x)]:[&_.srow-actions]:gap-0.5 [&:not(amo-x):not(amo-x)]:[&_.srow-actions]:p-0.5 [&_.srow-actions]:[border-radius:var(--r-m)] [&:not(amo-x)]:[&_.srow-actions]:[background:var(--panel)] [&_.srow-actions]:[box-shadow:0_1px_4px_var(--shadow-soft)] [&:hover_.srow-actions]:flex [&:focus-within_.srow-actions]:flex" aria-current={s.id === selected} data-testid="archived-row">
+        <button
+          type="button"
+          className="srow-open"
+          onClick={() => onSelect(s.id)}
+          title={`查看这个已归档的会话（只读）${s.archivedAt ? `
+y(s.archivedAt)} 归档` : ""}`}
+        >
+          <span className="srow-top flex items-center gap-2 min-w-0">
+            <ArchiveIcon size={13} />
+            <span className="srow-title [.archived-srow_&]:font-normal [.archived-srow_&]:[color:var(--text-dim)] [.archived-srow[aria-current='true']_&]:[color:var(--text)] [.archived-srow[aria-current='true']_&]:font-semibold flex-1 min-w-0 [font-size:var(--fs-body)] font-medium whitespace-nowrap overflow-hidden text-ellipsis [.srow[aria-current='true']_&]:font-semibold [.srow.tree-row_&]:[font-size:var(--fs-sm)] [.srow.tree-row:not(.child)_&]:font-semibold [&:not(amo-x)]:[.srow.tree-row.child_&]:font-normal [.srow.tree-row.child_&]:[color:var(--text)] [.srow.tree-row.child[aria-current='true']_&]:font-semibold">{s.title || "新会话"}</span>
+            <span className="srow-time flex-none text-[11px] [color:var(--text-faint)]">{relativeTime(s.archivedAt ?? s.updatedAt)}</span>
+          </span>
+          <span className="srow-meta flex items-center gap-1.5 min-w-0 pl-3.75 [font-size:var(--fs-cap)] [color:var(--text-faint)]">
+            <Mark profile={p} small />
+            <span className="srow-meta-text min-w-0 whitespace-nowrap overflow-hidden text-ellipsis">{[meta, "已归档"].filter(Boolean).join(" · ")}</span>
+          </span>
+        </button>
+        <span className="srow-actions">
+          <button type="button" className="link-btn" onClick={() => onSelect(s.id)}>
+            查看
+          </button>
+          <button type="button" className="link-btn primary" disabled={busy} onClick={() => onRestore(s.id)}>
+            恢复
+          </button>
+        </span>
+      </div>
+    );
+  };
+  const menuSession = menu ? live.find((session) => session.id === menu.id) : undefined;
   return (
     <>
     <aside className="session-list [flex:0_0_236px] [border-right:1px_solid_var(--border)] [padding:12px_10px] flex flex-col gap-0.5 overflow-y-auto [background:var(--panel-raised)]" aria-label="会话" style={{ flexBasis: listW.width }}>
@@ -179,7 +228,7 @@ export function SessionTree({ link: _link, task, sessions, workspaces, profiles,
       )}
 
       <div className="slist flex flex-col gap-0.5 [&.tree]:gap-0.25 tree" role="tree" aria-label="会话树">
-        <TreeLevel nodes={tree} all={live} elsewhere={elsewhere} depth={0} parentProfile={null} selected={selected} unread={unread} profileOf={profile} onSelect={onSelect} modelOf={modelOf} folded={folded} order={order} />
+        <TreeLevel nodes={tree} all={live} elsewhere={elsewhere} depth={0} parentProfile={null} selected={selected} unread={unread} profileOf={profile} onSelect={onSelect} modelOf={modelOf} folded={folded} order={order} {...(closed || task.remote ? {} : { onMenu: (id: string, x: number, y: number) => setMenu({ id, x, y }) })} />
       </div>
       {selectedLive && <SessionDetail session={selectedLive} all={live} project={elsewhere(selectedLive)} model={modelOf(selectedLive)} letters={unread?.get(selectedLive.id) ?? 0} />}
 
@@ -192,45 +241,36 @@ export function SessionTree({ link: _link, task, sessions, workspaces, profiles,
             <ArchiveIcon size={14} />
             已归档 {archivedRoots.length}
           </button>
-          {showArchived &&
-            archivedRoots.map((s) => {
-              const p = profile(s.profileId);
-              const modelText = (p && sessionModelName(storedChoices(p.id), s.options)) || shortModel(p);
-              const meta = [kindText(s, sessions), modelText].filter(Boolean).join(" · ");
-              return (
-                <div key={s.id} className="srow relative flex flex-col gap-0.75 w-auto min-w-0 [padding:8px_10px] border-0 [border-radius:var(--r-m)] bg-transparent [color:var(--text)] text-left [font:inherit] cursor-pointer [&:not(amo-x):not(amo-x)]:hover:[background:var(--chip)] [&:not(amo-x)]:[&[aria-current='true']]:[background:var(--selected)] [&[aria-current='true']]:[box-shadow:inset_2px_0_0_var(--border-strong)] [&.child::before]:[content:''] [&.child::before]:absolute [&.child::before]:-left-2 [&.child::before]:top-0 [&.child::before]:[bottom:50%] [&.child::before]:w-1.75 [&.child::before]:[border-left-width:1px] [&.child::before]:[border-left-style:solid] [&.child::before]:[border-left-color:var(--border)] [&.child::before]:[border-bottom-width:1px] [&.child::before]:[border-bottom-style:solid] [&.child::before]:[border-bottom-color:var(--border)] [&.child::before]:[border-bottom-left-radius:4px] [.tree-line_>_&.tree-row]:flex-1 [&:not(amo-x)]:[&.tree-row]:flex-row [&.tree-row]:items-center [&:not(amo-x):not(amo-x)]:[&.tree-row]:gap-2 [&.tree-row]:h-7.5 [&:not(amo-x):not(amo-x)]:[&.tree-row]:[padding:0_8px] [&:not(amo-x)]:[&.tree-row]:[box-shadow:none] [&.tree-row.child]:h-7 [&.tree-row[aria-current='true']]:[background:var(--selected)] [&.tree-row[aria-current='true']]:[box-shadow:none] [&.tree-row.child::before]:[content:none] archived-srow [.srow&]:flex-row [.srow&]:items-center [.srow&]:gap-1 [.srow&]:p-0 [.srow&]:cursor-default [&_.srow-open]:flex-1 [&_.srow-open]:min-w-0 [&_.srow-open]:flex [&:not(amo-x)]:[&_.srow-open]:flex-col [&:not(amo-x)]:[&_.srow-open]:gap-0.75 [&:not(amo-x)]:[&_.srow-open]:[padding:8px_10px] [&_.srow-open]:border-0 [&_.srow-open]:bg-transparent [&_.srow-open]:[color:inherit] [&_.srow-open]:text-left [&_.srow-open]:[font:inherit] [&:not(amo-x)]:[&_.srow-open]:cursor-pointer [&_.srow-open]:[opacity:0.62] [&:hover_.srow-open]:opacity-100 [&[aria-current='true']_.srow-open]:opacity-100 [&_.srow-actions]:absolute [&_.srow-actions]:right-1.5 [&_.srow-actions]:[top:50%] [&_.srow-actions]:[transform:translateY(-50%)] [&:not(amo-x)]:[&_.srow-actions]:hidden [&:not(amo-x):not(amo-x)]:[&_.srow-actions]:gap-0.5 [&:not(amo-x):not(amo-x)]:[&_.srow-actions]:p-0.5 [&_.srow-actions]:[border-radius:var(--r-m)] [&:not(amo-x)]:[&_.srow-actions]:[background:var(--panel)] [&_.srow-actions]:[box-shadow:0_1px_4px_var(--shadow-soft)] [&:hover_.srow-actions]:flex [&:focus-within_.srow-actions]:flex" aria-current={s.id === selected} data-testid="archived-row">
-                  <button
-                    type="button"
-                    className="srow-open"
-                    onClick={() => onSelect(s.id)}
-                    title={`查看这个已归档的会话（只读）${s.archivedAt ? `
-${formatDay(s.archivedAt)} 归档` : ""}`}
-                  >
-                    <span className="srow-top flex items-center gap-2 min-w-0">
-                      <ArchiveIcon size={13} />
-                      <span className="srow-title [.archived-srow_&]:font-normal [.archived-srow_&]:[color:var(--text-dim)] [.archived-srow[aria-current='true']_&]:[color:var(--text)] [.archived-srow[aria-current='true']_&]:font-semibold flex-1 min-w-0 [font-size:var(--fs-body)] font-medium whitespace-nowrap overflow-hidden text-ellipsis [.srow[aria-current='true']_&]:font-semibold [.srow.tree-row_&]:[font-size:var(--fs-sm)] [.srow.tree-row:not(.child)_&]:font-semibold [&:not(amo-x)]:[.srow.tree-row.child_&]:font-normal [.srow.tree-row.child_&]:[color:var(--text)] [.srow.tree-row.child[aria-current='true']_&]:font-semibold">{s.title || "新会话"}</span>
-                      <span className="srow-time flex-none text-[11px] [color:var(--text-faint)]">{relativeTime(s.archivedAt ?? s.updatedAt)}</span>
-                    </span>
-                    <span className="srow-meta flex items-center gap-1.5 min-w-0 pl-3.75 [font-size:var(--fs-cap)] [color:var(--text-faint)]">
-                      <Mark profile={p} small />
-                      <span className="srow-meta-text min-w-0 whitespace-nowrap overflow-hidden text-ellipsis">{[meta, "已归档"].filter(Boolean).join(" · ")}</span>
-                    </span>
-                  </button>
-                  <span className="srow-actions">
-                    <button type="button" className="link-btn" onClick={() => onSelect(s.id)}>
-                      查看
-                    </button>
-                    <button type="button" className="link-btn primary" disabled={busy} onClick={() => onRestore(s.id)}>
-                      恢复
-                    </button>
-                  </span>
+          {showArchived && batches.map(([time, roots]) => {
+            const ids = sessions.filter((session) => session.archivedAt === time).map((session) => session.id);
+            const opened = openBatch === time;
+            return (
+              <div key={time} className="rounded-md border border-border bg-muted/40 px-2 py-1.5 text-xs" data-testid="archived-batch">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-muted-foreground">{formatDay(time)}</span>
+                  <span>一起归档了 {ids.length} 个</span>
+                  <button type="button" className="link-btn" aria-expanded={opened} onClick={() => setOpenBatch(opened ? null : time)} data-testid="archived-batch-open">{opened ? "收起" : "展开"}</button>
+                  {!closed && <button type="button" className="link-btn primary" disabled={busy} onClick={() => onRestoreAll(ids)} data-testid="archived-batch-restore">全部恢复</button>}
                 </div>
-              );
-            })}
+                {roots.filter((session) => opened || session.id === selected).map(drawArchived)}
+              </div>
+            );
+          })}
+          {showArchived && single.map(drawArchived)}
         </div>
       )}
     </aside>
     {listW.handle("调整会话列表宽度")}
+    {menu && menuSession && (
+      <ContextMenu at={menu} label="会话" onClose={() => setMenu(null)} testId="session-row-menu">
+        {canArchiveUnder(menuSession, live) && (
+          <button type="button" role="menuitem" onClick={() => { setTidy(menuSession); setMenu(null); }} data-testid="session-row-archive-under">归档做完的子会话…</button>
+        )}
+        <button type="button" role="menuitem" className="menu-danger" onClick={() => { setMenu(null); onArchive(menuSession.id); }} disabled={busy} data-testid="session-row-archive">归档会话</button>
+      </ContextMenu>
+    )}
+    {tidy && <ArchiveUnder link={link} session={tidy} restoreWhere={RESTORE_IN_LIST} onArchived={(ids) => { if (selected && ids.includes(selected)) onSelect(tidy.id); }} onClose={() => setTidy(null)} />}
+
     </>
   );
 }
@@ -291,6 +331,7 @@ function TreeLevel({
   modelOf,
   folded,
   order,
+  onMenu,
 }: {
   nodes: readonly SessionNode[];
   all: readonly Session[];
@@ -304,6 +345,7 @@ function TreeLevel({
   modelOf(s: Session): string;
   folded: { has(id: string): boolean; toggle(id: string): void };
   order: OrderCtl | null;
+  onMenu?(id: string, x: number, y: number): void;
 }) {
   const duty = useDuty();
   // 拖拽排序: this level's sessions, the only ones a session of it changes places with.
@@ -368,6 +410,12 @@ function TreeLevel({
                 aria-level={depth + 1}
                 title={[s.title || "新会话", [kind, modelOf(s), look.label, relativeTime(s.updatedAt)].join(" · "), starter ? `由「${starter.title || "新会话"}」开的，单独归档` : "", forkedFrom ? `${forkedFrom}${peer ? "，平级会话，单独归档" : ""}` : "", project ? `在项目「${project}」里工作（和任务的项目不同）` : "", order && level.length > 1 ? "拖动可以调整顺序（同一层里），Alt ↑ / ↓ 也行" : ""].filter(Boolean).join("\n")}
                 onClick={() => onSelect(s.id)}
+                onContextMenu={(event) => {
+                  if (!onMenu) return;
+                  event.preventDefault();
+                  event.stopPropagation();
+                  onMenu(s.id, event.clientX, event.clientY);
+                }}
                 draggable={!!order && level.length > 1}
                 onDragStart={(e) => {
                   if (!order) return;
@@ -461,7 +509,7 @@ function TreeLevel({
             </div>
             {open && node.children.length > 0 && (
               <div className={depth + 1 >= MAX_INDENT ? "tree-children flex flex-col gap-0.25 ml-3.5 pl-1.75 [border-left:1px_solid_var(--border)] [&.flat]:ml-0 [&.flat]:pl-0 [&.flat]:[border-left:0] flat" : "tree-children flex flex-col gap-0.25 ml-3.5 pl-1.75 [border-left:1px_solid_var(--border)] [&.flat]:ml-0 [&.flat]:pl-0 [&.flat]:[border-left:0]"} role="group">
-                <TreeLevel nodes={node.children} all={all} elsewhere={elsewhere} depth={depth + 1} parentProfile={s.profileId} selected={selected} unread={unread} profileOf={profileOf} onSelect={onSelect} modelOf={modelOf} folded={folded} order={order} />
+                <TreeLevel nodes={node.children} all={all} elsewhere={elsewhere} depth={depth + 1} parentProfile={s.profileId} selected={selected} unread={unread} profileOf={profileOf} onSelect={onSelect} modelOf={modelOf} folded={folded} order={order} {...(onMenu ? { onMenu } : {})} />
               </div>
             )}
           </div>

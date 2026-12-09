@@ -23,6 +23,7 @@ export * from "./cli.js";
 export * from "./datamgmt.js";
 export * from "./archive-under.js";
 export * from "./retention.js";
+export * from "./archive-under.js";
 export * from "./channels.js";
 export * from "./model-icons.js";
 export * from "./antigravity.js";

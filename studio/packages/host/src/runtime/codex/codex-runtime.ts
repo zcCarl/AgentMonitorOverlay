@@ -419,7 +419,12 @@ export class CodexRuntime extends RuntimeBase {
   /** Archives the session with its forks and subagents, and archives their threads. */
   async archive(sessionId: Id): Promise<Session[]> {
     const changed = this.archiveTree(sessionId);
-    for (const s of changed) {
+    await this.putAway(changed);
+    return changed;
+  }
+
+  async putAway(sessions: readonly Session[]): Promise<void> {
+    for (const s of sessions) {
       if (!s.runtimeRef || s.kind === "sub") continue;
       try {
         const handle = await this.handleFor(s.profileId);
@@ -428,12 +433,16 @@ export class CodexRuntime extends RuntimeBase {
         this.emit("log", `thread/archive failed for ${s.id}: ${String(err)}`);
       }
     }
-    return changed;
   }
 
   async unarchive(sessionId: Id): Promise<Session[]> {
     const changed = this.unarchiveTree(sessionId);
-    for (const s of changed) {
+    await this.takeBack(changed);
+    return changed;
+  }
+
+  async takeBack(sessions: readonly Session[]): Promise<void> {
+    for (const s of sessions) {
       if (!s.runtimeRef || s.kind === "sub") continue;
       try {
         const handle = await this.handleFor(s.profileId);
@@ -443,7 +452,6 @@ export class CodexRuntime extends RuntimeBase {
         this.emit("log", `thread/unarchive failed for ${s.id}: ${String(err)}`);
       }
     }
-    return changed;
   }
 
   async forget({ ref, profileId }: CliRecord): Promise<void> {

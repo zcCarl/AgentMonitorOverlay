@@ -9,6 +9,7 @@ import type { CliRoutes } from "./cli.js";
 import type { DataRoutes } from "./datamgmt.js";
 import type { UnderRoutes } from "./archive-under.js";
 import type { AutoArchived, RetentionRoutes } from "./retention.js";
+import type { UnderRoutes } from "./archive-under.js";
 import type { DutyRoutes } from "./duty.js";
 import type { WorkbenchBotRoutes } from "./workbench-bots.js";
 import type { PermissionRoutes } from "./permissions.js";
@@ -771,6 +772,7 @@ export interface HostRoutes
     RemoteRoutes,
     UnderRoutes,
     RetentionRoutes,
+    UnderRoutes,
     ViewPackRoutes,
     WorkbenchBotRoutes {
   "GET /api/state": { req: void; res: StateSnapshot };

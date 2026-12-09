@@ -38,6 +38,7 @@ export function SessionHead({
   forkRuntime = session.runtime,
   forkOff,
   onArchive,
+  onArchiveUnder,
   onError,
   onBindTodo,
   onCowork,
@@ -256,6 +257,9 @@ ${dir}` : ""}` : `在公共目录里运行${dir ? `：${dir}` : ""}`} data-testi
             <button type="button" role="menuitem" title="把这个会话拉进 AMO 中转上的一个协作：它以你的 AI 的身份在里面回复、提问、写白板" onClick={pick(onCowork)} data-testid="session-cowork">
               拉进协作…
             </button>
+          )}
+          {onArchiveUnder && (
+            <button type="button" role="menuitem" title="选择已完成的子会话并一次归档" onClick={pick(onArchiveUnder)} data-testid="session-archive-under">归档做完的子会话…</button>
           )}
           {onCopyRef && (
             <button type="button" role="menuitem" title="复制一行「Studio 会话「名」 studio:设备号:会话id（任务 …）」，贴给 AI 或别人，让对方知道说的是哪个会话" onClick={pick(onCopyRef)} data-testid="session-copy-ref">

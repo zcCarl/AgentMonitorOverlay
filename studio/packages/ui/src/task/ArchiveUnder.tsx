@@ -1,3 +1,4 @@
+import { Button } from "../orca/components/ui/button.js";
 import { useCallback, useEffect, useState } from "react";
 import { hasUnder, underChosen, underOld, UNDER_DAYS, UNDER_DAYS_DEFAULT, UNDER_HOLDS, type Session, type UnderEntry } from "@amo-studio/protocol";
 import { call, HostApiError, type HostLink } from "../host/client.js";
@@ -108,26 +109,26 @@ export function ArchiveUnder({ link, session, restoreWhere, onArchived, onClose 
     return [e.keep === "fork" ? "分支" : e.kind === "main" ? "委派会话" : "", ended].filter(Boolean).join(" · ");
   };
   const row = (e: UnderEntry) => (
-    <label key={e.id} className={e.hold ? "ah-row under-row off" : "ah-row under-row"} data-testid="under-row" data-session-id={e.id}>
+    <label key={e.id} className={e.hold ? "ah-row under-row off grid grid-cols-[auto_auto_minmax(70px,1fr)_minmax(0,auto)_auto] items-center gap-2 px-3 py-1.5 text-xs hover:bg-accent/60 [&.off]:text-muted-foreground [&_input]:accent-primary" : "ah-row under-row grid grid-cols-[auto_auto_minmax(70px,1fr)_minmax(0,auto)_auto] items-center gap-2 px-3 py-1.5 text-xs hover:bg-accent/60 [&.off]:text-muted-foreground [&_input]:accent-primary"} data-testid="under-row" data-session-id={e.id}>
       <input type="checkbox" checked={chosen.has(e.id)} disabled={!!e.hold || busy} onChange={(ev) => tick([e], ev.target.checked)} />
-      <span className="tree-icon">{KIND_ICON[e.kind === "main" ? "delegated" : e.kind]}</span>
-      <span className="ah-title" title={e.title}>
+      <span className="tree-icon text-muted-foreground [&_svg]:size-3.5 [&_svg]:fill-none [&_svg]:stroke-current">{KIND_ICON[e.kind === "main" ? "delegated" : e.kind]}</span>
+      <span className="ah-title min-w-0 overflow-hidden text-ellipsis whitespace-nowrap" title={e.title}>
         {e.title || "新会话"}
       </span>
-      <span className="ah-reason">{note(e)}</span>
-      <span className="ah-time" title={new Date(e.at).toLocaleString()}>
+      <span className="ah-reason min-w-0 overflow-hidden text-ellipsis text-muted-foreground">{note(e)}</span>
+      <span className="ah-time whitespace-nowrap text-muted-foreground tabular-nums" title={new Date(e.at).toLocaleString()}>
         {e.hold ? dayOf(e.at) : timeOf(e.at)}
       </span>
     </label>
   );
   const head = (key: string, name: string, text: string, bad = 0) => (
-    <button type="button" className="under-open" aria-expanded={isOpen(key)} onClick={() => setOpened(new Map(opened).set(key, !isOpen(key)))} data-testid="under-day">
-      <span className="archived-caret" aria-hidden="true">
+    <button type="button" className="under-open flex flex-1 flex-wrap items-center gap-x-2 gap-y-1 rounded-md px-1.5 py-1 text-left text-xs text-muted-foreground hover:bg-accent" aria-expanded={isOpen(key)} onClick={() => setOpened(new Map(opened).set(key, !isOpen(key)))} data-testid="under-day">
+      <span className="archived-caret w-2.5" aria-hidden="true">
         {isOpen(key) ? "▾" : "▸"}
       </span>
-      <span className="ah-group-name">{name}</span>
+      <span className="ah-group-name font-medium text-foreground">{name}</span>
       <span>{text}</span>
-      {bad > 0 && <span className="under-bad">{bad} 个出错或中断</span>}
+      {bad > 0 && <span className="under-bad text-destructive">{bad} 个出错或中断</span>}
     </button>
   );
 
@@ -136,7 +137,7 @@ export function ArchiveUnder({ link, session, restoreWhere, onArchived, onClose 
     const recent = all.length - stuck;
     const next = [...UNDER_DAYS].reverse().find((d) => d !== null && days !== null && d < days && free(d).length) ?? (days !== null && free(null).length ? null : undefined);
     return (
-      <div className="under-empty" data-testid="under-empty">
+      <div className="under-empty flex flex-col items-start gap-2 rounded-md border border-border bg-muted/30 p-3 text-sm text-muted-foreground" data-testid="under-empty">
         没有可以归档的子会话。
         {all.length > 0 && `现在有 ${all.length} 个：${[recent && days !== null ? `${recent} 个在 ${days} 天内动过` : "", stuck ? `${stuck} 个在跑、在等你或还在用` : ""].filter(Boolean).join("，")}。`}
         {next !== undefined && (
@@ -149,7 +150,7 @@ export function ArchiveUnder({ link, session, restoreWhere, onArchived, onClose 
   };
 
   return (
-    <Modal portal className="archive-helper archive-under" labelledBy="archive-under-title" testId="archive-under" busy={busy} onClose={onClose}>
+    <Modal portal className="archive-helper archive-under flex w-[min(720px,calc(100vw-32px))] max-w-full flex-col gap-3" labelledBy="archive-under-title" testId="archive-under" busy={busy} onClose={onClose}>
       <div className="modal-head">
         <span className="modal-title" id="archive-under-title">
           归档做完的子会话
@@ -160,7 +161,7 @@ export function ArchiveUnder({ link, session, restoreWhere, onArchived, onClose 
         </button>
       </div>
       {done ? (
-        <div className="ah-done under-done" role="status" data-testid="under-done">
+        <div className="ah-done under-done flex flex-col items-start gap-2 rounded-md border border-border bg-muted/30 p-3 text-sm text-foreground" role="status" data-testid="under-done">
           <span>
             已归档 {done.ids.length} 个子会话，还留着 {all.length} 个。
             {done.skipped > 0 && `有 ${done.skipped} 个刚刚又动了，没归档。`}
@@ -179,9 +180,9 @@ export function ArchiveUnder({ link, session, restoreWhere, onArchived, onClose 
         </div>
       ) : (
         <>
-          <p className="settings-hint">挑出很久没动静的子会话，一次归档。「{session.title || "新会话"}」自己不动；归档的还能打开、恢复。</p>
-          <div className="ah-age" role="radiogroup" aria-label="多久没动静">
-            <span className="ah-label">多久没动静</span>
+          <p className="settings-hint m-0 text-sm text-muted-foreground">挑出很久没动静的子会话，一次归档。「{session.title || "新会话"}」自己不动；归档的还能打开、恢复。</p>
+          <div className="ah-age flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="多久没动静">
+            <span className="ah-label mr-1 text-xs text-muted-foreground">多久没动静</span>
             {UNDER_DAYS.map((d) => (
               <button key={String(d)} type="button" role="radio" className="chip" aria-checked={days === d} aria-pressed={days === d} disabled={busy} onClick={() => pickDays(d)} data-testid={`under-age-${d ?? "any"}`}>
                 {ageLabel(d)}
@@ -191,8 +192,8 @@ export function ArchiveUnder({ link, session, restoreWhere, onArchived, onClose 
           {entries && !shown.length && empty()}
           {shown.length > 0 && (
             <>
-              <div className="ah-tools">
-                <span className="ah-count" data-testid="under-count">
+              <div className="ah-tools flex flex-wrap items-center gap-1.5">
+                <span className="ah-count text-xs text-muted-foreground" data-testid="under-count">
                   能归档 {shown.length} 个，勾了 {chosen.size} 个{held.length > 0 && `；另有 ${held.length} 个不动`}
                 </span>
                 <span className="spacer" />
@@ -206,12 +207,12 @@ export function ArchiveUnder({ link, session, restoreWhere, onArchived, onClose 
                   全不选
                 </button>
               </div>
-              <div className="ah-list under-list" data-testid="under-list">
+              <div className="ah-list under-list max-h-[min(45vh,410px)] overflow-auto rounded-md border border-border" data-testid="under-list">
                 {[...groups].map(([day, list]) => {
                   const n = list.filter((e) => chosen.has(e.id)).length;
                   return (
-                    <div key={day} className="under-group">
-                      <div className="ah-group-head under-head">
+                    <div key={day} className="under-group border-b border-border last:border-b-0">
+                      <div className="ah-group-head under-head flex items-center gap-2 bg-muted/40 px-3 [&_input]:accent-primary">
                         <input
                           type="checkbox"
                           checked={n === list.length}
@@ -229,9 +230,9 @@ export function ArchiveUnder({ link, session, restoreWhere, onArchived, onClose 
                   );
                 })}
                 {held.length > 0 && (
-                  <div className="under-group">
-                    <div className="ah-group-head under-head">
-                      <span className="under-nobox" />
+                  <div className="under-group border-b border-border last:border-b-0">
+                    <div className="ah-group-head under-head flex items-center gap-2 bg-muted/40 px-3 [&_input]:accent-primary">
+                      <span className="under-nobox w-3.5" />
                       {head(STAYS, "不动的", `${held.length} 个`)}
                     </div>
                     {isOpen(STAYS) && held.map(row)}
@@ -243,19 +244,19 @@ export function ArchiveUnder({ link, session, restoreWhere, onArchived, onClose 
         </>
       )}
       {error && (
-        <span className="form-error" role="alert">
+        <span className="form-error text-sm text-destructive" role="alert">
           {error}
         </span>
       )}
-      <div className="ah-foot">
+      <div className="ah-foot flex flex-wrap justify-end gap-2">
         <span className="spacer" />
         <button type="button" className="btn-ghost" disabled={busy} onClick={onClose}>
           {done ? "关闭" : "取消"}
         </button>
         {!done && (
-          <button type="button" className="btn-danger" disabled={busy || !chosen.size} onClick={() => void archive()} data-testid="under-archive">
+          <Button variant="destructive" disabled={busy || !chosen.size} onClick={() => void archive()} data-testid="under-archive">
             {busy && entries ? "归档中…" : chosen.size ? `归档选中的 ${chosen.size} 个` : "归档"}
-          </button>
+          </Button>
         )}
       </div>
     </Modal>

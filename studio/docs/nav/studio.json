@@ -13,7 +13,8 @@
         { "label": "Orca 设置页", "path": "studio/packages/ui/src/settings/RetentionSection.tsx", "anchor": "export function RetentionSection" },
         { "label": "Antigravity 记录", "path": "studio/packages/host/src/runtime/antigravity/forget.ts", "anchor": "export function forgetAntigravityConversation" }
       ],
-      "related": ["studio.settingsMisc", "host.store"]
+      "related": ["studio.settingsMisc", "host.store"],
+      "next": ["studio/packages/host/src/features/retention/retention.test.ts"]
     },
     {
       "id": "host.structure",

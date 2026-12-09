@@ -36,6 +36,7 @@ import { ArchiveIcon, formatDay, TaskArchivedDialog } from "./Archived.js";
 import { BackButton } from "../shell/BackButton.js";
 import { PopMenu, STATUS_DOT, StatusMenu, TaskMeta, TopicPicker, below, useGitBranch, type Anchor } from "./TaskHead.js";
 import { COLUMN_NAMES } from "../lib/status.js";
+import { ArchiveUnder, canArchiveUnder, RESTORE_IN_LIST } from "./ArchiveUnder.js";
 import { SessionBanners, SessionHead } from "./SessionHead.js";
 import { DescriptionDialog } from "./DescriptionDialog.js";
 import { canBindTodo, loadTodoForBind, TodoBindDialog, type TodoBindTarget } from "./TodoBindDialog.js";
@@ -274,9 +275,13 @@ export function TaskPage({ link, task, sessions, tasks = [task], workspaces, top
       setSessionsHiddenState(false);
       setSelected(s.id);
     });
+  const [archiveUnder, setArchiveUnder] = useState<Session | null>(null);
   const restore = (id: string) => run(() => call(link, "POST /api/sessions/:id/unarchive", { id }), () => setSelected(id));
+  const restoreAll = (ids: string[]) => run(() => call(link, "POST /api/sessions/restore", {}, { ids }), (r) => setToast({ text: `已恢复 ${r.restored} 个会话` }));
   const archive = (id: string) =>
-    run(() => call(link, "POST /api/sessions/:id/archive", { id }), () => {
+    run(() => call(link, "POST /api/sessions/:id/archive", { id }), (gone) => {
+      // Another row of the list, by its right-click: the one in front stays.
+      if (id !== selected && !gone.some((s) => s.id === selected)) return;
       const next = own.find((s) => !s.archivedAt && s.id !== id && s.parentId !== id);
       setSelected(next?.id ?? null);
     });
@@ -780,6 +785,8 @@ export function TaskPage({ link, task, sessions, tasks = [task], workspaces, top
             onReorder={(order) => call(link, "PUT /api/tasks/:id/session-order", { id: task.id }, { order })}
             reorderBlocked={orderOff}
             onRestore={(id) => void restore(id)}
+            onRestoreAll={(ids) => void restoreAll(ids)}
+            onArchive={(id) => void archive(id)}
             unread={unread}
           />
         )}
@@ -804,6 +811,7 @@ export function TaskPage({ link, task, sessions, tasks = [task], workspaces, top
               {...(forkRuntime ? { forkRuntime } : {})}
               {...(forkOff || copy?.blocked ? { forkOff: forkOff ?? copy!.blocked! } : {})}
               onArchive={() => void archive(head.id)}
+              {...(canArchiveUnder(head, own) ? { onArchiveUnder: () => setArchiveUnder(head) } : {})}
               onError={showError}
               {...(!copy && canBindTodo() ? { onBindTodo: () => bindTodo({ taskId: task.id, taskTitle: task.title, sessionId: head.id, sessionTitle: head.title }) } : {})}
               {...(!copy && !head.archivedAt && head.kind !== "sub" ? { onCowork: () => setCoworking(head.id) } : {})}
@@ -938,6 +946,7 @@ export function TaskPage({ link, task, sessions, tasks = [task], workspaces, top
         />
         )}
       </div>
+      {archiveUnder && <ArchiveUnder link={link} session={archiveUnder} restoreWhere={RESTORE_IN_LIST} onClose={() => setArchiveUnder(null)} />}
       {archivedBox && (
         <TaskArchivedDialog
           title={task.title || "未命名任务"}
