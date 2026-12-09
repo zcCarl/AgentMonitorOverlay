@@ -1,4 +1,5 @@
 import type { AccountUsage, ApprovalDecision, Attachment, Id, McpApply, ModelProfile, ProfileChoices, QuestionReply, Session, SessionItem, SessionOptions, SlashCommandList, SlashCommandResult } from "@amo-studio/protocol";
+import type { CliRecord } from "../../core/purging.js";
 import type { Store } from "../../store/store.js";
 import { withDelivery } from "../items.js";
 import { profileGone } from "../profiles.js";
@@ -12,6 +13,7 @@ export interface AntigravityRuntimeOptions extends NativeOptions {
   profiles: readonly ModelProfile[];
   usage?: (accountId: string, refresh: boolean) => Promise<AccountUsage | AccountUsage[] | null>;
   cachedUsage?: (accountId: string) => AccountUsage | AccountUsage[] | null;
+  forget?: (accountId: string, ref: string) => void;
   attachment?: (id: Id) => Attachment | undefined;
   stopGraceMs?: number;
   now?: () => Date;
@@ -238,6 +240,12 @@ export class AntigravityRuntime extends RuntimeBase implements SessionRuntimeApi
   }
 
   async unarchive(sessionId: Id): Promise<Session[]> { return this.unarchiveTree(sessionId); }
+
+  async forget({ profileId, ref }: CliRecord): Promise<void> {
+    const accountId = /^antigravity:([0-9a-f-]{36})$/i.exec(profileId)?.[1];
+    if (!accountId || !this.options.forget) throw new Error("找不到这条 Antigravity 记录对应的 Studio 账号");
+    this.options.forget(accountId, ref);
+  }
 
   async respondApproval(sessionId: Id, approvalId: string, decision: ApprovalDecision): Promise<void> {
     this.requireSession(sessionId);

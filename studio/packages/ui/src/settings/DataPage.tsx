@@ -115,7 +115,7 @@ export function DataPage({ link }: { link: HostLink }) {
     <section className="settings-section flex flex-col gap-2 pt-3 [border-top:1px_solid_var(--border)] [.settings-page_>_&:first-child]:[border-top:none] [.settings-page_>_&:first-child]:pt-0 [.models-detail_>_&:first-of-type]:[border-top:none] [.models-detail_>_&:first-of-type]:pt-0 [.channel-page_>_&:first-child]:[border-top:none] [.channel-page_>_&:first-child]:pt-0 [&_>_.chips]:justify-start" aria-label="数据管理">
       <span className="settings-heading [font-family:var(--font-display)] font-bold">数据管理</span>
       <span className="settings-hint text-[12.5px] [color:var(--text-dim)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [.feature-has_li_&]:block [.feature-has_li_&]:mt-0.5 [.channel-endpoint_&]:wrap-anywhere [&.error]:[color:var(--error)] [.remote-group-title_+_&]:[border-top:none] [.remote-security-who_&]:font-normal [.remote-pair-list_>_&]:[padding:8px_0]">
-        已归档的项目、专题、任务和会话。恢复后回到原处；彻底删除后找不回来。项目文件夹里的文件，以及 Codex、Claude Code 自己保存的对话记录，都不会被删除。
+        已归档的项目、专题、任务和会话。恢复后回到原处；彻底删除后找不回来。项目文件夹里的文件不会被删除；Codex、Gemini、DeepSeek 自己保存的对话记录删不删，看上面的开关。
       </span>
       <div role="radiogroup" aria-label="类型" className="chips">
         {FILTERS.map((f) => (
@@ -169,7 +169,7 @@ export function DataPage({ link }: { link: HostLink }) {
           <ul className="confirm-risks m-0 pl-4.5 flex flex-col gap-1.5 [font-size:var(--fs-sm)] [line-height:var(--lh)] [color:var(--text)] [&_code]:[font-family:var(--font-code)] [&_code]:text-[12px] [&_code]:[padding:0_4px] [&_code]:[border-radius:4px] [&_code]:[background:var(--code-bg)] [&_code]:wrap-anywhere">
             <li>一起删除：{takes(confirm.summary)}。</li>
             {confirm.entry.kind === "workspace" && <li>只删除 Studio 里的记录（任务、会话、批注、文件标记），项目文件夹本身和里面的文件不动。</li>}
-            <li>Codex、Claude Code 自己保存的对话记录不会被删除。</li>
+            <li>{confirm.summary.records ? `Codex、Gemini、DeepSeek 那边的 ${confirm.summary.records} 份对话记录也一起删除；Claude Code 自己保存的不删。` : "Codex、Claude Code 自己保存的对话记录不会被删除。"}</li>
             <li>删除后不能恢复。</li>
           </ul>
         </ConfirmDialog>

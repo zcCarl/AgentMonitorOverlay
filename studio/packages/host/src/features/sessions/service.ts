@@ -3,6 +3,7 @@ import { experimentalEnabled, inTurn, isCommon, type ModelOption, type Subsessio
 import type { SendMode, SendOptions } from "../../runtime/runtime.js";
 import type { TerminalHandle } from "../../terminal/launcher.js";
 import { HostError, isRemoteCopy, optionValue, boundedText, TERMINAL_TOKEN_ENV } from "../../core/shared.js";
+import { notPurging } from "../../core/purging.js";
 import { Feature } from "../../core/feature.js";
 import { roleUpdate } from "../../core/role.js";
 import { tracksHint } from "../../core/tracks.js";
@@ -286,6 +287,7 @@ export class SessionsFeature extends Feature<"attachments" | "collab" | "config"
 
   async unarchive(sessionId: Id): Promise<Session[]> {
     this.requireSession(sessionId);
+    notPurging(this.store, sessionId);
     return this.wrap(() => this.runtime.unarchive(sessionId));
   }
 

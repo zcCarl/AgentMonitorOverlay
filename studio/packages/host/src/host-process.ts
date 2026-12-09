@@ -11,6 +11,7 @@ import { ClaudeRuntime } from "./runtime/claude/claude-runtime.js";
 import { ClaudeAccounts } from "./runtime/claude/accounts.js";
 import { CLAUDE_CODE_MISSING, findClaudeCode } from "./runtime/claude/executable.js";
 import { DshRuntime } from "./runtime/dsh/dsh-runtime.js";
+import { forgetAntigravityConversation } from "./runtime/antigravity/forget.js";
 import { AntigravityRuntime } from "./runtime/antigravity/antigravity-runtime.js";
 import { AntigravitySetup } from "./runtime/antigravity/setup.js";
 import { AntigravityUsage } from "./runtime/antigravity/usage.js";
@@ -367,6 +368,7 @@ export async function startHost(options: StartHostOptions): Promise<RunningHost>
           return undefined;
         }
       },
+      forget: (accountId, ref) => forgetAntigravityConversation(join(options.dataDir, "antigravity", "profiles"), accountId, ref),
       usage: (accountId, refresh) => agyUsage.get(accountId, refresh),
       cachedUsage: (accountId) => agyUsage.cached(accountId),
     });
@@ -377,6 +379,7 @@ export async function startHost(options: StartHostOptions): Promise<RunningHost>
       launcher: options.launcher ?? new WindowsTerminalLauncher(),
       credentials,
       localClaudeHome,
+      claudeHome: paths.claudeHome,
       claudeConfigFile: options.claudeConfigFile ?? personClaudeConfig(localClaudeHome, !!options.localClaudeHome || !!(options.claudeBaseEnv ?? process.env).CLAUDE_CONFIG_DIR?.trim()),
       ...(options.codexEnv?.CODEX_HOME ? { codexHome: options.codexEnv.CODEX_HOME } : {}),
       claudeAccounts,
@@ -428,6 +431,7 @@ export async function startHost(options: StartHostOptions): Promise<RunningHost>
     if (options.remote) service.remote.start(options.remote);
     // 值守 (2026-10-31): its clock runs in every Host; without items it does nothing.
     service.duty.start();
+    service.retention.start();
     const info: HostInfo = { url: http.url, port: http.port, pid: process.pid, startedAt: new Date().toISOString() };
     writeFileSync(paths.info, JSON.stringify(info, null, 2));
 
@@ -465,6 +469,7 @@ export async function startHost(options: StartHostOptions): Promise<RunningHost>
         stopped = true;
         clearInterval(pruning);
         service.duty.stop();
+        service.retention.stop();
         service.teamRelay.stop();
         service.remote.stop();
         service.teamLink.stop();

@@ -5,7 +5,8 @@ import { codexThreadParams, profileGone, type CodexConfig } from "../profiles.js
 import { McpIdentities } from "../../mcp/identity.js";
 import { codexAutoCompactConfig } from "../compact.js";
 import { CODEX_DEFAULT_PERMISSION, codexPermission, codexPermissions } from "../choices.js";
-import { RuntimeBase, STOP_GRACE_MS, type ForkSpec, type RuntimeEvents, type SendOptions } from "../runtime.js";
+import type { CliRecord } from "../../core/purging.js";
+import { RecordInUse, RuntimeBase, STOP_GRACE_MS, type ForkSpec, type RuntimeEvents, type SendOptions } from "../runtime.js";
 import { withDelivery } from "../items.js";
 import type { CodexServerHandle } from "./server-manager.js";
 import { codexUsage, isTokenExpired, reviewTarget, STANDARD_TIER, toModelOption, type CodexModel, type CodexSkill, type GetAccountRateLimitsResponse } from "./account.js";
@@ -434,6 +435,20 @@ export class CodexRuntime extends RuntimeBase {
       }
     }
     return changed;
+  }
+
+  async forget({ ref, profileId }: CliRecord): Promise<void> {
+    // Any Codex server will do when the profile is gone: they share one Codex home.
+    const profile = this.options.profiles.find((p) => p.id === profileId && p.runtime === "codex") ?? this.options.profiles.find((p) => p.runtime === "codex");
+    if (!profile) throw new Error("no Codex profile");
+    const handle = await this.handleFor(profile.id);
+    try {
+      await handle.client.request("thread/delete", { threadId: ref });
+    } catch (err) {
+      const message = String(err);
+      if (/still references/i.test(message)) throw new RecordInUse(message);
+      if (!/not found|no rollout/i.test(message)) throw err;
+    }
   }
 
   /** Answers a pending approval. Throws if it was already answered here or elsewhere. */

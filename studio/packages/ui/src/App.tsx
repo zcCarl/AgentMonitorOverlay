@@ -22,6 +22,8 @@ import { useFocusToggle } from "./shell/StudioChrome.js";
 import { OrcaWindowControls, SidebarToolbar, TitlebarLeft } from "./shell/StudioChrome.js";
 import { LoadingSpinner } from "./orca/components/ui/LoadingSpinner.js";
 import { withOrigin, type View, type ViewContext } from "./shell/views.js";
+import { AutoArchiveNotice } from "./shell/AutoArchiveNotice.js";
+import { useDraftReport } from "./shell/draftReport.js";
 import { readPlace, savePlace } from "./shell/lastPlace.js";
 import type { SearchHit } from "./shell/search.js";
 import { VIEWS } from "./features.js";
@@ -127,6 +129,7 @@ export function App() {
   // 远程 (2026-10-29): the top bar's button — 「远程 · N 在线」, a dot while something waits.
   const remoteState = useRemote(host.kind === "ready" ? host.link : null);
   // 值守 (2026-10-31): kept live for the top bar, its dialog and the marks on tasks and sessions.
+  useDraftReport(host.kind === "ready" ? host.link : null);
   useDutyWatch(host.kind === "ready" ? host.link : null);
   const duty = useDuty();
   const [dutyOpen, setDutyOpen] = useState(false);
@@ -351,6 +354,7 @@ export function App() {
       {/* 2026-10-29: × only hides the window; Studio and the sessions go on in the tray (完全退出 is in the tray's menu). */}
       <OrcaWindowControls closeTitle="关闭窗口（Studio 留在托盘里，会话继续；完全退出在托盘图标的右键菜单里）" />
       <HostErrorToast />
+      {settings?.autoArchived && <AutoArchiveNotice link={link} info={settings.autoArchived} />}
       {settingsOpen && (
         <SettingsDialog
           key={settingsOpen.at}

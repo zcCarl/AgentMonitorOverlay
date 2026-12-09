@@ -87,6 +87,11 @@ export const KV_KEYS: readonly KvKey[] = [
   { key: "remote.asks.hidden", scope: "global", owner: "features/remote/requests.ts", what: "藏起来的开任务请求" },
   { key: "remote.dismissed", scope: "global", owner: "features/remote/copies.ts", what: "不再显示的远程任务副本" },
   { key: "remote.images", scope: "global", owner: "features/remote/copy-images.ts", what: "远程会话里的图片 → 本机的附件" },
+  { key: "retention.settings", scope: "global", owner: "core/retention.ts", what: "设置 → 数据管理 → 保留时间：自动归档、自动删除、Claude 的天数（R4-19）" },
+  { key: "retention.focus-pins", scope: "global", owner: "core/retention.ts", what: "主窗口上报的 Focus 置顶任务，自动归档和自动删除跳过它们" },
+  { key: "retention.drafts", scope: "global", owner: "features/retention/service.ts", what: "输入框里有没发的草稿的会话 id（界面报来的，只有 id）；从没报过就不自动归档、删除" },
+  { key: "retention.auto-archived", scope: "global", owner: "core/retention.ts", what: "自动归档了、列表里还在提示的任务" },
+  { key: "data.purging", scope: "global", owner: "core/purging.ts", what: "彻底删除还没做完的：要删的东西和要清的图片，Host 中途停了下次启动接着删（R4-15）" },
   // Per session, task, project: deleted with it (Store.purge)
   { key: "role-stamp:", scope: "session", owner: "core/role.ts", what: "会话上次看到的角色卡" },
   { key: "workbench-bot-role:", scope: "task", owner: "core/workbench-bot-role.ts", what: "供旧版 Host 读取的任务角色副本" },

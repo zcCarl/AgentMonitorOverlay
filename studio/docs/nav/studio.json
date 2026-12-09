@@ -2,6 +2,20 @@
   "schemaVersion": 1,
   "topics": [
     {
+      "id": "studio.retention",
+      "label": "数据管理、保留时间与自动归档",
+      "aliases": ["保留时间", "自动归档", "自动删除", "彻底删除", "cleanupPeriodDays"],
+      "category": "host",
+      "purpose": "设置 → 数据管理按天数自动归档、删除和同步 Claude Code 保留时间。保存前预览，后台按当前状态重查，跳过仍有工作、草稿或置顶的任务与会话。选择一起删除运行时记录后，只清理已经彻底删除的 Studio 会话。",
+      "anchors": [
+        { "label": "保留策略", "path": "studio/packages/host/src/features/retention/service.ts", "anchor": "export class RetentionFeature" },
+        { "label": "可恢复的分批删除", "path": "studio/packages/host/src/features/datamgmt/service.ts", "anchor": "export class DataFeature" },
+        { "label": "Orca 设置页", "path": "studio/packages/ui/src/settings/RetentionSection.tsx", "anchor": "export function RetentionSection" },
+        { "label": "Antigravity 记录", "path": "studio/packages/host/src/runtime/antigravity/forget.ts", "anchor": "export function forgetAntigravityConversation" }
+      ],
+      "related": ["studio.settingsMisc", "host.store"]
+    },
+    {
       "id": "host.structure",
       "label": "Host 进程和 feature 框架",
       "aliases": ["Host", "HostService", "feature", "Feature<", "FEATURES", "feature-deps", "host-process", "常驻后台"],

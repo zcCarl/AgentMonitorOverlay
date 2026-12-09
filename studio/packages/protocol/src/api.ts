@@ -8,6 +8,7 @@ import type { ChatFileRoutes } from "./chatfiles.js";
 import type { CliRoutes } from "./cli.js";
 import type { DataRoutes } from "./datamgmt.js";
 import type { UnderRoutes } from "./archive-under.js";
+import type { AutoArchived, RetentionRoutes } from "./retention.js";
 import type { DutyRoutes } from "./duty.js";
 import type { WorkbenchBotRoutes } from "./workbench-bots.js";
 import type { FileRoutes } from "./files.js";
@@ -445,6 +446,8 @@ export interface StudioSettings {
   navSections: NavSection[];
   /** 设置 → 子会话 (2026-10-26): notes on models as sub-sessions, for the main model. */
   subsessionNotes: SubsessionNote[];
+  /** 自动归档 (R4-19): what it took, for the task list's 撤销; null or absent: nothing to show. */
+  autoArchived?: AutoArchived | null;
 }
 
 /**
@@ -765,6 +768,7 @@ export interface HostRoutes
     QuestionRoutes,
     RemoteRoutes,
     UnderRoutes,
+    RetentionRoutes,
     ViewPackRoutes,
     WorkbenchBotRoutes {
   "GET /api/state": { req: void; res: StateSnapshot };
