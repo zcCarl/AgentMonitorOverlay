@@ -49,13 +49,14 @@ interface WorkbenchProps {
   nav?: { canBack: boolean; canForward: boolean; go(dir: -1 | 1): void };
   /** The app's mark (AMO 娘's while she is the 桌宠). */
   mark?: string | undefined;
+  leadButton?: ReactNode;
   /** The sidebar's foot (Orca's SidebarToolbar); `inline`: the same tools in the status bar while the sidebar is hidden. */
   toolbar(inline: boolean): ReactNode;
   /** The status bar's segments (值守, 远程). */
   status: Pick<Parameters<typeof StatusBar>[0], "duty" | "remote">;
 }
 
-export function WorkbenchShell({ visible: shown, context, route, views, live, needs, onActivateView, onSearch, onDuty, overlayOpen, nav, mark, toolbar, status }: WorkbenchProps) {
+export function WorkbenchShell({ visible: shown, context, route, views, live, needs, onActivateView, onSearch, onDuty, overlayOpen, nav, mark, toolbar, status, leadButton }: WorkbenchProps) {
   const [layout, dispatch] = useReducer(dockReducer, null, () => readDock(readStoredJson(STORAGE), pageTab(route, context.scope)));
   const [navShown, setNavShown] = useState(() => readStored(SIDEBAR) !== "hidden");
   const navWidth = useDragWidth("amo.workbench.navWidth", 244, 170, 390);
@@ -274,6 +275,12 @@ export function WorkbenchShell({ visible: shown, context, route, views, live, ne
           const shown = session ?? state.sessions.find((item) => item.taskId === view.taskId && !item.archivedAt);
           return { name: session?.title || task?.title || "会话", icon: session ? "chat" : "task", ...(shown ? { status: shown.status } : {}) };
         }
+        if (view.kind === "desk") return { name: "工作台", icon: "overview" };
+        if (view.kind === "squad") {
+          const squad = state.squads?.find((item) => item.id === view.squadId);
+          const session = state.sessions.find((item) => item.id === view.sessionId);
+          return { name: squad?.name || "小队", icon: "squad", ...(session ? { status: session.status } : {}) };
+        }
         if (view.kind === "new") return { name: "新建任务", icon: "plus" };
         if (view.kind === "canvas") return { name: "画布", icon: "canvas" };
         if (view.kind === "panorama") return { name: "全景", icon: "overview" };
@@ -325,9 +332,9 @@ export function WorkbenchShell({ visible: shown, context, route, views, live, ne
         const def = views.find((item) => item.kind === view.kind) as ViewDef<typeof view.kind> | undefined;
         if (!def) return <p className="placeholder [padding:32px_24px] [color:var(--text-dim)] flex flex-col gap-3 items-start [.remote-modal_>_&]:flex-1 [.remote-modal_>_&]:min-h-0 [.remote-modal_>_&]:overflow-y-auto [.remote-modal_>_&]:pr-1">该页面已在设置中关闭。</p>;
         const pageContext: ViewContext = {
-          ...context, scope: target.scope,
+          ...context, scope: target.scope, front: visible && shown,
           setView: (next) => {
-            if (view.kind === "new" && next.kind === "task") close(paneId, tab.id);
+            if (view.kind === "new" && (next.kind === "task" || next.kind === "squad" || next.kind === "desk")) close(paneId, tab.id);
             open(pageTab(withOrigin(next, view), target.scope), paneId);
           },
           dock: { focused: focused && shown, onSession: (sessionId, itemId) => {
@@ -374,7 +381,7 @@ export function WorkbenchShell({ visible: shown, context, route, views, live, ne
               <div data-app-left-column="" data-orca="" className="flex min-h-0 shrink-0 flex-col" style={{ width: navWidth.width }}>
                 <div className="titlebar-left" style={{ width: "100%" }}>{titlebarLeft(false)}</div>
                 <div className="flex min-h-0 flex-1">
-                  <WorkbenchNav context={context} {...(active ? { activeId: active.id, activeTarget: active.target } : {})} panorama={views.some((item) => item.kind === "panorama")}
+                  <WorkbenchNav context={context} {...(active ? { activeId: active.id, activeTarget: active.target } : {})} panorama={views.some((item) => item.kind === "panorama")} leadButton={leadButton}
                     onOpen={open} onOpenRight={openRight} canOpenRight={canOpenRight} onOverlayChange={setNavOverlay}
                     onSearch={onSearch} onManageProjects={() => setProjectsOpen("manage")} onAddProject={() => setProjectsOpen("add")} onDuty={onDuty} needs={needs} footer={toolbar(false)} />
                 </div>

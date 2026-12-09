@@ -24,3 +24,25 @@ html.focus-mode, html.focus-mode body, html.bot-mode, html.bot-mode body { backg
 .focus-panel.alerting { border-color: var(--focus-alert); box-shadow: 0 2px 7px var(--shadow), 0 0 0 3px color-mix(in srgb, var(--focus-alert) 32%, transparent); }
 .focus-panel.passthrough { background: color-mix(in srgb, var(--overlay-strong) 82%, transparent); }
 }
+
+/* Focus's squad and tracked-session rows. */
+.focus-squad { padding: 4px 6px 6px; border: 1px solid var(--border); border-radius: 3px; }
+.focus-squad-head { display: flex; align-items: center; gap: 6px; }
+.focus-squad-fold { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 6px; padding: 3px 2px; border: none; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.focus-squad-fold:disabled { cursor: default; }
+.focus-squad-chev { flex: none; width: 10px; font-size: 11px; color: var(--text-dim); }
+.focus-squad-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-display); font-weight: 600; }
+.focus-squad-words { flex: none; display: inline-flex; gap: 8px; }
+.focus-squad-words .focus-st { min-width: 0; }
+.focus-squad-open { flex: none; height: 24px; padding: 0 8px; font-size: 12px; }
+.focus-squad .focus-subs { padding: 0 0 2px 10px; }
+.focus-squad-line > .focus-sub-row { flex: 1; min-width: 0; }
+.focus-squad-line:hover .focus-pin { opacity: 1; }
+.focus-tracked-stuck { gap: 8px; padding: 0 10px 8px; font-size: 12px; color: var(--error-text); }
+.focus-tracked-stuck > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.focus-reply { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px; padding: 0 10px 10px; }
+.focus-reply textarea { flex: 1; min-width: 0; box-sizing: border-box; padding: 4px 8px; border: 1px solid var(--border-strong); border-radius: 3px; background: var(--panel); color: var(--text); font: inherit; font-size: 13px; line-height: 18px; resize: none; }
+.focus-reply textarea:focus { outline: none; border-color: var(--primary); }
+.focus-reply .focus-btn:disabled { opacity: 0.5; cursor: default; }
+.focus-reply .focus-error { flex-basis: 100%; }
+.focus-notice-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; white-space: pre-line; overflow-wrap: anywhere; }

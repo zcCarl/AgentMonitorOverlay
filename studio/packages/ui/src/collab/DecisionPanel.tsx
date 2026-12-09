@@ -7,6 +7,16 @@ import { PENDING } from "../chat/questions/look.js";
 
 /** Open decision requests across all tasks, kept live. */
 export function useOpenDecisions(link: HostLink) {
+  const open = useOpenCards(link);
+  return useMemo(() => open.filter((d) => !d.notice), [open]);
+}
+
+export function useNotices(link: HostLink) {
+  const open = useOpenCards(link);
+  return useMemo(() => open.filter((d) => d.notice), [open]);
+}
+
+function useOpenCards(link: HostLink) {
   const [open] = useLiveResource<readonly DecisionRequest[]>(
     {
       load: () => call(link, "GET /api/decisions", {}, undefined, { state: "open" }),

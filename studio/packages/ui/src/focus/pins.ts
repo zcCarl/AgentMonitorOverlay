@@ -1,3 +1,4 @@
+import { useStoredIds } from "../lib/storedIds.js";
 import type { Session, Task } from "@amo-studio/protocol";
 import { needsPerson } from "../lib/status.js";
 import { hangsUnderOf } from "../lib/sessionSeen.js";
@@ -34,4 +35,18 @@ export function ranFor(since: string, now: number): string {
   const m = Math.floor(s / 60);
   if (m < 60) return `已跑 ${m} 分钟`;
   return `已跑 ${Math.floor(m / 60)} 小时 ${m % 60} 分`;
+}
+
+export const TRACKED_KEY = "amo.focusTracked";
+export const TRACKED_FOLDED_KEY = "amo.focusTrackedFolded";
+
+export function useTracked() {
+  const tasks = useStoredIds(PINNED_KEY);
+  const own = useStoredIds(TRACKED_KEY);
+  return {
+    tasks,
+    own,
+    has: (s: Pick<Session, "id" | "taskId">) => s.taskId ? tasks.has(s.taskId) : own.has(s.id),
+    toggle: (s: Pick<Session, "id" | "taskId">) => s.taskId ? tasks.toggle(s.taskId) : own.toggle(s.id),
+  };
 }

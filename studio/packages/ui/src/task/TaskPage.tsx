@@ -1,3 +1,4 @@
+import { MakeLeadDialog, SquadSessionDialog } from "../desk/SquadStart.js";
 import { useEffect, useRef, useState } from "react";
 import { REMOTE_KINDS, REMOTE_ORDER_SINCE, REMOTE_TRACKS_SINCE, isCommon, remoteHeldTasks, taskRefText, type Annotation, type ChecklistItem, type ModelProfile, type NewSessionInput, type Session, type SessionOptions, type Task, type TaskColumn, type TodoView, type Topic, type Workspace } from "@amo-studio/protocol";
 import { call, HostApiError, type HostLink, type Passage } from "../host/client.js";
@@ -66,6 +67,8 @@ const readFlag = (key: string): boolean => readStored(key) === "1";
 const writeFlag = (key: string, on: boolean): void => writeStored(key, on ? "1" : "0");
 
 interface TaskPageProps {
+  squads?: readonly import("@amo-studio/protocol").SquadView[] | undefined;
+  onSquadJump?(squadId: string, sessionId: string): void;
   link: HostLink;
   task: Task;
   sessions: readonly Session[];
@@ -92,7 +95,7 @@ interface TaskPageProps {
 type Toast = { text: string; command?: string; error?: boolean } | null;
 
 /** Task page: session tree | conversation with composer. Annotations and the scratchpad join in stage 2. */
-export function TaskPage({ link, task, sessions, tasks = [task], workspaces, topics = [], profiles, checklist = [], initialSessionId, passage, restoreScroll, justCreated = false, dock, backLabel = "看板", onBack }: TaskPageProps) {
+export function TaskPage({ link, task, sessions, tasks = [task], workspaces, topics = [], profiles, checklist = [], initialSessionId, passage, restoreScroll, justCreated = false, dock, backLabel = "看板", onBack, squads, onSquadJump }: TaskPageProps) {
   const own = sessions.filter((s) => s.taskId === task.id);
   // The first live session; in an archived task (or one whose sessions are all archived), the latest archived one.
   const firstSession = () => own.find((s) => !s.archivedAt) ?? [...own].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
@@ -128,6 +131,8 @@ export function TaskPage({ link, task, sessions, tasks = [task], workspaces, top
     navHistory.pickSession(task.id, session.id);
   }, [task.id, session?.id, dockFocused]);
   const settings = useSettings(link);
+  const [squading, setSquading] = useState<{ lead: string } | "new" | null>(null);
+  const deskEnabled = settings?.experimentalFeatures.includes("desk") ?? false;
   const sessionData = useSessionData(link, session?.id ?? null);
   const { items, annotations, annotationRefs } = sessionData;
   // The model by name ("GPT-6.1 Sol", "Opus 5.5"), also when it is the profile's default.
@@ -734,6 +739,12 @@ export function TaskPage({ link, task, sessions, tasks = [task], workspaces, top
           }}
         />
       )}
+      {squading === "new" && <SquadSessionDialog link={link} task={task} profiles={profiles} onClose={() => setSquading(null)}
+        onStarted={(squad, started) => { setSquading(null); onSquadJump?.(squad.id, started.id); }} />}
+      {squading && squading !== "new" && own.some((s) => s.id === squading.lead) && (
+        <MakeLeadDialog link={link} session={own.find((s) => s.id === squading.lead)!} onClose={() => setSquading(null)}
+          onDone={(squad) => { setSquading(null); onSquadJump?.(squad.id, squad.lead.sessionId); }} />
+      )}
       {todoBind && <TodoBindDialog view={todoBind.view} target={todoBind.target} onClose={() => setTodoBind(null)} />}
       <PlanBanner link={link} plans={plans} tasks={tasks} workspaces={workspaces} profiles={profiles} />
       <RelayBanner link={link} relays={relays} tasks={tasks} />
@@ -777,6 +788,10 @@ export function TaskPage({ link, task, sessions, tasks = [task], workspaces, top
             <SessionHead
               link={link}
               session={head}
+              {...(deskEnabled && !copy && !task.archivedAt && head.kind === "main" && !head.archivedAt ? { menu: [
+                { label: "设为小队领队…", testId: "session-make-lead", run: () => setSquading({ lead: head.id }) },
+                { label: "起小队…", testId: "session-start-squad", run: () => setSquading("new") },
+              ] } : {})}
               topicId={task.topicId}
               model={[shortModel(profile(head.profileId)), modelText].filter(Boolean).join(" · ")}
               {...(sessionProject !== undefined ? { project: sessionProject } : {})}
@@ -837,6 +852,8 @@ export function TaskPage({ link, task, sessions, tasks = [task], workspaces, top
             />
           )}
           <SessionThread
+            squads={squads}
+            {...(onSquadJump ? { onSquadJump } : {})}
             link={link}
             task={task}
             session={session}

@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import {
   ArrowLeft, ArrowRight, ArrowUp, Bot, CalendarClock, ChevronDown, ChevronRight, CircleCheck, Clock, Columns2, Ellipsis, FileText, Folder,
   FolderGit2, FolderPlus, GitBranch, Globe, Inbox, LayoutDashboard, LayoutGrid, ListTodo, MessageSquare, Monitor,
-  PanelLeft, PanelRight, PenTool, Plus, Rows2, Search, Server, SlidersHorizontal, SquareCheckBig, SquareTerminal, X,
+  PanelLeft, PanelRight, PenTool, Plus, Rows2, Search, Server, SlidersHorizontal, SquareCheckBig, SquareTerminal, Users, X,
   type LucideIcon,
 } from "lucide-react";
 
@@ -32,6 +32,7 @@ const icons = {
   time: Clock,
   file: FileText,
   bots: Bot,
+  squad: Users,
   sources: Inbox,
   search: Search,
   tasks: ListTodo,

@@ -533,6 +533,12 @@ if (!app.requestSingleInstanceLock() || quitAsked(process.argv)) {
     trace?.note("focus", on === true ? "sizing on" : "sizing off");
     if (testMode) (globalThis as { __amoFocusSizing?: boolean }).__amoFocusSizing = on === true;
   });
+  ipcMain.on("amo:focus-typing", (event, on: unknown) => {
+    if (!focusWindow || event.sender !== focusWindow.webContents) return;
+    setFocusActivatable(focusWindow, on === true);
+    if (on === true && !testMode) focusWindow.focus();
+    trace?.note("focus", on === true ? "typing on" : "typing off");
+  });
   ipcMain.on("amo:focus-resize", (event, phase: unknown) => {
     if (!focusWindow || event.sender !== focusWindow.webContents || (phase !== "start" && phase !== "move" && phase !== "end")) return;
     resizeFocus?.(phase);
@@ -550,10 +556,11 @@ if (!app.requestSingleInstanceLock() || quitAsked(process.argv)) {
     if (t?.settings === "remote") mainWindow.webContents.send("amo:navigate", { taskId: "", settings: "remote" });
     else if (t?.show !== true) {
       const taskId = typeof t?.taskId === "string" ? t.taskId : "";
-      const passage = taskId && typeof t?.sessionId === "string" ? passageOf(t.passage) : null;
+      const sessionId = typeof t?.sessionId === "string" ? t.sessionId : "";
+      const passage = sessionId ? passageOf(t.passage) : null;
       // 画布审阅 (2026-10-27): a topic's canvas, with a question there to open.
       const topic = !taskId && typeof t?.topicId === "string" && t.topicId ? { topicId: t.topicId, ...(typeof t.calloutId === "string" && t.calloutId ? { calloutId: t.calloutId } : {}) } : {};
-      mainWindow.webContents.send("amo:navigate", { taskId, ...(taskId && typeof t?.sessionId === "string" ? { sessionId: t.sessionId } : {}), ...(passage ? { passage } : {}), ...topic });
+      mainWindow.webContents.send("amo:navigate", { taskId, ...(sessionId ? { sessionId } : {}), ...(passage ? { passage } : {}), ...topic });
     }
     if (testMode) {
       const g = globalThis as { __amoMainShown?: number };

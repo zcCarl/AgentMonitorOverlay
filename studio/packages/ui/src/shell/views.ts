@@ -16,14 +16,16 @@ export type View =
   /** 全景 (设置 → 测试功能, 2026-11-01): the topic in scope as a tilted map, one lane per task. */
   | { kind: "panorama" }
   /** `remote` (远程创建, 2026-10-29): opened in 「在别的设备上」 with that device picked. */
-  | { kind: "new"; topicId?: string; back?: View; remote?: { account: string; device: string } }
+  | { kind: "desk" }
+  | { kind: "squad"; squadId: string; sessionId?: string; nav?: number; passage?: Passage; scroll?: ReadPlace }
+  | { kind: "new"; desk?: boolean; squad?: boolean; topicId?: string; back?: View; remote?: { account: string; device: string } }
   /**
    * `created`: opened right after the task was made (its session list starts folded). `passage`: a bookmarked passage
    * of `sessionId` to scroll to and flash (书签). `scroll`: where its conversation was read (后退 back to it).
    */
   | { kind: "task"; taskId: string; sessionId?: string; nav?: number; back?: View; created?: boolean; passage?: Passage; scroll?: ReadPlace };
 
-const BACK_LABEL: Partial<Record<View["kind"], string>> = { board: "看板", canvas: "画布", panorama: "全景" };
+const BACK_LABEL: Partial<Record<View["kind"], string>> = { board: "看板", canvas: "画布", panorama: "全景", desk: "工作台", squad: "小队" };
 
 /** Where a page's "←" goes and what it says: the page it came from when that is the board, a canvas or 全景, else the board. */
 export function backTo(back: View | undefined): { view: View; label: string } {
@@ -36,7 +38,7 @@ export function backTo(back: View | undefined): { view: View; label: string } {
  */
 export function withOrigin(next: View, current: View): View {
   if ((next.kind !== "task" && next.kind !== "new") || next.back) return next;
-  const origin = current.kind === "board" || current.kind === "canvas" || current.kind === "panorama" ? current : current.kind === "task" || current.kind === "new" ? current.back : undefined;
+  const origin = current.kind === "board" || current.kind === "canvas" || current.kind === "panorama" || current.kind === "desk" || current.kind === "squad" ? current : current.kind === "task" || current.kind === "new" ? current.back : undefined;
   return origin ? { ...next, back: origin } : next;
 }
 
@@ -60,6 +62,8 @@ export interface ViewContext {
   disabled: readonly OptionalFeature[];
   /** Features being tried out that are turned on (设置 → 测试功能). */
   experimental: readonly ExperimentalFeature[];
+  /** True only for the active tab of a visible pane. */
+  front?: boolean;
   dock?: { focused: boolean; onSession(sessionId: string | null, itemId?: string): void };
   setView(view: View): void;
 }

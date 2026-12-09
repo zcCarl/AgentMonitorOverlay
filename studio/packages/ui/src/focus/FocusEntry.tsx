@@ -106,7 +106,7 @@ export function FocusEntry({
 }
 
 /** The session's latest content and what can be done about it; `children` adds actions (取消置顶). */
-export function FocusDetail({ link, session, onDone, children }: { link: HostLink; session: Session; onDone?(): void; children?: ReactNode }) {
+export function FocusDetail({ link, session, onDone, children, max, words }: { link: HostLink; session: Session; onDone?(): void; children?: ReactNode; max?: number; words?: string | undefined }) {
   // Its latest only: what is pending sits at the end (a long session's whole log was 10 MB, 2026-10-24).
   const { items } = useSessionItems(link, session.id, FOCUS_TAIL);
   const { text, approval } = latestSnippet(items);
@@ -128,7 +128,7 @@ export function FocusDetail({ link, session, onDone, children }: { link: HostLin
   return (
     <div className="focus-detail [padding:0_10px_10px_10px] flex flex-col gap-2">
       <span className="focus-snippet [font-family:var(--font-code)] text-[12px] [line-height:1.55] [color:var(--code-text-dim)] [background:var(--code-bg)] [border:1px_solid_var(--border)] [border-radius:2px] [padding:6px_8px] whitespace-pre-wrap [word-break:break-word] max-h-45 overflow-y-auto" data-testid="focus-snippet">
-        {text || "（还没有内容）"}
+        {(words ?? (max ? text.slice(0, max) : text)) || "（还没有内容）"}
       </span>
       {error && (
         <span className="focus-error text-[12px] [color:var(--error-text)]" role="alert">

@@ -12,6 +12,8 @@ import { cn } from "../orca/lib/class-names.js";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../orca/components/ui/tooltip.js";
 import { boardTab, pageTab, type WorkbenchTab } from "./dock.js";
 import { WorkbenchStatus } from "./WorkbenchStatus.js";
+import { NavSquads } from "../squads/NavSquads.js";
+import { renameSquad } from "../squads/parts.js";
 import { useWorkbenchRowActions } from "./useWorkbenchRowActions.js";
 import { RowSelectionBox, WorkbenchArchiveSelection, WorkbenchSessionMenu, WorkbenchTaskMenu } from "./WorkbenchNavMenus.js";
 
@@ -31,6 +33,7 @@ function readFolded(): Set<string> {
 
 interface NavProps {
   context: ViewContext;
+  leadButton?: ReactNode;
   activeId?: string;
   /** What the active tab shows: a task tab keeps its id while its session changes (dock.ts, "open"). */
   activeTarget?: WorkbenchTab["target"];
@@ -76,8 +79,10 @@ function SectionHeader({ title, actions }: { title: string; actions?: ReactNode 
   );
 }
 
-export function WorkbenchNav({ context, activeId, activeTarget, onOpen, onOpenRight, canOpenRight, onOverlayChange, onSearch, onManageProjects, onAddProject, onDuty, needs, panorama = false, footer }: NavProps) {
+export function WorkbenchNav({ context, activeId, activeTarget, onOpen, onOpenRight, canOpenRight, onOverlayChange, onSearch, onManageProjects, onAddProject, onDuty, needs, panorama = false, footer, leadButton }: NavProps) {
   const { state, scope } = context;
+  const desk = context.experimental.includes("desk");
+  const currentSquad = activeTarget?.kind === "page" && activeTarget.view.kind === "squad" ? activeTarget.view.squadId : null;
   const actions = useWorkbenchRowActions(context, onOpen);
   useEffect(() => {
     onOverlayChange(actions.overlayOpen);
@@ -268,6 +273,10 @@ export function WorkbenchNav({ context, activeId, activeTarget, onOpen, onOpenRi
         {navRow({ current: false, icon: CalendarClock, label: "值守", onClick: onDuty })}
         {tabRow({ id: "sources", target: { kind: "sources" } }, Inbox, "外部任务")}
         {tabRow(pageTab({ kind: "canvas" }, scope), PenTool, "画布", undefined, "nav-canvas")}
+        {desk && <div className="flex items-center gap-1 [&>button:first-child]:min-w-0 [&>button:first-child]:flex-1">
+          {tabRow(pageTab({ kind: "desk" }, { kind: "all" }), LayoutGrid, "工作台", undefined, "nav-desk")}
+          {leadButton}
+        </div>}
         {panorama && tabRow(pageTab({ kind: "panorama" }, scope), MapIcon, "全景", undefined, "nav-panorama")}
       </div>
       <SectionHeader title="项目" actions={<>
@@ -284,6 +293,10 @@ export function WorkbenchNav({ context, activeId, activeTarget, onOpen, onOpenRi
         {projects.length === 0 && remote.length === 0 && (
           <button type="button" className={cn(NAV_ROW, NAV_ROW_IDLE, "mt-1")} onClick={onAddProject}><FolderPlus className="size-4 shrink-0 opacity-70" strokeWidth={1.75} /><span>添加项目</span></button>
         )}
+        {desk && <NavSquads squads={state.squads ?? []} sessions={state.sessions} current={currentSquad}
+          onOpen={(squadId) => onOpen(pageTab({ kind: "squad", squadId }, { kind: "all" }))}
+          onNew={() => onOpen(pageTab({ kind: "new", squad: true }, { kind: "all" }))}
+          onRename={(id, name) => void renameSquad(context.link, id, name)} />}
         {topics.length > 0 && <TopicList topics={topics} current={(id) => boardCurrent({ kind: "topic", id })} onOpen={(id) => onOpen(boardTab({ kind: "topic", id }))} />}
       </div>
       {footer}

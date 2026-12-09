@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { originLabel, type MessageOrigin } from "@amo-studio/protocol";
 import { Markdown } from "../lib/markdown.js";
 import { IconChevronDown, IconChevronRight } from "./icons.js";
+import { useOriginWho } from "./originWho.js";
 import { originBrief } from "./originBrief.js";
 import { OpenInRelay, useRelayAvailable } from "../teamrelay/TeamRelay.js";
 
@@ -18,6 +19,8 @@ export function OriginMessage({ itemId, origin, body, children }: { itemId: stri
   const [open, setOpen] = useState(origin.kind === "start");
   const brief = useMemo(() => originBrief(origin, body), [origin, body]);
   const length = body.trim().length;
+  const who = useOriginWho();
+  const member = origin.sessionId ? who?.name(origin.sessionId) : null;
   return (
     // Also a msg-user-row: what tells a turn's inputs from its work by that class (TurnStartHint, the margins) still does.
     <div className="msg-user-row msg-origin-row flex flex-col items-stretch gap-1 min-w-0 [.turn-work_>_&]:[margin:6px_0]">
@@ -28,6 +31,11 @@ export function OriginMessage({ itemId, origin, body, children }: { itemId: stri
           <span className="msg-origin-label min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-semibold">{originLabel(origin)}</span>
           {length > 0 && <span className="msg-origin-note flex-none ml-auto [color:var(--chat-caption)] text-[12px]">{length.toLocaleString("en-US")} 字</span>}
         </button>
+        {member?.member && origin.sessionId && (
+          <button type="button" className="ml-7 mb-1 rounded-sm px-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground" onClick={() => who?.open(origin.sessionId!)} data-testid="origin-who" title="打开队员会话">
+            {member.name}
+          </button>
+        )}
         {open ? (
           <div className="msg-origin-body [padding:4px_14px_12px_30px] [border-top:1px_solid_var(--chat-hairline)] min-w-0 wrap-anywhere" data-testid="msg-origin-body">
             <Markdown source={body.trim()} />

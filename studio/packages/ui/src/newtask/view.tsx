@@ -1,3 +1,4 @@
+import { openDeskLead } from "../desk/LeadPop.js";
 import { NewTaskPage } from "./NewTaskPage.js";
 import { backTo, type ViewDef } from "../shell/views.js";
 
@@ -18,6 +19,10 @@ export const newTaskView: ViewDef<"new"> = {
         {...(view.back?.kind === "canvas" && view.topicId ? { canvasTopicId: view.topicId } : {})}
         backLabel={back.label}
         onBack={() => setView(back.view)}
+        {...(view.desk ? { deskTab: true } : {})}
+        {...(view.squad ? { squadFirst: true } : {})}
+        onDesk={() => { setView({ kind: "desk" }); openDeskLead(); }}
+        onSquad={(squadId, sessionId) => setView({ kind: "squad", squadId, sessionId })}
         // The task page returns to the same place; a task only filed goes back there right away.
         onCreated={(task, session) => setView(session ? { kind: "task", taskId: task.id, sessionId: session.id, created: true, ...(view.back ? { back: view.back } : {}) } : back.view)}
         // 远程创建 (2026-10-29): the device card's 「在它上面新建任务」 picks the device; the copy opens once it is here.

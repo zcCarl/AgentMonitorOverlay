@@ -1,4 +1,8 @@
 import { useEffect, useState, useRef } from "react";
+import { useDesk } from "./desk/useDesk.js";
+import { useDeskLead } from "./desk/LeadPop.js";
+import { useDeskWindows } from "./desk/windows/useDeskWindows.js";
+import { squadOfSession } from "./squads/model.js";
 import { OPEN_SETTINGS_EVENT } from "./mcp/shared.js";
 import type { Scope } from "./board/Board.js";
 import { useHostState } from "./host/useHostState.js";
@@ -113,6 +117,13 @@ export function App() {
   const proposals = usePendingProposals(host.kind === "ready" ? host.link : NO_LINK);
   const { todos } = useTodos(host.kind === "ready" ? host.link : NO_LINK);
   const settings = useSettings(host.kind === "ready" ? host.link : NO_LINK);
+  const deskEnabled = settings ? experimentalOn(settings.experimentalFeatures, "desk") : null;
+  const deskInfo = useDesk(host.kind === "ready" ? host.link : NO_LINK, deskEnabled === true);
+  const deskTask = host.kind === "ready" && deskInfo?.taskId ? host.state.tasks.find((t) => t.id === deskInfo.taskId && !t.archivedAt) : undefined;
+  useDeskWindows(host.kind === "ready" ? host.link : null, deskEnabled, deskTask?.id);
+  const deskLead = useDeskLead(host.kind === "ready" ? host : null, deskTask, setView);
+  const squadsNow = useRef(host.kind === "ready" ? host.state.squads : undefined);
+  if (host.kind === "ready") squadsNow.current = host.state.squads;
   // 远程 (2026-10-29): the top bar's button — 「远程 · N 在线」, a dot while something waits.
   const remoteState = useRemote(host.kind === "ready" ? host.link : null);
   // 值守 (2026-10-31): kept live for the top bar, its dialog and the marks on tasks and sessions.
@@ -230,6 +241,11 @@ export function App() {
           visible: document.visibilityState,
         });
         // 画布审阅 (2026-10-27): a topic's canvas, a question on it opened.
+        const squadId = sessionId ? squadOfSession(squadsNow.current, sessionId, sessionsNow.current) : null;
+        if (squadId && sessionId) {
+          setView({ kind: "squad", squadId, sessionId, nav: Date.now(), ...(passage ? { passage } : {}) });
+          return;
+        }
         if (!taskId && topicId) {
           setScope({ kind: "topic", id: topicId });
           setView({ kind: "canvas", ...(calloutId ? { callout: calloutId } : {}), nav: Date.now() });
@@ -293,7 +309,7 @@ export function App() {
   // Pending scheduler proposals wait for the person too (one each: they are not tasks yet).
   const needs =
     state.tasks.filter((t) => !t.archivedAt).filter((t) => needsPerson(taskStatus(taskSessions(t, state.sessions))) || decisionsByTask.has(t.id)).length +
-    (planning ? proposals.length : 0);
+    state.sessions.filter((s) => !s.taskId && !s.archivedAt && s.squadId && (needsPerson(s.status) || openDecisions.some((d) => d.sessionId === s.id))).length + (planning ? proposals.length : 0);
   const ctx: ViewContext = {
     link,
     state,
@@ -307,7 +323,9 @@ export function App() {
   const shown: View = views.some((d) => d.kind === view.kind) ? view : { kind: "board" };
   // 搜索: a task, a task's session, or a topic's own session (on that topic's canvas).
   const openHit = (hit: SearchHit) => {
-    if (hit.kind === "task") setView({ kind: "task", taskId: hit.id, nav: Date.now() });
+    if (hit.kind === "task") return setView({ kind: "task", taskId: hit.id, nav: Date.now() });
+    const squadId = squadOfSession(state.squads, hit.id, state.sessions);
+    if (squadId) setView({ kind: "squad", squadId, sessionId: hit.id, nav: Date.now() });
     else if (hit.taskId) setView({ kind: "task", taskId: hit.taskId, sessionId: hit.id, nav: Date.now() });
     else if (hit.topicId) {
       setScope({ kind: "topic", id: hit.topicId });
@@ -318,12 +336,13 @@ export function App() {
   return (
     <FeaturesProvider disabled={disabled}>
     <div className="app flex h-dvh flex-col bg-shell-frame text-foreground">
+      {deskLead.pop}
       <DevUiBar link={link} dir={settings?.devUiDir ?? null} />
       {/* Only Orca's workbench since 2026-12-08 (the user: 去掉经典布局, plans/orca-ui.md). */}
       <WorkbenchShell visible context={ctx} route={shown} views={views} live={live} needs={needs} overlayOpen={!!settingsOpen || dutyOpen || remoteOpen || quickOpen}
         onActivateView={(next, nextScope) => { setScope(nextScope); setShownView(next); }}
         onSearch={openHit} onDuty={() => setDutyOpen(true)}
-        nav={{ ...nav, go }} mark={mascot?.src}
+        nav={{ ...nav, go }} mark={mascot?.src} leadButton={deskLead.button}
         toolbar={(inline) => <SidebarToolbar inline={inline} onSettings={() => setSettingsOpen({ at: Date.now() })} onMarks={() => openMarks(marksTarget())} focus={focus} />}
         status={{
           remote: { ...remoteButton(remoteState), current: remoteOpen, open: () => setRemoteOpen(true) },

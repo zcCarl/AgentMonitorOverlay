@@ -42,7 +42,9 @@ const string = (value: unknown): value is string => typeof value === "string" &&
 export function pageTab(view: View, scope: Scope): WorkbenchTab {
   const key = scope.kind === "all" ? "all" : `${scope.kind}:${scope.id}`;
   const id = view.kind === "task" ? `task:${view.taskId}:${view.sessionId ?? ""}`
-    : view.kind === "new" ? `new:${view.topicId ?? key}:${view.remote?.device ?? ""}`
+    : view.kind === "squad" ? `squad:${view.squadId}`
+    : view.kind === "desk" ? "desk"
+    : view.kind === "new" ? `new:${view.desk ? "desk" : view.squad ? "squad" : view.topicId ?? key}:${view.remote?.device ?? ""}`
     : `${view.kind}:${key}`;
   return { id, target: { kind: "page", view, scope } };
 }
@@ -243,11 +245,12 @@ function readScope(value: unknown): Scope | null {
 
 function readView(value: unknown): View | null {
   if (!isRecord(value)) return null;
-  const { kind, taskId, sessionId, topicId, remote, callout } = value;
-  if (kind === "board" || kind === "panorama") return { kind };
+  const { kind, taskId, squadId, desk, squad, sessionId, topicId, remote, callout } = value;
+  if (kind === "board" || kind === "panorama" || kind === "desk") return { kind };
   if (kind === "canvas") return { kind, ...(string(callout) ? { callout } : {}) };
   if (kind === "task" && string(taskId)) return { kind, taskId, ...(string(sessionId) ? { sessionId } : {}) };
-  if (kind === "new") return { kind, ...(string(topicId) ? { topicId } : {}), ...(isRecord(remote) && string(remote.account) && string(remote.device) ? { remote: { account: remote.account, device: remote.device } } : {}) };
+  if (kind === "squad" && typeof squadId === "string") return { kind, squadId, ...(string(sessionId) ? { sessionId } : {}) };
+  if (kind === "new") return { kind, ...(desk === true ? { desk } : {}), ...(squad === true ? { squad } : {}), ...(string(topicId) ? { topicId } : {}), ...(isRecord(remote) && string(remote.account) && string(remote.device) ? { remote: { account: remote.account, device: remote.device } } : {}) };
   return null;
 }
 

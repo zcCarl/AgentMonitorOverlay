@@ -1,3 +1,4 @@
+import type { SessionItem, StateSnapshot } from "@amo-studio/protocol";
 /// <reference lib="dom" />
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -307,4 +308,21 @@ export async function confirmBookmarkNote(page: Page, note = ""): Promise<void> 
   if (note) await dialog.getByTestId("bookmark-note-text").fill(note);
   await dialog.getByTestId("bookmark-note-ok").click();
   await expect(dialog).toHaveCount(0);
+}
+
+export async function clickClosing(win: Page, target: Locator): Promise<void> {
+  const closed = win.waitForEvent("close");
+  await target.click().catch((err: Error) => {
+    if (!/has been closed[^]*performing click action/.test(err.message)) throw err;
+  });
+  await closed;
+}
+
+export async function turnOver(studio: Studio, sessionId: string, replies: number): Promise<void> {
+  const now = async () => {
+    const session = (await studio.api<StateSnapshot>("GET", "/api/state")).sessions.find((s) => s.id === sessionId);
+    const items = await studio.api<SessionItem[]>("GET", `/api/sessions/${sessionId}/items`);
+    return { running: session?.status === "running", replies: items.filter((i) => i.type === "agent" && !i.streaming).length };
+  };
+  await expect.poll(now, { timeout: 60_000 }).toEqual({ running: false, replies });
 }

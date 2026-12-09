@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { DeskFolderRow } from "../desk/DeskFolder.js";
+import { useDesk } from "../desk/useDesk.js";
 import { EXPERIMENTAL_FEATURES, type ExperimentalFeature } from "@amo-studio/protocol";
 import { call, HostApiError, type HostLink } from "../host/client.js";
 
@@ -63,6 +65,7 @@ export function ExperimentalSection({ link, on }: { link: HostLink; on: readonly
     </span>
   );
 
+  const desk = useDesk(link, shown.includes("desk"));
   const feature = detail ? EXPERIMENTAL_FEATURES.find((f) => f.id === detail) : undefined;
   if (feature) {
     const options = EXPERIMENTAL_FEATURES.filter((f) => f.parent === feature.id);
@@ -107,6 +110,7 @@ export function ExperimentalSection({ link, on }: { link: HostLink; on: readonly
         return (
           <div key={f.id} className="feature-with-detail flex flex-col gap-1">
             {check(f)}
+            {f.id === "desk" && shown.includes("desk") && desk && <DeskFolderRow link={link} info={desk} />}
             {options.length > 0 && (
               <button type="button" className="btn-ghost small feature-detail-open self-start ml-5.5" onClick={() => setDetail(f.id)} title={`${f.label}里已经有什么，还有哪些开发中的选项可以单独打开`} data-testid={`experimental-${f.id}-open`}>
                 详细设置{tried ? ` · 开了 ${tried} 项` : ""} ›

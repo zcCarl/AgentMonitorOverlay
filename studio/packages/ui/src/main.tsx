@@ -26,6 +26,10 @@ import "./board/board.css";
 import "./board/nav.css";
 import "./newtask/newtask.css";
 import "./task/task.css";
+import "./desk/desk.css";
+import "./desk/windows/windows.css";
+import "./squads/squads.css";
+import { DeskWindowApp } from "./desk/windows/DeskWindowApp.js";
 import "./chat/chat.css";
 import "./chat/pickers.css";
 import "./chat/options.css";
@@ -73,6 +77,7 @@ const canvasMini = location.hash.startsWith("#canvas-mini");
 // 计划窗口 (2026-11-09), loaded with #plan?session=…&item=….
 const plan = location.hash.startsWith("#plan");
 // 会话弹窗 (2026-11-16): a card of 脉络's building, its conversation in a window of its own (#round?task=…&session=…).
+const deskWin = location.hash.startsWith("#desk-win");
 const round = location.hash.startsWith("#round");
 // 组件样张 (2026-12-08, plans/orca-ui.md): the ported Orca components, loaded with #orca-specimen.
 const specimen = location.hash === "#orca-specimen";
@@ -91,7 +96,7 @@ createRoot(root).render(
     <WindowBoundary {...(focus || bot ? {} : { title: review ? "Git Review" : marks ? "书签" : viewer ? "查看器" : canvasMini ? "画布小窗" : plan ? "计划" : round ? "会话弹窗" : "AMO Studio" })}>
       {/* Orca's tooltips share one provider per window (its hover delay and the skip between neighbours). */}
       <TooltipProvider>
-        {specimen ? <OrcaSpecimen /> : focus ? <FocusApp /> : bot ? <BotApp /> : review ? <ReviewApp /> : marks ? <MarksApp /> : viewer ? <ViewerApp /> : canvasMini ? <CanvasMiniApp /> : plan ? <PlanApp /> : round ? <RoundApp /> : <App />}
+        {specimen ? <OrcaSpecimen /> : focus ? <FocusApp /> : bot ? <BotApp /> : review ? <ReviewApp /> : marks ? <MarksApp /> : viewer ? <ViewerApp /> : canvasMini ? <CanvasMiniApp /> : plan ? <PlanApp /> : round ? <RoundApp /> : deskWin ? <DeskWindowApp /> : <App />}
         <Toaster />
         <BookmarkNotePrompt />
       </TooltipProvider>

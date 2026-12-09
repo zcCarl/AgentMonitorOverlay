@@ -4,7 +4,7 @@ import { useHostState } from "../host/useHostState.js";
 import { needsPerson } from "../lib/status.js";
 import { noteFocusJump } from "../lib/focusJump.js";
 import { hangsUnderOf, interruptedSince, noteSeen, runningSubs, subsByParent, unseenSessions, useSessionSeen, withGrants } from "../lib/sessionSeen.js";
-import { DecisionCard, useOpenDecisions } from "../collab/DecisionPanel.js";
+import { DecisionCard, useNotices, useOpenDecisions } from "../collab/DecisionPanel.js";
 import { usePendingProposals } from "../planning/ProposalsPanel.js";
 import { useTaskPlans } from "../taskplans/TaskPlans.js";
 import { RelayCard, useRelays } from "../relays/Relays.js";
@@ -29,6 +29,13 @@ import { useWindowShape } from "./windowShape.js";
 import { revealOpened } from "./reveal.js";
 import { useRemote } from "../remote/remote.js";
 import { FocusPairRequest } from "./FocusPairRequest.js";
+import { FocusNotice } from "./FocusNotice.js";
+import { FocusLeadWords, FocusSquad } from "./FocusSquad.js";
+import { TrackedEntry } from "./FocusTracked.js";
+import { TRACKED_FOLDED_KEY, useTracked } from "./pins.js";
+import { isStuck, isWorking, squadOfSession, squadsNow } from "../squads/model.js";
+import { useStuckAcks } from "../squads/ack.js";
+import { readRecap, useLeadHere, useRecaps } from "../squads/leadHere.js";
 import { FocusTaskRequest } from "./FocusTaskRequest.js";
 import "./focus.css";
 
@@ -88,6 +95,18 @@ export function FocusApp() {
   const [passthrough, setPassthrough] = useState(readFocusPassthrough);
   const [seen, setSeen] = useState<ReadonlySet<string>>(() => new Set());
   const decisions = useOpenDecisions(host.kind === "ready" ? host.link : NO_LINK);
+  const notices = useNotices(host.kind === "ready" ? host.link : NO_LINK);
+  const tracking = useTracked();
+  const trackedFolded = useStoredIds(TRACKED_FOLDED_KEY);
+  const squadsOpen = useStoredIds("amo.focusSquadsOpen");
+  const stuckAcks = useStuckAcks();
+  const here = useLeadHere();
+  const recaps = useRecaps(host.kind === "ready" ? host.link : null, host.kind === "ready" ? host.state.squads ?? [] : []);
+  const [typing, setTypingState] = useState(false);
+  const setTyping = (on: boolean) => {
+    window.amo?.focus?.setTyping?.(on);
+    setTypingState(on);
+  };
   const pending = usePendingProposals(host.kind === "ready" ? host.link : NO_LINK);
   const settings = useSettings(host.kind === "ready" ? host.link : NO_LINK);
   // Scheduler proposals belong to the planning feature (设置 → 功能).
@@ -325,6 +344,15 @@ export function FocusApp() {
   }
 
   const { state, link } = host;
+  const squadWorld = squadsNow(state, stuckAcks);
+  const tracked = squadWorld.flatMap((now) => now.people.flatMap((x) => x.s && tracking.own.has(x.s.id) && !x.s.archivedAt ? [{ now, x, session: x.s }] : []));
+  const liveNotices = notices.filter((notice) => state.sessions.some((s) => s.id === notice.sessionId && !s.archivedAt));
+  const leadWords = (now: (typeof squadWorld)[number]) => {
+    const id = now.squad.lead.sessionId;
+    const read = here[id]?.at;
+    const told = (now.squad.lead.told ?? []).filter((t) => !read || t.at > read).map((t) => ({ ...t, id: t.key }));
+    return <FocusLeadWords squad={now.squad} told={told} recap={recaps.get(now.squad.id)?.recap} onOpen={() => goTo(id, null)} onAck={() => readRecap(id)} />;
+  };
   const needs = waiting.length + finished.length + asks.length + proposals.length + plans.length + relays.length + teamSends.length + canvasAsks.length + pairAsks.length + taskAsks.length;
   const running = state.sessions.filter((s) => !s.archivedAt && s.status === "running" && mine(s)).length;
   // 置顶 (2026-10-21): one session of each pinned task, on top; listed nowhere else. Its task's other sessions do not
@@ -340,7 +368,7 @@ export function FocusApp() {
   // waiting for subagents of its own (2026-10-21).
   const under = hangsUnderOf(state.sessions);
   const working = state.sessions
-    .filter((s) => !s.archivedAt && s.kind !== "sub" && !under(s) && (s.status === "running" || runningSubs(s.id, subs).length > 0) && !needsPerson(s.status) && !pinnedTask(s) && mine(s))
+    .filter((s) => !s.archivedAt && s.kind !== "sub" && !under(s) && (s.status === "running" || runningSubs(s.id, subs).length > 0) && !needsPerson(s.status) && !pinnedTask(s) && !squadOfSession(state.squads, s.id, state.sessions) && mine(s))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   const shown = list.filter((s) => !isPinned(s));
   const openId = open && shown.some((s) => s.id === open) ? open : shown[0] && shown[0].id !== folded ? shown[0].id : null;
@@ -355,6 +383,21 @@ export function FocusApp() {
     noteFocusJump(sessionId);
     goTo(sessionId, taskId);
   };
+
+  const renderAsk = (d: (typeof asks)[number]) => {
+              const s = state.sessions.find((x) => x.id === d.sessionId)!;
+              return (
+                <div key={d.id} className="focus-entry [--tone:var(--border-strong)] [background:var(--panel)] [border-width:1px] [border-style:solid] [border-color:var(--border)] [border-left-width:3px] [border-left-style:solid] [border-left-color:var(--tone)] [border-radius:3px] data-[tone=att]:[--tone:var(--attention)] data-[tone=run]:[--tone:var(--running)] data-[tone=done]:[--tone:var(--running)] data-[tone=wait]:[--tone:var(--muted-dot)] data-[tone=bad]:[--tone:var(--error)] [&:not(amo-x)]:data-[interrupted]:[--tone:var(--error)] open" data-tone="att" data-testid="focus-decision">
+                  <DecisionCard
+                    link={link}
+                    decision={d}
+                    sessionTitle={d.squad ? `小队「${state.squads?.find((q) => q.id === d.squad?.id)?.name ?? d.squad.name}」${d.squad.role === "领队" ? "的领队" : ` · ${d.squad.item ?? s.title}`}` : `${title(s)} · ${s.title || "会话"}`}
+                    className="focus-detail [padding:0_10px_10px_10px] flex flex-col gap-2 focus-decision pt-2.5"
+                    onWriteElsewhere={() => goToDeal(d.sessionId, d.taskId)}
+                  />
+                </div>
+              );
+            };
 
   /** The robot's click: the first thing that needs the person, in the workbench. */
   const openFirst = () => {
@@ -372,7 +415,7 @@ export function FocusApp() {
   const rootCalm = demo ? demo === "calm" : calm;
 
   // Moving and resizing work on the panel, so it shows while they last.
-  const expanded = !collapsed || eventOpen || hoverOpen || moving || sizing;
+  const expanded = !collapsed || eventOpen || hoverOpen || moving || sizing || typing;
   const mini = miniStatus(things, toReview.length, running);
   const toggleAutoExpand = () => {
     writeFocusAutoExpand(!autoExpand);
@@ -507,7 +550,7 @@ export function FocusApp() {
             </button>
           </div>
         )}
-        {(needs > 0 || working.length > 0 || pinned.length > 0) && (
+        {(needs > 0 || working.length > 0 || pinned.length > 0 || tracked.length > 0 || squadWorld.length > 0 || liveNotices.length > 0) && (
           <div className="focus-list p-2 flex flex-col gap-1.5 overflow-y-auto" onClickCapture={acknowledge} onClick={(e) => revealOpened(e.currentTarget, e.target)} data-testid="focus-list">
             {/* A click here acknowledges the alert, on click rather than on press: the robot going away lets the panel
                 grow, which moved the buttons between press and release and lost the click (2026-10-20). */}
@@ -541,6 +584,32 @@ export function FocusApp() {
                 })}
               </div>
             )}
+            {tracked.map(({ now, x, session }) => (
+              <TrackedEntry key={session.id} link={link} x={x} session={session} squadName={now.squad.name}
+                asking={asks.some((d) => d.sessionId === session.id)} toReview={toReview.includes(session)}
+                subs={runningSubs(session.id, subs)} subsOpen={subsOpen.has(session.id)} onToggleSubs={toggleSubs(session)}
+                open={!trackedFolded.has(session.id)} onFold={() => trackedFolded.toggle(session.id)}
+                onUntrack={() => tracking.toggle(session)} goTo={goToDeal} onTyping={setTyping}>
+                {x.p.role === "lead" && leadWords(now)}
+                {asks.filter((d) => d.sessionId === session.id).map(renderAsk)}
+              </TrackedEntry>
+            ))}
+            {liveNotices.map((notice) => <FocusNotice key={notice.id} link={link} notice={notice}
+              from={state.sessions.find((s) => s.id === notice.sessionId)?.title || "会话"}
+              onOpen={() => goTo(notice.sessionId, notice.taskId)} />)}
+            {squadWorld.map((now) => {
+              const id = now.squad.id;
+              return <FocusSquad key={id} block={{
+                now,
+                working: now.people.filter((x) => !!x.s && isWorking(x) && !tracking.has(x.s) && mine(x.s)),
+                stuck: now.people.filter((x) => isStuck(x) && (!x.s || !tracking.has(x.s))),
+              }} open={squadsOpen.has(id)} onToggle={() => squadsOpen.toggle(id)}
+                onOpen={() => goTo(now.squad.lead.sessionId, null)} goTo={(x) => goToDeal(x.p.sessionId, x.p.taskId)}
+                goToSession={goToDeal} onPin={(x) => x.s && tracking.toggle(x.s)}>
+                {!tracking.own.has(now.squad.lead.sessionId) && leadWords(now)}
+                {asks.filter((d) => squadOfSession(state.squads, d.sessionId, state.sessions) === id && !tracking.own.has(d.sessionId)).map(renderAsk)}
+              </FocusSquad>;
+            })}
             {working.length > 0 && (
               <div className="focus-group flex flex-col gap-1.5" data-testid="focus-working">
                 <div className="focus-group-head flex items-center gap-2 [padding:2px_2px_0] [font-family:var(--font-display)] text-[12px] font-semibold [letter-spacing:0.1em] [color:var(--text-dim)] [&::after]:[content:''] [&::after]:flex-1 [&::after]:h-0.25 [&::after]:[background:var(--border)]">进行中 {working.length}</div>
@@ -617,20 +686,7 @@ export function FocusApp() {
                 </button>
               </div>
             ))}
-            {asks.map((d) => {
-              const s = state.sessions.find((x) => x.id === d.sessionId)!;
-              return (
-                <div key={d.id} className="focus-entry [--tone:var(--border-strong)] [background:var(--panel)] [border-width:1px] [border-style:solid] [border-color:var(--border)] [border-left-width:3px] [border-left-style:solid] [border-left-color:var(--tone)] [border-radius:3px] data-[tone=att]:[--tone:var(--attention)] data-[tone=run]:[--tone:var(--running)] data-[tone=done]:[--tone:var(--running)] data-[tone=wait]:[--tone:var(--muted-dot)] data-[tone=bad]:[--tone:var(--error)] [&:not(amo-x)]:data-[interrupted]:[--tone:var(--error)] open" data-tone="att" data-testid="focus-decision">
-                  <DecisionCard
-                    link={link}
-                    decision={d}
-                    sessionTitle={`${title(s)} · ${s.title || "会话"}`}
-                    className="focus-detail [padding:0_10px_10px_10px] flex flex-col gap-2 focus-decision pt-2.5"
-                    onWriteElsewhere={() => goToDeal(d.sessionId, d.taskId)}
-                  />
-                </div>
-              );
-            })}
+            {asks.filter((d) => !squadOfSession(state.squads, d.sessionId, state.sessions)).map(renderAsk)}
             {shown.map((s) => (
               <FocusEntry
                 key={s.id}

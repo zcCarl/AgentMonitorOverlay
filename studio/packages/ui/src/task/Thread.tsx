@@ -10,8 +10,11 @@ import { readSelection, type SelectionAnchor } from "../lib/selection.js";
 import { ReplyNav } from "./ReplyNav.js";
 import { navHistory } from "../shell/navHistory.js";
 import { FindBar } from "../gitreview/FindBar.js";
-import { Transcript, type DeliveryAction } from "../chat/Transcript.js";
+import { AlsoReadContext, DrawnAsContext, Transcript, type DeliveryAction } from "../chat/Transcript.js";
 import { SubagentStatusContext } from "../chat/ProcessRows.js";
+import { LeadFeed, type LeadTalkView } from "../squads/LeadFeed.js";
+import { toldId } from "../squads/leadTalk.js";
+import { ToldCard } from "../squads/LeadWords.js";
 import { useScrollOnSend, useTranscriptView } from "../chat/prefs.js";
 import { IconArrowDown, IconArrowUp, IconStop } from "../chat/icons.js";
 import { sessionStats, type ApprovalItem } from "../chat/turns.js";
@@ -129,6 +132,11 @@ interface ThreadProps {
   onError?(text: string): void;
   /** Open decisions of this session (AMO decision_request), answered in the question popup. */
   decisions?: readonly DecisionRequest[];
+  askDock?: ReactNode;
+  notices?: ReactNode;
+  leadTalk?: LeadTalkView | null;
+  onSquadJump?(sessionId: string): void;
+  afterChat?: ReactNode;
   /**
    * 远程 (step 2): the session is a copy of one on another computer. `blocked`: why nothing can be sent or answered now
    * (that computer is away: the draft stays, the send button greys); `revoked`: the grant is gone, read only.
@@ -138,7 +146,11 @@ interface ThreadProps {
 
 
 /** Conversation of one session plus its composer. */
-export function Thread({ link, presets, session, firstMessage, profile, profiles = [], subsessionNotes = [], tasks = [], sessions = [], projects, items, annotations, annotationRefs, model, busy, onApprove, onJump, onSend, onInterrupt, onDelivery, onFork, forkRuntime, forkOff, sendNowOff, typingHold = false, reviewProgress = false, cover, composerAway, shortView = false, onSaveAnnotation, onEditAnnotation, onDeleteAnnotation, onBookmark, initialScroll, atPassage = false, onError, decisions = [], remote }: ThreadProps) {
+export function Thread({ link, presets, session, firstMessage, profile, profiles = [], subsessionNotes = [], tasks = [], sessions = [], projects, items, annotations, annotationRefs, model, busy, onApprove, onJump, onSend, onInterrupt, onDelivery, onFork, forkRuntime, forkOff, sendNowOff, typingHold = false, reviewProgress = false, cover, composerAway, shortView = false, onSaveAnnotation, onEditAnnotation, onDeleteAnnotation, onBookmark, initialScroll, atPassage = false, onError, decisions: ownDecisions = [], askDock, notices, leadTalk, onSquadJump, afterChat, remote }: ThreadProps) {
+  const decisions = askDock ? [] : ownDecisions;
+  const shownItems = leadTalk?.shown ?? items;
+  const told = leadTalk?.squad.lead.told;
+  const toldCards = new Map((told ?? []).map((t): [string, ReactNode] => [toldId(t), <ToldCard key={t.key} told={t} leadId={session?.id ?? ""} />]));
   const scroller = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
   const [atBottom, setAtBottom] = useState(true);
@@ -326,7 +338,7 @@ export function Thread({ link, presets, session, firstMessage, profile, profiles
     const el = scroller.current;
     if (el && stick.current) el.scrollTop = el.scrollHeight;
   };
-  useLayoutEffect(toBottom, [items, session?.status]);
+  useLayoutEffect(toBottom, [shownItems, !!afterChat, session?.status]);
   // 后退 back here: where it had been read, not the end; once the messages are in.
   const restoreTo = useRef(initialScroll);
   // …and the first "a new session: follow its end" below is not for this one.
@@ -634,7 +646,8 @@ export function Thread({ link, presets, session, firstMessage, profile, profiles
       )}
       <div className="thread-wrap flex-1 min-h-0 relative flex flex-col overflow-hidden [&[data-dragging]::after]:[content:'松开即可加入输入框'] [&[data-dragging]::after]:absolute [&[data-dragging]::after]:inset-2 [&[data-dragging]::after]:z-6 [&[data-dragging]::after]:pointer-events-none [&[data-dragging]::after]:flex [&[data-dragging]::after]:items-center [&[data-dragging]::after]:justify-center [&[data-dragging]::after]:[color:var(--text-dim)] [&[data-dragging]::after]:[font-size:var(--fs-sm)] [&[data-dragging]::after]:[border:2px_dashed_var(--attention-border)] [&[data-dragging]::after]:[border-radius:var(--r-l)] [&[data-dragging]::after]:[background:color-mix(in_srgb,var(--selection)_30%,transparent)] [.thread-stage[data-tower='under']_&]:[grid-area:1_/_1_/_2_/_2] [.thread-stage[data-tower='under']_&]:z-2 [.thread-stage[data-tower='under']_&]:invisible [.thread-stage[data-tower='under']_&_>_.q-popup]:visible" data-dragging={dragging || undefined} {...dropTarget}>
         <SessionDecisions decisions={decisions} openId={!readOnly && !nativeQuestionOpen ? decision?.id ?? null : null} onOpen={readOnly ? undefined : openDecision} />
-        <ReplyNav scroller={scroller} itemCount={items.length} />
+        {leadTalk && <LeadFeed key={leadTalk.squad.lead.sessionId} link={link} view={leadTalk} sessions={sessions} onJump={onSquadJump ?? onJump} />}
+        <ReplyNav scroller={scroller} itemCount={shownItems.length} />
         {/* Ctrl+F finds in the conversation on the page (folded steps are not searched); not while the building covers it. */}
         <FindBar active={!!session && !cover} container={scroller} within=".thread-inner" />
         <div
@@ -720,7 +733,12 @@ export function Thread({ link, presets, session, firstMessage, profile, profiles
               <QuestionSeatContext.Provider value={seat}>
                 {/* A remote session's approvals grey while its computer is away (or the grant is gone): they are checked again there. */}
                 <SubagentStatusContext.Provider value={subagentStatus}>
-                  <Transcript session={session} items={items} annotations={annotations} model={model} busy={busy || !!blocked} view={view} onApprove={onApprove} onJump={onJump} keepTurn={initialScroll?.key} {...(onDelivery && !readOnly && !blocked ? { onDelivery: deliver, ...(sendNowOff ? { sendNowOff } : {}) } : {})} givingWay={halting === "now"} waitsForSubagents={waitsForSubagents} {...(onFork && !readOnly && !blocked ? { onFork, ...(forkRuntime ? { forkRuntime } : {}), ...(forkOff ? { forkOff } : {}) } : {})} {...(review ? { review } : {})} />
+                  <AlsoReadContext.Provider value={leadTalk && !leadTalk.all ? leadTalk.talk.also : null}>
+                  <DrawnAsContext.Provider value={toldCards}>
+                  <Transcript session={session} items={shownItems} annotations={annotations} model={model} busy={busy || !!blocked} view={view} onApprove={onApprove} onJump={onJump} keepTurn={initialScroll?.key} {...(onDelivery && !readOnly && !blocked ? { onDelivery: deliver, ...(sendNowOff ? { sendNowOff } : {}) } : {})} givingWay={halting === "now"} waitsForSubagents={waitsForSubagents} {...(onFork && !readOnly && !blocked ? { onFork, ...(forkRuntime ? { forkRuntime } : {}), ...(forkOff ? { forkOff } : {}) } : {})} {...(review ? { review } : {})} />
+                  </DrawnAsContext.Provider>
+                  </AlsoReadContext.Provider>
+                  {afterChat}
                 </SubagentStatusContext.Provider>
               </QuestionSeatContext.Provider>
             </AttachLink.Provider>
@@ -831,6 +849,8 @@ export function Thread({ link, presets, session, firstMessage, profile, profiles
               onCancelRevise={() => setRevising(null)}
             />
           )}
+          {!readOnly && askDock}
+          {!readOnly && notices}
           <BackgroundTasks link={link} sessionId={session.id} items={items} readOnly={readOnly || isRemote} onError={(text) => onError?.(text)} />
           {!readOnly && !isRemote && <WakeBar link={link} session={session} />}
           {!readOnly && !isRemote && <ContextHint link={link} session={session} context={stats.context} items={items} busy={generating || compacting} canCompact={canCompact} onCompact={() => void runCommand(COMPACT, "")} />}

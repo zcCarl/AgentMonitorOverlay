@@ -9,7 +9,7 @@ import { StartingCover } from "../lib/StartingCover.js";
 import { useSettings } from "../settings/useSettings.js";
 import { EffortBars, FastToggle, nextEffort, PermissionSegments } from "../chat/pickers.js";
 import { DSH_FULL_ACCESS, SandboxHint } from "../settings/SandboxHint.js";
-import { draftText, submitDraft, useTaskDraft } from "./draft.js";
+import { draftText, startSquadDraft, submitDraft, useTaskDraft } from "./draft.js";
 import { ModelRow, tilePicks } from "./ModelRow.js";
 import { ChoiceRow } from "./ChoiceRow.js";
 import { PresetChips } from "./PresetChips.js";
@@ -28,6 +28,11 @@ import { useRemote } from "../remote/remote.js";
 import { RemoteDraft } from "./RemoteDraft.js";
 import { remoteModeShown } from "./remoteTargets.js";
 import { ResumePicker, SOURCE_LABEL } from "./ResumePicker.js";
+import { useDesk } from "../desk/useDesk.js";
+import { deskDraft, markDesk } from "../desk/newTask.js";
+import { DeskFolderRow } from "../desk/DeskFolder.js";
+import { DraftSquadRow, useSquadPick } from "../desk/SquadStart.js";
+import { showToast } from "../lib/toast.js";
 import { relativeTime } from "../lib/status.js";
 import type { OutsideSession } from "@amo-studio/protocol";
 
@@ -57,6 +62,10 @@ interface NewTaskPageProps {
   /** 远程创建 (2026-10-29): opened in 「在别的设备上」 with this device picked (the remote page's 「在它上面新建任务」). */
   remoteDevice?: { account: string; device: string };
   /** A task created on another device: its copy here, once it has come. */
+  deskTab?: boolean;
+  squadFirst?: boolean;
+  onDesk?(): void;
+  onSquad?(squadId: string, sessionId: string): void;
   onOpenRemote?(taskId: string, sessionId: string | null): void;
 }
 
@@ -65,11 +74,11 @@ interface NewTaskPageProps {
  * rows of chips (both may stay unpicked: no project runs in the common folder), the model is a tile, the effort a set
  * of bars, the permissions a segmented control. Enter starts, Ctrl+Enter files the task in 待办. The draft is kept.
  */
-export function NewTaskPage({ link, workspaces, topics, tasks, sessions = [], profiles, scope, canvasTopicId, backLabel = "看板", onBack, onCreated, remoteDevice, onOpenRemote }: NewTaskPageProps) {
+export function NewTaskPage({ link, workspaces, topics, tasks, sessions = [], profiles, scope, canvasTopicId, backLabel = "看板", onBack, onCreated, remoteDevice, onOpenRemote, deskTab = false, squadFirst = false, onDesk, onSquad }: NewTaskPageProps) {
   const { draft, update, reset } = useTaskDraft(profiles);
   // 「在这台电脑上 | 在别的设备上」 (4.1): shown with remote on, logged in, and a device that allowed this computer.
   const remote = useRemote(link);
-  const [side, setSide] = useState<"here" | "remote">(remoteDevice ? "remote" : "here");
+  const [side, setSide] = useState<"here" | "remote" | "desk">(remoteDevice ? "remote" : deskTab ? "desk" : "here");
   const remoteShown = remoteModeShown(remote);
   const remoteMode = remoteShown && side === "remote" && !!remote;
   const rows = useDraftChoices({ draft, update, workspaces, topics, tasks });
@@ -89,6 +98,11 @@ export function NewTaskPage({ link, workspaces, topics, tasks, sessions = [], pr
   const picker = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const settings = useSettings(link);
+  const deskShown = settings?.experimentalFeatures.includes("desk") ?? false;
+  const deskMode = deskShown && side === "desk";
+  const desk = useDesk(link, deskShown);
+  const squadPicker = useSquadPick(link);
+  const [squadOn, setSquadOn] = useState(squadFirst);
   const presets = settings?.presets ?? [];
   const { choices } = useProfileChoices(link, draft.pick.profileId);
   const model = choices ? activeModel(choices, draft.pick.model ? { model: draft.pick.model } : {}) : undefined;
@@ -138,10 +152,13 @@ export function NewTaskPage({ link, workspaces, topics, tasks, sessions = [], pr
     subsession: true,
   });
 
-  const where = `${draft.projectId ? `在 ${projects.find((w) => w.id === draft.projectId)?.name ?? "?"} 里运行` : "不指定项目：在公共目录里运行"}${topic ? ` · 放进「${topic.title}」` : ""}`;
+  const squad = deskShown && !deskMode && squadOn && !resume ? squadPicker.body() : null;
+  const where = deskMode ? "在工作台文件夹里运行" : `${draft.projectId ? `在 ${projects.find((w) => w.id === draft.projectId)?.name ?? "?"} 里运行` : "不指定项目：在公共目录里运行"}${topic ? ` · 放进「${topic.title}」` : ""}`;
 
   async function submit(file: boolean) {
     if (busy) return;
+    if (file && (deskMode || squadOn && deskShown)) return setError("工作台主控和小队需要直接启动。");
+    if (!file && deskShown && squadOn && !deskMode && !resume && !squad) return setError("请先选择小队模板。");
     if (resume && file) return setError("接续的会话不能放进待办：直接点「接续」，第一句话可以不写。");
     if (resume && draft.pick.profileId !== CLAUDE_SUBSCRIPTION) return setError("接续已有会话只能用 Claude 订阅：先在下面选回它。");
     if (!resume && !draft.text.trim()) return setError(file ? "写一句话再放进待办。" : "写一句话再开始。");
@@ -166,11 +183,21 @@ export function NewTaskPage({ link, workspaces, topics, tasks, sessions = [], pr
       const { refs: _refs, ...rest } = draft;
       const { mcp: _mcp, ...others } = rest.options;
       const mcp = file ? undefined : mcpToSend(mcpOffer, draft.options.mcp ?? {});
-      const created = await submitDraft(link, { ...rest, options: { ...others, ...(mcp ? { mcp } : {}) }, text, ...(resume && !rest.title.trim() ? { title: resume.title } : {}) }, file, onCanvas, images, resume?.id, setups);
+      const plain = { ...rest, options: { ...others, ...(mcp ? { mcp } : {}) }, text, ...(resume && !rest.title.trim() ? { title: resume.title } : {}) };
+      if (squad) {
+        const made = await startSquadDraft(link, plain, squad, images, setups);
+        attach.reset();
+        reset({ projectId: draft.projectId, topicId: draft.topicId });
+        showToast(`小队「${made.squad.name}」已启动`);
+        return onSquad ? onSquad(made.squad.id, made.session.id) : onBack();
+      }
+      const created = await submitDraft(link, deskMode ? await deskDraft(link, plain) : plain, file, !deskMode && onCanvas, images, resume?.id, setups);
+      if (deskMode) await markDesk(link, created.task.id);
       setResume(null);
       attach.reset();
       reset({ projectId: draft.projectId, topicId: draft.topicId });
-      onCreated(created.task, created.session);
+      if (deskMode && onDesk) onDesk();
+      else onCreated(created.task, created.session);
     } catch (err) {
       setError(err instanceof HostApiError ? err.message : String(err));
       setBusy(false);
@@ -232,19 +259,20 @@ export function NewTaskPage({ link, workspaces, topics, tasks, sessions = [], pr
         <div className="draft">
           <div className="draft-ask-row flex items-center [gap:12px_16px] flex-wrap">
             <h1 className="draft-ask m-0 [font-family:var(--font-display)] font-bold text-[30px] [line-height:1.25] [letter-spacing:0.01em]">要推进什么？</h1>
-            {!remoteMode && subscription && (
+            {!remoteMode && !deskMode && !squadOn && subscription && (
               <button type="button" className="btn-ghost small draft-resume-btn ml-auto [.draft-side_+_&]:ml-0" onClick={() => setPickingResume(true)} title="把终端或 Claude 桌面版里开的 Claude 会话接过来，在这里接着做" data-testid="draft-resume-open">
                 接续已有会话…
               </button>
             )}
-            {remoteShown && (
+            {(remoteShown || deskShown) && (
               <span className="perm inline-flex [height:var(--ctl)] [border:1px_solid_var(--border)] [border-radius:var(--r-btn)] [background:var(--panel)] overflow-hidden [&_button]:[border-width:medium] [&_button]:[border-style:none] [&_button]:[border-color:currentcolor] [&_button]:[border-right-width:1px] [&_button]:[border-right-style:solid] [&_button]:[border-right-color:var(--border)] [&_button]:bg-transparent [&_button]:[padding:0_10px] [&_button]:[font-size:var(--fs-cap)] [&_button]:[color:var(--text-dim)] [&_button]:cursor-pointer [&_button]:whitespace-nowrap [&_button:last-child]:[border-right:none] [&_button:hover:not(:disabled)]:[color:var(--text)] [&_button[aria-pressed='true']]:[background:var(--tint)] [&_button[aria-pressed='true']]:[color:var(--primary)] [&_button[aria-pressed='true']]:font-semibold [&_button.risky[aria-pressed='true']]:[background:var(--error-bg)] [&:not(amo-x)]:[&_button.risky[aria-pressed='true']]:[color:var(--error-text)] [&:not(amo-x)]:[&_button.more]:[color:var(--text-faint)] [&_button:disabled]:[opacity:0.45] [&_button:disabled]:cursor-default [html_&_button[aria-pressed='true']]:[background:var(--accent)] [html_&_button[aria-pressed='true']]:[color:var(--foreground)] [html_&_button[aria-pressed='true']]:font-medium draft-side ml-auto [.draft-resume-btn_+_&]:ml-0" role="group" aria-label="在哪台电脑上" data-testid="draft-side">
-                <button type="button" aria-pressed={!remoteMode} onClick={() => setSide("here")}>
+                <button type="button" aria-pressed={!remoteMode && !deskMode} onClick={() => setSide("here")}>
                   在这台电脑上
                 </button>
-                <button type="button" aria-pressed={remoteMode} onClick={() => setSide("remote")} data-testid="draft-side-remote">
+                {remoteShown && <button type="button" aria-pressed={remoteMode} onClick={() => setSide("remote")} data-testid="draft-side-remote">
                   在别的设备上
-                </button>
+                </button>}
+                {deskShown && <button type="button" aria-pressed={deskMode} onClick={() => { setResume(null); setSide("desk"); }} data-testid="draft-side-desk">工作台</button>}
               </span>
             )}
           </div>
@@ -278,6 +306,7 @@ export function NewTaskPage({ link, workspaces, topics, tasks, sessions = [], pr
               />
             </label>
             {/* 2026-10-29: the topic first, then the project, its preferred ones first (plans/done/remote-page-and-new-task.md 4.2). */}
+            {deskMode ? (desk && <div data-testid="draft-desk-where"><DeskFolderRow link={link} info={desk} compact /></div>) : <>
             <ChoiceRow label="专题" noun="专题" choices={rows.topicChoices} selected={draft.topicId} onPick={rows.pickTopic} />
             <ChoiceRow label="项目" noun="项目" choices={rows.projectChoices} selected={draft.projectId} onPick={rows.pickProject}>
               {window.amo?.pickDirectory && (
@@ -300,6 +329,8 @@ export function NewTaskPage({ link, workspaces, topics, tasks, sessions = [], pr
               设为主控
               <span className="drawer-note [font-size:var(--fs-cap)] [color:var(--text-faint)]">协调{topic ? "这个专题" : "这个项目"}的任务</span>
             </label>
+            {deskShown && !resume && <DraftSquadRow picker={squadPicker} on={squadOn} onToggle={setSquadOn} busy={busy} />}
+            </>}
           </div>
 
           {resume && (
@@ -407,7 +438,7 @@ export function NewTaskPage({ link, workspaces, topics, tasks, sessions = [], pr
                 <span className="drawer-note [font-size:var(--fs-cap)] [color:var(--text-faint)]">正在读取这个模型的选项…</span>
               )}
               <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
-              <button type="button" className="btn-ghost" onClick={() => void submit(true)} disabled={busy || !!resume} title={resume ? "接续的会话不能放进待办" : "只建任务，放进待办，不开会话"}>
+              <button type="button" className="btn-ghost" onClick={() => void submit(true)} disabled={busy || !!resume || deskMode || (deskShown && squadOn)} title={resume ? "接续的会话不能放进待办" : "只建任务，放进待办，不开会话"}>
                 放进待办 <kbd>Ctrl ↵</kbd>
               </button>
               <button type="button" className="btn-primary" onClick={() => void submit(false)} disabled={busy || !draft.pick.profileId} data-testid="draft-start">

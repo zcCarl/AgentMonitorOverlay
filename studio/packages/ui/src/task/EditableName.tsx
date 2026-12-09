@@ -10,6 +10,7 @@ export function EditableName({
   label,
   disabled = false,
   className = "task-title-btn",
+  maxLength,
   onSave,
 }: {
   value: string;
@@ -18,36 +19,40 @@ export function EditableName({
   label: string;
   disabled?: boolean;
   className?: string;
+  maxLength?: number;
   onSave(next: string): void;
 }) {
   const [editing, setEditing] = useState(false);
-  if (editing) {
-    return (
-      <input
-        className="rename-input min-w-0 h-8 [padding:0_8px] [border:1px_solid_var(--border-strong)] [border-radius:var(--r-btn)] [background:var(--panel)] [color:var(--text)] [font:inherit]"
-        aria-label={label}
-        defaultValue={value}
-        autoFocus
-        maxLength={100}
-        onFocus={(e) => e.currentTarget.select()}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") e.currentTarget.blur();
-          if (e.key === "Escape") {
-            e.currentTarget.value = value;
-            setEditing(false);
-          }
-        }}
-        onBlur={(e) => {
-          setEditing(false);
-          const next = e.target.value.trim();
-          if (next && next !== value) onSave(next);
-        }}
-      />
-    );
-  }
+  if (editing) return <NameField value={value} label={label} maxLength={maxLength} onSave={onSave} onClose={() => setEditing(false)} />;
   return (
     <button type="button" className={className} disabled={disabled} title={disabled ? undefined : `点击修改${label}`} onClick={() => setEditing(true)}>
       {value || placeholder}
     </button>
+  );
+}
+
+/** Inline name input. Used by row menus and by the editable page title. */
+export function NameField({ value, label, className = "", maxLength = 100, onSave, onClose }: { value: string; label: string; className?: string; maxLength?: number | undefined; onSave(next: string): void; onClose(): void }) {
+  return (
+    <input
+      className={`rename-input h-8 min-w-0 rounded-md border border-input bg-background px-2 text-foreground focus-visible:outline-ring ${className}`}
+      aria-label={label}
+      defaultValue={value}
+      autoFocus
+      maxLength={maxLength}
+      onFocus={(e) => e.currentTarget.select()}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") e.currentTarget.blur();
+        if (e.key === "Escape") {
+          e.currentTarget.value = value;
+          onClose();
+        }
+      }}
+      onBlur={(e) => {
+        const next = e.currentTarget.value.trim();
+        onClose();
+        if (next && next !== value) onSave(next);
+      }}
+    />
   );
 }

@@ -1,3 +1,4 @@
+import { WorkbenchStatus } from "../workbench/WorkbenchStatus.js";
 import { useEffect, useRef, useState, type JSX } from "react";
 import { buildSessionTree, type ModelProfile, type Session, type SessionNode, type Task, type Workspace } from "@amo-studio/protocol";
 import { shortModel } from "../lib/profiles.js";
@@ -506,4 +507,9 @@ export function FoldIcon({ dir }: { dir: "left" | "right" }) {
       <path d={dir === "left" ? "M10 3 5 8l5 5" : "M6 3l5 5-5 5"} />
     </svg>
   );
+}
+
+/** The task and squad trees use the Orca status mark. */
+export function TreeState({ status }: { status: Session["status"] }) {
+  return <WorkbenchStatus status={status} />;
 }

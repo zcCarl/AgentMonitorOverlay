@@ -1,4 +1,4 @@
-import { createContext, memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, createContext, memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Annotation, ApprovalDecision, Session, SessionItem, TurnUsage } from "@amo-studio/protocol";
 import { inTurn, messageOrigin, splitAnnotationRefs, splitRoleUpdate } from "@amo-studio/protocol";
 import { OriginMessage } from "./OriginMessage.js";
@@ -337,7 +337,12 @@ function RowView({
   return <StandaloneItem item={row.item} busy={busy} highlights={highlights} onApprove={onApprove} />;
 }
 
+export const DrawnAsContext = createContext<ReadonlyMap<string, ReactNode> | null>(null);
+export const AlsoReadContext = createContext<ReadonlyMap<string, number> | null>(null);
+
 function StandaloneItem({ item, busy, highlights, onApprove }: { item: SessionItem; busy: boolean; highlights(id: string): Annotation[]; onApprove: TranscriptProps["onApprove"] }) {
+  const drawn = useContext(DrawnAsContext)?.get(item.id);
+  if (drawn) return <>{drawn}</>;
   switch (item.type) {
     case "user":
       return <UserBubble item={item} />;
@@ -372,6 +377,7 @@ function StandaloneItem({ item, busy, highlights, onApprove }: { item: SessionIt
  * changed about its task (2026-10-17; the tag shows the lines on hover).
  */
 function UserBubble({ item }: { item: Extract<SessionItem, { type: "user" }> }) {
+  const alsoRead = useContext(AlsoReadContext)?.get(item.id) ?? 0;
   const { text: sent, update } = splitRoleUpdate(item.text);
   // From an agent or from Studio, not the person (2026-11-15, 交流框架): a folded row instead of their bubble.
   const from = messageOrigin({ text: sent, origin: item.origin });
@@ -389,6 +395,7 @@ function UserBubble({ item }: { item: Extract<SessionItem, { type: "user" }> }) 
     // data-row-id: a round of 脉络的楼 starts at its message; picking the round's card scrolls here (2026-11-16, 会话弹窗).
     <div className="msg-user-row" data-row-id={item.id}>
       <div className="msg-user [.wb-tab-panel_&]:[padding:10px_14px] [.wb-tab-panel_&]:[border:1px_solid_var(--chat-user-border)] [.wb-tab-panel_&]:[border-radius:14px] [.wb-tab-panel_&]:[background:var(--chat-user-surface)] [.wb-tab-panel_&]:[color:var(--chat-foreground-strong)] [.wb-tab-panel_&]:text-[14px] [.wb-tab-panel_&]:leading-[20px] [.wb-tab-panel_&]:[max-width:80%] @max-[380px]/pane:[.wb-tab-panel_&]:[max-width:92%] [max-width:min(calc(var(--chat-width)_*_0.702),82%)] [padding:9px_14px] [border-radius:var(--r-l)] [background:var(--chat-bubble)] [color:var(--chat-label)] whitespace-pre-wrap [word-break:break-word]" data-testid="msg-user">
+        {alsoRead > 0 && <span className="block text-xs text-muted-foreground" data-testid="lead-also-read">同时读了 {alsoRead} 条队员消息</span>}
         {item.images?.length ? <MessageImages images={item.images} itemId={item.id} /> : null}
         {annotations.length > 0 && (
           <span className="msg-anno-refs flex flex-wrap gap-1.25 mb-1">

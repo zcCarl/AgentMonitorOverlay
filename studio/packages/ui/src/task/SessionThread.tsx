@@ -1,5 +1,5 @@
-import { useCallback, useMemo, useRef, type ReactNode } from "react";
-import { projectWorkspaces, REMOTE_FORK_SINCE, REMOTE_SEND_NOW_SINCE, type ApprovalDecision, type DecisionRequest, type ModelProfile, type Session, type StudioSettings, type SubsessionSetup, type Task, type Topic, type Workspace } from "@amo-studio/protocol";
+import { useCallback, useContext, useMemo, useRef, type ReactNode } from "react";
+import { projectWorkspaces, REMOTE_FORK_SINCE, REMOTE_SEND_NOW_SINCE, type ApprovalDecision, type DecisionRequest, type ModelProfile, type Session, type SquadView, type StudioSettings, type SubsessionSetup, type Task, type Topic, type Workspace } from "@amo-studio/protocol";
 import { call, HostApiError, type HostLink } from "../host/client.js";
 import { useSessionItems } from "../host/useSessionItems.js";
 import { useAnnotations } from "../review/useAnnotations.js";
@@ -14,6 +14,15 @@ import { FileLinks, type PreviewTarget } from "../files/FileLinks.js";
 import type { DeliveryAction } from "../chat/Transcript.js";
 import type { CopyStatus } from "../remote/remote.js";
 import { mainSessionId } from "../viewer/owner.js";
+import { useNotices } from "../collab/DecisionPanel.js";
+import { Notices } from "../collab/Notices.js";
+import { LeadDock } from "../squads/LeadDock.js";
+import { noticeAbout, noticesFor, squadOfSession } from "../squads/model.js";
+import { useLeadTalk } from "../squads/LeadFeed.js";
+import { readRecap, useBeingThere, useRecaps } from "../squads/leadHere.js";
+import { RecapCard } from "../squads/LeadWords.js";
+import { originWho, OriginWhoContext } from "../chat/originWho.js";
+import { WorkbenchPanelContext } from "../workbench/panelContext.js";
 import { Thread } from "./Thread.js";
 import type { ReadPlace } from "./readPlace.js";
 
@@ -37,24 +46,24 @@ export function useSessionData(link: HostLink, sessionId: string | null) {
 export type SessionData = ReturnType<typeof useSessionData>;
 
 /** The runtime a session really runs on: a copy's, as the computer it runs on says (远程分支, 2026-11-12). */
-export function sessionRuntime(task: Task, s: Session | null): Session["runtime"] | undefined {
-  return s?.runtime === "remote" ? task.remote?.profiles.find((p) => p.id === s.profileId)?.runtime : s?.runtime;
+export function sessionRuntime(task: Task | null, s: Session | null): Session["runtime"] | undefined {
+  return s?.runtime === "remote" ? task?.remote?.profiles.find((p) => p.id === s.profileId)?.runtime : s?.runtime;
 }
 
 /** Why 分支 is greyed on a copy whose computer runs an older Studio (it does not fork from here). */
-export function forkOffOf(task: Task, copy: CopyStatus | null): string | undefined {
-  return copy && !task.remote?.fork ? `${copy.name} 上的 Studio 要更新到 ${REMOTE_FORK_SINCE} 或更新的版本，才能从这台电脑开分支` : undefined;
+export function forkOffOf(task: Task | null, copy: CopyStatus | null): string | undefined {
+  return copy && !task?.remote?.fork ? `${copy.name} 上的 Studio 要更新到 ${REMOTE_FORK_SINCE} 或更新的版本，才能从这台电脑开分支` : undefined;
 }
 
 /** Whether the session can be branched from here (远程分支 2026-11-12: a copy's on the computer it runs on, as its runtime there allows). */
-export function canFork(task: Task, copy: CopyStatus | null, session: Session | null): boolean {
+export function canFork(task: Task | null, copy: CopyStatus | null, session: Session | null): boolean {
   const runtime = sessionRuntime(task, session);
   return !!session && !session.archivedAt && runtime !== "dsh" && !(runtime === "claude" && session.kind === "sub") && !!session.runtimeRef && (copy ? session.kind !== "sub" && copy.state !== "revoked" : session.runtime !== "remote");
 }
 
 interface SessionThreadProps {
   link: HostLink;
-  task: Task;
+  task: Task | null;
   session: Session | null;
   sessions: readonly Session[];
   tasks: readonly Task[];
@@ -67,6 +76,8 @@ interface SessionThreadProps {
   data: SessionData;
   /** Open decisions (all of them; this session's are picked here). */
   decisions: readonly DecisionRequest[];
+  squads?: readonly SquadView[] | undefined;
+  onSquadJump?(squadId: string, sessionId: string): void;
   busy: boolean;
   /** Runs a Host call; its failure is shown (and `busy` is the caller's while it runs). */
   run<T>(fn: () => Promise<T>): Promise<void>;
@@ -87,7 +98,7 @@ interface SessionThreadProps {
   atPassage?: boolean;
 }
 
-export function SessionThread({ link, task, session, sessions, tasks, workspaces, topics, profiles, settings, copy, data, decisions, busy, run, onError, onJump, onForkTurn, onPreview, cover, composerAway, shortView = false, initialScroll, atPassage = false }: SessionThreadProps) {
+export function SessionThread({ link, task, session, sessions, tasks, workspaces, topics, profiles, settings, copy, data, decisions, squads, onSquadJump, busy, run, onError, onJump, onForkTurn, onPreview, cover, composerAway, shortView = false, initialScroll, atPassage = false }: SessionThreadProps) {
   const { items, annotations, annotationRefs } = data;
   const profile = (id: string) => profiles.find((p) => p.id === id);
   // The model by name ("GPT-6.1 Sol", "Opus 5.5"), also when it is the profile's default.
@@ -96,7 +107,7 @@ export function SessionThread({ link, task, session, sessions, tasks, workspaces
   const forkRuntime = sessionRuntime(task, session);
   const forkOff = forkOffOf(task, copy);
   // 立即发送 likewise (2026-11-12): before, its command never got through the relay; an older one never heard it.
-  const sendNowOff = copy && !task.remote?.sendNow ? `${copy.name} 上的 Studio 要更新到 ${REMOTE_SEND_NOW_SINCE} 或更新的版本，才能从这台电脑立即发送` : undefined;
+  const sendNowOff = copy && !task?.remote?.sendNow ? `${copy.name} 上的 Studio 要更新到 ${REMOTE_SEND_NOW_SINCE} 或更新的版本，才能从这台电脑立即发送` : undefined;
   const forkSessionId = canFork(task, copy, session) ? session!.id : null;
   const forkCall = useRef(onForkTurn);
   forkCall.current = onForkTurn;
@@ -119,6 +130,7 @@ export function SessionThread({ link, task, session, sessions, tasks, workspaces
       const referred = annotationRefs.list.map((a) => a.id);
       await call(link, "POST /api/sessions/:id/messages", { id: session.id }, { text, ...(attachments.length ? { attachments } : {}), ...(referred.length ? { annotations: referred } : {}), ...(now ? { now: true } : {}), ...(subsessions.length ? { subsessions } : {}) });
       annotationRefs.sent();
+      if (led) readRecap(session.id);
       return true;
     } catch (err) {
       onError(err instanceof HostApiError ? err.message : String(err));
@@ -146,14 +158,28 @@ export function SessionThread({ link, task, session, sessions, tasks, workspaces
       });
   };
 
+  const notices = useNotices(link);
+  const led = session && !copy ? squads?.find((q) => q.lead.sessionId === session.id) : undefined;
+  const leadTalk = useLeadTalk(led, session, sessions, items);
+  const inFront = useContext(WorkbenchPanelContext) !== false;
+  useBeingThere(inFront ? led?.lead.sessionId ?? null : null, led?.lead.told?.map((t) => t.at).join("|") ?? "");
+  const recap = useRecaps(link, led ? [led] : []).get(led?.id ?? "");
+  const squadJump = (id: string) => {
+    const squadId = squadOfSession(squads, id, sessions);
+    if (squadId && onSquadJump) onSquadJump(squadId, id);
+    else onJump(id);
+  };
+  const who = originWho(sessions, squads, squadJump);
+
   return (
+    <OriginWhoContext.Provider value={who}>
     <FileLinks link={link} workspaceId={session?.workspaceId ?? task?.workspaceId ?? ""} sessionId={session?.id ?? null} windowSession={session ? mainSessionId(sessions, session.id) : null} onPreview={onPreview} onError={onError} {...(copy && task ? { remoteTask: task.id } : {})}>
       <Thread
         link={link}
         {...(copy ? { remote: { blocked: copy.blocked, revoked: copy.state === "revoked" } } : {})}
         presets={settings?.presets ?? []}
         session={session}
-        {...(task.firstMessage ? { firstMessage: task.firstMessage } : {})}
+        {...(task?.firstMessage ? { firstMessage: task.firstMessage } : {})}
         {...(session && profile(session.profileId) ? { profile: profile(session.profileId)! } : {})}
         profiles={profiles}
         subsessionNotes={settings?.subsessionNotes ?? []}
@@ -187,7 +213,10 @@ export function SessionThread({ link, task, session, sessions, tasks, workspaces
         annotations={annotations}
         annotationRefs={annotationRefs}
         decisions={session ? decisions.filter((d) => d.sessionId === session.id) : []}
+        notices={session && <Notices key={session.id} link={link} notices={noticesFor(session.id, led, sessions, notices)} {...(led ? { about: (d) => noticeAbout(d, led) } : {})} />}
+        {...(led ? { askDock: <LeadDock key={led.id} link={link} squad={led} sessions={sessions} decisions={decisions} onJump={squadJump} />, leadTalk, onSquadJump: squadJump, afterChat: recap && <RecapCard got={recap} squad={led} sessions={sessions} decisions={decisions} /> } : {})}
       />
     </FileLinks>
+    </OriginWhoContext.Provider>
   );
 }

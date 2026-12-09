@@ -5,7 +5,7 @@ import type { ViewDef } from "../shell/views.js";
 export const canvasView: ViewDef<"canvas"> = {
   kind: "canvas",
   tab: { label: "画布", open: () => ({ kind: "canvas" }) },
-  render: (view, { link, state, scope, setView }) => {
+  render: (view, { link, state, scope, setView, experimental }) => {
     const liveTopics = state.topics.filter((t) => !t.archivedAt);
     const topic = (scope.kind === "topic" ? liveTopics.find((t) => t.id === scope.id) : undefined) ?? liveTopics[0];
     if (!topic) return <div className="placeholder [padding:32px_24px] [color:var(--text-dim)] flex flex-col gap-3 items-start [.remote-modal_>_&]:flex-1 [.remote-modal_>_&]:min-h-0 [.remote-modal_>_&]:overflow-y-auto [.remote-modal_>_&]:pr-1">还没有专题。在左栏建一个专题，每个专题有一张自己的画布。</div>;
@@ -20,6 +20,8 @@ export const canvasView: ViewDef<"canvas"> = {
         sessions={state.sessions}
         workspaces={state.workspaces}
         profiles={state.profiles}
+        squads={state.squads ?? []}
+        {...(experimental.includes("desk") ? { onOpenSquad: (squadId: string) => setView({ kind: "squad", squadId }) } : {})}
         {...(view.callout ? { openCallout: { id: view.callout, nav: view.nav ?? 0 } } : {})}
         onOpenTask={(taskId, sessionId) => setView({ kind: "task", taskId, ...(sessionId ? { sessionId } : {}), back: { kind: "canvas" } })}
         onNewTask={() => setView({ kind: "new", topicId: topic.id, back: { kind: "canvas" } })}

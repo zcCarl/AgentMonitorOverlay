@@ -67,7 +67,7 @@ function useNow(on: boolean): number {
   return now;
 }
 
-function SubRows({ subs, goTo }: { subs: readonly Session[]; goTo: GoTo }) {
+export function SubRows({ subs, goTo }: { subs: readonly Session[]; goTo: GoTo }) {
   const now = useNow(true);
   return (
     <div className="focus-subs flex flex-col [padding:0_6px_6px_22px]" data-testid="focus-subs">
@@ -90,7 +90,7 @@ function SubRows({ subs, goTo }: { subs: readonly Session[]; goTo: GoTo }) {
 }
 
 /** One session's row with its subagent toggle and pin, and its subagents when opened. */
-function Row({
+export function Row({
   session,
   title,
   line,
@@ -102,8 +102,12 @@ function Row({
   pinned,
   onPin,
   goTo,
+  word: override,
+  extra,
 }: {
   session: Session;
+  word?: ReturnType<typeof rowWord>;
+  extra?: ReactNode;
   title: string;
   line: ReactNode;
   look: StatusLook;
@@ -115,7 +119,7 @@ function Row({
   onPin?: (() => void) | undefined;
   goTo: GoTo;
 }) {
-  const { tone, word } = rowWord(session, look, ring);
+  const { tone, word } = override ?? rowWord(session, look, ring);
   return (
     <>
       <div className="focus-row-line flex items-center gap-0.5">
@@ -131,6 +135,7 @@ function Row({
         </button>
         {subs.length > 0 && <SubsToggle count={subs.length} open={subsOpen} onToggle={onToggleSubs} />}
         {onPin && <PinButton pinned={pinned} onToggle={onPin} />}
+        {extra}
       </div>
       {subsOpen && subs.length > 0 && <SubRows subs={subs} goTo={goTo} />}
     </>

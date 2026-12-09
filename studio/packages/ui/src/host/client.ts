@@ -55,6 +55,7 @@ declare global {
       setTheme?(theme: "light" | "dark" | "system"): Promise<void>;
       /** The Focus window (Electron). */
       focus?: {
+        setTyping?(on: boolean): void;
         get(): Promise<boolean>;
         set(on: boolean): Promise<void>;
         onChange(cb: (on: boolean) => void): () => void;
@@ -136,6 +137,7 @@ declare global {
         onTop?(on?: boolean): Promise<boolean>;
       };
       /** Workbench: Focus asked to show a task. */
+      deskWin?: import("../desk/windows/shell.js").DeskWinShell;
       onNavigate?(cb: (target: { taskId: string; sessionId?: string; passage?: Passage; topicId?: string; calloutId?: string; settings?: "remote" }) => void): () => void;
       onHostRestarted?(cb: () => void): () => void;
       /** The 便签 program's windows (packages/notes, 2026-10-23); absent inside Studio. */

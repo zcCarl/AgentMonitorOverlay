@@ -18,6 +18,8 @@ export const taskView: ViewDef<"task"> = {
         workspaces={state.workspaces}
         topics={state.topics}
         profiles={state.profiles}
+        squads={state.squads}
+        onSquadJump={(squadId, sessionId) => setView({ kind: "squad", squadId, sessionId, nav: Date.now() })}
         checklist={data.checklist.filter((i) => i.taskId === task.id)}
         {...(view.sessionId ? { initialSessionId: view.sessionId } : {})}
         {...(view.passage ? { passage: view.passage } : {})}
