@@ -40,7 +40,7 @@ describe("model handoff store", () => {
     const dir = mkdtempSync(join(tmpdir(), "amo-handoff-")); dirs.push(dir);
     const path = join(dir, "old.db"); const db = new DatabaseSync(path);
     db.exec("CREATE TABLE schema_migrations(version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL)");
-    for (const [i, migration] of MIGRATIONS.slice(0, 29).entries()) {
+    for (const [i, migration] of MIGRATIONS.slice(0, 30).entries()) {
       db.exec(typeof migration === "string" ? migration : migration.sql);
       db.prepare("INSERT INTO schema_migrations VALUES (?, 'old')").run(i + 1);
     }

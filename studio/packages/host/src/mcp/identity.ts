@@ -27,7 +27,7 @@ interface TokenBinding { sessionId: Id; generation: number }
 
 function readBinding(value: string | undefined): TokenBinding | undefined {
   if (!value) return undefined;
-  // Migration 30 gives pre-handoff sessions generation 1. Old string tokens belong to that baseline only.
+  // Migration 31 gives pre-handoff sessions generation 1. Old string tokens belong to that baseline only.
   if (!value.startsWith("{")) return { sessionId: value, generation: 1 };
   try {
     const binding = JSON.parse(value) as TokenBinding;
