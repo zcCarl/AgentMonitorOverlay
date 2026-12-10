@@ -2,7 +2,7 @@ import { closeSync, cpSync, existsSync, mkdirSync, mkdtempSync, openSync, readdi
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync, spawn } from "node:child_process";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { HostEvent, ModelProfile, Session, Task, Workspace } from "@amo-studio/protocol";
 import { removeTempDir } from "@amo-studio/testkit";
 import { CodexRuntime } from "../../runtime/codex/codex-runtime.js";
@@ -88,6 +88,27 @@ describe("工作台", () => {
     expect(execFileSync("git", ["ls-files"], { cwd: folder, encoding: "utf8" })).not.toContain("_amo");
     // Again: the same project, no second commit.
     expect((await service.desk.setup()).workspaceId).toBe(info.workspaceId);
+  });
+
+  it("registers one lead in the desk project and rolls back a failed registration", async () => {
+    const desk = service.desk;
+    turnOn();
+    const { workspaceId } = await desk.setup();
+    const create = () => store.createTask({ title: "主控", workspaceId: workspaceId! });
+    expect(() => desk.createLeadTask(alpha.id, create)).toThrow(/工作台文件夹/);
+    const pin = vi.spyOn(service.config, "updateSettings").mockImplementationOnce(() => { throw new Error("pin failed"); });
+    try {
+      expect(() => desk.createLeadTask(workspaceId!, create)).toThrow("pin failed");
+    } finally {
+      pin.mockRestore();
+    }
+    expect(desk.taskId()).toBeNull();
+    expect(store.listTasks().filter((task) => task.workspaceId === workspaceId)).toEqual([]);
+    const lead = desk.createLeadTask(workspaceId!, create);
+    expect(desk.taskId()).toBe(lead.id);
+    expect(service.config.settings().pinnedTasks).toContain(lead.id);
+    expect(() => desk.createLeadTask(workspaceId!, create)).toThrow(/已经有主控/);
+    expect(store.listTasks().filter((task) => task.workspaceId === workspaceId)).toEqual([lead]);
   });
 
   it("keeps the page's reads and writes inside the folder, away from .git and _amo/", async () => {
