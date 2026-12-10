@@ -17,6 +17,7 @@ export function DeskPage({ link, state, setView, front }: { link: HostLink; stat
   const task = info?.taskId ? state.tasks.find((t) => t.id === info.taskId && !t.archivedAt) : undefined;
 
   if (!info) return <div className="placeholder">正在读取工作台…</div>;
+  const folderName = info.folder.split(/[\\/]+/).filter(Boolean).at(-1) ?? info.folder;
   if (!task)
     return (
       <div className="placeholder desk-empty m-auto px-6 text-sm text-muted-foreground" data-testid="desk-empty">
@@ -31,14 +32,14 @@ export function DeskPage({ link, state, setView, front }: { link: HostLink; stat
       <div className="desk-main">
         <div className="page-head desk-head flex min-h-10 shrink-0 flex-wrap items-center gap-2 border-b border-border bg-card px-3 py-2">
           <span className="page-crumb desk-title">工作台</span>
-          <code className="desk-folder" title="工作台的文件夹：页面、各块区域的文件和规则都在这里，带本机 git 历史">
-            {info.folder}
+          <code className="desk-folder" title={info.folder}>
+            {folderName}
           </code>
           <span className="min-w-0 flex-1" />
           {/* Only in front: their dialogs are over the whole window, and go when another page comes. */}
-          {front && <ServicesButton link={link} />}
+          {front && <ServicesButton link={link} folder={info.folder} />}
           {front && <SquadsButton link={link} onOpen={(squadId, sessionId) => setView({ kind: "squad", squadId, sessionId })} />}
-          <button type="button" className="btn-ghost small" onClick={openDeskLead} title="和主控对话（任何页面都可以按 Ctrl J 或点「+ 新任务」旁边的「主控」）" data-testid="desk-chat-open">
+          <button type="button" className="btn-ghost small" onClick={openDeskLead} title="和主控对话（任何页面都可以按 Ctrl J 或点左栏「工作台」旁边的「主控」）" data-testid="desk-chat-open">
             主控对话
           </button>
         </div>

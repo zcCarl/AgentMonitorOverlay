@@ -11,6 +11,21 @@ import type { Task, Session, Id, Timestamp } from "./entities.js";
 export const DESK_SNAPSHOT_DIR = "_amo";
 /** The page the workbench shows. */
 export const DESK_PAGE = "page.html";
+/** The default page, recognized by the renderer without changing anyone’s desk files. */
+export const DESK_SEED_PAGE = `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { height: 100%; margin: 0; }
+  body { display: flex; align-items: center; justify-content: center; background: var(--bg); color: var(--text-3); font: 14px/1.6 var(--sans); }
+</style>
+</head>
+<body>
+<p id="hint">工作台还是空的。对主控说你想在这里放什么。</p>
+</body>
+</html>
+`;
 /** Largest file the page may read or write through Studio. */
 export const DESK_FILE_MAX = 2 * 1024 * 1024;
 

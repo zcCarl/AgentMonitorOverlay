@@ -13,12 +13,13 @@ import { within } from "./move.js";
 
 // 工作台服务 (R3-21 C, 2026-12-07, plans/done/desk-components.md「第 3 步」): the small local servers the 调度 writes for its page,
 // each a folder 服务/<name>/ of the 工作台 with a service.json. The Host runs them: they stay when Studio's window closes,
-// stop with the Host, and the autostart ones start again with it (C1). The person approves each once, by name (C2) — kept
+// stop with the Host, and approved autostart services start again with it. The person approves a specific command — kept
 // in the Host's kv, not in the folder the 调度 writes, and given only by POST …/approve, which neither a page's bridge nor
 // an MCP tool has. A process AMO did not start is never stopped: a port already taken is said, and that is all.
 
-/** Approved services: the 工作台 folder each was approved in. A 工作台 taken up from elsewhere has other code under the same name. */
-const okKey = (name: string) => `desk:service-ok:${name}`;
+// Old approvals only recorded a folder, so there is no evidence of which command the person saw.
+const okKey = (name: string) => `desk:service-command-ok:${name}`;
+const approval = (folder: string, command: string) => JSON.stringify({ folder: folder.toLowerCase(), command });
 /** What runs now ({ name: { pid, at } }), for the Host after one that was killed and left them running. */
 const RUNNING_KEY = "desk:services-running";
 
@@ -174,7 +175,7 @@ export class ServiceKeeper {
     this.say();
     void Promise.all([before, this.leftovers]).then(() => {
       if (this.active !== want) return;
-      for (const e of this.entries.values()) if (e.def.autostart && !e.def.problem && this.approved(e.def.name)) void this.launch(e).catch(() => undefined);
+      for (const e of this.entries.values()) if (e.def.autostart && !e.def.problem && this.approved(e.def)) void this.launch(e).catch(() => undefined);
     });
   }
 
@@ -206,14 +207,23 @@ export class ServiceKeeper {
     }
   }
 
-  private approved(name: string): boolean {
-    const at = this.deps.store().getKv(okKey(name))?.value;
-    return !!at && !!this.active && at.toLowerCase() === this.active.toLowerCase();
+  private approved(def: Def): boolean {
+    return !!this.active && this.deps.store().getKv(okKey(def.name))?.value === approval(this.active, def.command);
+  }
+
+  private checkedDef(e: Entry): Def {
+    const def = e.def = readServiceDef(this.active!, e.def.name);
+    if (def.problem) throw new HostError("conflict", `「${def.title}」起不来：${def.problem}`);
+    return def;
+  }
+
+  private requireApproval(def: Def): void {
+    if (!this.approved(def)) throw new HostError("conflict", `「${def.title}」的当前命令还没有批准，请在 AMO 里确认`);
   }
 
   private view(e: Entry, withToken: boolean): DeskService {
     const { def, run } = e;
-    const approved = this.approved(def.name);
+    const approved = this.approved(def);
     const port = run ? run.def.port : def.port;
     let { state, error } = run ?? e.idle;
     if (!run && def.problem) [state, error] = ["blocked", def.problem];
@@ -270,20 +280,22 @@ export class ServiceKeeper {
   // ---- approving, starting, stopping
 
   /** The person's 「允许」, in AMO's own UI. */
-  approve(name: string): DeskService {
+  approve(name: string, command: unknown): DeskService {
     const e = this.entry(name);
-    if (e.def.problem) throw new HostError("conflict", `「${e.def.title}」的说明文件有问题：${e.def.problem}`);
-    this.deps.store().setKv(okKey(name), this.active!);
+    try {
+      const def = this.checkedDef(e);
+      if (def.command !== command) throw new HostError("conflict", "服务命令已改，请查看当前命令后再批准");
+      this.deps.store().setKv(okKey(name), approval(this.active!, def.command));
+    } finally {
+      this.say();
+    }
     this.deps.log(`desk: service ${name} approved: ${e.def.command} in ${e.def.cwd}`);
-    this.say();
     return this.view(e, true);
   }
 
   async start(name: string): Promise<DeskService> {
     const e = this.entry(name);
     if (!e.run) {
-      if (e.def.problem) throw new HostError("conflict", `「${e.def.title}」起不来：${e.def.problem}`);
-      if (!this.approved(name)) throw new HostError("conflict", `「${e.def.title}」还没有批准：第一次起要人在 AMO 里批准`);
       e.crashes = [];
       await this.launch(e);
     }
@@ -298,6 +310,7 @@ export class ServiceKeeper {
   }
 
   async restart(name: string): Promise<DeskService> {
+    this.requireApproval(this.checkedDef(this.entry(name)));
     await this.stop(name);
     return this.start(name);
   }
@@ -321,11 +334,16 @@ export class ServiceKeeper {
     } catch {
       return;
     }
-    for (const name of names) if (store.getKv(okKey(name))?.value.toLowerCase() === resolve(from).toLowerCase()) store.setKv(okKey(name), resolve(to));
+    for (const name of names) {
+      const def = readServiceDef(to, name);
+      if (!def.problem && store.getKv(okKey(name))?.value === approval(resolve(from), def.command))
+        store.setKv(okKey(name), approval(resolve(to), def.command));
+    }
   }
 
   private launch(e: Entry): Promise<void> {
     e.starting ??= this.open(e).finally(() => {
+      if (e.idle.state === "starting") e.idle = stopped;
       e.starting = null;
       this.say();
     });
@@ -337,7 +355,8 @@ export class ServiceKeeper {
     e.retry = null;
     if (e.run) return;
     const asked = e.asked;
-    const def = e.def;
+    let def = this.checkedDef(e);
+    this.requireApproval(def);
     e.idle = { state: "starting", error: null };
     this.say();
     await this.leftovers;
@@ -347,6 +366,11 @@ export class ServiceKeeper {
       throw new HostError("conflict", e.idle.error!);
     }
     if (asked !== e.asked) throw new HostError("conflict", `「${def.title}」在启动时被停掉了`);
+    // Port checks yield to the event loop. Re-read before spawning even if the watcher has not fired yet.
+    const current = this.checkedDef(e);
+    this.requireApproval(current);
+    if (current.port !== def.port) throw new HostError("conflict", "服务端口在启动期间改了，请再启动一次");
+    def = current;
     const token = randomBytes(24).toString("hex");
     const env = { ...withoutHostEnv(process.env), AMO_SERVICE_TOKEN: token, ...(def.port ? { AMO_SERVICE_PORT: String(def.port) } : {}) };
     const write = this.logger(def.name);
@@ -396,7 +420,7 @@ export class ServiceKeeper {
         e.retry = setTimeout(() => {
           e.retry = null;
           // Its service.json may have been broken meanwhile: the list says so, and the person starts it.
-          if (e.def.problem) e.idle = { state: "crashed", error: why };
+          if (e.def.problem || !this.approved(e.def)) e.idle = { state: "crashed", error: why };
           else void this.launch(e).catch(() => undefined);
         }, wait);
         e.retry.unref?.();

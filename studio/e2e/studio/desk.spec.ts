@@ -91,12 +91,17 @@ test("工作台: off by default; its 主控 made in the new-task tab; the page's
   const deskTask = (await state()).tasks.find((t) => t.id === info.taskId)!;
   expect(deskTask).toMatchObject({ title: "工作台主控", workspaceId: info.workspaceId });
   const lead = (await state()).sessions.find((s) => s.taskId === deskTask.id)!;
+  await expect(studio.api("POST", "/api/tasks", { deskLead: true, workspaceId: info.workspaceId, title: "重复的主控", firstSession: { profileId: "codex-mock", text: "你好" } })).rejects.toThrow(/已经有主控/);
+  expect((await state()).tasks.filter((t) => t.workspaceId === info.workspaceId).map((t) => t.id)).toEqual([deskTask.id]);
   await expect(pop).toBeVisible();
   await expect(pop.getByTestId("msg-user").first()).toContainText("你好，先看看工作台");
   await expect(pop.getByTestId("desk-lead-session")).toBeVisible();
   const frame = page.frameLocator('[data-testid="desk-frame"]');
   // The first page is blank but for one faint line: the 主控 writes the rest (the user 12-02: 可以是个空白的页面).
   await expect(frame.locator("#hint")).toHaveText("工作台还是空的。对主控说你想在这里放什么。");
+  const hintBounds = await frame.locator("#hint").boundingBox();
+  const popBounds = await pop.boundingBox();
+  expect(hintBounds!.x + hintBounds!.width <= popBounds!.x || hintBounds!.y + hintBounds!.height <= popBounds!.y).toBe(true);
   await screenshot(app, "studio", "desk-page", page);
   // The page's colours follow Studio's 深浅色.
   await darkShot(page, async () => {

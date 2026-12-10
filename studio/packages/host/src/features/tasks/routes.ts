@@ -4,7 +4,10 @@ import { route, type Route, obj } from "../../http/route.js";
 /** The HTTP routes of this feature (see protocol/src/api.ts for each route's request and response). */
 export function tasksRoutes(service: HostService): Route[] {
   return [
-    route("POST /api/tasks", ({ body }) => service.tasks.createTask(obj(body) as never)),
+    route("POST /api/tasks", ({ body }) => {
+      const input = obj(body);
+      return service.tasks.createTask(input as never, input.deskLead === true ? (workspaceId, create) => service.desk.createLeadTask(workspaceId, create) : undefined);
+    }),
     route("GET /api/claude/outside-sessions", () => service.tasks.outsideSessions()),
     route("GET /api/claude/outside-sessions/:id/preview", ({ params }) => service.tasks.outsidePreview(params.id!)),
     // 远程副本 (remoteCopy, http/route.ts): a copy is renamed on A (2026-10-30; TasksFeature.updateTask refuses its other

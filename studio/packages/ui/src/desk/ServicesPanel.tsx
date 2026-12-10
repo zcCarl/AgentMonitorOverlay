@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import { DESK_SERVICE_DIR, DESK_SERVICE_FILE, type DeskService, type DeskServiceLog } from "@amo-studio/protocol";
+import { DESK_SERVICE_DIR, type DeskService, type DeskServiceLog } from "@amo-studio/protocol";
 import { call, HostApiError, type HostLink } from "../host/client.js";
 import { onHostEvent, onHostReconnect } from "../host/events.js";
 import { Modal } from "../lib/Modal.js";
+import { Button } from "../orca/components/ui/button.js";
+import { PillCheck } from "./PillCheck.js";
 
 // 工作台服务 in AMO's own UI (R3-21 D, 2026-12-07, plans/done/desk-components.md; the user 12-05, D1: AMO 在工作台页头画): 「服务 2/3」
 // beside 「小队」 and its panel — there even when page.html is broken — and the approval a page's amo.services.start asks for.
@@ -30,52 +32,52 @@ function useServices(link: HostLink): DeskService[] {
 }
 
 /** 「服务 2/3」 in the 工作台's head: how many run, and a mark when one crashed, cannot start or waits for the person. None: not there. */
-export function ServicesButton({ link }: { link: HostLink }) {
+export function ServicesButton({ link, folder }: { link: HostLink; folder: string }) {
   const list = useServices(link);
   const [open, setOpen] = useState(false);
   const wrong = list.filter(bad);
   if (!list.length && !open) return null;
   return (
     <>
-      <button type="button" className="btn-ghost small desk-squads-btn" onClick={() => setOpen(true)} title="工作台的本机服务：在跑的 / 一共的" data-testid="desk-services-open">
+      <Button type="button" variant="outline" size="xs" className="desk-squads-btn" onClick={() => setOpen(true)} title="工作台的本机服务：在跑的 / 一共的" data-testid="desk-services-open">
         服务 {list.filter((s) => s.state === "running").length}/{list.length}
         {wrong.length > 0 && (
           <span className="desk-squads-bad" title={wrong.map((s) => `${s.title}：${stateOf(s).slice(2)}`).join("\n")} data-testid="desk-services-bad">
             !
           </span>
         )}
-      </button>
-      {open && <ServicesDialog link={link} list={list} onClose={() => setOpen(false)} />}
+      </Button>
+      {open && <ServicesDialog link={link} folder={folder} list={list} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
-function ServicesDialog({ link, list, onClose }: { link: HostLink; list: DeskService[]; onClose(): void }) {
+function ServicesDialog({ link, folder, list, onClose }: { link: HostLink; folder: string; list: DeskService[]; onClose(): void }) {
   return (
     <Modal portal className="desk-services-modal" labelledBy="desk-services-title" testId="desk-services-dialog" onClose={onClose}>
       <span className="modal-title" id="desk-services-title">
         工作台服务
       </span>
-      <span className="settings-hint">调度写的、给工作台页面用的本机小程序，在工作台的 {DESK_SERVICE_DIR}/ 里。关掉 Studio 窗口它们照跑，完全退出时一起停。每个服务第一次启动要你允许，之后改了命令不再问。</span>
+      <span className="text-xs font-normal leading-relaxed text-muted-foreground">调度写的、给工作台页面用的本机小程序，在工作台的 {DESK_SERVICE_DIR}/ 里。关掉 Studio 窗口它们照跑，完全退出时一起停。每条命令启动前都要你批准一次，改了命令会再问。</span>
       {list.length === 0 ? (
         <span className="desk-squads-none">现在没有服务。</span>
       ) : (
         <ul className="desk-squads-list">
           {list.map((s) => (
-            <ServiceRow key={s.name} link={link} s={s} />
+            <ServiceRow key={s.name} link={link} s={s} folder={folder} />
           ))}
         </ul>
       )}
-      <div className="settings-row end">
-        <button type="button" className="btn-ghost small" onClick={onClose}>
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="outline" size="xs" onClick={onClose}>
           关闭
-        </button>
+        </Button>
       </div>
     </Modal>
   );
 }
 
-function ServiceRow({ link, s }: { link: HostLink; s: DeskService }) {
+function ServiceRow({ link, s, folder }: { link: HostLink; s: DeskService; folder: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [log, setLog] = useState(false);
@@ -103,8 +105,8 @@ function ServiceRow({ link, s }: { link: HostLink; s: DeskService }) {
         </span>
       </div>
       {s.brief && <span className="desk-service-brief">{s.brief}</span>}
-      <ServiceFacts s={s} />
-      {!s.approved && !s.problem && <span className="settings-hint">还没允许过：允许后它会在这台电脑上跑上面这条命令。</span>}
+      <ServiceFacts s={s} folder={folder} />
+      {!s.approved && !s.problem && <span className="settings-hint">当前命令还没批准。允许后，它会在这台电脑上运行。</span>}
       {(error || says) && (
         <span className="form-error" role="alert" data-testid="desk-service-error">
           {error || says}
@@ -113,30 +115,33 @@ function ServiceRow({ link, s }: { link: HostLink; s: DeskService }) {
       <div className="desk-service-acts">
         {live(s) ? (
           <>
-            <button type="button" className="btn-ghost small" disabled={busy} onClick={() => run(() => call(link, "POST /api/desk/services/:name/stop", at))} data-testid="desk-service-stop">
+            <Button type="button" variant="outline" size="xs" disabled={busy} onClick={() => run(() => call(link, "POST /api/desk/services/:name/stop", at))} data-testid="desk-service-stop">
               停止
-            </button>
-            <button type="button" className="btn-ghost small" disabled={busy || !!s.problem} onClick={() => run(() => call(link, "POST /api/desk/services/:name/restart", at))} data-testid="desk-service-restart">
-              重启
-            </button>
+            </Button>
+            {s.approved || s.problem ? (
+              <Button type="button" variant="outline" size="xs" disabled={busy || !!s.problem} onClick={() => run(() => call(link, "POST /api/desk/services/:name/restart", at))} data-testid="desk-service-restart">
+                重启
+              </Button>
+            ) : (
+              <Button type="button" size="xs" disabled={busy} onClick={() => run(() => allowAndStart(link, s, true))} data-testid="desk-service-allow">
+                允许并重启
+              </Button>
+            )}
           </>
         ) : s.approved ? (
-          <button type="button" className="btn-ghost small" disabled={busy || !!s.problem} onClick={() => run(() => call(link, "POST /api/desk/services/:name/start", at))} data-testid="desk-service-start">
+          <Button type="button" variant="outline" size="xs" disabled={busy || !!s.problem} onClick={() => run(() => call(link, "POST /api/desk/services/:name/start", at))} data-testid="desk-service-start">
             启动
-          </button>
+          </Button>
         ) : (
-          <button type="button" className="btn-primary small" disabled={busy || !!s.problem} onClick={() => run(() => allowAndStart(link, s.name))} data-testid="desk-service-allow">
+          <Button type="button" size="xs" disabled={busy || !!s.problem} onClick={() => run(() => allowAndStart(link, s))} data-testid="desk-service-allow">
             允许并启动
-          </button>
+          </Button>
         )}
-        <button type="button" className="btn-ghost small" aria-expanded={log} onClick={() => setLog(!log)} data-testid="desk-service-log-open">
+        <Button type="button" variant="outline" size="xs" aria-expanded={log} onClick={() => setLog(!log)} data-testid="desk-service-log-open">
           {log ? "收起日志" : "看日志"}
-        </button>
-        <span className="spacer" />
-        <label className="desk-squad-grant" title="Studio 的后台启动时跟着启动。改的是它的 service.json">
-          <input type="checkbox" checked={s.autostart} disabled={busy || !!s.problem} onChange={(e) => run(() => setAutostart(link, s.name, e.target.checked))} data-testid="desk-service-autostart" />
-          自动启动
-        </label>
+        </Button>
+        <span className="min-w-0 flex-1" />
+        <PillCheck label="自动启动" checked={s.autostart} disabled={busy || !!s.problem} onChange={(autostart) => run(() => call(link, "PATCH /api/desk/services/:name/autostart", at, { autostart }))} testId="desk-service-autostart" title="Studio 的后台启动时跟着启动。改的是它的 service.json" />
       </div>
       {log && <ServiceLog link={link} name={s.name} />}
     </li>
@@ -144,7 +149,11 @@ function ServiceRow({ link, s }: { link: HostLink; s: DeskService }) {
 }
 
 /** What it runs and where: in the panel always, and in the approval. */
-function ServiceFacts({ s }: { s: DeskService }) {
+function ServiceFacts({ s, folder }: { s: DeskService; folder?: string }) {
+  const posix = (path: string) => path.replaceAll("\\", "/");
+  const root = folder ? posix(folder).replace(/\/+$/, "") + "/" : "";
+  const cwd = posix(s.cwd);
+  const dir = root && cwd.toLowerCase().startsWith(root.toLowerCase()) ? cwd.slice(root.length) : s.cwd;
   return (
     <dl className="desk-service-facts">
       <dt>命令</dt>
@@ -153,7 +162,7 @@ function ServiceFacts({ s }: { s: DeskService }) {
       </dd>
       <dt>目录</dt>
       <dd>
-        <code>{s.cwd}</code>
+        <code title={s.cwd}>{dir}</code>
       </dd>
     </dl>
   );
@@ -189,17 +198,10 @@ function ServiceLog({ link, name }: { link: HostLink; name: string }) {
   );
 }
 
-async function setAutostart(link: HostLink, name: string, on: boolean): Promise<void> {
-  const path = `${DESK_SERVICE_DIR}/${name}/${DESK_SERVICE_FILE}`;
-  const { text } = await call(link, "GET /api/desk/file", {}, undefined, { path });
-  const def = JSON.parse((text ?? "").replace(/^\uFEFF/, "")) as Record<string, unknown>;
-  await call(link, "PUT /api/desk/file", {}, { path, text: `${JSON.stringify({ ...def, autostart: on }, null, 2)}\n` });
-}
-
-/** The person's 「允许并启动」. */
-async function allowAndStart(link: HostLink, name: string): Promise<DeskService> {
-  await call(link, "POST /api/desk/services/:name/approve", { name });
-  return call(link, "POST /api/desk/services/:name/start", { name });
+/** Approve the command the person actually saw. */
+async function allowAndStart(link: HostLink, { name, command }: DeskService, restart = false): Promise<DeskService> {
+  await call(link, "POST /api/desk/services/:name/approve", { name }, { command });
+  return call(link, restart ? "POST /api/desk/services/:name/restart" : "POST /api/desk/services/:name/start", { name });
 }
 
 /**
@@ -208,9 +210,9 @@ async function allowAndStart(link: HostLink, name: string): Promise<DeskService>
  */
 export async function startForPage(link: HostLink, name: string, ask: (s: DeskService) => Promise<boolean>): Promise<DeskService> {
   const s = (await call(link, "GET /api/desk/services")).find((x) => x.name === name);
-  if (!s || s.approved || s.problem) return call(link, "POST /api/desk/services/:name/start", { name });
+  if (!s || live(s) || s.approved || s.problem) return call(link, "POST /api/desk/services/:name/start", { name });
   if (!(await ask(s))) throw new Error(`你没有允许启动「${s.title}」`);
-  return allowAndStart(link, name);
+  return allowAndStart(link, s);
 }
 
 /** 「允许并启动」 takes a press only after a moment: a page can bring this up under a click or key meant for the page. */
@@ -227,7 +229,7 @@ export function ServiceApproval({ s, onAnswer }: { s: DeskService; onAnswer(ok: 
       <span className="modal-title" id="desk-service-approval-title">
         启动服务「{s.title}」？
       </span>
-      <span className="settings-hint">工作台的页面要启动它。它会在这台电脑上跑下面这条命令；这个服务只问这一次，之后改了命令也不再问。</span>
+      <span className="text-xs font-normal leading-relaxed text-muted-foreground">工作台的页面要启动它。它会在这台电脑上运行下面这条命令。命令改了会再请你批准。</span>
       {s.brief && <span className="desk-service-brief">{s.brief}</span>}
       <dl className="desk-service-facts">
         <dt>名字</dt>
@@ -238,13 +240,13 @@ export function ServiceApproval({ s, onAnswer }: { s: DeskService; onAnswer(ok: 
         <dd>{s.port ?? "没有"}</dd>
       </dl>
       <ServiceFacts s={s} />
-      <div className="settings-row end">
-        <button type="button" className="btn-ghost small" onClick={() => onAnswer(false)} data-testid="desk-service-approval-no">
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="outline" size="xs" onClick={() => onAnswer(false)} data-testid="desk-service-approval-no">
           不允许
-        </button>
-        <button type="button" className="btn-primary small" disabled={!ready} onClick={() => onAnswer(true)} data-testid="desk-service-approval-yes">
+        </Button>
+        <Button type="button" size="xs" disabled={!ready} onClick={() => onAnswer(true)} data-testid="desk-service-approval-yes">
           允许并启动
-        </button>
+        </Button>
       </div>
     </Modal>
   );

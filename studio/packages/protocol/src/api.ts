@@ -893,7 +893,7 @@ export interface HostRoutes
    */
   "POST /api/tasks": {
     /** `firstMessage`: filed without a session (放进待办), the sentence its first session will start from. */
-    req: { title?: string; description?: string; workspaceId?: Id | null; topicId?: Id | null; column?: TaskColumn; lead?: boolean; firstSession?: NewSessionInput; firstMessage?: string; issueSource?: TaskIssueSource };
+    req: { title?: string; description?: string; workspaceId?: Id | null; topicId?: Id | null; column?: TaskColumn; lead?: boolean; firstSession?: NewSessionInput; firstMessage?: string; issueSource?: TaskIssueSource; deskLead?: boolean };
     /** issueSource files the issue once across projects. created is reported for these requests. */
     res: { task: Task; session: Session | null; created?: boolean };
   };
@@ -1006,8 +1006,9 @@ export interface HostRoutes
   "POST /api/desk/services/:name/stop": { req: void; res: import("./desk.js").DeskService };
   "POST /api/desk/services/:name/restart": { req: void; res: import("./desk.js").DeskService };
   /** The person's 「允许」 (once per name): only AMO's own UI calls it — no page's bridge and no MCP tool has it. */
-  "POST /api/desk/services/:name/approve": { req: void; res: import("./desk.js").DeskService };
+  "POST /api/desk/services/:name/approve": { req: { command: string }; res: import("./desk.js").DeskService };
   /** ?tail=200: its last lines. */
+  "PATCH /api/desk/services/:name/autostart": { req: { autostart: boolean }; res: import("./desk.js").DeskService };
   "GET /api/desk/services/:name/log": { req: void; res: import("./desk.js").DeskServiceLog };
   /** 小队 (R3-4): the live ones and the templates in 小队模板/ (a broken one with its error). */
   "GET /api/desk/squads": { req: void; res: import("./desk.js").DeskSquads };

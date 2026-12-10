@@ -146,7 +146,8 @@ export class TasksFeature extends Feature<"canvases" | "config" | "mcp" | "remot
     /** Filed without a session: the sentence its first session will take (2026-11-05). */
     firstMessage?: string;
     issueSource?: TaskIssueSource;
-  }): Promise<{ task: Task; session: Session | null; created?: boolean }> {
+  }, register?: (workspaceId: Id, create: () => Task) => Task): Promise<{ task: Task; session: Session | null; created?: boolean }> {
+    if (register && (!input.firstSession || input.topicId || input.issueSource)) throw new HostError("bad_request", "工作台主控需要直接开启会话");
     const issueId = issueTaskId(input.issueSource);
     if (input.issueSource !== undefined && (!issueId || input.firstSession)) throw new HostError("bad_request", "事项来源无效，或尝试在导入时启动会话。");
     // Filing the same upstream issue is idempotent across project selectors, retries and edits to the task's description.
@@ -173,7 +174,8 @@ export class TasksFeature extends Feature<"canvases" | "config" | "mcp" | "remot
     const firstMessage = input.firstSession ? "" : firstMessageOf(input.firstMessage);
     const title = input.title?.trim() || input.firstSession?.text?.trim().slice(0, 60) || firstMessage.split("\n")[0]!.slice(0, 60);
     const column = input.firstSession ? "doing" : (input.column ?? "todo");
-    const task = this.store.createTask({ title, description, workspaceId: workspace.id, topicId: topic?.id ?? null, column, lead: input.lead === true, ...(firstMessage ? { firstMessage } : {}), ...(issueId ? { id: issueId } : {}) });
+    const create = () => this.store.createTask({ title, description, workspaceId: workspace.id, topicId: topic?.id ?? null, column, lead: input.lead === true, ...(firstMessage ? { firstMessage } : {}), ...(issueId ? { id: issueId } : {}) });
+    const task = register ? register(workspace.id, create) : create();
     this.publish({ type: "task.upserted", task });
     const { subsessions: _setups, ...first } = input.firstSession ?? { profileId: "" };
     const session = input.firstSession ? await this.startSession({ taskId: task.id, topicId: null }, workspace, first) : null;

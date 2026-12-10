@@ -3,10 +3,10 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, s
 import { homedir, tmpdir } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { isHeld, renamePatiently } from "@amo-studio/account";
-import { DESK_FILE_MAX, DESK_PAGE, DESK_SNAPSHOT_DIR, experimentalEnabled, inTurn, type DeskData, type DeskEntry, type DeskFile, type DeskInfo, type DeskMove, type Id, type Session } from "@amo-studio/protocol";
+import { DESK_FILE_MAX, DESK_PAGE, DESK_SEED_PAGE, DESK_SERVICE_DIR, DESK_SERVICE_FILE, DESK_SNAPSHOT_DIR, experimentalEnabled, inTurn, type DeskData, type DeskEntry, type DeskFile, type DeskInfo, type DeskMove, type DeskService, type Id, type Session, type Task } from "@amo-studio/protocol";
 import { HostError } from "../../core/shared.js";
 import { Feature } from "../../core/feature.js";
-import { agentsMd, CLAUDE_MD, GITIGNORE, PAGE_HTML, README_MD } from "./seed.js";
+import { agentsMd, CLAUDE_MD, GITIGNORE, README_MD } from "./seed.js";
 import { deskSnapshot } from "./snapshot.js";
 import { isDesk, moveFolder, realFs, targetProblem, within, type MoveFs } from "./move.js";
 import { SquadKeeper } from "./squads.js";
@@ -249,7 +249,7 @@ export class DeskFiles extends Feature<"config" | "projects" | "sessions" | "tas
       ["AGENTS.md", agentsMd(folder)],
       ["CLAUDE.md", CLAUDE_MD],
       ["README.md", README_MD],
-      [DESK_PAGE, PAGE_HTML],
+      [DESK_PAGE, DESK_SEED_PAGE],
       [".gitignore", GITIGNORE],
     ];
     for (const [name, text] of seed) if (!existsSync(join(folder, name))) writeFileSync(join(folder, name), text);
@@ -276,11 +276,29 @@ export class DeskFiles extends Feature<"config" | "projects" | "sessions" | "tas
     if (typeof input.taskId !== "string") throw new HostError("bad_request", "taskId is required");
     const task = this.requireTask(input.taskId);
     if (task.workspaceId !== this.workspaceId()) throw new HostError("bad_request", "工作台主控的任务要建在项目「工作台」（工作台文件夹）里");
-    this.store.setKv(DESK_TASK_KEY, task.id);
-    const pinned = this.f.config.settings().pinnedTasks ?? [];
-    if (!pinned.includes(task.id)) this.f.config.updateSettings({ pinnedTasks: [task.id, ...pinned] });
+    this.store.transaction(() => this.saveLeadTask(task.id));
     this.publish({ type: "desk.changed", paths: [] });
     return this.info();
+  }
+
+  /** Validate and register the task before its first session is started, as one database operation. */
+  createLeadTask(workspaceId: Id, create: () => Task): Task {
+    this.requireEnabled();
+    if (workspaceId !== this.workspaceId()) throw new HostError("bad_request", "工作台主控的任务要建在项目「工作台」（工作台文件夹）里");
+    if (this.taskId()) throw new HostError("conflict", "工作台已经有主控，请打开现有主控");
+    const task = this.store.transaction(() => {
+      const created = create();
+      this.saveLeadTask(created.id);
+      return created;
+    });
+    this.publish({ type: "desk.changed", paths: [] });
+    return task;
+  }
+
+  private saveLeadTask(id: Id): void {
+    this.store.setKv(DESK_TASK_KEY, id);
+    const pinned = this.f.config.settings().pinnedTasks ?? [];
+    if (!pinned.includes(id)) this.f.config.updateSettings({ pinnedTasks: [id, ...pinned] });
   }
 
   // ---- the page's bridge
@@ -305,7 +323,7 @@ export class DeskFiles extends Feature<"config" | "projects" | "sessions" | "tas
   }
 
   /** Saves on their way, by file (Windows: any case). */
-  private saving = new Map<string, Promise<DeskFile>>();
+  private saving = new Map<string, Promise<DeskFile | void>>();
 
   /**
    * The text goes beside the file and is renamed over it. Windows refuses that while any program has the file open (git
@@ -319,10 +337,34 @@ export class DeskFiles extends Feature<"config" | "projects" | "sessions" | "tas
     if (typeof input.text !== "string") throw new HostError("bad_request", "text is required");
     if (Buffer.byteLength(input.text) > DESK_FILE_MAX) throw new HostError("bad_request", "text is too long");
     if (existsSync(abs) && statSync(abs).isDirectory()) throw new HostError("bad_request", `${rel} 是文件夹，不能当文件存`);
-    const key = rel.toLowerCase();
     const text = input.text;
+    return this.saveInOrder(rel, () => this.replaceFile(rel, text));
+  }
+
+  async setServiceAutostart(name: string, autostart: unknown): Promise<DeskService> {
+    const keeper = this.serviceKeeper();
+    if (!/^[a-z0-9-]+$/.test(name) || typeof autostart !== "boolean")
+      throw new HostError("bad_request", "服务名或自动启动设置无效");
+    const path = `${DESK_SERVICE_DIR}/${name}/${DESK_SERVICE_FILE}`;
+    await this.saveInOrder(path, async () => {
+      keeper.reload([path]);
+      const current = keeper.list().find((s) => s.name === name);
+      if (!current) throw new HostError("not_found", `没有服务 ${name}`);
+      if (current.problem) throw new HostError("conflict", current.problem);
+      const previous = this.readFile(path).text;
+      const raw = JSON.parse(previous.replace(/^\uFEFF/, "")) as Record<string, unknown>;
+      if (raw.autostart !== autostart) await this.replaceFile(path, `${JSON.stringify({ ...raw, autostart }, null, 2)}\n`, previous);
+    });
+    keeper.reload([path]);
+    const current = keeper.list().find((s) => s.name === name);
+    if (!current) throw new HostError("not_found", `没有服务 ${name}`);
+    return current;
+  }
+
+  private async saveInOrder<T extends DeskFile | void>(rel: string, save: () => Promise<T>): Promise<T> {
+    const key = rel.toLowerCase();
     const before = this.saving.get(key);
-    const mine = before ? before.then(() => this.replaceFile(rel, text), () => this.replaceFile(rel, text)) : this.replaceFile(rel, text);
+    const mine = before ? before.then(save, save) : save();
     this.saving.set(key, mine);
     try {
       return await mine;
@@ -331,14 +373,18 @@ export class DeskFiles extends Feature<"config" | "projects" | "sessions" | "tas
     }
   }
 
-  private async replaceFile(rel: string, text: string): Promise<DeskFile> {
+  private async replaceFile(rel: string, text: string, previous?: string): Promise<DeskFile> {
     // Where the folder is now: it may have moved while this one waited.
     const { abs } = this.inside(rel);
     mkdirSync(dirname(abs), { recursive: true });
     const tmp = `${abs}.${process.pid}.tmp`;
     try {
       writeFileSync(tmp, text);
-      await renamePatiently(tmp, abs, HELD_MS);
+      if (previous !== undefined && readFileSync(abs, "utf8") !== previous) throw new HostError("conflict", `${rel} 已改，请再勾一次`);
+      await renamePatiently(tmp, abs, HELD_MS, previous === undefined ? undefined : async (ms) => {
+        await new Promise<void>((done) => setTimeout(done, ms));
+        if (readFileSync(abs, "utf8") !== previous) throw new HostError("conflict", `${rel} 已改，请再勾一次`);
+      });
     } catch (err) {
       discard(tmp);
       if (isHeld(err)) throw new HostError("conflict", `${rel} 没存进去：它正被别的程序占着（编辑器、杀毒软件…），或者是只读的。关掉占着它的程序，或者过一会儿再存。（${(err as NodeJS.ErrnoException).code}）`);

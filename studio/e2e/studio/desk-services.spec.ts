@@ -123,10 +123,12 @@ test("工作台服务: the page starts one, the person allows it once in AMO's d
   await expect(f.locator("#out")).toHaveText("停着");
   expect(await f.evaluate(() => (window as unknown as { heard: string[] }).heard)).toEqual(expect.arrayContaining(["starting", "running", "stopped"]));
 
-  // Its command changed: not asked again (C2).
+  // The new command has to be approved separately.
   def("data", { ...data, command: "node server.mjs 第二版" });
   await expect.poll(async () => (await studio!.api<DeskService[]>("GET", "/api/desk/services")).find((s) => s.name === "data")?.command).toBe("node server.mjs 第二版");
   await f.locator("#go").click();
+  await expect(ask).toContainText("node server.mjs 第二版");
+  await page.getByTestId("desk-service-approval-yes").click();
   await expect(f.locator("#out")).toHaveText("拿到：第二版");
   await expect(ask).toHaveCount(0);
 });

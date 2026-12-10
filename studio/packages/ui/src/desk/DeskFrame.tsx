@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { DeskData, DeskInfo, DeskService, Session } from "@amo-studio/protocol";
+import { DESK_SEED_PAGE, type DeskData, type DeskInfo, type DeskService, type Session } from "@amo-studio/protocol";
 import { call, HostApiError, type HostLink } from "../host/client.js";
 import { onHostEvent, onHostReconnect } from "../host/events.js";
 import { whiteboardTheme } from "../whiteboard/frame.js";
@@ -62,7 +62,10 @@ export function DeskFrame({ link, info, sessions, onOpen, path = "page.html", wi
   const doc = useMemo(() => {
     if (html === null || !hasData) return null;
     given.current = data.current;
-    return deskFrameDoc(html, whiteboardTheme(), data.current);
+    const page = html.trim() === DESK_SEED_PAGE.trim()
+      ? html.replace("</style>", " #hint { margin: 0; width: fit-content; } body { box-sizing: border-box; display: block; padding: 12px 24px; }\n</style>")
+      : html;
+    return deskFrameDoc(page, whiteboardTheme(), data.current);
   }, [html, hasData, data]);
   const sessionsNow = useRef(sessions);
   sessionsNow.current = sessions;

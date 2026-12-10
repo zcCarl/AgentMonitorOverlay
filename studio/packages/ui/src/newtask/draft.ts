@@ -156,13 +156,14 @@ export async function startSquadDraft(link: HostLink, draft: TaskDraft, squad: P
  * with the first message (not when only filing).
  */
 /** `resumeFrom` (接续已有会话, 2026-11-05): the outside Claude session the first session goes on from; the text may be empty then. */
-export async function submitDraft(link: HostLink, draft: TaskDraft, file: boolean, onCanvas = false, attachments: readonly string[] = [], resumeFrom?: string, subsessions?: readonly SubsessionSetup[]): Promise<{ task: Task; session: Session | null }> {
+export async function submitDraft(link: HostLink, draft: TaskDraft, file: boolean, onCanvas = false, attachments: readonly string[] = [], resumeFrom?: string, subsessions?: readonly SubsessionSetup[], deskLead = false): Promise<{ task: Task; session: Session | null }> {
   const { text, firstSession } = firstOf(draft, attachments, resumeFrom, subsessions);
   const created = await call(link, "POST /api/tasks", {}, {
     ...(draft.title.trim() ? { title: draft.title.trim() } : file ? { title: text.split("\n")[0]!.slice(0, 60) } : {}),
     workspaceId: draft.projectId,
     topicId: draft.topicId,
     ...(draft.lead ? { lead: true } : {}),
+    ...(deskLead ? { deskLead: true } : {}),
     // 放进待办 (2026-11-05): the sentence is kept on the task for its first session; it used to be cut to the title.
     ...(file
       ? { firstMessage: text }

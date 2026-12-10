@@ -119,8 +119,20 @@ describe("工作台服务: service.json", () => {
     expect(all["no-port"]).toContain("port");
     expect(get("out").state).toBe("blocked");
     await expect(service.desk.services.start("out")).rejects.toThrow(/cwd/);
-    expect(() => service.desk.services.approve("out")).toThrow(/cwd/);
+    expect(() => service.desk.services.approve("out", "x")).toThrow(/cwd/);
     await expect(service.desk.services.start("elsewhere")).rejects.toThrow(/没有服务/);
+  });
+
+  it("updates only autostart on the latest queued definition", async () => {
+    put("data", { autostart: false });
+    const path = "服务/data/service.json";
+    const edited = { name: "data", command: `${NODE} server.mjs --updated`, brief: "刚改的", version: "2" };
+    const writing = service.desk.writeFile({ path, text: JSON.stringify(edited) });
+    const enabling = service.desk.setServiceAutostart("data", true);
+    const disabling = service.desk.setServiceAutostart("data", false);
+    await Promise.all([writing, enabling, disabling]);
+    expect(JSON.parse(service.desk.readFile(path).text)).toEqual({ ...edited, autostart: false });
+    expect(get("data")).toMatchObject({ command: edited.command, autostart: false });
   });
 
   it("the folder's watcher has a new service.json read", async () => {
@@ -137,7 +149,7 @@ describe("工作台服务: approved once, then run", () => {
     expect(get("data")).toMatchObject({ state: "blocked", error: "等你批准", approved: false, url: `http://127.0.0.1:${port}`, where: "local", from: "" });
     await expect(service.desk.services.start("data")).rejects.toThrow(/还没有批准/);
 
-    service.desk.services.approve("data");
+    service.desk.services.approve("data", get("data").command);
     expect(get("data")).toMatchObject({ state: "stopped", approved: true, error: null });
     await service.desk.services.start("data");
     await running("data");
@@ -164,10 +176,18 @@ describe("工作台服务: approved once, then run", () => {
     expect(service.desk.services.logTail("data", 1).lines).toHaveLength(1);
   });
 
-  it("a changed command is not asked about again; another name is", async () => {
+  it("requires approval of the displayed command again after a change", async () => {
     put("one", {});
-    service.desk.services.approve("one");
-    put("one", { command: `${NODE} -e "setInterval(() => {}, 1000)"` });
+    const before = get("one").command;
+    store.setKv("desk:service-ok:one", service.desk.folder());
+    expect(get("one").approved).toBe(false);
+    service.desk.services.approve("one", before);
+    const command = `${NODE} -e "setInterval(() => {}, 1000)"`;
+    // Write without reloading the watcher: approval and start must verify the file themselves.
+    writeFileSync(join(dir("one"), "service.json"), JSON.stringify({ name: "one", command }));
+    expect(() => service.desk.services.approve("one", before)).toThrow(/命令已改/);
+    await expect(service.desk.services.start("one")).rejects.toThrow(/还没有批准/);
+    service.desk.services.approve("one", command);
     await service.desk.services.start("one");
     expect(get("one")).toMatchObject({ state: "running", approved: true });
     await service.desk.services.stop("one");
@@ -182,7 +202,7 @@ describe("工作台服务: approved once, then run", () => {
     const port = await listenInStudioRange(other);
     try {
       put("data", { port, health: "/" });
-      service.desk.services.approve("data");
+      service.desk.services.approve("data", get("data").command);
       await expect(service.desk.services.start("data")).rejects.toThrow(/被占着/);
       expect(get("data")).toMatchObject({ state: "blocked" });
       expect(get("data").error).toContain("可能是手动起的");
@@ -196,7 +216,7 @@ describe("工作台服务: approved once, then run", () => {
     const other = createServer();
     const port = await listenInStudioRange(other);
     put("data", { port });
-    service.desk.services.approve("data");
+    service.desk.services.approve("data", get("data").command);
     const starting = service.desk.services.start("data").catch(() => undefined);
     await service.desk.services.stop("data");
     await starting;
@@ -208,7 +228,7 @@ describe("工作台服务: approved once, then run", () => {
 describe("工作台服务: kept up", () => {
   it("restarted when its health fails 3 times, with a new token", async () => {
     put("data", { port: await freePort(), health: "/health", connect: "connect.json" });
-    service.desk.services.approve("data");
+    service.desk.services.approve("data", get("data").command);
     await service.desk.services.start("data");
     await running("data");
     const first = connectOf("data");
@@ -228,7 +248,7 @@ describe("工作台服务: kept up", () => {
     put("never", { command: `${NODE} -e "process.exit(4)"`, restart: "never" });
     put("done", { command: `${NODE} -e "process.exit(0)"` });
     for (const n of ["crash", "never", "done"]) {
-      service.desk.services.approve(n);
+      service.desk.services.approve(n, get(n).command);
       await service.desk.services.start(n);
     }
     await until(() => !!get("crash").error?.includes("挂得太多，停了"), 20_000);
@@ -254,7 +274,7 @@ describe("工作台服务: with the Host and the 工作台", () => {
     put("auto", forever);
     put("hand", { ...forever, autostart: false });
     for (const n of ["auto", "hand"]) {
-      service.desk.services.approve(n);
+      service.desk.services.approve(n, get(n).command);
       await service.desk.services.start(n);
     }
     const pids = [await pidOf("auto"), await pidOf("hand")];
@@ -274,7 +294,7 @@ describe("工作台服务: with the Host and the 工作台", () => {
 
   it("a service's folder deleted: it stops", async () => {
     put("auto", forever);
-    service.desk.services.approve("auto");
+    service.desk.services.approve("auto", get("auto").command);
     await service.desk.services.start("auto");
     const pid = await pidOf("auto");
     rmSync(join(dir("auto"), "service.json"));
@@ -285,7 +305,7 @@ describe("工作台服务: with the Host and the 工作台", () => {
 
   it("moved with the 工作台 it stays approved and runs there; in another 工作台 taken up, the same name is asked about", async () => {
     put("auto", forever);
-    service.desk.services.approve("auto");
+    service.desk.services.approve("auto", get("auto").command);
     await service.desk.services.start("auto");
     const pid = await pidOf("auto");
     const to = join(root, "moved");

@@ -30,7 +30,7 @@ import { remoteModeShown } from "./remoteTargets.js";
 import { ResumePicker, SOURCE_LABEL } from "./ResumePicker.js";
 import { openDeskLead } from "../desk/LeadPop.js";
 import { useDesk } from "../desk/useDesk.js";
-import { deskDraft, markDesk } from "../desk/newTask.js";
+import { deskDraft } from "../desk/newTask.js";
 import { DeskFolderRow } from "../desk/DeskFolder.js";
 import { DraftSquadRow, useSquadPick } from "../desk/SquadStart.js";
 import { showToast } from "../lib/toast.js";
@@ -234,8 +234,8 @@ export function NewTaskPage({
         images,
         resume?.id,
         setups,
+        deskMode,
       );
-      if (deskMode) await markDesk(link, created.task.id);
       setResume(null);
       attach.reset();
       reset({ projectId: draft.projectId, topicId: draft.topicId });
