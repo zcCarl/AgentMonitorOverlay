@@ -15,6 +15,7 @@ interface BindingParts {
   permissions: Partial<codex.v2.ThreadStartParams>;
   threadParams(profile: ModelProfile, token: string | undefined): Partial<codex.v2.ThreadStartParams>;
   prepared(applied: Applied, ref: string, token: string | undefined): void;
+  namespaceFingerprint?: string;
 }
 
 /** Only an explicit server diagnosis of a native record permits a fresh-thread fallback. */
@@ -47,7 +48,7 @@ export async function prepareCodexBinding(input: PrepareBindingInput, parts: Bin
     const contextWindow = usage.tokenUsage?.modelContextWindow ?? (lastTurn?.type === "turn" ? lastTurn.usage?.contextWindow : undefined);
     const nativeUsedTokens = usage.tokenUsage?.last?.totalTokens ?? (lastTurn?.type === "turn" ? lastTurn.usage?.context : undefined);
     parts.prepared({ model: response.model, ...(response.reasoningEffort ? { effort: response.reasoningEffort } : {}) }, response.thread.id, token);
-    return { runtimeRef: response.thread.id, resumed: Boolean(input.resumeRef), namespaceFingerprint: `codex:${profile.id}:account:${accountKey}`, ...(contextWindow !== undefined ? { contextWindow } : {}), ...(nativeUsedTokens !== undefined ? { nativeUsedTokens } : {}) };
+    return { runtimeRef: response.thread.id, resumed: Boolean(input.resumeRef), namespaceFingerprint: parts.namespaceFingerprint ?? `codex:${profile.id}:account:${accountKey}`, ...(contextWindow !== undefined ? { contextWindow } : {}), ...(nativeUsedTokens !== undefined ? { nativeUsedTokens } : {}) };
   } catch (error) {
     identities?.discard(token);
     throw error;

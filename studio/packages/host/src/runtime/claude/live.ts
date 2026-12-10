@@ -50,6 +50,7 @@ export interface Live {
   running: boolean;
   /** Settles once the session's permission mode is in force (see ensureLive). */
   ready: Promise<void>;
+  readyError?: unknown;
   interrupted: boolean;
   /**
    * 立即发送 (2026-11-02): the turn ends to give way to a waiting message, not because the person stopped it — its end
@@ -235,7 +236,7 @@ export function messageContent(text: string, images: readonly Attachment[]): SDK
 export async function beforeSdkQueue<T>(options: SendOptions, send: () => Promise<T>): Promise<T> {
   try { return await send(); }
   catch (error) {
-    if (options.handoffContext) throw Object.assign(error instanceof Error ? error : new Error(String(error)), { handoffNotSubmitted: true });
+    if (options.handoffContext || options.awaitHandoffAck) throw Object.assign(error instanceof Error ? error : new Error(String(error)), { handoffNotSubmitted: true });
     throw error;
   }
 }

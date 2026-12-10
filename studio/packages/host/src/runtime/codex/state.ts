@@ -87,7 +87,7 @@ export interface CodexCore extends RuntimeCore {
   /** The session's state if it has any yet (never made by asking). */
   knownState(id: Id): SessionState | undefined;
   /** The session whose thread this is. */
-  findByThread(threadId: string): Session | undefined;
+  findByThread(threadId: string, profileId?: Id): Session | undefined;
   handleFor(profileId: Id): Promise<CodexServerHandle>;
   profile(id: Id): ModelProfile;
   /** What an AMO tool call the person is asked to approve would change (AmoTool.approvalNote), for the card. */

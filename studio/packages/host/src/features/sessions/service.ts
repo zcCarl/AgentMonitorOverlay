@@ -235,7 +235,10 @@ export class SessionsFeature extends SessionTerminals {
     let result: { mode: SendMode };
     try {
       const composed = composeRoleUpdate(text ?? "", update.lines);
-      if (switching) result = await this.wrap(() => this.handoffEngine.send(session, composed, images, options, text));
+      if (switching) {
+        result = await this.wrap(() => this.handoffEngine.send(session, composed, images, options, text));
+        this.store.deleteKv(forkContextKey(sessionId));
+      }
       else {
         if (!isSlashMessage(text ?? "")) await this.handoffEngine.recordModelSwitch(session);
         const replay = !isSlashMessage(text ?? "") ? this.store.getKv(forkContextKey(sessionId))?.value : undefined;
@@ -291,7 +294,10 @@ export class SessionsFeature extends SessionTerminals {
     });
     const rt = this.runtime;
     const retried = await this.wrap(() => this.handoffEngine.retry(session, itemId, images, options));
-    if (retried) return retried;
+    if (retried) {
+      this.store.deleteKv(forkContextKey(sessionId));
+      return retried;
+    }
     if (session.pendingHandoff && !isSlashMessage(item.text)) return this.sendMessageLocked(sessionId, item.text, (item.images ?? []).flatMap((i) => i.id ? [i.id] : []), [], { ...options, userItemId: itemId });
     if (!rt.resend) throw new HostError("bad_request", "this Host cannot send a message again");
     await this.handoffEngine.recordModelSwitch(session);

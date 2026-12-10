@@ -9,7 +9,7 @@ import { BindingResumeUnavailableError } from "../runtime.js";
 import type { AmoTool } from "../../mcp/tools.js";
 import { ClaudeRuntime } from "./claude-runtime.js";
 
-const sdk = vi.hoisted(() => ({ queries: [] as any[] }));
+const sdk = vi.hoisted(() => ({ queries: [] as any[], readyGate: undefined as Promise<void> | undefined }));
 vi.mock("./executable.js", () => ({ requireClaudeCode: () => "fake-claude" }));
 vi.mock("@anthropic-ai/claude-agent-sdk", async (original) => ({
   ...await original<object>(),
@@ -20,7 +20,7 @@ vi.mock("@anthropic-ai/claude-agent-sdk", async (original) => ({
     const events: any[] = [];
     const q = {
       options, prompts: [] as any[], stopped: false,
-      setModel: vi.fn(async () => {}), setPermissionMode: vi.fn(async () => {}), applyFlagSettings: vi.fn(async () => {}),
+      setModel: vi.fn(async () => {}), setPermissionMode: vi.fn(async () => { if (sdk.readyGate) await sdk.readyGate; }), applyFlagSettings: vi.fn(async () => {}),
       close: vi.fn(() => { q.stopped = true; wake?.(); }),
       emit: (event: any) => { events.push(event); wake?.(); },
       async *[Symbol.asyncIterator]() {
@@ -39,6 +39,7 @@ const profiles: ModelProfile[] = [{ id: "p", label: "Claude", runtime: "claude",
 let store: Store, runtime: ClaudeRuntime, workspace: Workspace, dir: string;
 beforeEach(() => {
   sdk.queries.length = 0;
+  sdk.readyGate = undefined;
   store = new Store(":memory:");
   dir = mkdtempSync(join(tmpdir(), "amo-binding-"));
   workspace = store.addWorkspace({ path: dir, name: "binding" });
@@ -54,6 +55,42 @@ describe("Claude model bindings", () => {
     await expect(runtime.sendMessage(s.id, "retry me", [{ id: "missing", path: join(dir, "missing.png"), mime: "image/png", name: "missing.png", size: 1, createdAt: new Date().toISOString() }], { handoffContext: "history" })).rejects.toMatchObject({ handoffNotSubmitted: true });
     expect(sdk.queries).toHaveLength(0);
   });
+  it("waits for Claude readiness before confirming a handoff prompt", async () => {
+    const session = await start();
+    await runtime.setOptions(session.id, { permission: "auto"});
+    let ready!: () => void;
+    sdk.readyGate = new Promise<void>((resolve) => { ready = resolve; });
+    let settled = false;
+    const sending = runtime.sendMessage(session.id, "original", [], { handoffContext: "history", awaitHandoffAck: true }).then(() => { settled = true; });
+    await vi.waitFor(() => expect(sdk.queries).toHaveLength(1));
+    await Promise.resolve();
+    expect(settled).toBe(false);
+    ready();
+    await sending;
+    expect(sdk.queries[0].prompts[0].message.content).toBe("history\n\noriginal");
+  });
+
+  it("marks a failed Claude readiness handshake as not submitted", async () => {
+    const session = await start();
+    await runtime.setOptions(session.id, { permission: "auto"});
+    let fail!: (error: Error) => void;
+    sdk.readyGate = new Promise<void>((_resolve, reject) => { fail = reject; });
+    const sending = runtime.sendMessage(session.id, "original", [], { handoffContext: "history", awaitHandoffAck: true });
+    await vi.waitFor(() => expect(sdk.queries[0]?.setPermissionMode).toHaveBeenCalled());
+    fail(new Error("startup failed"));
+    await expect(sending).rejects.toMatchObject({ handoffNotSubmitted: true, message: "startup failed" });
+    expect(sdk.queries[0]?.prompts).toHaveLength(0);
+  });
+
+  it("resends the handoff context on the wire without changing stored user text", async () => {
+    const session = await start();
+    store.appendItem({ id: "retry-user", sessionId: session.id, type: "user", text: "clean text", delivery: "unsent", createdAt: new Date().toISOString() });
+    await runtime.resend(session.id, "retry-user", [], { handoffContext: "fork history", awaitHandoffAck: true });
+    await vi.waitFor(() => expect(sdk.queries[0]?.prompts).toHaveLength(1));
+    expect(sdk.queries[0].prompts[0].message.content).toBe("fork history\n\nclean text");
+    expect(store.getItem("retry-user")).toMatchObject({ text: "clean text" });
+  });
+
   it("sends to the SDK after archive, detach and restore", async () => {
     const s = await start();
     await runtime.archive(s.id);

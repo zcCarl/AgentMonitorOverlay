@@ -359,8 +359,10 @@ export class Store extends DocumentStore {
     return r && toSession(r);
   }
 
-  findSessionByRuntimeRef(runtime: Session["runtime"], runtimeRef: string): Session | undefined {
-    const r = this.db.prepare("SELECT * FROM sessions WHERE runtime = ? AND runtime_ref = ?").get(runtime, runtimeRef) as Row | undefined;
+  findSessionByRuntimeRef(runtime: Session["runtime"], runtimeRef: string, profileId?: Id): Session | undefined {
+    const r = (profileId
+      ? this.db.prepare("SELECT * FROM sessions WHERE runtime = ? AND runtime_ref = ? AND profile_id = ?").get(runtime, runtimeRef, profileId)
+      : this.db.prepare("SELECT * FROM sessions WHERE runtime = ? AND runtime_ref = ?").get(runtime, runtimeRef)) as Row | undefined;
     return r && toSession(r);
   }
 

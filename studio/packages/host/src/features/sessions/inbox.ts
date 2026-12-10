@@ -312,10 +312,20 @@ export class SessionInbox extends Feature<"collab"> {
         // Set before sending: the runtime keeps the item's other fields when it changes its delivery.
         if (behindPerson) this.publish({ type: "item.updated", item: this.store.replaceItem({ ...current, withPerson: true }) });
         await this.sessions.resendLocked(sessionId, it.id);
+        const sent = this.store.getItem(it.id);
+        if (sent?.type === "user" && sent.delivery === "unsent") {
+          this.again.delete(sessionId);
+          this.againWithTurn.delete(sessionId);
+          break;
+        }
       } catch (err) {
         this.mark(it.id, "unsent");
         const why = err instanceof Error ? err.message : String(err);
         this.publish({ type: "item.appended", item: this.store.appendItem(this.row(s, { type: "notice", level: "warning", message: `这条消息没能送进会话：${why}。可以点它下面的「重新发送」再试。` }, "inbox/failed")) });
+        // Activation/recovery emits session events while flushing. Do not let those events immediately send the next row.
+        this.again.delete(sessionId);
+        this.againWithTurn.delete(sessionId);
+        break;
       }
     }
     if (!this.held(sessionId).length) this.forget(sessionId);

@@ -131,13 +131,20 @@ export class AntigravityRuntime extends RuntimeBase implements SessionRuntimeApi
     return result;
   }
 
+  namespaceFingerprint(profileId: Id): string {
+    const profile = this.profile(profileId);
+    return `antigravity:${profile.id}:${this.accountId(profile)}`;
+  }
+
   async prepareBinding(input: PrepareBindingInput): Promise<PrepareBindingResult> {
     const profile = this.profile(input.profileId);
     const accountId = this.accountId(profile);
+    const fingerprint = this.namespaceFingerprint(input.profileId);
+    const resumeRef = input.expectedNamespaceFingerprint !== undefined && input.expectedNamespaceFingerprint !== fingerprint ? undefined : input.resumeRef;
     let opened;
     try {
-      opened = await this.native.open({ accountId, cwd: input.workspace.path, target: { workspaceId: input.workspace.id, mcp: input.options.mcp }, resume: input.resumeRef ?? undefined, preserveErrors: true });
-      return { runtimeRef: opened.agent.sessionId, namespaceFingerprint: `antigravity:${profile.id}:${accountId}`, resumed: Boolean(input.resumeRef), contextWindow: null, nativeUsedTokens: null };
+      opened = await this.native.open({ accountId, cwd: input.workspace.path, target: { workspaceId: input.workspace.id, mcp: input.options.mcp }, resume: resumeRef ?? undefined, preserveErrors: true });
+      return { runtimeRef: opened.agent.sessionId, namespaceFingerprint: fingerprint, resumed: Boolean(resumeRef), contextWindow: null, nativeUsedTokens: null };
     } catch (error) {
       if (input.resumeRef && isAntigravityResumeUnavailable(error)) throw new BindingResumeUnavailableError((error as Error).message);
       throw error;
@@ -175,7 +182,7 @@ export class AntigravityRuntime extends RuntimeBase implements SessionRuntimeApi
   async sendMessage(sessionId: Id, text: string, attachments: readonly Attachment[] = [], options: SendOptions = {}): Promise<{ mode: SendMode }> {
     const session = this.writable(sessionId);
     if (options.guard && !this.isCurrentGeneration(sessionId, options.guard.generation, options.guard.bindingId)) throw Object.assign(new Error("这个会话已交接，旧代次的消息没有发送"), { code: "conflict" });
-    checkPrompt(text, session.options.permission);
+    try { checkPrompt(text, session.options.permission); } catch (error) { throw Object.assign(error instanceof Error ? error : new Error(String(error)), { handoffNotSubmitted: true }); }
     const images = attachments.map((a) => ({ id: a.id, path: a.path, ...(a.mime.startsWith("image/") ? {} : { mime: a.mime }) }));
     return this.flow(session).submit(text, attachments, options, (delivery, turnId) => {
       const existing = options.userItemId ? this.store.getItem(options.userItemId) : undefined;
@@ -191,7 +198,7 @@ export class AntigravityRuntime extends RuntimeBase implements SessionRuntimeApi
     const session = this.writable(sessionId);
     const item = this.store.getItem(itemId);
     if (item?.type !== "user" || item.sessionId !== session.id) throw Object.assign(new Error("这条消息找不到了"), { code: "not_found" });
-    checkPrompt(item.text, session.options.permission);
+    try { checkPrompt(item.text, session.options.permission); } catch (error) { throw Object.assign(error instanceof Error ? error : new Error(String(error)), { handoffNotSubmitted: true }); }
     if (item.delivery !== "unsent" && item.delivery !== "held") return { mode: "queue" };
     return this.flow(session).submit(item.text, attachments, options, (delivery) => {
       this.updateItem(item.id, (current) => current.type === "user" ? withDelivery(current, delivery) : current);

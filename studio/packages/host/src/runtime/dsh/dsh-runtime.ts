@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { inTurn, type AccountUsage, type ApprovalDecision, type Attachment, type DshCheck, type FolderAccessStatus, type Id, type ProfileChoices, type Session, type SessionOptions, type UserDelivery, type Workspace, type McpApply, type McpServerSpec } from "@amo-studio/protocol";
 import { newId } from "../../store/store.js";
@@ -112,8 +113,17 @@ export class DshRuntime extends RuntimeBase implements SessionRuntimeApi {
     return this.store.getSession(session.id)!;
   }
 
+  namespaceFingerprint(profileId: Id): string {
+    const profile = this.launcher.profile(profileId);
+    const endpoint = profile.provider ? this.options.providers?.[profile.provider]?.baseUrl ?? profile.provider : "deepseek";
+    const namespace = createHash("sha256").update(JSON.stringify({ home: join(this.options.dir, "home"), credentialId: profile.credentialId ?? "desktop", endpoint })).digest("hex").slice(0, 24);
+    return `dsh:${profile.id}:${namespace}`;
+  }
+
   async prepareBinding(input: PrepareBindingInput): Promise<PrepareBindingResult> {
     const profile = this.launcher.profile(input.profileId);
+    const fingerprint = this.namespaceFingerprint(input.profileId);
+    const resumeRef = input.expectedNamespaceFingerprint !== undefined && input.expectedNamespaceFingerprint !== fingerprint ? undefined : input.resumeRef;
     const permission = dshPermissionMode(input.options.permission);
     const conn = this.launcher.spawn(input.workspace.path, profile, permission, `binding-${input.bindingId}`, input.options.model);
     try {
@@ -124,10 +134,10 @@ export class DshRuntime extends RuntimeBase implements SessionRuntimeApi {
       const params = { cwd: input.workspace.path, mcpServers: fit.list };
       let runtimeRef: string;
       let resumed = false;
-      if (input.resumeRef) {
+      if (resumeRef) {
         try {
-          await conn.request("session/resume", { ...params, sessionId: input.resumeRef });
-          runtimeRef = input.resumeRef;
+          await conn.request("session/resume", { ...params, sessionId: resumeRef });
+          runtimeRef = resumeRef;
           resumed = true;
         } catch (error) {
           if (!isDshResumeUnavailable(error)) throw error;
@@ -137,8 +147,7 @@ export class DshRuntime extends RuntimeBase implements SessionRuntimeApi {
         const created = await conn.request<{ sessionId: string }>("session/new", params);
         runtimeRef = created.sessionId;
       }
-      const endpoint = profile.provider ? this.options.providers?.[profile.provider]?.baseUrl ?? profile.provider : "deepseek";
-      return { runtimeRef, namespaceFingerprint: `dsh:${profile.id}:${endpoint}`, resumed };
+      return { runtimeRef, namespaceFingerprint: fingerprint, resumed };
     } finally {
       await conn.close().catch(() => conn.kill());
     }
@@ -166,7 +175,8 @@ export class DshRuntime extends RuntimeBase implements SessionRuntimeApi {
     const session = this.writable(sessionId);
     if (options.guard && !this.isCurrentGeneration(sessionId, options.guard.generation, options.guard.bindingId)) throw Object.assign(new Error("这个会话已交接，旧代次的消息没有发送"), { code: "conflict" });
     // Read the images first: a missing file fails the send before anything is shown or queued.
-    const blocks = imageBlocks(images);
+    let blocks: ImageBlock[];
+    try { blocks = imageBlocks(images); } catch (error) { throw Object.assign(error instanceof Error ? error : new Error(String(error)), { handoffNotSubmitted: true }); }
     if (!session.title) this.updateSession(sessionId, { title: (text || "图片").slice(0, 60) });
     const shown = images.map((a) => ({ id: a.id, path: a.path }));
     const prompt = [options.handoffContext, text].filter(Boolean).join("\n\n");
@@ -189,8 +199,16 @@ export class DshRuntime extends RuntimeBase implements SessionRuntimeApi {
    */
   private async deliver(session: Session, blocks: ImageBlock[], text: string, options: SendOptions, item: (mode: SendMode, live: Live, delivery: UserDelivery | undefined) => Id): Promise<{ mode: SendMode }> {
     const sessionId = session.id;
-    let live = await this.ensureLive(session);
-    if (blocks.length) live = await this.takesImages(session, live);
+    let live: Live;
+    try {
+      live = await this.ensureLive(session);
+      if (blocks.length) live = await this.takesImages(session, live);
+    } catch (error) { throw Object.assign(error instanceof Error ? error : new Error(String(error)), { handoffNotSubmitted: true }); }
+    if (live.inflight && (options.awaitHandoffAck || options.handoffContext)) {
+      await new Promise<void>((resolve) => { (live.turnEndedWaiters ??= []).push(resolve); });
+      if (!this.isCurrentGeneration(sessionId, live.generation, live.bindingId)) throw Object.assign(new Error("Stale DSH binding before handoff submission"), { handoffNotSubmitted: true });
+      return this.deliver(session, blocks, text, options, item);
+    }
     if (live.inflight) {
       const itemId = item("queue", live, "waiting");
       live.queue.push({ itemId, text, images: blocks });
@@ -199,8 +217,12 @@ export class DshRuntime extends RuntimeBase implements SessionRuntimeApi {
     }
     // DSH going on by itself: that turn ends here; DSH takes the message in when its step is done.
     if (live.auto) this.endAuto(sessionId, live, "end_turn", true);
-    item("start", live, undefined);
-    await this.prompt(sessionId, live, text, blocks);
+    const itemId = item("start", live, undefined);
+    try { await this.prompt(sessionId, live, text, blocks, [], Boolean(options.awaitHandoffAck || options.handoffContext)); }
+    catch (error) {
+      if (error && typeof error === "object" && "handoffNotSubmitted" in error) this.updateItem(itemId, (it) => it.type === "user" ? withDelivery(it, "unsent") : it);
+      throw error;
+    }
     return { mode: "start" };
   }
 
@@ -222,7 +244,10 @@ export class DshRuntime extends RuntimeBase implements SessionRuntimeApi {
     const it = this.store.getItem(itemId);
     if (it?.type !== "user" || it.sessionId !== sessionId) throw Object.assign(new Error(`message ${itemId} not found`), { code: "not_found" });
     if (it.delivery !== "unsent" && it.delivery !== "held") return { mode: this.live.get(sessionId)?.inflight ? "queue" : "start" };
-    return this.deliver(session, imageBlocks(images), it.text, options, (_mode, _live, delivery) => {
+    const text = options.handoffContext ? `${options.handoffContext}\n\n${it.text}` : it.text;
+    let blocks: ImageBlock[];
+    try { blocks = imageBlocks(images); } catch (error) { throw Object.assign(error instanceof Error ? error : new Error(String(error)), { handoffNotSubmitted: true }); }
+    return this.deliver(session, blocks, text, options, (_mode, _live, delivery) => {
       this.updateItem(itemId, (x) => (x.type === "user" ? withDelivery(x, delivery) : x));
       return itemId;
     });
@@ -420,6 +445,10 @@ export class DshRuntime extends RuntimeBase implements SessionRuntimeApi {
         conn.kill();
         throw this.launcher.explain(err);
       }
+      if (!this.isCurrentGeneration(session.id, session.generation, session.activeBindingId)) {
+        conn.kill();
+        return Promise.reject(new Error("Stale DSH binding"));
+      }
       const live = this.adopt(session, conn, {}, permission, image, session.options.model);
       live.mcpKey = extra.key;
       this.tellSkippedMcp(session.id, skipped);
@@ -446,6 +475,7 @@ export class DshRuntime extends RuntimeBase implements SessionRuntimeApi {
       if (p.sessionId !== live.acpId || !p.update) return;
       if (!live.inflight) this.autonomous(session.id, live, p.update);
       live.transcript.update(p.update);
+      if (live.handoffAck) { clearTimeout(live.handoffAck.timer); live.handoffAck.resolve(); live.handoffAck = undefined; }
       if (live.auto) this.armAutoEnd(session.id, live);
       // DSH could not set its sandbox up on the folder: the fix is offered.
       if (p.update.sessionUpdate === "tool_call_update" && p.update.status === "failed") {
@@ -512,24 +542,39 @@ export class DshRuntime extends RuntimeBase implements SessionRuntimeApi {
 
   // ---- turns ------------------------------------------------------------------------------------------------------
 
-  private async prompt(sessionId: Id, live: Live, text: string, images: readonly ImageBlock[] = [], sent: readonly Id[] = []): Promise<void> {
-    if (this.live.get(sessionId) !== live || !this.isCurrentGeneration(sessionId, live.generation, live.bindingId)) return;
+  private async prompt(sessionId: Id, live: Live, text: string, images: readonly ImageBlock[] = [], sent: readonly Id[] = [], awaitAck = false): Promise<void> {
+    if (this.live.get(sessionId) !== live || !this.isCurrentGeneration(sessionId, live.generation, live.bindingId)) {
+      if (awaitAck) throw Object.assign(new Error("Stale DSH binding before prompt submission"), { handoffNotSubmitted: true });
+      return;
+    }
     live.inflight = true;
     live.killedOnStop = false;
     // Queued messages going now: on their way to the model.
     for (const id of sent) this.updateItem(id, (it) => (it.type === "user" ? withDelivery(it, undefined) : it));
     if (live.idleTimer) clearTimeout(live.idleTimer);
-    await this.applyOptions(sessionId, live).catch((err: unknown) => this.emit("log", `dsh set options failed for ${sessionId}: ${String(err)}`));
-    if (this.live.get(sessionId) !== live || !this.isCurrentGeneration(sessionId, live.generation, live.bindingId)) return;
+    try { await this.applyOptions(sessionId, live); } catch (err) { if (awaitAck) throw Object.assign(this.launcher.explain(err), { handoffNotSubmitted: true }); this.emit("log", `dsh set options failed for ${sessionId}: ${String(err)}`); }
+    if (this.live.get(sessionId) !== live || !this.isCurrentGeneration(sessionId, live.generation, live.bindingId)) {
+      if (awaitAck) throw Object.assign(new Error("Stale DSH binding before prompt submission"), { handoffNotSubmitted: true });
+      return;
+    }
     live.transcript.openTurn();
     this.setStatus(sessionId, "running");
-    live.conn
-      .request<{ stopReason?: string }>("session/prompt", { sessionId: live.acpId, prompt: [...(text ? [{ type: "text", text }] : []), ...images] }, 0)
-      .then(
-        (r) => this.endTurn(sessionId, live, r.stopReason ?? "end_turn"),
-        (err: unknown) => this.endTurn(sessionId, live, "error", this.launcher.explain(err).message),
-      )
-      .catch((err: unknown) => this.emit("log", `dsh turn end failed for ${sessionId}: ${String(err)}`));
+    let resolveAck!: () => void; let rejectAck!: (error: unknown) => void;
+    const ack = awaitAck ? new Promise<void>((resolve, reject) => { resolveAck = resolve; rejectAck = reject; }) : undefined;
+    if (ack) {
+      const timer = setTimeout(() => rejectAck(new Error("DSH did not acknowledge the handoff prompt within 30 seconds")), 30_000);
+      timer.unref?.();
+      live.handoffAck = { resolve: resolveAck, reject: rejectAck, timer };
+    }
+    let request: Promise<{ stopReason?: string }>;
+    try { request = live.conn.request<{ stopReason?: string }>("session/prompt", { sessionId: live.acpId, prompt: [...(text ? [{ type: "text", text }] : []), ...images] }, 0); }
+    catch (error) {
+      if (live.handoffAck) { clearTimeout(live.handoffAck.timer); live.handoffAck.reject(error); live.handoffAck = undefined; }
+      if (awaitAck) throw Object.assign(error instanceof Error ? error : new Error(String(error)), { handoffNotSubmitted: true });
+      throw error;
+    }
+    request.then((r) => { if (live.handoffAck) { clearTimeout(live.handoffAck.timer); live.handoffAck.resolve(); live.handoffAck = undefined; } return this.endTurn(sessionId, live, r.stopReason ?? "end_turn"); }, (err: unknown) => { const detail = this.launcher.explain(err); if (live.handoffAck) { clearTimeout(live.handoffAck.timer); live.handoffAck.reject(detail); live.handoffAck = undefined; } return this.endTurn(sessionId, live, "error", detail.message); }).catch((err: unknown) => this.emit("log", `dsh turn end failed for ${sessionId}: ${String(err)}`));
+    if (ack) await ack;
   }
 
   private async endTurn(sessionId: Id, live: Live, stopReason: string, error?: string): Promise<void> {
@@ -549,6 +594,7 @@ export class DshRuntime extends RuntimeBase implements SessionRuntimeApi {
     this.measure(live, turnItem);
     setTimeout(() => this.measure(live, turnItem), 2000).unref?.();
     live.inflight = false;
+    for (const resolve of live.turnEndedWaiters?.splice(0) ?? []) resolve();
     this.folders.autoScan(sessionId, live.permission);
     if (error) {
       // 2026-11-04: they were dropped unseen; now 没送到, sent again by the person (重新发送).
@@ -616,6 +662,7 @@ export class DshRuntime extends RuntimeBase implements SessionRuntimeApi {
 
   /** When a turn DSH runs by itself is taken to be over, from its latest update on. */
   private armAutoEnd(sessionId: Id, live: Live): void {
+    if (!this.isCurrentGeneration(sessionId, live.generation, live.bindingId)) return;
     const auto = live.auto;
     if (!auto) return;
     if (auto.timer) clearTimeout(auto.timer);
@@ -631,6 +678,7 @@ export class DshRuntime extends RuntimeBase implements SessionRuntimeApi {
 
   /** Ends the turn DSH ran by itself; `next`: another turn (DSH's next round, or the person's message) follows at once. */
   private endAuto(sessionId: Id, live: Live, stopReason: string, next = false): void {
+    if (!this.isCurrentGeneration(sessionId, live.generation, live.bindingId)) return;
     const auto = live.auto;
     if (!auto) return;
     if (auto.timer) clearTimeout(auto.timer);
@@ -641,7 +689,7 @@ export class DshRuntime extends RuntimeBase implements SessionRuntimeApi {
     setTimeout(() => this.measure(live, turnItem), 2000).unref?.();
     if (next) return;
     // Idle after 停止 too, as after a stopped turn of Studio's (the turn itself says 已停止).
-    this.setStatus(sessionId, "idle");
+    this.setStatus(sessionId, "idle", { generation: live.generation, bindingId: live.bindingId });
     if (this.live.get(sessionId) !== live) return;
     // A permission changed meanwhile: the process ends now (as after a turn of Studio's).
     const session = this.store.getSession(sessionId);
@@ -730,6 +778,7 @@ export class DshRuntime extends RuntimeBase implements SessionRuntimeApi {
     const entry = [...this.live.entries()].find(([, l]) => l.acpId === p.sessionId);
     if (!entry) return { outcome: { outcome: "cancelled" } };
     const [sessionId, live] = entry;
+    if (!this.isCurrentGeneration(sessionId, live.generation, live.bindingId)) return { outcome: { outcome: "cancelled" } };
     const shown = live.transcript.approvalText(p.toolCall?.toolCallId, p.toolCall);
     const approvalId = newId("ap");
     // Switched to 完全访问 while this process still runs under its old sandbox: what it asks is granted at once.

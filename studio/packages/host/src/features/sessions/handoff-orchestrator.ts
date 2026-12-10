@@ -31,12 +31,16 @@ export class HandoffOrchestrator extends Feature<"config" | "mcp"> {
     this.publish({ type: "item.appended", item: this.store.appendItem({ ...body, id: newId("i"), sessionId, createdAt: new Date().toISOString() }) });
   }
 
-  private phase(handoffId: Id, phase: SessionHandoff["phase"], error: string | null = null): void {
-    const updated = this.store.transaction(() => {
+  private writePhase(handoffId: Id, phase: SessionHandoff["phase"], error: string | null = null) {
+    return this.store.transaction(() => {
       const handoff = this.store.updateSessionHandoff(handoffId, { phase, error });
       const item = this.store.findItems(handoff.sessionId, "handoff").find((i) => i.type === "handoff" && i.handoffId === handoffId);
-      return item?.type === "handoff" ? this.store.replaceItem({ ...item, phase, ...(error ? { error } : {}) }) : undefined;
+      return item?.type === "handoff" ? this.store.replaceItem({ ...item, phase, error: error ?? undefined }) : undefined;
     });
+  }
+
+  private phase(handoffId: Id, phase: SessionHandoff["phase"], error: string | null = null): void {
+    const updated = this.writePhase(handoffId, phase, error);
     if (updated) this.publish({ type: "item.updated", item: updated });
   }
 
@@ -44,7 +48,9 @@ export class HandoffOrchestrator extends Feature<"config" | "mcp"> {
   recoverPendingHandoffs(): void {
     for (const handoff of this.store.listPendingSessionHandoffs()) {
       if (handoff.phase !== "prepared" && handoff.phase !== "submitted") continue;
-      this.phase(handoff.handoffId, "uncertain", "Host 在交接过程中重启，无法确认模型是否接收；未自动重发历史，请检查对话后继续。");
+      const session = this.store.getSession(handoff.sessionId);
+      const unsent = handoff.phase === "prepared" && !!handoff.sourceBindingId && session?.activeBindingId === handoff.sourceBindingId;
+      this.phase(handoff.handoffId, unsent ? "failed" : "uncertain", unsent ? "Host 在交接发送前重启，原会话未切换，可以重新发送。" : "Host 在交接过程中重启，无法确认模型是否接收；未自动重发历史，请检查对话后继续。");
       const item = handoff.inputItemId ? this.store.getItem(handoff.inputItemId) : undefined;
       if (item?.type === "user" && (item.delivery === "held" || item.delivery === "waiting")) this.publish({ type: "item.updated", item: this.store.replaceItem({ ...item, delivery: "unsent" }) });
     }
@@ -79,14 +85,15 @@ export class HandoffOrchestrator extends Feature<"config" | "mcp"> {
     const generation = (session.generation ?? 1) + 1;
     const source = this.sourceBinding(session);
     const items = this.store.listItems(session.id).filter((i) => i.id !== sendOptions.userItemId);
-    let reusable = this.store.findReusableBinding(session.id, target.profileId);
+    const currentFp = await this.runtime.namespaceFingerprint?.(target.profileId) ?? null;
+    let reusable = this.store.findReusableBinding(session.id, target.profileId, currentFp ?? undefined);
     if (reusable && this.store.listPendingSessionHandoffs(session.id).some((h) => h.phase === "uncertain" && h.targetBindingId === reusable!.bindingId)) reusable = undefined;
     let strategy: HandoffStrategy = reusable?.runtimeRef ? "delta" : "full";
     let bindingId = reusable?.bindingId ?? newId("binding");
     const last = [...items].reverse().find((i) => i.type === "turn" && i.bindingId === reusable?.bindingId && i.usage);
     const payloadFor = (prepared?: PrepareBindingResult) => buildHandoffPayload({ items, strategy, coveredItemVersions: reusable?.coveredItemVersions, userText: text, imageCount: images.filter((i) => i.mime.startsWith("image/")).length, otherAttachmentCount: images.filter((i) => !i.mime.startsWith("image/")).length, targetContextWindow: prepared?.contextWindow ?? (last?.type === "turn" ? last.usage?.contextWindow : undefined), nativeUsedTokens: strategy === "delta" ? prepared?.nativeUsedTokens ?? (last?.type === "turn" ? last.usage?.context : undefined) : 0 });
-    const fresh = () => {
-      if (reusable) this.store.updateSessionBinding(reusable.bindingId, { status: "superseded" });
+    const fresh = (preserve = false) => {
+      if (reusable && !preserve) this.store.updateSessionBinding(reusable.bindingId, { status: "superseded" });
       reusable = undefined;
       strategy = "full";
       bindingId = newId("binding");
@@ -95,7 +102,7 @@ export class HandoffOrchestrator extends Feature<"config" | "mcp"> {
     if (strategy === "delta" && payload.budgetExceeded) { fresh(); payload = payloadFor(); }
     if (payload.budgetExceeded) throw new HostError("conflict", "这条消息和附件没有给交接历史留下空间，请缩短消息或减少附件后再试。");
     if (!this.runtime.prepareBinding) throw new HostError("conflict", "目标运行时暂不支持交接。");
-    const prepare = () => this.runtime.prepareBinding!({ sessionId: session.id, profileId: target.profileId, workspace, options, bindingId, generation, resumeRef: reusable?.runtimeRef ?? null });
+    const prepare = () => this.runtime.prepareBinding!({ sessionId: session.id, profileId: target.profileId, workspace, options, bindingId, generation, resumeRef: reusable?.runtimeRef ?? null, expectedNamespaceFingerprint: reusable?.namespaceFingerprint });
     let prepared: PrepareBindingResult;
     try { prepared = await prepare(); }
     catch (error) {
@@ -104,8 +111,9 @@ export class HandoffOrchestrator extends Feature<"config" | "mcp"> {
       prepared = await prepare();
     }
     payload = payloadFor(prepared);
-    if (strategy === "delta" && (payload.budgetExceeded || !prepared.resumed)) {
-      fresh();
+    const incompatible = !!reusable && (!prepared.resumed || (reusable.namespaceFingerprint != null && prepared.namespaceFingerprint != null && reusable.namespaceFingerprint !== prepared.namespaceFingerprint));
+    if (incompatible || (strategy === "delta" && payload.budgetExceeded)) {
+      fresh(incompatible);
       prepared = await prepare();
       payload = payloadFor(prepared);
     }
@@ -125,32 +133,61 @@ export class HandoffOrchestrator extends Feature<"config" | "mcp"> {
     // Keep the exact wire payload: re-rendering edited history would change the retry and its coverage hash.
     this.store.setKv(retryContextKey(session.id, userItemId), JSON.stringify({ text, context: payload.renderedContext, by: sendOptions.by, coveredItemVersions: payload.coveredItemVersions, scannedSeq: payload.scannedSeq } satisfies RetryContext));
     this.add(session.id, { type: "handoff", handoffId: handoff.handoffId, phase: "prepared", strategy, deliveryMode: "inline", fromProfileId: session.profileId, fromRuntime: session.runtime, fromModel: session.options.model, toProfileId: target.profileId, toRuntime: target.runtime, toModel: options.model, sourceBindingId: source.bindingId, targetBindingId: bindingId, includedCount: payload.includedItemIds.length, omittedCount: payload.omittedItemIds.length, includedItemIds: payload.includedItemIds, omittedItemIds: payload.omittedItemIds } as SessionItemInput);
-    let submitted = false;
+    let activated = false, submitted = false, detachAttempted = false;
     try {
       const covered = { ...source.coveredItemVersions };
       for (const candidate of extractHandoffCandidates(items, "full")) {
         // Omitted history was never seen by this binding, despite the scan watermark.
         if (candidate.seq > source.scannedSeq || covered[candidate.itemId]) covered[candidate.itemId] = candidate.version;
       }
+      detachAttempted = true;
       if (this.runtime instanceof RuntimeRouter) await this.runtime.detachSession(session.id, session.runtime);
       else await this.runtime.detachSession?.(session.id);
-      try { this.assertSafe(this.requireSession(session.id)); }
-      catch (error) { await this.runtime.takeBack([this.requireSession(session.id)]); throw error; }
-      this.store.updateSessionBinding(source.bindingId, { coveredItemVersions: covered, scannedSeq: payload.scannedSeq, status: "detached" });
+      this.assertSafe(this.requireSession(session.id));
+      const committed = this.store.transaction(() => {
+        this.store.updateSessionBinding(source.bindingId, { coveredItemVersions: covered, scannedSeq: payload.scannedSeq, status: "detached" });
+        const active = this.store.activateSessionBinding(session.id, bindingId, { options, generation, pendingHandoff: null });
+        return { active, item: this.writePhase(handoff.handoffId, "submitted") };
+      });
+      activated = true;
       this.identities.rotateForSession(session.id, generation);
-      const active = this.store.activateSessionBinding(session.id, bindingId, { options, generation, pendingHandoff: null });
-      this.publish({ type: "session.upserted", session: active });
-      this.phase(handoff.handoffId, "submitted");
+      this.publish({ type: "session.upserted", session: committed.active });
+      if (committed.item) this.publish({ type: "item.updated", item: committed.item });
       submitted = true;
-      const result = await this.runtime.sendMessage(session.id, text, images, { ...sendOptions, handoffContext: payload.renderedContext, userItemId, guard: { bindingId, generation } });
+      const result = await this.runtime.sendMessage(session.id, text, images, { ...sendOptions, handoffContext: payload.renderedContext, awaitHandoffAck: true, userItemId, guard: { bindingId, generation } });
       const user = this.store.getItem(userItemId);
+      if (user?.type === "user" && user.delivery === "unsent") throw new Error("交接消息未确认送达，请检查对话后重试。");
       const versions = { ...payload.coveredItemVersions, ...(user?.type === "user" && !user.delivery ? { [user.id]: itemVersion(user) } : {}) };
       this.store.updateSessionBinding(bindingId, { coveredItemVersions: versions, scannedSeq: payload.scannedSeq, runtimeRef: this.store.getSession(session.id)?.runtimeRef ?? prepared.runtimeRef });
       this.phase(handoff.handoffId, "accepted");
       this.store.deleteKv(retryContextKey(session.id, userItemId));
       return result;
     } catch (error) {
-      this.phase(handoff.handoffId, submitted && !notSubmitted(error) ? "uncertain" : "failed", error instanceof Error ? error.message : String(error));
+      const failed = !submitted || notSubmitted(error);
+      let restored: Session | undefined;
+      try {
+        const recovered = this.store.transaction(() => {
+          let sourceSession: Session | undefined;
+          if (failed && activated) {
+            // Never reuse an empty prepared thread as if it had received the handoff. Existing resumed history stays valid.
+            if (!reusable) this.store.updateSessionBinding(bindingId, { status: "superseded" });
+            this.store.activateSessionBinding(session.id, source.bindingId, { options: session.options, generation: generation + 1, pendingHandoff: target });
+            sourceSession = this.store.updateSession(session.id, { status: session.status });
+          }
+          const item = this.writePhase(handoff.handoffId, failed ? "failed" : "uncertain", error instanceof Error ? error.message : String(error));
+          const user = this.store.getItem(userItemId);
+          const unsent = user?.type === "user" ? this.store.replaceItem({ ...user, delivery: "unsent" }) : undefined;
+          return { sourceSession, item, unsent };
+        });
+        restored = recovered.sourceSession;
+        if (restored) this.identities.rotateForSession(session.id, restored.generation!);
+        if (recovered.item) this.publish({ type: "item.updated", item: recovered.item });
+        if (recovered.unsent) this.publish({ type: "item.updated", item: recovered.unsent });
+      } finally {
+        // Recovery of a detached source must not depend on successfully persisting the diagnostic phase.
+        if (failed && detachAttempted && (!activated || restored)) await this.runtime.takeBack([this.requireSession(session.id)]);
+      }
+      if (restored) this.publish({ type: "session.upserted", session: this.requireSession(session.id) });
       throw error;
     }
   }
@@ -163,8 +200,8 @@ export class HandoffOrchestrator extends Feature<"config" | "mcp"> {
     if (!handoff || handoff.phase === "superseded") return undefined;
     if (handoff.phase !== "failed") throw new HostError("conflict", "这次交接可能已被模型接收，不能重复注入历史。请先核对对话；需要重新交接时，选择其他渠道并发送新的继续指令。");
     this.assertSafe(session);
-    if (session.activeBindingId === handoff.sourceBindingId && (session.generation ?? 1) < handoff.generation && session.pendingHandoff) {
-      // The final safety check aborted before activation; the pending selection can prepare again from the source.
+    if (session.activeBindingId === handoff.sourceBindingId && session.pendingHandoff) {
+      // A pre-send abort or rollback left the selection intact; re-enter the full handoff pipeline from the source.
       this.phase(handoff.handoffId, "superseded");
       this.store.deleteKv(retryContextKey(session.id, inputItemId));
       return undefined;
@@ -175,8 +212,9 @@ export class HandoffOrchestrator extends Feature<"config" | "mcp"> {
     const replay = JSON.parse(saved.value) as RetryContext;
     this.phase(handoff.handoffId, "submitted");
     try {
-      const result = await this.runtime.sendMessage(session.id, replay.text, images, { ...options, ...(replay.by ? { by: replay.by } : {}), userItemId: inputItemId, handoffContext: replay.context, guard: { bindingId: handoff.targetBindingId!, generation: handoff.generation } });
+      const result = await this.runtime.sendMessage(session.id, replay.text, images, { ...options, ...(replay.by ? { by: replay.by } : {}), userItemId: inputItemId, handoffContext: replay.context, awaitHandoffAck: true, guard: { bindingId: handoff.targetBindingId!, generation: handoff.generation } });
       const user = this.store.getItem(inputItemId);
+      if (user?.type === "user" && user.delivery === "unsent") throw new Error("交接消息未确认送达，请检查对话后重试。");
       this.store.updateSessionBinding(handoff.targetBindingId!, { coveredItemVersions: { ...replay.coveredItemVersions, ...(user?.type === "user" && !user.delivery ? { [user.id]: itemVersion(user) } : {}) }, scannedSeq: replay.scannedSeq, runtimeRef: this.requireSession(session.id).runtimeRef });
       this.phase(handoff.handoffId, "accepted");
       this.store.deleteKv(retryContextKey(session.id, inputItemId));

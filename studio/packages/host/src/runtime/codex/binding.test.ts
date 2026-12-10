@@ -69,6 +69,15 @@ describe("Codex model bindings", () => {
     expect(store.getSession(s.id)?.runtimeRef).toBe(s.runtimeRef);
     expect(servers.fakes.get("p")!.calls.filter(c => c.method === "thread/start").at(-1)?.params).toMatchObject({ cwd: workspace.path, model: "model-b" });
   });
+  it("starts a fresh Codex thread when the expected account fingerprint changed", async () => {
+    const s = await start();
+    const fingerprint = await runtime.namespaceFingerprint("p");
+    const prepared = await runtime.prepareBinding({ sessionId: s.id, profileId: "p", workspace, options: { model: "model-b", effort: "high" }, bindingId: "binding-new", generation: 2, resumeRef: s.runtimeRef, expectedNamespaceFingerprint: "old-account" });
+    expect(prepared).toMatchObject({ resumed: false, namespaceFingerprint: fingerprint });
+    expect(prepared.runtimeRef).not.toBe(s.runtimeRef);
+    expect(servers.fakes.get("p")!.calls.map((call) => call.method)).toContain("thread/start");
+  });
+
   it("distinguishes missing records from network/auth/quota failures", async () => {
     const s = await start();
     const client = servers.handles.get("p")!.client;

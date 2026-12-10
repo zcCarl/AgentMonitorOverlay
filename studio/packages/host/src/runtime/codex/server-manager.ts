@@ -27,6 +27,8 @@ interface PersistedServer {
 
 export interface CodexServerHandle {
   profileId: string;
+  /** Effective native CLI home, used to bind resume references to their account namespace. */
+  home?: string;
   url: string;
   port: number;
   /** Capability token. Only ever passed to clients and, through an env var, to attached TUIs. */
@@ -279,7 +281,7 @@ export class CodexServerManager extends EventEmitter<CodexServerManagerEvents> {
   private async connect(entry: Entry, timeoutMs: number): Promise<CodexServerHandle> {
     const url = `ws://127.0.0.1:${entry.port}`;
     const client = await CodexRpcClient.connect({ url, token: entry.token, connectTimeoutMs: timeoutMs });
-    const handle: CodexServerHandle = { profileId: entry.profileId, url, port: entry.port, token: entry.token, client };
+    const handle: CodexServerHandle = { profileId: entry.profileId, home: codexHomeOf({ ...process.env, ...(this.options.env ?? {}) }), url, port: entry.port, token: entry.token, client };
     entry.handle = handle;
     client.once("close", () => {
       if (entry.handle === handle) entry.handle = null;

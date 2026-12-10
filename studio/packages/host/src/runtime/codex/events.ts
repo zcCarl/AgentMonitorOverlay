@@ -70,13 +70,13 @@ export class CodexEvents {
     return last?.type === "turn" ? last.usage?.context : undefined;
   }
 
-  handlerFailed(method: string, threadId: string | undefined, err: unknown): void {
+  handlerFailed(method: string, threadId: string | undefined, err: unknown, profileId?: Id): void {
     this.core.log(`failed to handle ${method}: ${err instanceof Error ? (err.stack ?? err.message) : String(err)}`);
     // 2026-11-04: this is where a failed message ends, so it must not throw itself — it runs in the RPC client's event
     // handler, and a throw there is an uncaught exception. Seen: a message arriving while the Host shuts down (the store
     // closed: "database is not open"), which made the full unit run exit 1 and stopped 自动打包 (AMO 中转 0.9.7).
     try {
-      const s = threadId ? this.core.findByThread(threadId) : undefined;
+      const s = threadId ? this.core.findByThread(threadId, profileId) : undefined;
       if (s) this.notice(s.id, "warning", `Studio 处理 Codex 的一条消息（${method}）时出错，这条可能没显示出来：${firstLineOf(err instanceof Error ? err.message : String(err))}。详情在 host.log。`, `handler-error:${method}`);
     } catch (again) {
       this.core.log(`could not note the failure of ${method} in its session: ${again instanceof Error ? again.message : String(again)}`);
@@ -85,7 +85,7 @@ export class CodexEvents {
 
   onNotification(handle: CodexServerHandle, n: ServerNotification): void {
     const threadId = (n.params as { threadId?: string } | undefined)?.threadId;
-    const owner = threadId ? this.core.findByThread(threadId) : undefined;
+    const owner = threadId ? this.core.findByThread(threadId, handle.profileId) : undefined;
     if (threadId && (!owner || owner.profileId !== handle.profileId || !this.core.isCurrent(owner.id))) return;
     switch (n.method) {
       case "thread/started":
@@ -94,13 +94,13 @@ export class CodexEvents {
         return this.onRateLimits(handle.profileId, n.params.rateLimits);
       case "thread/name/updated": {
         // Renamed here or in an attached TUI: the session follows its thread's name.
-        const s = this.core.findByThread(n.params.threadId);
+        const s = this.core.findByThread(n.params.threadId, handle.profileId);
         const name = n.params.threadName?.trim();
         if (s && name && name !== s.title) this.core.updateSession(s.id, { title: name });
         return;
       }
       case "turn/started": {
-        const s = this.core.findByThread(n.params.threadId);
+        const s = this.core.findByThread(n.params.threadId, handle.profileId);
         if (!s) return;
         const st = this.core.sessionState(s.id);
         const turnId = turnKey(st, n.params.turn as { id: string; rootTurnId?: string | null });
@@ -117,7 +117,7 @@ export class CodexEvents {
         return;
       }
       case "turn/completed": {
-        const s = this.core.findByThread(n.params.threadId);
+        const s = this.core.findByThread(n.params.threadId, handle.profileId);
         if (!s) return;
         const st = this.core.sessionState(s.id);
         const turnId = turnKey(st, n.params.turn as { id: string; rootTurnId?: string | null });
@@ -145,7 +145,7 @@ export class CodexEvents {
         return this.onItem(n.method, n.params.threadId, n.params.turnId, n.params.item as unknown as CodexItem);
       }
       case "item/agentMessage/delta": {
-        const s = this.core.findByThread(n.params.threadId);
+        const s = this.core.findByThread(n.params.threadId, handle.profileId);
         if (!s) return;
         const st = this.core.sessionState(s.id);
         this.callOutput(n.params.threadId);
@@ -159,7 +159,7 @@ export class CodexEvents {
       case "item/reasoning/summaryTextDelta":
       case "item/reasoning/textDelta":
       case "item/reasoning/summaryPartAdded": {
-        const s = this.core.findByThread(n.params.threadId);
+        const s = this.core.findByThread(n.params.threadId, handle.profileId);
         if (!s) return;
         const st = this.core.sessionState(s.id);
         this.callOutput(n.params.threadId);
@@ -177,14 +177,14 @@ export class CodexEvents {
         return;
       }
       case "item/commandExecution/outputDelta": {
-        const s = this.core.findByThread(n.params.threadId);
+        const s = this.core.findByThread(n.params.threadId, handle.profileId);
         if (!s) return;
         const itemId = this.core.sessionState(s.id).items.get(n.params.itemId);
         if (itemId && n.params.delta) this.core.emitTransient({ type: "item.delta", sessionId: s.id, itemId, append: n.params.delta });
         return;
       }
       case "thread/tokenUsage/updated": {
-        const s = this.core.findByThread(n.params.threadId);
+        const s = this.core.findByThread(n.params.threadId, handle.profileId);
         const id = s && this.turnItemId(s.id, n.params.turnId);
         if (!id) return;
         const { last, modelContextWindow } = n.params.tokenUsage;
@@ -206,7 +206,7 @@ export class CodexEvents {
       case "item/autoApprovalReview/started":
       case "item/autoApprovalReview/completed": {
         // "Approve for me": Codex's review agent decides an approval request. Shown as a row in the work.
-        const s = this.core.findByThread(n.params.threadId);
+        const s = this.core.findByThread(n.params.threadId, handle.profileId);
         if (!s) return;
         const st = this.core.sessionState(s.id);
         const key = `review:${n.params.reviewId}`;
@@ -217,7 +217,7 @@ export class CodexEvents {
         return;
       }
       case "turn/plan/updated": {
-        const s = this.core.findByThread(n.params.threadId);
+        const s = this.core.findByThread(n.params.threadId, handle.profileId);
         if (!s) return;
         const st = this.core.sessionState(s.id);
         const key = `plan:${n.params.turnId}`;
@@ -230,7 +230,7 @@ export class CodexEvents {
       case "serverRequest/resolved":
         return this.asks.onResolved(handle.profileId, String(n.params.requestId));
       case "error": {
-        const s = this.core.findByThread(n.params.threadId);
+        const s = this.core.findByThread(n.params.threadId, handle.profileId);
         if (!s) return;
         // A retry shows in the running status line (and goes away when the model answers), not as a row.
         if (n.params.willRetry) this.setRetry(s.id, n.params.turnId, codexRetry(n.params.error as CodexTurnError));
@@ -239,7 +239,7 @@ export class CodexEvents {
       }
       case "thread/compacted": {
         // Deprecated in favour of the contextCompaction item (Codex 0.162 sends only the item); kept for older servers.
-        const s = this.core.findByThread(n.params.threadId);
+        const s = this.core.findByThread(n.params.threadId, handle.profileId);
         if (!s) return;
         if (this.core.store.findItems(s.id, "compaction", { "raw.turnId": n.params.turnId }, { limit: 1 }).length) return;
         const before = this.lastContext(s.id);
@@ -247,7 +247,7 @@ export class CodexEvents {
         return;
       }
       case "model/rerouted": {
-        const s = this.core.findByThread(n.params.threadId);
+        const s = this.core.findByThread(n.params.threadId, handle.profileId);
         const why = n.params.reason === "highRiskCyberActivity" ? "（涉及高风险网络安全内容）" : "";
         if (s) this.notice(s.id, "warning", `这一轮改用了 ${n.params.toModel}，不是 ${n.params.fromModel}${why}。`, "rerouted", n.params.turnId);
         return;
@@ -255,7 +255,7 @@ export class CodexEvents {
       case "warning":
       case "guardianWarning": {
         const p = n.params as { threadId: string | null; message: string };
-        const s = p.threadId ? this.core.findByThread(p.threadId) : undefined;
+        const s = p.threadId ? this.core.findByThread(p.threadId, handle.profileId) : undefined;
         const level = n.method === "guardianWarning" ? "warning" : "info";
         if (s) this.notice(s.id, level, p.message, `${n.method}:${p.message}`, this.core.knownState(s.id)?.activeTurnId ?? undefined);
         else if (!p.threadId) this.serverNotice(handle.profileId, level, p.message, `${n.method}:${p.message}`);
@@ -277,7 +277,7 @@ export class CodexEvents {
         const p = n.params as { threadId: string | null; name: string; status: string; error: string | null; failureReason: string | null };
         if (p.status !== "failed") return;
         const message = `MCP 服务 ${p.name} 没能启动${p.failureReason === "reauthenticationRequired" ? "：需要重新登录" : p.error ? `：${firstLineOf(p.error)}` : "。"}`;
-        const s = p.threadId ? this.core.findByThread(p.threadId) : undefined;
+        const s = p.threadId ? this.core.findByThread(p.threadId, handle.profileId) : undefined;
         if (s) this.notice(s.id, "warning", message, `mcp:${p.name}`, this.core.knownState(s.id)?.activeTurnId ?? undefined);
         else this.serverNotice(handle.profileId, "warning", message, `mcp:${p.name}`);
         return;
@@ -286,7 +286,7 @@ export class CodexEvents {
         // Hooks only show when they fail or block.
         const p = n.params as { threadId: string; turnId: string | null; run: { eventName: string; status: string; statusMessage: string | null; sourcePath: string; entries: Array<{ text: string }> } };
         if (p.run.status !== "failed" && p.run.status !== "blocked") return;
-        const s = this.core.findByThread(p.threadId);
+        const s = this.core.findByThread(p.threadId, handle.profileId);
         const detail = p.run.statusMessage || p.run.entries.map((e) => e.text).find(Boolean) || "";
         const name = p.run.sourcePath.split(/[\\/]/).at(-1) || p.run.eventName;
         if (s) this.notice(s.id, "warning", `Hook ${name}（${p.run.eventName}）${p.run.status === "blocked" ? "拦截了这一步" : "运行失败"}${detail ? `：${firstLineOf(detail)}` : "。"}`, `hook:${name}`, p.turnId ?? undefined);
@@ -295,7 +295,7 @@ export class CodexEvents {
       case "item/mcpToolCall/progress":
       case "item/commandExecution/terminalInteraction": {
         const p = n.params as { threadId: string; itemId: string; message?: string; stdin?: string };
-        const s = this.core.findByThread(p.threadId);
+        const s = this.core.findByThread(p.threadId, handle.profileId);
         const itemId = s ? this.core.sessionState(s.id).items.get(p.itemId) : undefined;
         // Input the agent typed into a running command; an empty write only reads its output.
         const progress = n.method === "item/mcpToolCall/progress" ? p.message?.trim() : p.stdin?.trim() ? `已向命令输入：${p.stdin.trim().slice(0, 200)}` : "";

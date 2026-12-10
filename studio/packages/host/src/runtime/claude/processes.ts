@@ -238,6 +238,7 @@ export class ClaudeProcesses {
     const mode = claudePermissionMode(session.options.permission);
     if (mode !== "default") {
       live.ready = live.q.setPermissionMode(mode).catch((err: unknown) => {
+        live.readyError = err;
         this.core.log(`could not set the permission mode of ${session.id}: ${String(err)}`);
       });
     }

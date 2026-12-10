@@ -13,7 +13,7 @@ import { ClaudeAsks } from "./asks.js";
 import { BLOCKED_COMMANDS } from "./commands.js";
 import type { ClaudeCore } from "./core.js";
 import { beforeSdkQueue, isCurrentLive, messageContent, type Live } from "./live.js";
-import { prepareClaudeBinding } from "./binding.js";
+import { claudeNamespaceFingerprint, prepareClaudeBinding } from "./binding.js";
 import { ClaudeMessages } from "./messages.js";
 import { ClaudeProcesses } from "./processes.js";
 import { askModels } from "./probe.js";
@@ -241,7 +241,20 @@ export class ClaudeRuntime extends RuntimeBase implements SessionRuntimeApi {
     this.clearIdle(live);
     // Goes in once the permission mode is in force, without waiting for it here: a new session's process takes a few
     // seconds to come up, and the caller (开始, 新会话) is not held for it (2026-10-23). Sends queue up in order on it.
-    void live.ready.then(() => { if (isCurrentLive(this.core, sessionId, live) && !live.finished) live.push({ content, uuid }); });
+    if (options.awaitHandoffAck || options.handoffContext) {
+      try {
+        await live.ready;
+        if (live.readyError) throw live.readyError;
+        if (!isCurrentLive(this.core, sessionId, live) || live.finished) throw new Error("Claude process exited before the handoff message was queued");
+        live.push({ content, uuid });
+      } catch (error) {
+        live.undelivered.delete(uuid);
+        this.updateItem(itemId, (it) => it.type === "user" ? withDelivery(it, "unsent") : it);
+        throw Object.assign(error instanceof Error ? error : new Error(String(error)), { handoffNotSubmitted: true });
+      }
+    } else {
+      void live.ready.then(() => { if (isCurrentLive(this.core, sessionId, live) && !live.finished) live.push({ content, uuid }); });
+    }
     // 立即发送 from the composer (Ctrl+Enter, 2026-11-02): the running turn gives way to it, as the button under a
     // waiting message does. 2026-11-03 (问题 #16, "it seems to hang a long time"): it went as a `priority: "now"` message,
     // which CLI 2.1.304 only lets through at once while a shell command is in its first second or two — after that the
@@ -301,7 +314,8 @@ export class ClaudeRuntime extends RuntimeBase implements SessionRuntimeApi {
     const item = this.store.getItem(itemId);
     if (item?.type !== "user" || item.sessionId !== sessionId) throw Object.assign(new Error(`message ${itemId} not found`), { code: "not_found" });
     if (item.delivery !== "unsent" && item.delivery !== "held") return { mode: this.live.get(sessionId)?.running ? "queue" : "start" };
-    const content = messageContent(item.text, images);
+    const text = options.handoffContext ? `${options.handoffContext}\n\n${item.text}` : item.text;
+    const content = messageContent(text, images);
     return this.deliver(session, content, options, (_mode, delivery) => {
       this.updateItem(itemId, (it) => (it.type === "user" ? withDelivery(it, delivery) : it));
       return itemId;
@@ -617,10 +631,18 @@ export class ClaudeRuntime extends RuntimeBase implements SessionRuntimeApi {
     return !this.detached.has(id) && this.store.getSession(id)?.runtime === "claude" && this.isCurrentGeneration(id, guard?.generation, guard?.bindingId);
   }
 
+  namespaceFingerprint(profileId: Id): string {
+    const profile = this.profile(profileId);
+    return claudeNamespaceFingerprint(profile, this.newHome(profile), this.options, this.accounts.currentId());
+  }
+
   async prepareBinding(input: PrepareBindingInput): Promise<PrepareBindingResult> {
     const profile = this.profile(input.profileId);
     const home = this.newHome(profile);
-    const result = prepareClaudeBinding(input, profile, home, this.options, this.accounts.currentId());
+    const account = this.accounts.currentId();
+    const fingerprint = claudeNamespaceFingerprint(profile, home, this.options, account);
+    const safeInput = input.expectedNamespaceFingerprint !== undefined && input.expectedNamespaceFingerprint !== fingerprint ? { ...input, resumeRef: undefined } : input;
+    const result = prepareClaudeBinding(safeInput, profile, home, this.options, account);
     this.prepared.set(input.sessionId, { input, ref: result.runtimeRef, home });
     return result;
   }

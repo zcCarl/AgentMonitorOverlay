@@ -42,6 +42,8 @@ export interface Live {
   mcpKey: string;
   generation?: number;
   bindingId?: Id;
+  handoffAck?: { resolve(): void; reject(error: unknown): void; timer: NodeJS.Timeout };
+  turnEndedWaiters?: Array<() => void>;
 }
 
 export interface QueuedMessage {

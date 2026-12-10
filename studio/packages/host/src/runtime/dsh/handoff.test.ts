@@ -50,6 +50,10 @@ describe.each(["dsh", "antigravity"] as const)("%s binding handoff", (kind) => {
     expect(fresh).toMatchObject({ resumed: false, runtimeRef: expect.any(String), namespaceFingerprint: expect.stringContaining(profile.id) });
     expect(store.listSessions()).toEqual([]);
     expect(await runtime.prepareBinding({ ...input, resumeRef: fresh.runtimeRef })).toMatchObject({ resumed: true, runtimeRef: fresh.runtimeRef });
+    const fingerprint = await runtime.namespaceFingerprint(profile.id);
+    const isolated = await runtime.prepareBinding({ ...input, resumeRef: fresh.runtimeRef, expectedNamespaceFingerprint: "different-namespace" });
+    expect(isolated).toMatchObject({ resumed: false, namespaceFingerprint: fingerprint });
+    expect(isolated.runtimeRef).not.toBe(fresh.runtimeRef);
     expect(store.listSessions()).toEqual([]);
   });
 
@@ -121,6 +125,87 @@ describe.each(["dsh", "antigravity"] as const)("%s binding handoff", (kind) => {
     expect(items.find((i) => i.type === "agent")?.markdown).toContain("handoff context\n\noriginal");
     expect(items.find((i) => i.type === "turn")).toMatchObject({ bindingId: "binding-one", profileId: profile.id, runtime: kind as SessionRuntime,
       model: kind === "dsh" ? "deepseek-official/deepseek-v4-flash" : "gemini", effort: kind === "dsh" ? "high" : "low", state: "completed" });
+  });
+
+  it("waits for the first valid provider update before confirming a handoff prompt", async () => {
+    const session = await start();
+    await runtime.detachSession(session.id);
+    let connection: AcpConnection | undefined;
+    let complete: ((result: unknown) => void) | undefined;
+    const request = AcpConnection.prototype.request;
+    vi.spyOn(AcpConnection.prototype, "request").mockImplementation(function (this: AcpConnection, method, params, timeout) {
+      if (method === "session/prompt") { connection = this; return new Promise((resolve) => { complete = resolve; }); }
+      return request.call(this, method, params, timeout);
+    });
+    let settled = false;
+    const sending = runtime.sendMessage(session.id, "handoff", [], { handoffContext: "context", awaitHandoffAck: true }).then(() => { settled = true; });
+    await vi.waitFor(() => expect(connection).toBeDefined());
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(settled).toBe(false);
+    connection!.emit("notification", "session/update", { sessionId: session.runtimeRef, update: { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "accepted" } } });
+    await sending;
+    expect(settled).toBe(true);
+    complete!({ stopReason: "end_turn" });
+  });
+
+  it("resends DSH handoff history on the wire and leaves the stored item text intact", async () => {
+    if (kind !== "dsh") return;
+    const session = await start();
+    const user = store.appendItem({ id: newId("i"), sessionId: session.id, createdAt: new Date().toISOString(), type: "user", text: "clean text", delivery: "unsent" });
+    let prompt: unknown;
+    const request = AcpConnection.prototype.request;
+    vi.spyOn(AcpConnection.prototype, "request").mockImplementation(function (this: AcpConnection, method, params, timeout) {
+      if (method === "session/prompt") { prompt = params; return Promise.resolve({ stopReason: "end_turn" }) as never; }
+      return request.call(this, method, params, timeout);
+    });
+    await runtime.resend(session.id, user.id, [], { handoffContext: "fork history", awaitHandoffAck: true });
+    expect(prompt).toMatchObject({ prompt: [{ type: "text", text: "fork history\n\nclean text" }] });
+    expect(store.getItem(user.id)).toMatchObject({ text: "clean text" });
+  });
+
+  it("marks DSH and Antigravity image preparation failures as not submitted", async () => {
+    const session = await start();
+    const attachment = { id: "missing", name: "missing.png", mime: "image/png", size: 1, path: join(folder, "missing.png"), createdAt: new Date().toISOString() };
+    await expect(runtime.sendMessage(session.id, "handoff", [attachment], { handoffContext: "context", awaitHandoffAck: true })).rejects.toMatchObject({ handoffNotSubmitted: true });
+  });
+
+  it("kills a DSH process whose resume finishes after its binding was detached", async () => {
+    if (kind !== "dsh") return;
+    const session = await start();
+    store.updateSession(session.id, { generation: 1, activeBindingId: "binding-one" });
+    await runtime.detachSession(session.id);
+    let connection: AcpConnection | undefined;
+    let killed = false;
+    let resume!: (result: unknown) => void;
+    const request = AcpConnection.prototype.request;
+    vi.spyOn(AcpConnection.prototype, "request").mockImplementation(function (this: AcpConnection, method, params, timeout) {
+      if (method === "session/resume") { connection = this; const kill = this.kill.bind(this); vi.spyOn(this, "kill").mockImplementation(() => { killed = true; kill(); }); return new Promise((resolve) => { resume = resolve; }); }
+      return request.call(this, method, params, timeout);
+    });
+    const pending = (runtime as unknown as { ensureLive(session: import("@amo-studio/protocol").Session): Promise<unknown> }).ensureLive(session);
+    await vi.waitFor(() => expect(connection).toBeDefined());
+    await runtime.detachSession(session.id);
+    store.updateSession(session.id, { generation: 2, activeBindingId: "binding-two", runtime: "codex" });
+    resume({ configOptions: [] });
+    await expect(pending).rejects.toThrow("Stale DSH binding");
+    expect(killed).toBe(true);
+    expect((runtime as unknown as { live: Map<string, unknown> }).live.has(session.id)).toBe(false);
+  });
+
+  it("rejects stale DSH permission requests and autonomous turn endings", async () => {
+    if (kind !== "dsh") return;
+    const session = await start();
+    store.updateSession(session.id, { generation: 1, activeBindingId: "binding-one" });
+    const live = (runtime as unknown as { live: Map<string, { generation?: number; bindingId?: string; auto: unknown }> }).live.get(session.id)!;
+    store.updateSession(session.id, { generation: 2, activeBindingId: "binding-two", runtime: "codex", status: "running" });
+    const before = store.listItems(session.id);
+    const reply = await (runtime as unknown as { onRequest(method: string, params: unknown): Promise<unknown> }).onRequest("session/request_permission", { sessionId: session.runtimeRef, toolCall: { toolCallId: "old" }, options: [{ optionId: "allow", kind: "allow_once" }] });
+    expect(reply).toEqual({ outcome: { outcome: "cancelled" } });
+    live.auto = { timer: null };
+    const setStatus = vi.spyOn(runtime as unknown as { setStatus: (...args: unknown[]) => void }, "setStatus");
+    (runtime as unknown as { endAuto(id: string, live: unknown, reason: string): void }).endAuto(session.id, live, "end_turn");
+    expect(setStatus).not.toHaveBeenCalled();
+    expect(store.listItems(session.id)).toEqual(before);
   });
 
   it("drops late updates and prompt completions after a generation changes, then detaches without overwriting the successor", async () => {

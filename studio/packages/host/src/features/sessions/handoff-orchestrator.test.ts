@@ -7,7 +7,7 @@ import { removeTempDir } from "@amo-studio/testkit";
 import type { Attachment, ModelProfile, ProfileChoices, Session } from "@amo-studio/protocol";
 import { HostService } from "../../service.js";
 import { Store, newId, type SessionItemInput } from "../../store/store.js";
-import { BindingResumeUnavailableError, type PrepareBindingInput, type SessionRuntimeApi, type SendOptions } from "../../runtime/runtime.js";
+import { BindingResumeUnavailableError, type PrepareBindingInput, type PrepareBindingResult, type SessionRuntimeApi, type SendOptions } from "../../runtime/runtime.js";
 import { McpIdentities } from "../../mcp/identity.js";
 import { forkContextKey } from "./fork.js";
 
@@ -37,7 +37,8 @@ function mockRuntime() {
   return {
     on: events.on.bind(events),
     sendMessage,
-    prepareBinding: vi.fn(async (input: PrepareBindingInput) => ({ runtimeRef: input.resumeRef ?? `ref-${input.bindingId}`, resumed: !!input.resumeRef, contextWindow: 128000, nativeUsedTokens: 0 })),
+    namespaceFingerprint: vi.fn(async (_profileId: string): Promise<string | null> => null),
+    prepareBinding: vi.fn(async (input: PrepareBindingInput): Promise<PrepareBindingResult> => ({ runtimeRef: input.resumeRef ?? `ref-${input.bindingId}`, resumed: !!input.resumeRef, contextWindow: 128000, nativeUsedTokens: 0 })),
     detachSession: vi.fn(async (_id: string) => {}),
     choices: vi.fn(async (id: string): Promise<ProfileChoices> => ({ profileId: id, models: [], permissions: [], defaultPermission: "", source: "cli" })),
     setOptions: vi.fn(async (id: string, options: Session["options"]) => store.updateSession(id, { options })),
@@ -89,6 +90,165 @@ async function roundTrip() {
 }
 
 describe("handoff orchestration with real storage and lightweight runtimes", () => {
+  it("restores the source after a definite failure and transfers history with a brand new message", async () => {
+    add({ type: "user", text: "essential earlier history" });
+    await pending();
+    const oldToken = identities.tokenFor(session.id);
+    runtime.sendMessage.mockRejectedValueOnce(Object.assign(new Error("not sent"), { handoffNotSubmitted: true }));
+    await expect(send("failed first message")).rejects.toThrow("not sent");
+    const restored = store.getSession(session.id)!;
+    expect(restored).toMatchObject({ profileId: "a", runtimeRef: "original-a", generation: 3, pendingHandoff: { profileId: "b" } });
+    expect(store.getSessionBinding(restored.activeBindingId!)!.status).toBe("active");
+    expect(runtime.takeBack).toHaveBeenCalledWith([restored]);
+    expect(identities.sessionFor(oldToken)).toBeNull();
+    expect(identities.sessionFor(identities.tokenFor(session.id))).toBe(session.id);
+    await send("a different new message");
+    expect(sends.at(-1)!.options.handoffContext).toContain("essential earlier history");
+    expect(handoffs().at(-1)).toMatchObject({ phase: "accepted", strategy: "full" });
+  });
+
+  it.each(["projection", "submitted phase"])("rolls back source coverage and recovers its runtime if activation fails at %s", async point => {
+    add({ type: "user", text: "source history" });
+    const source = store.createSessionBinding({ sessionId: session.id, profileId: "a", runtime: "codex", runtimeRef: "original-a", generation: 1, namespaceFingerprint: null, status: "active" });
+    store.updateSession(session.id, { activeBindingId: source.bindingId });
+    await pending();
+    const oldToken = identities.tokenFor(session.id);
+    const rotate = vi.spyOn(identities, "rotateForSession");
+    store.db.exec(point === "projection"
+      ? "CREATE TRIGGER fail_activation BEFORE UPDATE ON sessions WHEN NEW.profile_id = 'b' BEGIN SELECT RAISE(ABORT, 'activation blocked'); END"
+      : "CREATE TRIGGER fail_activation BEFORE UPDATE ON session_handoffs WHEN NEW.phase = 'submitted' BEGIN SELECT RAISE(ABORT, 'activation blocked'); END");
+    await expect(send()).rejects.toThrow("activation blocked");
+    expect(store.getSession(session.id)).toMatchObject({ activeBindingId: source.bindingId, generation: 1, profileId: "a", pendingHandoff: { profileId: "b" } });
+    expect(store.getSessionBinding(source.bindingId)).toMatchObject({ status: "active", coveredItemVersions: {}, scannedSeq: 0 });
+    expect(handoffs().at(-1)).toMatchObject({ phase: "failed" });
+    expect(identities.sessionFor(oldToken)).toBe(session.id);
+    expect(rotate).not.toHaveBeenCalled();
+    expect(runtime.takeBack).toHaveBeenCalledWith([store.getSession(session.id)]);
+    expect(runtime.sendMessage).not.toHaveBeenCalled();
+  });
+
+  it.each(["throw", "unsent"])("stops the inbox at the first failed handoff (%s) and retains the second held row", async failure => {
+    await pending();
+    const first = add({ type: "user", text: "first held", delivery: "held" });
+    const second = add({ type: "user", text: "second held", delivery: "held" });
+    store.setKv("sessions.inbox", JSON.stringify([session.id]));
+    runtime.sendMessage.mockImplementationOnce(async (_id, _text, _images, options) => {
+      if (failure === "throw") throw Object.assign(new Error("not sent"), { handoffNotSubmitted: true });
+      const item = store.getItem(options!.userItemId!)!;
+      if (item.type === "user") store.replaceItem({ ...item, delivery: "unsent" });
+      return { mode: "start" };
+    });
+    await host.sessions.inbox.flush(session.id);
+    await Promise.resolve();
+    expect(store.getItem(first.id)).toMatchObject({ delivery: "unsent" });
+    expect(store.getItem(second.id)).toMatchObject({ delivery: "held" });
+    expect(runtime.sendMessage).toHaveBeenCalledOnce();
+    expect(handoffs().at(-1)).not.toMatchObject({ phase: "accepted" });
+  });
+
+  it("takes back the source even if persisting the activation failure also fails", async () => {
+    await pending();
+    store.db.exec("CREATE TRIGGER fail_phase BEFORE UPDATE ON session_handoffs BEGIN SELECT RAISE(ABORT, 'phase storage failed'); END");
+    await expect(send()).rejects.toThrow("phase storage failed");
+    expect(store.getSession(session.id)).toMatchObject({ profileId: "a", pendingHandoff: { profileId: "b" } });
+    expect(runtime.takeBack).toHaveBeenCalledWith([store.getSession(session.id)]);
+    expect(runtime.sendMessage).not.toHaveBeenCalled();
+  });
+
+  it("keeps coverage and the retry payload pending until the requested runtime acknowledgement", async () => {
+    const history = add({ type: "user", text: "acknowledged history" });
+    await pending();
+    let release!: () => void, entered!: () => void;
+    const gate = new Promise<void>(r => { release = r; });
+    const started = new Promise<void>(r => { entered = r; });
+    let requested = false;
+    runtime.sendMessage.mockImplementationOnce(async (_id, _text, _images, options) => {
+      requested = options?.awaitHandoffAck === true;
+      entered(); await gate;
+      const item = store.getItem(options!.userItemId!)!;
+      if (item.type === "user") store.replaceItem({ ...item, delivery: undefined });
+      return { mode: "start" };
+    });
+    const sending = send();
+    await started;
+    const binding = store.getSession(session.id)!.activeBindingId!;
+    const user = store.findItems(session.id, "user").at(-1)!;
+    const key = `sessions.fork-context:${session.id}:handoff:${user.id}`;
+    const before = { phase: handoffs().at(-1), coverage: store.getSessionBinding(binding)!.coveredItemVersions, retry: store.getKv(key) };
+    release(); await sending;
+    expect(requested).toBe(true);
+    expect(before.phase).toMatchObject({ phase: "submitted" });
+    expect(before.coverage).toEqual({});
+    expect(before.retry).toBeDefined();
+    expect(store.getSessionBinding(binding)!.coveredItemVersions[history.id]).toBeTruthy();
+    expect(store.getKv(key)).toBeUndefined();
+  });
+
+  it.each(["source", "target"])("recovers a prepared handoff on the %s binding without guessing it was sent", async active => {
+    await pending();
+    const source = store.createSessionBinding({ sessionId: session.id, profileId: "a", runtime: "codex", runtimeRef: "original-a", generation: 1, namespaceFingerprint: null, status: "detached" });
+    const target = store.createSessionBinding({ sessionId: session.id, profileId: "b", runtime: "claude", runtimeRef: "prepared-b", generation: 2, namespaceFingerprint: null, status: "detached" });
+    store.activateSessionBinding(session.id, active === "source" ? source.bindingId : target.bindingId, { pendingHandoff: store.getSession(session.id)!.pendingHandoff });
+    const user = add({ type: "user", text: "unsubmitted", delivery: "held" });
+    const h = store.createSessionHandoff({ requestId: newId("r"), sessionId: session.id, sourceBindingId: source.bindingId, targetBindingId: target.bindingId, inputItemId: user.id, generation: 2, strategy: "full", deliveryMode: "inline", phase: "prepared" });
+    add({ type: "handoff", handoffId: h.handoffId, phase: "prepared", strategy: "full", deliveryMode: "inline", toProfileId: "b", toRuntime: "claude" });
+    host.sessions.handoffEngine.recoverPendingHandoffs();
+    const phase = active === "source" ? "failed" : "uncertain";
+    expect(store.getSessionHandoff(h.handoffId)).toMatchObject({ phase });
+    expect(handoffs().at(-1)).toMatchObject({ phase });
+    expect(store.getItem(user.id)).toMatchObject({ delivery: "unsent" });
+    if (active === "source") {
+      await host.sessions.resend(session.id, user.id);
+      expect(handoffs().at(-1)).toMatchObject({ phase: "accepted" });
+    }
+  });
+
+  it.each(["before prepare", "during prepare", "resume refused"])("preserves old account bindings and sends full history when identity changes %s", async change => {
+    await roundTrip();
+    const old = store.findReusableBinding(session.id, "a")!;
+    store.updateSessionBinding(old.bindingId, { namespaceFingerprint: "account-1" });
+    runtime.namespaceFingerprint.mockResolvedValue(change === "before prepare" ? "account-2" : "account-1");
+    runtime.prepareBinding.mockImplementation(async input => ({ runtimeRef: input.resumeRef ?? `new-${input.bindingId}`, resumed: !!input.resumeRef && change !== "resume refused", namespaceFingerprint: change === "resume refused" ? "account-1" : "account-2" }));
+    const count = runtime.prepareBinding.mock.calls.length;
+    await send();
+    const calls = runtime.prepareBinding.mock.calls.slice(count).map(([input]) => input);
+    expect(calls.at(-1)!.resumeRef).toBeNull();
+    if (change === "before prepare") expect(calls).toHaveLength(1);
+    else expect(calls[0]!.expectedNamespaceFingerprint).toBe("account-1");
+    expect(store.getSessionBinding(old.bindingId)).toMatchObject({ namespaceFingerprint: "account-1", runtimeRef: "original-a", status: "detached" });
+    expect(store.getSession(session.id)!.activeBindingId).not.toBe(old.bindingId);
+    expect(handoffs().at(-1)).toMatchObject({ phase: "accepted", strategy: "full" });
+    expect(sends.at(-1)!.options.handoffContext).toContain("original answer");
+  });
+
+  it("clears replay fork context after cross-channel delivery before the second ordinary message", async () => {
+    add({ type: "user", text: "fork history" });
+    add({ type: "turn", turnId: "old", state: "completed", startedAt: new Date().toISOString(), bindingId: "old-binding" });
+    const child = await host.sessions.fork(session.id);
+    await host.sessions.setPendingHandoff(child.id, { profileId: "b" });
+    await host.sessions.sendMessage(child.id, "first child message");
+    expect(sends.at(-1)!.options.handoffContext).toContain("fork history");
+    expect(store.getKv(forkContextKey(child.id))).toBeUndefined();
+    await host.sessions.sendMessage(child.id, "second child message");
+    expect(sends.at(-1)!.options.handoffContext).toBeUndefined();
+  });
+
+  it("replay fork omitted history references resolve using the child's own item ids", async () => {
+    const omitted = add({ type: "user", text: "very long history ".repeat(10000) });
+    add({ type: "turn", turnId: "old", state: "completed", startedAt: new Date().toISOString(), bindingId: "old-binding" });
+    add({ type: "agent", markdown: "small answer", streaming: false });
+    const sourceItems = store.listItems(session.id);
+    const child = await host.sessions.fork(session.id);
+    const context = store.getKv(forkContextKey(child.id))!.value;
+    const ids = JSON.parse(context.match(/omittedItemIds=(\[[^\n]*\])/)![1]!) as string[];
+    expect(ids.length).toBeGreaterThan(0);
+    expect(ids).not.toContain(omitted.id);
+    for (const id of ids) expect(store.listItemsBounded(child.id, { itemId: id }).items).toMatchObject([{ id, sessionId: child.id }]);
+    const copied = store.listItems(child.id).filter(i => i.type !== "notice");
+    expect(copied).toHaveLength(sourceItems.length);
+    expect(copied.every(i => !sourceItems.some(source => source.id === i.id))).toBe(true);
+  });
+
   it.each(["terminal", "command"])("serializes %s entry with an ongoing handoff", async kind => {
     await pending("a2");
     let release!: () => void, entered!: () => void;
@@ -120,7 +280,8 @@ describe("handoff orchestration with real storage and lightweight runtimes", () 
     const user = store.findItems(session.id, "user").at(-1)!;
     const restarted = new HostService(store, runtime, profiles, { commonDir: join(root, "common") });
     await restarted.sessions.resend(session.id, user.id);
-    expect(sends.at(-1)!.options).toMatchObject({ userItemId: user.id, handoffContext: first!.handoffContext, guard: first!.guard });
+    expect(sends.at(-1)!.options).toMatchObject({ userItemId: user.id, awaitHandoffAck: true });
+    expect(sends.at(-1)!.options.guard!.generation).toBeGreaterThan(first!.guard!.generation!);
     expect(sends.at(-1)!.options.handoffContext).toContain("essential earlier request");
     expect(handoffs().at(-1)).toMatchObject({ phase: "accepted" });
     expect(store.findItems(session.id, "user")).toHaveLength(2);
@@ -368,6 +529,8 @@ describe("handoff orchestration with real storage and lightweight runtimes", () 
     runtime.sendMessage.mockImplementationOnce(async (_id, _text, _images, options) => {
       order.push("send");
       expect(store.getSession(session.id)).toMatchObject({ profileId: "a2", activeBindingId: options!.guard!.bindingId, generation: 2 });
+      const item = store.getItem(options!.userItemId!)!;
+      if (item.type === "user") store.replaceItem({ ...item, delivery: undefined });
       return { mode: "start" };
     });
     await pending("a2");

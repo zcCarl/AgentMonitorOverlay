@@ -23,8 +23,14 @@ export function forkNeedsReplay(store: Store, session: Session, turnId?: string)
 export async function replayFork(store: Store, runtime: SessionRuntimeApi, source: Session, spec: ForkSpec, items: readonly SessionItem[]): Promise<Session> {
   const child = await runtime.startSession({ taskId: source.taskId, topicId: source.topicId, ...(source.squadId ? { squadId: source.squadId } : {}), profileId: spec.profileId ?? source.profileId, workspace: store.getWorkspace(source.workspaceId)!, title: spec.title, options: spec.options });
   const placed = store.setSessionPlacement(child.id, spec.peer ? "main" : "fork", spec.peer ? null : source.id);
-  const payload = buildHandoffPayload({ items, strategy: "full", userText: "" });
-  store.setKv(forkContextKey(child.id), payload.renderedContext);
+  store.transaction(() => {
+    const copied = items.map(it => {
+      const { seq: _seq, ...rest } = it;
+      return store.appendItem({ ...rest, id: newId("i"), sessionId: child.id } as SessionItemInput);
+    });
+    const payload = buildHandoffPayload({ items: copied, strategy: "full", userText: "" });
+    store.setKv(forkContextKey(child.id), payload.renderedContext);
+  });
   return placed;
 }
 
@@ -82,7 +88,8 @@ export class SessionForks extends Feature<"mcp" | "remote"> {
     // Its conversation in Studio: what the model remembers (the copied transcript or thread), ending where it was cut.
     // Told as they go in: the list may have read the new session already.
     const add = (input: SessionItemInput) => this.publish({ type: "item.appended", item: this.store.appendItem(input) });
-    for (const it of itemsThrough(items, pick?.turnId)) {
+    if (replay) for (const item of this.store.listItems(child.id)) this.publish({ type: "item.appended", item });
+    else for (const it of itemsThrough(items, pick?.turnId)) {
       const { seq: _seq, ...rest } = it;
       add({ ...rest, id: newId("i"), sessionId: child.id } as SessionItemInput);
     }

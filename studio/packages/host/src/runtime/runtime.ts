@@ -37,6 +37,8 @@ export interface SendOptions {
   userItemId?: Id;
   /** 模型交接 (M2): execution generation/binding guard for outgoing turns and late callbacks. */
   guard?: WriteGuard;
+  /** 模型交接 (P1-2): wait until the provider runtime confirms prompt delivery/acceptance before resolving. */
+  awaitHandoffAck?: boolean;
 }
 
 export interface PrepareBindingInput {
@@ -47,6 +49,8 @@ export interface PrepareBindingInput {
   bindingId: Id;
   generation: number;
   resumeRef?: string | null;
+  /** 模型交接 (P1-4): when resuming a prior binding, verify the target profile still matches this account/home fingerprint. */
+  expectedNamespaceFingerprint?: string | null;
 }
 
 export interface PrepareBindingResult {
@@ -167,6 +171,8 @@ export interface SessionRuntimeApi {
   mcpStatus?(sessionId: Id): Promise<Array<{ name: string; status: string; error?: string; source?: string }> | null>;
   /** 模型交接 (M2): prepare/resume a native thread on this runtime for an existing logical session without creating a new session row. */
   prepareBinding?(input: PrepareBindingInput): Promise<PrepareBindingResult>;
+  /** 模型交接 (P1-4): current account/home/endpoint fingerprint for a profile, used to avoid reusing bindings across accounts. */
+  namespaceFingerprint?(profileId: Id): string | null | Promise<string | null>;
   /** 模型交接 (M2): release this session's handle/timers/wake in the outgoing runtime without deleting its native record or killing shared process pools. */
   detachSession?(sessionId: Id): Promise<void>;
   on(event: "event", listener: (e: HostEvent) => void): unknown;
@@ -266,6 +272,11 @@ export class RuntimeRouter extends EventEmitter<RuntimeEvents> implements Sessio
     const r = this.requireProfileRuntime(input.profileId);
     if (!r.prepareBinding) return { runtimeRef: input.resumeRef ?? null, resumed: Boolean(input.resumeRef) };
     return r.prepareBinding(input);
+  }
+  async namespaceFingerprint(profileId: Id): Promise<string | null> {
+    const r = this.forProfile(profileId);
+    if (!r?.namespaceFingerprint) return null;
+    return await r.namespaceFingerprint(profileId);
   }
   async detachSession(sessionId: Id, runtime?: SessionRuntime): Promise<void> {
     const r = runtime ? this.byRuntime(runtime) : this.forSession(sessionId);

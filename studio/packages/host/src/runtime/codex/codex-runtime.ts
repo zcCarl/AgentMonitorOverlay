@@ -1,5 +1,5 @@
 import type { ApprovalRules } from "../../core/approval-rules.js";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { inTurn, type ApprovalDecision, type Attachment, type Id, type ModelOption, type ModelProfile, type ProfileChoices, type QuestionReply, type Session, type SessionOptions, type SlashCommand, type SlashCommandList, type SlashCommandResult, type UserDelivery, type Workspace, type AccountUsage, type codex } from "@amo-studio/protocol";
 import type { Store } from "../../store/store.js";
 import { codexThreadParams, profileGone, type CodexConfig } from "../profiles.js";
@@ -90,7 +90,7 @@ export class CodexRuntime extends RuntimeBase {
       isCurrent: (id, guard) => this.current(id, guard),
       sessionState: (id) => this.sessionState(id),
       knownState: (id) => this.state.get(id),
-      findByThread: (threadId) => this.findByThread(threadId),
+      findByThread: (threadId, profileId) => this.findByThread(threadId, profileId),
       handleFor: (profileId) => this.handleFor(profileId),
       profile: (id) => this.profile(id),
       ...(options.approvalNote ? { approvalNote: options.approvalNote } : {}),
@@ -147,7 +147,7 @@ export class CodexRuntime extends RuntimeBase {
       this.options.identities?.discard(token);
       throw error;
     });
-    const existing = this.findByThread(started.thread.id);
+    const existing = this.findByThread(started.thread.id, profile.id);
     const session = existing ?? this.createSession({
       taskId: input.taskId,
       topicId: input.topicId,
@@ -330,7 +330,7 @@ export class CodexRuntime extends RuntimeBase {
       throw error;
     });
     // thread/started for the fork may already have created the session (as a fork under the parent).
-    let fork = this.findByThread(r.thread.id) ?? this.events.adoptThread(r.thread, parent, "fork", parent.profileId, spec.title);
+    let fork = this.findByThread(r.thread.id, parent.profileId) ?? this.events.adoptThread(r.thread, parent, "fork", parent.profileId, spec.title);
     if (token) this.options.identities!.bind(token, fork.id);
     if (spec.peer) fork = this.store.setSessionPlacement(fork.id, "main", null);
     if (spec.options) fork = this.updateSession(fork.id, { options: spec.options });
@@ -507,14 +507,14 @@ export class CodexRuntime extends RuntimeBase {
       try {
         this.events.onNotification(handle, n);
       } catch (err) {
-        this.events.handlerFailed(n.method, (n.params as { threadId?: string } | undefined)?.threadId, err);
+        this.events.handlerFailed(n.method, (n.params as { threadId?: string } | undefined)?.threadId, err, handle.profileId);
       }
     });
     handle.client.on("request", (r) => {
       try {
         this.asks.onServerRequest(handle, r);
       } catch (err) {
-        this.events.handlerFailed(r.method, (r.params as { threadId?: string } | undefined)?.threadId, err);
+        this.events.handlerFailed(r.method, (r.params as { threadId?: string } | undefined)?.threadId, err, handle.profileId);
         // Unanswered, the turn would wait for ever.
         handle.client.respondError(r.id, -32603, `AMO Studio could not handle ${r.method}`);
       }
@@ -646,8 +646,8 @@ export class CodexRuntime extends RuntimeBase {
     return p;
   }
 
-  private findByThread(threadId: string): Session | undefined {
-    const session = this.store.findSessionByRuntimeRef("codex", threadId);
+  private findByThread(threadId: string, profileId?: Id): Session | undefined {
+    const session = this.store.findSessionByRuntimeRef("codex", threadId, profileId);
     return session && this.current(session.id) ? session : undefined;
   }
 
@@ -655,9 +655,20 @@ export class CodexRuntime extends RuntimeBase {
     return !this.detached.has(id) && this.store.getSession(id)?.runtime === "codex" && this.isCurrentGeneration(id, guard?.generation, guard?.bindingId);
   }
 
+  async namespaceFingerprint(profileId: Id): Promise<string> {
+    const profile = this.profile(profileId);
+    const handle = await this.handleFor(profileId);
+    const account = profile.provider === null ? (await handle.client.request("account/read", { refreshToken: false }) as { account?: unknown }).account : { provider: profile.provider, credentialId: profile.credentialId ?? null };
+    const accountKey = createHash("sha256").update(JSON.stringify({ account: account ?? null, home: handle.home ?? "default" })).digest("hex").slice(0, 24);
+    return `codex:${profile.id}:account:${accountKey}`;
+  }
+
   async prepareBinding(input: PrepareBindingInput): Promise<PrepareBindingResult> {
-    return prepareCodexBinding(input, {
-      store: this.store, profile: this.profile(input.profileId), handle: await this.handleFor(input.profileId),
+    const expected = input.expectedNamespaceFingerprint;
+    const actual = await this.namespaceFingerprint(input.profileId);
+    const safeInput = expected !== undefined && expected !== actual ? { ...input, resumeRef: undefined } : input;
+    return prepareCodexBinding(safeInput, {
+      store: this.store, profile: this.profile(input.profileId), handle: await this.handleFor(input.profileId), namespaceFingerprint: actual,
       identities: this.options.identities, permissions: this.permissions(input.options),
       threadParams: (profile, token) => this.threadParams(profile, token),
       prepared: (applied, ref, token) => {
@@ -698,5 +709,3 @@ export class CodexRuntime extends RuntimeBase {
   }
 
 }
-
-
