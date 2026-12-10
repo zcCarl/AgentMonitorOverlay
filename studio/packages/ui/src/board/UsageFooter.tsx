@@ -8,6 +8,7 @@ import { AntigravityIcon, isAntigravityProfile } from "../chat/AntigravityIcon.j
 import { balanceText, money, useBalance, useProfiles } from "../lib/balance.js";
 import { quotaOf, shownWindows } from "../lib/quota.js";
 import { readStoredJson, writeStoredJson } from "../lib/stored.js";
+import "./usage.css";
 
 // Bottom of the left column: whether the Host runs, how much of the GPT and Claude subscriptions is used, and the
 // balance of channels whose site tells it — the accounts 设置 → 额度 shows here. One line folded (the highest use of
@@ -277,7 +278,7 @@ export function UsageAccount({ usage: u, now, action }: { usage: AccountUsage; n
                 {w.resetsAt && (
                   <span className="usage-reset inline-flex items-center gap-0.75 min-w-18 justify-end [font-family:var(--font-code)] [color:var(--text-dim)] [&_svg]:flex-none [&_svg]:w-3 [&_svg]:h-3" title={`${new Date(w.resetsAt).toLocaleString()} 重置`} data-testid="usage-reset">
                     <IconClock />
-                    {resetIn(w.resetsAt, now)}
+                    {Date.parse(w.resetsAt) <= now.getTime() ? "已重置" : `${resetIn(w.resetsAt, now)} 后重置`}
                   </span>
                 )}
               </div>

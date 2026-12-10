@@ -176,9 +176,9 @@ test("the Claude subscription on the local Claude Code login: found in 设置, t
   const windows = page.getByTestId("usage-account").getByTestId("usage-window");
   await expect(windows.nth(0)).toContainText("5 小时");
   await expect(windows.nth(0)).toContainText("剩 63%");
-  await expect(windows.nth(0).getByTestId("usage-reset")).toHaveText(/^1h 3[45]m$/);
+  await expect(windows.nth(0).getByTestId("usage-reset")).toHaveText(/^1h 3[45]m 后重置$/);
   await expect(windows.nth(1)).toContainText("剩 88%");
-  await expect(windows.nth(1).getByTestId("usage-reset")).toHaveText(/^3d 2h [56]m$/);
+  await expect(windows.nth(1).getByTestId("usage-reset")).toHaveText(/^3d 2h [56]m 后重置$/);
   await screenshot(app, "stage-12", "S12-J-claude-usage", page);
   await page.getByTestId("host-status").click();
 });

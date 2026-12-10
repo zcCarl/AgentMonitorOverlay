@@ -1,0 +1,26 @@
+/* The status bar is a single line; its quota popover must not inherit that constraint. */
+@layer utilities {
+  .usage-list[data-testid] { white-space: normal; overflow-wrap: anywhere; color: var(--popover-foreground); }
+  .usage-list .usage-acct { grid-template-columns: minmax(0, 1fr); row-gap: 8px; padding: 12px 0; border-color: var(--border); }
+  .usage-list .usage-acct-name { font-size: 13px; color: var(--foreground); }
+  .usage-list .usage-win-line { font-size: 12px; color: var(--muted-foreground); }
+  .usage-list .usage-note { font-size: 12px; line-height: 1.6; color: var(--muted-foreground); }
+  .usage-list .usage-bar { height: 4px; border-radius: 999px; background: var(--muted); }
+  .usage-list .usage-bar span { background: var(--primary); border-radius: inherit; }
+  .usage-list .usage-query { padding: 3px 8px !important; border: 1px solid var(--border); border-radius: 6px; color: var(--foreground); }
+  .usage-list .usage-query:hover { background: var(--accent); }
+  .usage-list .usage-card-head { flex-wrap: wrap; }
+  .usage-list .usage-card-name { white-space: normal; overflow: visible; overflow-wrap: anywhere; flex: 1 1 120px; }
+  .usage-list .usage-acct-name,
+  .usage-list .usage-acct-name .truncate { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+  .usage-list .usage-win-line { min-width: 0; flex-wrap: wrap; }
+  .usage-list .usage-win-line > span { min-width: 0; }
+  .usage-list .usage-left,
+  .usage-list .usage-reset { flex-shrink: 0; white-space: nowrap; }
+  .usage-list .usage-note { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+  .usage-list .usage-query { flex: none; }
+  .usage-list [data-testid="usage-balance"] .usage-win-line > span { flex: 1 1 150px; }
+  .usage-list .usage-card-grid { grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr)) !important; }
+  .usage-list .usage-card-who,
+  .usage-list .usage-cell-label { white-space: normal; overflow-wrap: anywhere; }
+}

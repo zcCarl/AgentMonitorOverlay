@@ -10,6 +10,25 @@ const account: AntigravityAccount = {
 const response = (groups: unknown[]) => JSON.stringify({ status: "SUCCESS", command: { name: "usage", data: { groups } } });
 
 describe("Antigravity CLI usage", () => {
+  it("keeps a failed account separate from a successful account and caches each independently", async () => {
+    const other = { ...account, id: "20000000-0000-4000-8000-000000000002", label: "个人2" };
+    const probe = vi.fn(async (id: string) => id === account.id
+      ? { windows: [{ label: "Gemini · 每周", usedPercent: 20, resetsAt: null }], note: null }
+      : { windows: [], note: "Google 要求验证此账号" });
+    const usage = new AntigravityUsage(() => [account, other], probe);
+    const [one, two] = await Promise.all([usage.get(account.id, true), usage.get(other.id, true)]);
+    expect(one?.windows[0]?.usedPercent).toBe(20);
+    expect(two?.windows).toEqual([]);
+    expect(two?.note).toContain("验证");
+    expect(one?.profileId).not.toBe(two?.profileId);
+    expect(await usage.get(account.id, false)).toEqual(one);
+    expect(await usage.get(other.id, false)).toEqual(two);
+    expect(probe).toHaveBeenCalledTimes(2);
+    usage.clear(other.id);
+    await usage.get(other.id, true);
+    expect(await usage.get(account.id, false)).toEqual(one);
+    expect(probe).toHaveBeenCalledTimes(3);
+  });
   it("maps both families' quota windows and only shows real reset times", () => {
     expect(parseUsageOutput(response([
       { name: "Gemini Models", buckets: [

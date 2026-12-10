@@ -4,6 +4,7 @@ import { promisify } from "node:util";
 import type { AntigravityAccount, UsageWindow } from "@amo-studio/protocol";
 import { cleanAntigravityEnvironment, writeSetupJson, type ResolvedAntigravity } from "./setup-install.js";
 import { workDir } from "./setup-profile.js";
+import { usageFailure, usageOutputNote } from "./usage-errors.js";
 
 export interface AntigravityQuota {
   windows: UsageWindow[];
@@ -13,7 +14,6 @@ export interface AntigravityQuota {
 const run = promisify(execFile);
 const update = "请将 Antigravity CLI 更新到 1.5.22 或更新版本后查看额度";
 const signIn = "请在设置中重新连接 Google 账号，再查看额度";
-const unavailable = "暂时无法读取 Google 额度，请稍后刷新";
 const fields = (value: unknown) => value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
 const list = (value: unknown): readonly unknown[] => Array.isArray(value) ? value : [];
 const label = (value: unknown) => typeof value === "string" ? value.trim() : "";
@@ -78,13 +78,13 @@ export async function probeAntigravityUsage(input: {
       },
       signal, timeout: 30_000, windowsHide: true, maxBuffer: 256 * 1024,
     });
+    const failure = usageOutputNote(stdout);
+    if (failure) return { windows: [], note: failure };
     const windows = parseUsageOutput(stdout);
     return { windows, note: windows.length ? null : "Google 没有返回可显示的订阅额度" };
   } catch (error) {
     signal.throwIfAborted();
-    const { stdout, stderr } = error as { stdout?: string; stderr?: string };
-    const output = `${stderr ?? ""}\n${stdout ?? ""}`;
-    const note = /please sign in/i.test(output) ? signIn : /unexpected argument ["']usage["']/i.test(output) ? update : unavailable;
+    const note = usageFailure(error as { stdout?: string; stderr?: string; killed?: boolean; code?: unknown });
     return { windows: [], note };
   } finally {
     await work.cleanup();
