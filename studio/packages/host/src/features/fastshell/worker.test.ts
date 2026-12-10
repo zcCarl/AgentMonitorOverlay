@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -26,6 +26,14 @@ function setup() {
   const run = async (cmd: string, timeout = 5000, limit = 8800, dir = cwd) => (await pool.runMany(dir, [cmd], timeout, limit))[0]!.result;
   return { pool, cwd, run };
 }
+
+it.skipIf(process.platform !== "win32")("finds Git Bash when PATH from Git Bash puts mingw64/bin/git.exe first", () => {
+  const git = join(path(), "Git");
+  for (const dir of [join(git, "mingw64", "bin"), join(git, "usr", "bin")]) mkdirSync(dir, { recursive: true });
+  writeFileSync(join(git, "mingw64", "bin", "git.exe"), "");
+  writeFileSync(join(git, "usr", "bin", "bash.exe"), "");
+  expect(findBash({ PATH: join(git, "mingw64", "bin") })).toBe(join(git, "usr", "bin", "bash.exe"));
+});
 
 describe.skipIf(!bash)("resident Git Bash", () => {
   it("frames output without adding a newline, preserves shell syntax, exit code and cwd", async () => {

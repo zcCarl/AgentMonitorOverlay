@@ -143,7 +143,9 @@ function gitArgs(args: string[], root: string, cwd: string): string[] {
   }
   const safeguards = verb === "status" ? ["--ignore-submodules=all"]
     : ["--no-ext-diff", "--no-textconv", ...(verb === "diff" ? ["--ignore-submodules=all"] : ["--no-show-signature"])];
-  return ["--no-pager", "--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "core.untrackedCache=false", "-c", "core.hooksPath=/dev/null", verb, ...safeguards, ...args.slice(1)];
+  // diff.submodule=diff|log in the local config makes log -p/show open the submodule's repository, whose .git file can
+  // point anywhere (2026-12-10 review: it printed a repository outside the workspace). "short" only prints the commit ids.
+  return ["--no-pager", "--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "core.untrackedCache=false", "-c", "core.hooksPath=/dev/null", "-c", "diff.submodule=short", verb, ...safeguards, ...args.slice(1)];
 }
 
 async function checkRepository(bin: string, root: string, cwd: string, signal?: AbortSignal): Promise<void> {
@@ -153,8 +155,10 @@ async function checkRepository(bin: string, root: string, cwd: string, signal?: 
     const paths = dirs.stdout.trimEnd().split(/\r?\n/);
     if (paths.length !== 3 || paths.some((path) => !beneath(root, canonical(path)))) return useNative();
     const keys = await exec(bin, ["config", "--name-only", "--null", "--list", "--includes"], options);
-    // Local filters can run code in status/diff, and partial clones can reach a remote while reading objects.
-    if (keys.stdout.split("\0").some((key) => /^(?:(?:filter|include|includeif)\.|remote\..+\.promisor$|extensions\.partialclone$)/i.test(key))) return useNative();
+    // Local filters can run code in status/diff, and partial clones can reach a remote while reading objects. A local
+    // gpg.* program runs whenever log/show verify a signed commit (%G? from a pretty.<name> alias or format.pretty;
+    // 2026-12-10 review: an agent that can edit .git/config got its own program run through a restricted `git log`).
+    if (keys.stdout.split("\0").some((key) => /^(?:(?:filter|include|includeif|gpg)\.|remote\..+\.promisor$|extensions\.partialclone$)/i.test(key))) return useNative();
     if (paths.slice(1).some((dir) => existsSync(join(dir, "objects", "info", "alternates")))) return useNative();
   } catch {
     return useNative();

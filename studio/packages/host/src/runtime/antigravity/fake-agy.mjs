@@ -97,6 +97,13 @@ input.on("line", (line) => {
         const videos = params.prompt.filter((block) => block.type === "resource" && block.resource.mimeType.startsWith("video/")).length;
         chunk(`image=${pictures}, video=${videos}\n${body}`);
         finish(id);
+      } else if (body.includes("verify inherited")) {
+        const kinds = params.prompt.filter((block) => block.type !== "text").map((block) => block.type === "resource_link" ? `link:${block.name}`
+          : block.type === "resource" ? `resource:${block.resource.mimeType}:${block.resource.text ?? Buffer.from(block.resource.blob, "base64").length}`
+          : `${block.type}:${block.mimeType}:${Buffer.from(block.data, "base64").length}`);
+        const refs = body.lastIndexOf("引用文件：");
+        chunk(`${kinds.join(",")}\nlater=${body.includes("later")}${refs < 0 ? "" : `\n${body.slice(refs)}`}`);
+        finish(id);
       } else if (body === "verify video") {
         const video = params.prompt.find((block) => block.type === "resource" && block.resource.mimeType.startsWith("video/"));
         chunk(video ? `${video.resource.mimeType}:${video.resource.blob}` : body);

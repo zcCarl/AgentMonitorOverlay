@@ -351,3 +351,39 @@ it("embeds supported attachments and replays only the selected conversation when
   await done(child.id);
   expect(store.listItems(child.id).filter((i) => i.type === "agent").map((i) => i.markdown)).toEqual(["first", "replay=true, doc=正文, inherited-image=true"]);
 });
+
+// 2026-12-10 review: a replayed fork must hand the model its inherited attachments again, each kind as a new message
+// would, after the new message's own and within the same 20 MiB per-video / 30 MiB inline-media budget.
+it("rebuilds every kind of inherited attachment when replaying a fork and keeps what is over budget as references", async () => {
+  const file = (name: string, mime: string, size: number, content?: string): Attachment => {
+    const path = join(folder, name);
+    if (content !== undefined) writeFileSync(path, content);
+    else {
+      writeFileSync(path, "");
+      truncateSync(path, size);
+    }
+    return { id: name, name, mime, size, path, createdAt: "" };
+  };
+  const first = [file("image.png", "image/png", 8), file("song.mp3", "audio/mpeg", 8), file("clip.mp4", "video/mp4", 8), file("doc.pdf", "application/pdf", 8), file("note.txt", "text/plain", 6, "正文")];
+  const second = [file("big.mp4", "video/mp4", 20 * 1024 * 1024), file("over.mp4", "video/mp4", 10 * 1024 * 1024), file("huge.wav", "audio/wav", 20 * 1024 * 1024 + 1)];
+  const stored = new Map([...first, ...second].map((attachment) => [attachment.id, attachment]));
+  await runtime.closeAll();
+  runtime = makeRuntime(["video-capable"], { attachment: (id) => stored.get(id) });
+  const session = await start();
+  for (const [text, files] of [["first", first], ["second", second], ["later", []]] as const) {
+    await runtime.sendMessage(session.id, text, [...files]);
+    await done(session.id);
+  }
+  const turnId = store.listItems(session.id).filter((i) => i.type === "turn")[1]!.turnId;
+  const child = await runtime.fork(session.id, { through: { turnId } });
+  for (const { seq: _seq, ...item } of itemsThrough(store.listItems(session.id), turnId)) {
+    store.appendItem({ ...item, id: newId("i"), sessionId: child.id } as SessionItemInput);
+  }
+  await runtime.sendMessage(child.id, "verify inherited", [file("fresh.png", "image/png", 5)]);
+  await done(child.id);
+  expect(store.listItems(child.id).findLast((i) => i.type === "agent")).toMatchObject({ markdown: [
+    "image:image/png:5,image:image/png:8,audio:audio/mpeg:8,resource:video/mp4:8,link:doc.pdf,resource:text/plain:正文,resource:video/mp4:20971520,link:huge.wav",
+    "later=false",
+    `引用文件：\n- ${second[1]!.path}`,
+  ].join("\n") });
+});

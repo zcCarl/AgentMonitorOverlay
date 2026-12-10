@@ -1,12 +1,14 @@
 import { existsSync } from "node:fs";
-import { delimiter, dirname, isAbsolute, join } from "node:path";
+import { basename, delimiter, dirname, isAbsolute, join } from "node:path";
 import { gitOnPath } from "@amo-studio/locate";
 import { withoutHostEnv } from "../../runtime/agent-env.js";
 
 export function findBash(env: NodeJS.ProcessEnv): string | null {
   if (process.platform !== "win32") return ["/bin/bash", "/usr/bin/bash"].find(existsSync) ?? null;
   const git = gitOnPath(env);
-  const root = git ? dirname(dirname(git)) : null;
+  const gitDir = git ? dirname(git) : null;
+  // Git\cmd\git.exe sits one level under the Git root; a PATH from Git Bash finds Git\mingw64\bin\git.exe first.
+  const root = gitDir ? (/^(?:mingw64|mingw32|clangarm64)$/i.test(basename(dirname(gitDir))) ? dirname(dirname(gitDir)) : dirname(gitDir)) : null;
   const candidates = [
     env.CLAUDE_CODE_GIT_BASH_PATH,
     ...(root ? [join(root, "usr", "bin", "bash.exe")] : []),
