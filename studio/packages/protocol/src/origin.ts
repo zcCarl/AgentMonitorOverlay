@@ -15,7 +15,7 @@ const HEADS: { kind: MessageOriginKind; re: RegExp; state?: MessageOrigin["state
   { kind: "report", re: new RegExp(`^【你开的会话${SESSION}出错停下了】\\n?`), state: "failed" },
   { kind: "send", re: new RegExp(`^【开启你的会话${SESSION}发来】\\n`) },
   { kind: "relay", re: /^【主控「(.*?)」传话】\n/ },
-  { kind: "start", re: /^【由本任务的会话「(.*?)」开启】\n/ },
+  { kind: "start", re: /^【由(?:本任务的会话|调度)「(.*?)」开启】\n/ },
   { kind: "start", re: /^【本任务的会话「(.*?)」应人的要求开启：人会在这里和你一起推进】\n/ },
   { kind: "mail", re: /^\[AMO 留言\] 来自(.+?)：\n\n/ },
   // 协作 (2026-11-23, teamrelay/cowork.ts): 【协作「标题」· 程序老李 在群聊里 @ 了你】. The row's origin names the person.

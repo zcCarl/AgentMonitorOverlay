@@ -2,6 +2,7 @@ import { type ReactNode, createContext, memo, useContext, useEffect, useLayoutEf
 import type { Annotation, ApprovalDecision, Session, SessionItem, TurnUsage } from "@amo-studio/protocol";
 import { inTurn, messageOrigin, splitAnnotationRefs, splitRoleUpdate } from "@amo-studio/protocol";
 import { OriginMessage } from "./OriginMessage.js";
+import { splitSquadContext, SquadContextNote } from "./SquadContextNote.js";
 import { RuleOffer } from "./ApprovalRules.js";
 import { Markdown } from "../lib/markdown.js";
 import { copyText } from "../host/client.js";
@@ -384,13 +385,15 @@ function UserBubble({ item }: { item: Extract<SessionItem, { type: "user" }> }) 
   const { text: sent, update } = splitRoleUpdate(item.text);
   // From an agent or from Studio, not the person (2026-11-15, 交流框架): a folded row instead of their bubble.
   const from = messageOrigin({ text: sent, origin: item.origin });
+  const context = splitSquadContext(from?.body ?? sent);
   if (from)
     return (
-      <OriginMessage itemId={item.id} origin={from.origin} body={from.body}>
+      <OriginMessage itemId={item.id} origin={from.origin} body={context.text}>
+        <SquadContextNote sections={context.sections} />
         {item.delivery && <DeliveryLine itemId={item.id} delivery={item.delivery} withPerson={item.withPerson === true} />}
       </OriginMessage>
     );
-  const { text: own, refs: annotations } = splitAnnotationRefs(sent);
+  const { text: own, refs: annotations } = splitAnnotationRefs(context.text);
   const { text: withRefs, refs } = splitFileRefItems(own);
   // Its @ names (快速提交 among them) coloured as in the composer; what the message told the model of them on hover.
   const { text, names, commit, blocks } = splitMentionRefs(withRefs);
@@ -425,6 +428,7 @@ function UserBubble({ item }: { item: Extract<SessionItem, { type: "user" }> }) 
           </span>
         )}
         <MessageFiles files={refs} />
+        <SquadContextNote sections={context.sections} />
         {blocks && (
           <span className={commit ? "msg-role-update [&.quick-commit]:[border-style:solid] [&.quick-commit]:[border-color:color-mix(in_srgb,var(--chat-mention)_45%,transparent)] [&.quick-commit]:[background:color-mix(in_srgb,var(--chat-mention)_12%,transparent)] [&.quick-commit]:[color:var(--chat-mention)] [&.quick-commit]:font-semibold block [width:fit-content] mt-1 [padding:0_8px] [border-radius:10px] [border:1px_dashed_var(--border)] [color:var(--text-dim)] text-[11.5px] leading-[20px] cursor-default quick-commit" : "msg-role-update [&.quick-commit]:[border-style:solid] [&.quick-commit]:[border-color:color-mix(in_srgb,var(--chat-mention)_45%,transparent)] [&.quick-commit]:[background:color-mix(in_srgb,var(--chat-mention)_12%,transparent)] [&.quick-commit]:[color:var(--chat-mention)] [&.quick-commit]:font-semibold block [width:fit-content] mt-1 [padding:0_8px] [border-radius:10px] [border:1px_dashed_var(--border)] [color:var(--text-dim)] text-[11.5px] leading-[20px] cursor-default"} title={blocks} data-testid="msg-mention-brief">
             {commit ? `快速提交 · ${commit.push ? "提交、合并并推送" : "提交、合并，不推送"}` : mentionBrief(blocks)}
@@ -505,9 +509,11 @@ function DeliveryLine({ itemId, delivery, withPerson }: { itemId: string; delive
 
 /** `reading`: 审阅进度's marks are drawn over and beside it (ReadMarks, after the Markdown so they do not move it). */
 function AgentReply({ item, highlights, reading = false }: { item: AgentItem; highlights: readonly Annotation[]; reading?: boolean }) {
+  const context = splitSquadContext(item.markdown);
   return (
     <div className="msg-agent [.wb-tab-panel_&]:[color:var(--chat-foreground)] [.wb-tab-panel_&]:text-[14px] [.wb-tab-panel_&]:leading-[20px] [.turn-work_>_&]:[margin:6px_0] flex flex-col gap-2.5 min-w-0 [&_.md-codeblock]:[border-color:var(--chat-hairline)] [&_.md-codeblock]:[border-radius:var(--r-l)] [&_.md-codeblock]:[background:var(--chat-code-bg)] [&:not(amo-x)]:[&_.md-code-head]:[background:var(--chat-code-banner)] [&:not(amo-x)]:[&_.md-code-head]:[border-bottom-color:var(--chat-hairline)] [&_.md-code-head]:[padding:6px_10px_6px_14px] [&:not(amo-x)]:[&_.md-pre]:[background:var(--chat-code-bg)] [&_.md-pre]:[padding:12px_14px] [&:not(amo-x)]:[&_.md-pre]:text-[12.5px] [&_.md-pre]:leading-[20px] [&_.md-copy]:border-0 [&:not(amo-x):not(amo-x)]:[&_.md-copy]:bg-transparent [&_.md-copy:hover]:[background:var(--chat-hover)] [&:not(amo-x)]:[&_.md-table]:text-[13px] [&_.md-table]:leading-[20px] [&:not(amo-x)]:[&_.md-table_th]:[border-color:var(--chat-hairline)] [&_.md-table_th]:[padding:6px_12px] [&:not(amo-x)]:[&_.md-table_td]:[border-color:var(--chat-hairline)] [&_.md-table_td]:[padding:6px_12px] [&:not(amo-x):not(amo-x)]:[&_.md-table_th]:[background:var(--chat-code-banner)] [&_.md-table_th]:font-semibold [&:not(amo-x)]:[&_.md-link]:[color:var(--chat-brand)] data-[reading]:relative data-[reading]:z-0" data-testid="msg-agent" data-item-id={item.id} data-item-type="agent" data-streaming={item.streaming || undefined} data-reading={reading || undefined}>
-      {item.markdown ? <Markdown source={item.markdown} highlights={highlights} /> : null}
+      {context.text && <Markdown source={context.text} highlights={highlights} />}
+      <SquadContextNote sections={context.sections} />
       {item.streaming && <span className="stream-caret inline-block w-2 h-2 [border-radius:50%] [background:var(--chat-brand)] [animation:caret-pulse_1s_ease-in-out_infinite] motion-reduce:[animation:none]" aria-label="生成中" />}
       {reading && <ReadMarks item={item} />}
     </div>
