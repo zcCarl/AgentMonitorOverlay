@@ -17,7 +17,7 @@ export type View =
   | { kind: "panorama" }
   /** `remote` (远程创建, 2026-10-29): opened in 「在别的设备上」 with that device picked. */
   | { kind: "desk" }
-  | { kind: "squad"; squadId: string; sessionId?: string; nav?: number; passage?: Passage; scroll?: ReadPlace }
+  | { kind: "squad"; squadId: string; sessionId?: string; nav?: number; fromAlert?: boolean; passage?: Passage; scroll?: ReadPlace }
   | { kind: "new"; desk?: boolean; squad?: boolean; topicId?: string; back?: View; remote?: { account: string; device: string } }
   /**
    * `created`: opened right after the task was made (its session list starts folded). `passage`: a bookmarked passage

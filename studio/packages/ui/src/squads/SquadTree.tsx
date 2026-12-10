@@ -1,4 +1,4 @@
-import { nameLine, type Session } from "@amo-studio/protocol";
+import { nameLine, type Session, type SquadMode } from "@amo-studio/protocol";
 import type { HostLink } from "../host/client.js";
 import { useStoredIds } from "../lib/storedIds.js";
 import { relativeTime, SESSION_LOOK } from "../lib/status.js";
@@ -11,6 +11,13 @@ import { TrackedMark } from "./parts.js";
 // 小队的树 (R5-17, 2026-12-09, plans/done/squad-view-tree.md, the user chose 做法 A: 照任务页的会话树): one line a session, as the
 // task page's session list draws it (task.css .tree-*) — what it is, its 事项 or name, its state (a word when it needs the
 // person, else a dot), 「▸ N」 over what hangs under it. Under the 队员 what they opened, their subagents and forks.
+
+// The task page's rows (SessionTree.tsx TreeLevel), written on the elements as there (2026-12-10, 界面分析 H1): a <button>
+// without them is drawn as a native one — boxed in light, a grey block in dark.
+const LINE = "tree-line flex min-w-0 items-center gap-0.5 [&:has(_>_.tree-row[aria-current='true'])]:[border-radius:var(--r-m)] [&:has(_>_.tree-row[aria-current='true'])]:[background:var(--selected)]";
+const ROW = "srow tree-row relative flex h-7.5 min-w-0 flex-1 flex-row items-center gap-2 [padding:0_8px] border-0 [border-radius:var(--r-m)] bg-transparent [color:var(--text)] text-left [font:inherit] cursor-pointer hover:[background:var(--chip)] [&[aria-current='true']]:[background:var(--selected)] [&.child]:h-7";
+const ICON = "tree-icon flex-none inline-flex [color:var(--text-faint)] [&_svg]:[fill:none] [&_svg]:[stroke:currentColor] [&_svg]:[stroke-width:1.5] [&_svg]:[stroke-linecap:round] [&_svg]:[stroke-linejoin:round]";
+const TITLE = "srow-title flex-1 min-w-0 whitespace-nowrap overflow-hidden text-ellipsis [font-size:var(--fs-sm)] font-normal [.srow.tree-row:not(.child)_&]:font-semibold [.srow[aria-current='true']_&]:font-semibold";
 
 const OPEN_KEY = "amo.squadTreeOpen";
 const SHUT_KEY = "amo.squadTreeShut";
@@ -55,11 +62,11 @@ function PersonState({ x }: { x: Person }) {
   const { label, tone } = lookOf(x);
   if (x.needs || x.stand === "stuck")
     return (
-      <span className="tree-badge shrink-0 rounded-sm bg-muted px-1 text-xs" data-tone={tone}>
+      <span className="tree-badge flex-none [padding:0_5px] [border-radius:4px] [background:var(--attention-bg)] text-[11px] font-semibold leading-[17px]" data-tone={tone}>
         {label}
       </span>
     );
-  return <span className="tree-dot sq-dot size-1.5 shrink-0 rounded-full" data-tone={tone} title={label} aria-label={label} />;
+  return <span className="tree-dot sq-dot flex-none w-1.75 h-1.75 [border-radius:50%]" data-tone={tone} title={label} aria-label={label} />;
 }
 
 /** The 「▸ N」 of a row: what hangs under it, coloured when something there runs or wants the person while folded. */
@@ -72,7 +79,7 @@ function Fold({ node, under, folds }: { node: SquadNode; under: SquadNode[]; fol
   return (
     <button
       type="button"
-      className="tree-fold inline-flex h-6 items-center rounded-md px-1.5 text-xs tabular-nums text-muted-foreground hover:bg-accent hover:text-accent-foreground data-[alert]:text-amber-600"
+      className="tree-fold flex-none h-5 [padding:0_6px] [border:1px_solid_var(--border)] [border-radius:6px] bg-transparent [color:var(--text-dim)] text-[11px] tabular-nums cursor-pointer hover:[background:var(--selected)] hover:[color:var(--text)] data-[alert]:[border-color:var(--attention)] data-[alert]:[color:var(--attention)]"
       aria-expanded={open}
       aria-label={open ? `收起${what}（${under.length} 个）` : `展开${what}（${under.length} 个）`}
       title={open ? `收起${what}` : alert ? "下面有会话等你处理，展开看" : run ? "下面有会话在跑，展开看" : `展开${what}`}
@@ -89,9 +96,9 @@ function Fold({ node, under, folds }: { node: SquadNode; under: SquadNode[]; fol
 
 /**
  * One level of a 小队's tree. The 领队's 队员 always show: its 「▸ N」 is for the subagents and forks of its own only.
- * `tip`: the row's hover text beyond its name and state (a person's last words).
+ * `tip`: the row's hover text beyond its name and state (a person's last words). `mode`: the 小队's 默认档位.
  */
-export function SquadTreeLevel({ link, nodes, depth, picked, folds, tracked, tip, onPick }: { link: HostLink; nodes: readonly SquadNode[]; depth: number; picked: string | null; folds: SquadFolds; tracked(s: Session): boolean; tip(x: Person): string; onPick(id: string): void }) {
+export function SquadTreeLevel({ link, nodes, depth, picked, mode, folds, tracked, tip, onPick }: { link: HostLink; nodes: readonly SquadNode[]; depth: number; picked: string | null; mode: SquadMode; folds: SquadFolds; tracked(s: Session): boolean; tip(x: Person): string; onPick(id: string): void }) {
   return (
     <>
       {nodes.map((n) => {
@@ -106,12 +113,12 @@ export function SquadTreeLevel({ link, nodes, depth, picked, folds, tracked, tip
         const at = x ? x.at : (n.s?.updatedAt ?? "");
         const small = x ? personName(x.p).small : "";
         return (
-          <div key={n.id} className="tree-node" role="none">
-            <div className="tree-line flex min-w-0 items-center gap-0.5">
+          <div key={n.id} className="tree-node flex min-w-0 flex-col" role="none">
+            <div className={LINE}>
               <button
                 type="button"
                 role="treeitem"
-                className={`srow tree-row flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-accent-foreground aria-current:bg-accent aria-current:text-accent-foreground${depth > 0 ? " child" : ""}`}
+                className={depth > 0 ? `${ROW} child` : ROW}
                 aria-current={n.id === picked}
                 aria-level={depth + 1}
                 title={[nodeName(n), small ? `会话「${small}」` : "", [roleWord(n), state, at ? relativeTime(at) : ""].filter(Boolean).join(" · "), x ? tip(x) : ""].filter(Boolean).join("\n")}
@@ -123,18 +130,19 @@ export function SquadTreeLevel({ link, nodes, depth, picked, folds, tracked, tip
                 data-kind={iconOf(n)}
                 data-depth={depth}
               >
-                <span className="tree-icon shrink-0 opacity-65">{KIND_ICON[iconOf(n)]}</span>
-                <span className="srow-title min-w-0 flex-1 truncate">{nodeName(n)}</span>
+                <span className={ICON}>{KIND_ICON[iconOf(n)]}</span>
+                <span className={TITLE}>{nodeName(n)}</span>
                 {lead && <span className="sq-tag">领队</span>}
                 {n.s && tracked(n.s) && <TrackedMark />}
                 {x ? <PersonState x={x} /> : n.s && <TreeState status={n.s.status} />}
               </button>
-              {x && <ModeButton link={link} p={x.p} />}
+              {/* 档位 (the user 12-10, R4-31 changed): only where it is not the 小队's 默认; the bar over its conversation always has it. */}
+              {x && x.p.mode && x.p.mode !== mode && <ModeButton link={link} p={x.p} />}
               <Fold node={n} under={under} folds={folds} />
             </div>
             {kids.length > 0 && (
-              <div className={depth + 1 >= MAX_INDENT ? "tree-children flat" : "tree-children ml-3 border-l border-border pl-1.5"} role="group">
-                <SquadTreeLevel link={link} nodes={kids} depth={depth + 1} picked={picked} folds={folds} tracked={tracked} tip={tip} onPick={onPick} />
+              <div className={depth + 1 >= MAX_INDENT ? "tree-children flex flex-col gap-0.25" : "tree-children flex flex-col gap-0.25 ml-3.5 pl-1.75 [border-left:1px_solid_var(--border)]"} role="group">
+                <SquadTreeLevel link={link} nodes={kids} depth={depth + 1} picked={picked} mode={mode} folds={folds} tracked={tracked} tip={tip} onPick={onPick} />
               </div>
             )}
           </div>
@@ -161,8 +169,8 @@ export function SquadDetail({ node, parent, doing, mode }: { node: SquadNode; pa
   ].filter(Boolean);
   const small = node.x ? personName(node.x.p).small : "";
   return (
-    <div className="slist-detail squad-detail" data-testid="squad-detail" data-session={node.id}>
-      <span className="slist-detail-title">{nodeName(node)}</span>
+    <div className="slist-detail squad-detail [margin:10px_2px_0] [padding:10px_8px_2px] [border-top:1px_solid_var(--border)] flex flex-col gap-0.75 [font-size:var(--fs-cap)] [color:var(--text-dim)]" data-testid="squad-detail" data-session={node.id}>
+      <span className="slist-detail-title [font-size:var(--fs-sm)] font-semibold [color:var(--text)] overflow-hidden text-ellipsis whitespace-nowrap">{nodeName(node)}</span>
       <span>{[roleWord(node), mode, state, at ? relativeTime(at) : ""].filter(Boolean).join(" · ")}</span>
       {small && <span>会话「{small}」</span>}
       {parent && <span>由「{nodeName(parent)}」开的</span>}

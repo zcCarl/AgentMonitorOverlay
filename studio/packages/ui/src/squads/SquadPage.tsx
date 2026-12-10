@@ -2,10 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { inTurn, SQUAD_MODE_LABEL, type ArchivedSquad, type Session } from "@amo-studio/protocol";
 import { call, HostApiError, type HostLink } from "../host/client.js";
 import { useSessionLatest } from "../board/sessionLatest.js";
-import { SquadsDialog, useSquads } from "../desk/SquadsPanel.js";
+import { SquadGrantsDialog, useSquads } from "../desk/SquadsPanel.js";
 import { openSessionWindow } from "../desk/windows/openSession.js";
 import { useDragWidth } from "../lib/dragWidth.js";
-import { relativeTime } from "../lib/status.js";
 import { showToast } from "../lib/toast.js";
 import type { View, ViewContext } from "../shell/views.js";
 import { useTracked } from "../focus/pins.js";
@@ -13,12 +12,13 @@ import { EditableName } from "../task/EditableName.js";
 import { PopThread } from "../task/PopThread.js";
 import { SideToggle, useSideShown } from "../task/SessionSide.js";
 import { TreeState } from "../task/SessionTree.js";
-import { ackStuck, useStuckAcks } from "./ack.js";
+import { useStuckAcks } from "./ack.js";
 import { ModeButton } from "./ModeButton.js";
 import { SquadTopicButton } from "./SquadTopic.js";
-import { extraPerson, isStuck, lasted, pathTo, personName, splitPeople, squadNow, squadOfSession, squadTree, stuckKey, type Person, type SquadNode } from "./model.js";
+import { extraPerson, lasted, pathTo, personName, splitPeople, squadNow, squadOfSession, squadTree, type Person, type SquadNode } from "./model.js";
 import { askedBy, doingText, PersonName, renameSquad, SQUAD_NAME_MAX, SquadWords, StandWord, useNow } from "./parts.js";
 import { SquadDetail, SquadTreeLevel, useSquadFolds } from "./SquadTree.js";
+import { SquadNeeds } from "./SquadNeeds.js";
 
 // 小队页 (R4-2, 2026-12-07, plans/squad-view.md 第 3 批; the user: 按 调度 → 领队 → 队员 → 子会话 的层级看, 一眼看清谁在做什么、
 // 什么要他处理): on the left what waits for the person, then the 领队, its 队员 and what they opened; on the right the
@@ -37,10 +37,6 @@ export function SquadPage({ view, ctx }: { view: Extract<View, { kind: "squad" }
   const col = useDragWidth("amo.squadWidth", 350, 260, 600);
   // In a narrow page: the list, or the conversation (opened on a session: that one).
   const [pane, setPane] = useState<"list" | "thread">(view.sessionId ? "thread" : "list");
-  // Sent here for a session (Focus, 「需要你」, 搜索, the list) with the page open already.
-  useEffect(() => {
-    if (view.nav) setPane(view.sessionId ? "thread" : "list");
-  }, [view.nav]); // eslint-disable-line react-hooks/exhaustive-deps
   // The right column (R4-28): of the session picked; with it open the list gives way earlier (squads.css).
   const [side, setSide] = useSideShown("amo.squadSidebar");
   const [unsent, setUnsent] = useState(0);
@@ -64,6 +60,12 @@ export function SquadPage({ view, ctx }: { view: Extract<View, { kind: "squad" }
     return null;
   };
   const picked = now ? (now.people.find((x) => x.p.sessionId === view.sessionId) ?? extraOf(view.sessionId) ?? now.lead ?? now.people[0] ?? null) : null;
+  const decisionInList = !!picked && picked.p.role !== "lead" && !!now?.people.includes(picked);
+  const answerInList = !!view.fromAlert && decisionInList && ctx.data.openDecisions.some((d) => d.sessionId === picked?.p.sessionId);
+  // On a narrow page, an alert for a member’s decision opens the list where that decision can be answered.
+  useEffect(() => {
+    if (view.nav) setPane(view.sessionId && !answerInList ? "thread" : "list");
+  }, [view.nav, view.sessionId, answerInList]);
   const latest = useSessionLatest(link, now ? [...now.people, ...(picked && !now.people.includes(picked) ? [picked] : [])].flatMap((x) => (x.s ? [x.s] : [])) : []);
   const folds = useSquadFolds();
   // The one picked (from Focus, search, a link) inside a folded row: the way to it opens, as in the task page's list.
@@ -105,7 +107,7 @@ export function SquadPage({ view, ctx }: { view: Extract<View, { kind: "squad" }
             <h2>{state.squads?.length ? "这个小队不在了" : "还没有小队"}</h2>
             <p>一个小队是一个领队和它派出去的队员，围着一个方向一件件做事。</p>
             <button type="button" className="btn-primary" onClick={newSquad} data-testid="squad-new">
-              起一个小队
+              起小队
             </button>
           </>
         )}
@@ -130,7 +132,7 @@ export function SquadPage({ view, ctx }: { view: Extract<View, { kind: "squad" }
   const { shown, rest } = splitPeople(now.people, clock, { keep: (x) => x === picked || (!!x.s && tracking.has(x.s)) });
   const toList = (
     <button type="button" className="btn-ghost small squad-to-list" onClick={() => setPane("list")} data-testid="squad-to-list">
-      ‹ 队员
+      ‹ 队员{picked?.p.role !== "lead" && now.needs.length > 0 ? ` · ${now.needs.length} 要你处理` : ""}
     </button>
   );
   const own = now.people.filter((x) => !x.p.taskId).length;
@@ -141,10 +143,10 @@ export function SquadPage({ view, ctx }: { view: Extract<View, { kind: "squad" }
   way.current = picked ? (pathTo(tree, picked.p.sessionId) ?? pathTo(restTree, picked.p.sessionId)) : null;
   const up = way.current?.at(-1) ?? null;
   const pickedNode = way.current && picked ? ((up?.kids ?? [...tree, ...restTree]).find((n) => n.id === picked.p.sessionId) ?? null) : null;
-  const level = (nodes: SquadNode[], depth: number) => <SquadTreeLevel link={link} nodes={nodes} depth={depth} picked={picked?.p.sessionId ?? null} folds={folds} tracked={tracking.has} tip={doing} onPick={pick} />;
+  const level = (nodes: SquadNode[], depth: number) => <SquadTreeLevel link={link} nodes={nodes} depth={depth} picked={picked?.p.sessionId ?? null} mode={squad.mode} folds={folds} tracked={tracking.has} tip={doing} onPick={pick} />;
 
   return (
-    <section className="squad-page" aria-label={`小队「${squad.name}」`} data-testid="squad-page" data-squad={squad.id} data-pane={pane} data-side={(side && !!picked?.s) || undefined}>
+    <section className="squad-page" aria-label={`小队「${squad.name}」`} data-testid="squad-page" data-squad={squad.id} data-pane={pane} data-lead-dock={picked?.p.role === "lead" && !!picked.s || undefined} data-side={(side && !!picked?.s) || undefined}>
       <div className="page-head squad-head">
         {/* 改名 (R4-6, 2026-12-08), as a task's. An archived one is not: 恢复 it first. */}
         <h1 className="squad-title" title={`模板 ${squad.template}`} data-testid="squad-title">
@@ -166,8 +168,8 @@ export function SquadPage({ view, ctx }: { view: Extract<View, { kind: "squad" }
           <>
             {/* R5-10: the answer to 加到专题 is here before the state has it. */}
             <SquadTopicButton link={link} squadId={squad.id} name={squad.name} topic={squad.topic} topics={state.topics} onData={setData} />
-            <button type="button" className="btn-ghost small" onClick={() => setTools(true)} title="领队能用哪些派活工具、小队模板" data-testid="squad-tools">
-              能力…
+            <button type="button" className="btn-ghost small" onClick={() => setTools(true)} title="设置这个小队的领队能用哪些派活工具" data-testid="squad-tools">
+              派活工具…
             </button>
             <button type="button" className="btn-ghost small soft-danger" onClick={() => setEnding(true)} title="这个方向结束了：小队和它自己的会话一起归档，以后能恢复" data-testid="squad-end">
               归档…
@@ -177,28 +179,7 @@ export function SquadPage({ view, ctx }: { view: Extract<View, { kind: "squad" }
       </div>
       <div className="squad-body">
         <div className="squad-list" style={{ width: col.width }} data-testid="squad-list">
-          {now.needs.length > 0 && (
-            <section className="squad-needs" aria-label="要你做的" data-testid="squad-needs">
-              <h3>要你做的 {now.needs.length}</h3>
-              {now.needs.map((x) => (
-                <div key={x.p.sessionId} className="squad-need">
-                  <button type="button" onClick={() => pick(x.p.sessionId)} data-testid="squad-need" data-session={x.p.sessionId}>
-                    <span className="squad-need-top">
-                      <StandWord x={x} />
-                      <span className="squad-need-name">{personName(x.p).main}</span>
-                      <span className="sq-time">{relativeTime(x.at)}</span>
-                    </span>
-                    <span className="squad-need-what">{doingText(x, latest.get(x.p.sessionId), clock, asked)}</span>
-                  </button>
-                  {isStuck(x) && (
-                    <button type="button" className="link-btn boxed" onClick={() => ackStuck(stuckKey(x))} title="不算在「要你做的」里了；它再卡住时会再出现" data-testid="squad-ack">
-                      知道了
-                    </button>
-                  )}
-                </div>
-              ))}
-            </section>
-          )}
+          <SquadNeeds link={link} now={now} decisions={ctx.data.openDecisions} doing={doing} pick={pick} />
           <div className="squad-tree" role="tree" aria-label="领队和队员" data-testid="squad-tree">
             {level(tree, 0)}
           </div>
@@ -236,6 +217,7 @@ export function SquadPage({ view, ctx }: { view: Extract<View, { kind: "squad" }
                 state={state}
                 task={state.tasks.find((t) => t.id === picked.s!.taskId) ?? null}
                 session={picked.s}
+                decisionsInSquadList={decisionInList}
                 onJump={(id) => {
                   const to = state.sessions.find((s) => s.id === id);
                   if (to) goTo(to);
@@ -297,19 +279,7 @@ export function SquadPage({ view, ctx }: { view: Extract<View, { kind: "squad" }
           </div>
         </div>
       </div>
-      {tools && (
-        <SquadsDialog
-          link={link}
-          data={data}
-          onData={setData}
-          onOpen={(squadId, sessionId) => {
-            setTools(false);
-            setPane("thread");
-            setView({ kind: "squad", squadId, sessionId });
-          }}
-          onClose={() => setTools(false)}
-        />
-      )}
+      {tools && <SquadGrantsDialog link={link} squad={squad} onData={setData} onClose={() => setTools(false)} />}
     </section>
   );
 }

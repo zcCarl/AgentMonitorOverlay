@@ -9,6 +9,8 @@ import { ModelRow } from "../newtask/ModelRow.js";
 import { PresetChips } from "../newtask/PresetChips.js";
 import { useSettings } from "../settings/useSettings.js";
 import { McpPick, mcpToSend, useMcpOffer } from "../mcp/McpPick.js";
+import { Input } from "../orca/components/ui/input.js";
+import { Textarea } from "../orca/components/ui/textarea.js";
 
 // 新会话那一套 (2026-11-26, plans/cowork.md「通用的选会话 / 新建会话窗口」): the setup of a new session — its name, first
 // message, model (tiles and the drawer), effort, Fast, permissions, 预设, MCP, 先问 — taken out of the 新会话 dialog
@@ -117,6 +119,7 @@ export function SessionSetupFields({
   onSubmit,
   textLabel = "第一句话",
   textPlaceholder = "可不写：不写就先开着，等你在对话里发消息。Ctrl+Enter 开始",
+  titleLabel = "名称",
   titlePlaceholder = "可不填：按第一句话自动起名",
   autoFocus = true,
 }: {
@@ -127,6 +130,8 @@ export function SessionSetupFields({
   onSubmit(): void;
   textLabel?: string;
   textPlaceholder?: string;
+  /** 起小队 names it 「领队会话名（可不填）」 (2026-12-10): beside 小队名 a bare 名称 did not say whose. */
+  titleLabel?: string;
   titlePlaceholder?: string;
   autoFocus?: boolean;
 }) {
@@ -137,11 +142,12 @@ export function SessionSetupFields({
   return (
     <>
       <div className="fork-field">
-        <span className="fork-label">名称</span>
+        <span className="fork-label">{titleLabel}</span>
         <div>
-          <input
+          <Input
             className="fork-input"
-            aria-label="会话名称"
+            density="compact"
+            aria-label={titleLabel === "名称" ? "会话名称" : titleLabel}
             value={st.title}
             maxLength={100}
             disabled={titleOff}
@@ -162,8 +168,8 @@ export function SessionSetupFields({
       <div className="fork-field">
         <span className="fork-label">{textLabel}</span>
         <div>
-          <textarea
-            className="fork-input new-session-text"
+          <Textarea
+            className="fork-input new-session-text min-h-16 text-xs md:text-xs"
             aria-label={textLabel}
             rows={3}
             value={st.text}

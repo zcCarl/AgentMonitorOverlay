@@ -306,7 +306,7 @@ export function NewTaskPage({
         <div className="draft my-auto flex w-full max-w-[720px] flex-col gap-3">
           {/* Header row: concise Orca heading + quiet secondary controls */}
           <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
-            <h1 className="text-[22px] font-semibold tracking-tight text-foreground">要推进什么？</h1>
+            <h1 className="text-[22px] font-semibold tracking-tight text-foreground">{squad ? "小队要做什么？" : "要推进什么？"}</h1>
             <div className="flex items-center gap-1.5">
               {!remoteMode && !deskMode && !squadOn && subscription && (
                 <button
@@ -430,7 +430,7 @@ export function NewTaskPage({
                       {...(window.amo?.pickDirectory ? { onAdd: () => void addProject(), addLabel: "添加项目" } : {})}
                       testId="draft-project"
                     />
-                    <ChoicePopover
+                    {!squad && <ChoicePopover
                       kind="topic"
                       noun="专题"
                       choices={rows.topicChoices}
@@ -438,7 +438,7 @@ export function NewTaskPage({
                       noneLabel="不选"
                       onPick={rows.pickTopic}
                       testId="draft-topic"
-                    />
+                    />}
                     <div className="ml-auto flex flex-wrap items-center gap-1.5">
                       <PresetPopover
                         presets={presets}
@@ -447,7 +447,7 @@ export function NewTaskPage({
                         options={draft.options}
                         onPick={(pick, options) => update({ pick, options })}
                       />
-                      {topic && (
+                      {!squad && topic && (
                         <label
                           className={cn(
                             "inline-flex h-7 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors select-none",
@@ -479,7 +479,7 @@ export function NewTaskPage({
                           <span>显示在画布上</span>
                         </label>
                       )}
-                      <label
+                      {!squad && <label
                         className={cn(
                           "inline-flex h-7 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer select-none",
                           draft.lead
@@ -502,7 +502,7 @@ export function NewTaskPage({
                           />
                         </span>
                         <span>设为主控</span>
-                      </label>
+                      </label>}
                     </div>
                   </div>
                   {deskShown && !resume && <DraftSquadRow picker={squadPicker} on={squadOn} onToggle={setSquadOn} busy={busy} />}
@@ -603,8 +603,8 @@ export function NewTaskPage({
                     className="draft-title h-9 w-full bg-transparent text-[13px] font-medium text-foreground outline-none placeholder:font-normal placeholder:text-chat-hint"
                     value={draft.title}
                     onChange={(e) => update({ title: e.target.value })}
-                    placeholder="任务名称（可不填，用第一句话当名字）"
-                    aria-label="任务名"
+                    placeholder={squad ? "领队会话名（可不填，用第一句话当名字）" : "任务名称（可不填，用第一句话当名字）"}
+                    aria-label={squad ? "领队会话名" : "任务名"}
                     maxLength={100}
                   />
                 </div>
@@ -619,6 +619,7 @@ export function NewTaskPage({
                   placeholder={
                     resume
                       ? "接过来后先说的话，可以不写。打 @ 引用项目、任务或文件。"
+                      : squad ? "交代领队这个小队要做什么… 打 @ 引用项目、任务、文件或模板"
                       : "描述你想推进的任务… 打 @ 引用项目、任务、文件或模板"
                   }
                   className="block w-full min-h-[104px] max-h-72 resize-none bg-transparent px-3.5 pt-3 pb-2 text-[14px] leading-[22px] text-chat-foreground-strong outline-none [field-sizing:content] placeholder:text-chat-hint"

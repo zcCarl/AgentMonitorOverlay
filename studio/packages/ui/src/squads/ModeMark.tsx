@@ -1,13 +1,13 @@
 import type { ReactElement } from "react";
 import { SQUAD_MODE_LABEL, type SquadMode } from "@amo-studio/protocol";
 
-// A 档位 as people see it (R4-31, 2026-12-08, the user picked 「图标格 + 词」 and 「都控制在4个字母内」): four letters each, so the
-// three fill boxes of one width and line up down the list. Hand as on a Hand / Auto switch. Only what is shown: templates,
-// role cards and tools keep SQUAD_MODE_LABEL and the ids.
-export const MODE_WORD: Record<SquadMode, string> = { manual: "Hand", semi: "Semi", auto: "Auto" };
+// A 档位 as people see it: 「图标格 + 词」 (R4-31, 2026-12-08), the three boxes one width so that they line up. The words are
+// 手动 / 半自动 / 自动 (the user 2026-12-10, 界面分析「要定的事」3, replacing R4-31's Hand / Semi / Auto: the same page mixed
+// them with the Chinese ones), and in the 小队's tree the box shows only where a 队员's 档位 is not its 小队's 默认.
+export const MODE_WORD: Record<SquadMode, string> = SQUAD_MODE_LABEL;
 export const MODE_WHAT: Record<SquadMode, string> = { manual: "你直接在它的会话里和它聊，一起推进", semi: "它自己做，要拍板时直接问你", auto: "它自己做，有问题找领队，不直接问你" };
-/** 「Semi（半自动）：它自己做，要拍板时直接问你」 */
-export const modeTitle = (mode: SquadMode): string => `${MODE_WORD[mode]}（${SQUAD_MODE_LABEL[mode]}）：${MODE_WHAT[mode]}`;
+/** 「半自动：它自己做，要拍板时直接问你」 */
+export const modeTitle = (mode: SquadMode): string => `${MODE_WORD[mode]}：${MODE_WHAT[mode]}`;
 
 // A hand, words, a robot: no circle, as how a session stands is drawn with those.
 const DRAWN: Record<SquadMode, ReactElement> = {

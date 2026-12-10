@@ -270,7 +270,7 @@ export function leadCard(s: SquadRecord): string {
     "",
     LEAD_TELLS,
     "",
-    `- 你能用的派活工具：${has.length ? has.map((c) => `${DESK_CAPABILITY_LABEL[c]}（desk_${c}）`).join("、") : "还没有"}${lacks.length ? `；没有 ${lacks.map((c) => DESK_CAPABILITY_LABEL[c]).join("、")}：要用时请调度补，或者人在工作台的小队面板里勾上` : ""}`,
+    `- 你能用的派活工具：${has.length ? has.map((c) => `${DESK_CAPABILITY_LABEL[c]}（desk_${c}）`).join("、") : "还没有"}${lacks.length ? `；没有 ${lacks.map((c) => DESK_CAPABILITY_LABEL[c]).join("、")}：要用时请调度补，或者请人在小队页的「派活工具…」勾上` : ""}`,
     `- 队员默认的档：${SQUAD_MODE_LABEL[s.mode]}（${s.mode}）`,
     ...(s.area ? [`- 你们在工作台里的区域（记录写这里）：${s.area}`] : []),
     `- 回报：你的队员每一轮结束，Studio 都往 ${s.reports} 里当天的 .jsonl 写一行（不经过模型，不一定叫醒你）；交接、卡住、能力的改动也在里面。先看 _amo/squads.json 里各队员最后一轮的时间和状态，要细节再读那一天的文件。`,

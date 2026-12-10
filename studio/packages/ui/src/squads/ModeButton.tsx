@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { SQUAD_MODE_LABEL, SQUAD_MODES, type SquadMode, type SquadSession } from "@amo-studio/protocol";
+import { SQUAD_MODES, type SquadMode, type SquadSession } from "@amo-studio/protocol";
 import { call, HostApiError, type HostLink } from "../host/client.js";
 import { ContextMenu } from "../lib/ContextMenu.js";
 import { showToast } from "../lib/toast.js";
@@ -41,7 +41,7 @@ export function ModeButton({ link, p }: { link: HostLink; p: SquadSession }) {
         aria-busy={busy}
         aria-haspopup="menu"
         aria-expanded={!!at}
-        aria-label={`档位：${MODE_WORD[p.mode]}（${SQUAD_MODE_LABEL[p.mode]}）`}
+        aria-label={`档位：${MODE_WORD[p.mode]}`}
         title={`${modeTitle(p.mode)}。点一下换；有问题问谁马上按新的，其余从它下一轮起`}
         onClick={(e) => {
           const r = e.currentTarget.getBoundingClientRect();

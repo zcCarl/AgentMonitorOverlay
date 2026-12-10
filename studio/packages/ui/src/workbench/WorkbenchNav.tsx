@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { projectWorkspaces, type Session, type Task, type Topic, type Workspace } from "@amo-studio/protocol";
-import { Bot, CalendarClock, ChevronRight, Folder, FolderPlus, Hash, Inbox, LayoutGrid, ListTodo, Map as MapIcon, Monitor, PenTool, Plus, Server, SlidersHorizontal } from "lucide-react";
+import { AppWindow, Bot, CalendarClock, ChevronRight, Folder, FolderPlus, Gauge, Hash, Inbox, ListTodo, Map as MapIcon, Monitor, PenTool, Plus, Server, SlidersHorizontal } from "lucide-react";
 import type { Scope } from "../board/Board.js";
 import { readStoredJson, writeStoredJson } from "../lib/stored.js";
 import { taskStatus } from "../lib/status.js";
@@ -267,14 +267,14 @@ export function WorkbenchNav({ context, activeId, activeTarget, onOpen, onOpenRi
           "[&_.search-kbd]:hidden group-hover:[&_.search-kbd]:inline-flex")}>
           <SearchBox state={state} onOpen={onSearch} />
         </div>
-        {tabRow({ id: "overview", target: { kind: "overview" } }, LayoutGrid, "总览", needs > 0 ? <span className="shrink-0 rounded-full bg-amber-500/15 px-1.5 text-3xs leading-4 font-semibold text-amber-700 tabular-nums dark:text-amber-300">{needs}</span> : undefined)}
+        {tabRow({ id: "overview", target: { kind: "overview" } }, Gauge, "总览", needs > 0 ? <span className="shrink-0 rounded-full bg-amber-500/15 px-1.5 text-3xs leading-4 font-semibold text-amber-700 tabular-nums dark:text-amber-300">{needs}</span> : undefined)}
         {navRow({ current: boardCurrent({ kind: "all" }), icon: ListTodo, label: "全部任务", onClick: () => onOpen(boardTab()), testId: "scope-all" })}
         {tabRow({ id: "bots", target: { kind: "bots" } }, Bot, "智能体")}
         {navRow({ current: false, icon: CalendarClock, label: "值守", onClick: onDuty })}
         {tabRow({ id: "sources", target: { kind: "sources" } }, Inbox, "外部任务")}
         {tabRow(pageTab({ kind: "canvas" }, scope), PenTool, "画布", undefined, "nav-canvas")}
         {desk && <div className="flex items-center gap-1 [&>button:first-child]:min-w-0 [&>button:first-child]:flex-1">
-          {tabRow(pageTab({ kind: "desk" }, { kind: "all" }), LayoutGrid, "工作台", undefined, "nav-desk")}
+          {tabRow(pageTab({ kind: "desk" }, { kind: "all" }), AppWindow, "工作台", undefined, "nav-desk")}
           {leadButton}
         </div>}
         {panorama && tabRow(pageTab({ kind: "panorama" }, scope), MapIcon, "全景", undefined, "nav-panorama")}

@@ -121,7 +121,7 @@ describe("the tree (R5-17)", () => {
 
 describe("leadAsks (R4-14)", () => {
   const card = (id: string, sessionId: string, x: Partial<DecisionRequest> = {}) => ({ id, sessionId, question: id, options: [], state: "open", createdAt: ago(1), ...x }) as DecisionRequest;
-  it("the 小队's open cards, oldest first, whoever asked; then who stopped at a question; no approvals, plans, others' cards", () => {
+  it("the 小队's open cards, oldest first, followed by links to native questions, approvals and plan reviews", () => {
     const q = squad([lead, p("a", "asking", { item: "R1 · 列表" }), p("kid", "idle", { role: "sub", parentId: "a" }), p("ask", "asking"), p("ok", "approval"), p("plan", "approval")]);
     const now = squadNow(q, [s("lead", "awaiting-answer"), s("a"), s("kid"), s("ask", "awaiting-answer"), s("ok", "awaiting-approval"), s("plan", "awaiting-review")]);
     const got = leadAsks(now, [card("d2", "lead", { squad: { id: "q1", name: "x", item: "R9 · 发版", role: "领队" } }), card("d1", "a", { createdAt: ago(2) }), card("d3", "kid", { createdAt: ago(0) }), card("done", "a", { state: "answered" }), card("other", "elsewhere")]);
@@ -130,6 +130,8 @@ describe("leadAsks (R4-14)", () => {
       ["d2", "R9 · 发版", true, true],
       ["d3", "kid", false, true],
       ["ask", "ask", false, false],
+      ["ok", "ok", false, false],
+      ["plan", "plan", false, false],
     ]);
   });
 });

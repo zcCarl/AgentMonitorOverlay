@@ -175,15 +175,19 @@ test("领队输入框上面: its questions and its 队员's as cards answered in
   // A row of the tree (R5-17): its line, without the rows under it.
   const line = (id: string) => squadPage.locator(".squad-tree .tree-line").filter({ has: page.locator(`[data-testid="squad-row"][data-session="${id}"]`) });
   const row = line(r1);
-  await expect(row.getByTestId("squad-mode")).toHaveText("Semi");
+  // The tree shows a 档位 only where it is not the 小队's 默认 (the user 2026-12-10); the bar over the conversation always does.
+  await expect(row.getByTestId("squad-mode")).toHaveCount(0);
   await expect(line(lead.id).getByTestId("squad-mode")).toHaveCount(0);
   await idle(lead.id);
   await idle(r1);
   const [leadTold, r1Told] = [(await texts(lead.id)).length, (await texts(r1)).length];
-  await row.getByTestId("squad-mode").click();
+  await squadPage.locator(`[data-testid="squad-row"][data-session="${r1}"]`).click();
+  const modeBar = squadPage.getByTestId("thread-head");
+  await expect(modeBar.getByTestId("squad-mode")).toHaveText("半自动");
+  await modeBar.getByTestId("squad-mode").click();
   await screenshot(app, "studio", "lead-talk-mode", page);
-  await page.getByTestId("squad-mode-menu").getByRole("menuitemradio", { name: /Auto/ }).click();
-  await expect(row.getByTestId("squad-mode")).toHaveText("Auto", { timeout: 15_000 });
+  await page.getByTestId("squad-mode-menu").locator('[data-mode="auto"]').click();
+  await expect(row.getByTestId("squad-mode")).toHaveText("自动", { timeout: 15_000 });
   expect((await who("R1 · 列表的筛选")).mode).toBe("auto");
   expect([(await texts(lead.id)).length, (await texts(r1)).length]).toEqual([leadTold, r1Told]);
   await expect(dock).toHaveCount(0);
@@ -682,7 +686,10 @@ test("追踪 a 小队's session (R4-30): on top in Focus with its reply and a li
   await screenshot(app, "studio", "focus-tracked", focus, "focus");
   await dark(focus, () => screenshot(app, "studio", "focus-tracked-dark", focus, "focus"));
   await tracked(r2).getByRole("button", { name: "批准", exact: true }).click();
-  await tracked(r1).getByRole("button", { name: "筛选", exact: true }).click();
+  await tracked(r1).getByRole("button", { name: "去回答", exact: true }).click();
+  const needs = squadPage.getByTestId("squad-needs");
+  await needs.getByTestId("lead-ask-open").click();
+  await needs.getByRole("button", { name: "筛选", exact: true }).click();
   await expect(focus.getByTestId("focus-decision")).toHaveCount(0, { timeout: 15_000 });
   await expect.poll(async () => (await texts(r1)).at(-1), { timeout: 30_000 }).toContain("筛选");
   await tool(r2, "handoff_submit", { summary: "缺一份备份，做不下去", stuck: true });
@@ -754,7 +761,7 @@ test("the task page's bar on the 小队页 (R4-32): rename, Review, 书签, 终�
   // A 队员: its 事项 first, its own name after it, changed there.
   await squadPage.locator(`[data-testid="squad-row"][data-session="${r1}"]`).click();
   await expect(bar).toContainText("R1 · 列表的筛选");
-  await expect(bar.getByTestId("squad-mode")).toHaveText("Semi");
+  await expect(bar.getByTestId("squad-mode")).toHaveText("半自动");
   await screenshot(app, "studio", "squad-bar", page);
   await dark(page, () => screenshot(app, "studio", "squad-bar-dark", page));
   await bar.getByRole("button", { name: "R1 的会话" }).click();

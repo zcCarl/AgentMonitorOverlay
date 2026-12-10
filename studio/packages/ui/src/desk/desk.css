@@ -77,14 +77,10 @@ body.desk-lead-dragging iframe { pointer-events: none; }
 .desk-squad-member { display: flex; align-items: center; gap: 10px; width: 100%; padding: 3px 6px; border: 0; border-radius: var(--r-s); background: transparent; color: var(--text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 .desk-squad-member:hover { background: var(--raised); }
 .desk-squad-mname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.desk-squad-mstate { flex: none; display: inline-flex; align-items: center; gap: 5px; font-size: 12px; }
-.desk-squad-mstate i { width: 7px; height: 7px; border-radius: 50%; }
 .desk-squads-archived summary { font-size: 13px; color: var(--text-dim); cursor: pointer; }
 .desk-squads-archived ul { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .desk-squads-archived li { display: flex; align-items: center; gap: 10px; font-size: 13px; min-width: 0; }
 .desk-squads-archived .spacer { flex: 1; }
-.desk-squad-grants { display: flex; flex-wrap: wrap; gap: 4px 14px; }
-.desk-squad-grant { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--text); cursor: pointer; }
 .desk-squads-templates { display: flex; flex-direction: column; gap: 4px; }
 .desk-squads-templates ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
 .desk-squads-templates li { display: flex; gap: 10px; font-size: 13px; min-width: 0; }
@@ -109,7 +105,15 @@ body.desk-lead-dragging iframe { pointer-events: none; }
 .desk-service-approval { width: 540px; gap: 10px; }
 
 /* 人起小队 (R3-4 第二批, SquadStart.tsx): 设为领队… / 起小队… dialogs and the new-task page's 「小队」 row. */
-.squad-start-dialog { width: 640px; }
+.squad-start-dialog { width: 640px; max-height: calc(100vh - 96px); gap: 12px; overflow-y: auto; }
+/* 2026-12-10 (界面分析 M6): the title over its line of what it does, each field's name over it; the Orca fields. */
+.squad-start-dialog .fork-head { display: flex; flex-direction: column; gap: 2px; }
+.squad-start-dialog .fork-from { color: var(--text-dim); font-size: var(--fs-cap); }
+.squad-start-dialog .fork-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.squad-start-dialog .fork-field > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.squad-start-dialog .fork-label { color: var(--text-dim); font-size: var(--fs-cap); font-weight: 500; }
+.squad-start-dialog .fork-actions { display: flex; align-items: center; gap: 8px; }
+.squad-start-dialog .fork-actions .spacer { flex: 1; }
 .squad-start-templates { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .squad-start-template { display: flex; align-items: baseline; gap: 8px; font-size: 13px; color: var(--text); cursor: pointer; min-width: 0; }
 .squad-start-template input { flex: none; align-self: center; }
@@ -117,4 +121,3 @@ body.desk-lead-dragging iframe { pointer-events: none; }
 .squad-start-tnote { color: var(--text-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .squad-start-template.bad { cursor: default; }
 .squad-start-template.bad .squad-start-tname, .squad-start-template.bad .squad-start-tnote { color: var(--error-text); white-space: normal; }
-.draft-squad-grants { flex-wrap: wrap; gap: 6px 12px; }

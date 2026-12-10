@@ -40,6 +40,7 @@ export function PopThread({
   onForked,
   passage,
   restoreScroll,
+  decisionsInSquadList = false,
   head,
   side,
 }: {
@@ -54,6 +55,8 @@ export function PopThread({
   passage?: Passage | undefined;
   /** 后退 back to it: where it had been read. */
   restoreScroll?: ReadPlace | undefined;
+  /** This squad member’s decisions are answered in the squad list. */
+  decisionsInSquadList?: boolean;
   /** The task page's bar over it (the 小队页, R4-32); `under`: right below the bar. Without it, the window has a title bar of its own. */
   head?: Omit<SessionBarPage, "onArchive"> & { under?: ReactNode };
   /** The right column (R4-28): whether it shows; `onCount` is told how many annotations are not sent yet. The same shape while mounted. */
@@ -100,7 +103,7 @@ export function PopThread({
       settings={settings}
       copy={copy}
       data={data}
-      decisions={decisions}
+      decisions={decisionsInSquadList ? [] : decisions}
       squads={state.squads}
       busy={busy}
       run={run}

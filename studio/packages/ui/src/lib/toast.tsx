@@ -44,6 +44,12 @@ export function dismissToast(keyOrId: string | number): void {
   emit();
 }
 
+/** Clears every notice, for a dialog opening under where they float (2026-12-10: one covered the 起小队 dialog's title). */
+export function dismissToasts(): void {
+  items = [];
+  emit();
+}
+
 export function Toaster() {
   const [list, setList] = useState<ToastItem[]>(items);
   useEffect(() => {

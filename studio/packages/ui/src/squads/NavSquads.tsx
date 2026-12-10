@@ -13,7 +13,7 @@ import { cn } from "../orca/lib/class-names.js";
 const FOLD_KEY = "amo.navSquadsFolded";
 
 /**
- * 「小队」 in the left column, between 专题 and 项目 unless the person moved it (R5-10: `drag`, the left column's): each with
+ * 「小队」 in the left column, after 项目 and before 专题: each with
  * how many of it wait for the person. Folded it keeps those, and the one in front.
  */
 export function NavSquads({ squads, sessions, current, onOpen, onNew, onRename }: { squads: readonly SquadView[]; sessions: readonly Session[]; /** The 小队 in front. */ current: string | null; onOpen(squadId: string): void; onNew(): void; onRename(squadId: string, name: string): void }) {
@@ -71,7 +71,7 @@ export function NavSquads({ squads, sessions, current, onOpen, onNew, onRename }
                   ! {n.needs.length}
                 </span>
               )}
-              <span className="text-3xs tabular-nums text-muted-foreground">{n.people.filter((x) => x.p.role === "member").length}</span>
+              <span className="text-3xs tabular-nums text-muted-foreground">{n.people.filter((x) => x.p.role === "member").length} 个队员</span>
             </button>
           </div>
         ),

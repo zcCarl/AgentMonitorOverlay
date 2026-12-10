@@ -38,7 +38,7 @@ export function DeskPage({ link, state, setView, front }: { link: HostLink; stat
           <span className="min-w-0 flex-1" />
           {/* Only in front: their dialogs are over the whole window, and go when another page comes. */}
           {front && <ServicesButton link={link} folder={info.folder} />}
-          {front && <SquadsButton link={link} onOpen={(squadId, sessionId) => setView({ kind: "squad", squadId, sessionId })} />}
+          {front && <SquadsButton link={link} sessions={state.sessions} onOpen={(squadId, sessionId) => setView({ kind: "squad", squadId, sessionId })} />}
           <button type="button" className="btn-ghost small" onClick={openDeskLead} title="和主控对话（任何页面都可以按 Ctrl J 或点左栏「工作台」旁边的「主控」）" data-testid="desk-chat-open">
             主控对话
           </button>

@@ -46,6 +46,7 @@ import { useMascotIcon } from "./focus/mascot.js";
 import { useSessionSeen, withGrants } from "./lib/sessionSeen.js";
 import { remoteButton, useRemote } from "./remote/remote.js";
 import { RemoteDialog } from "./remote/RemoteDialog.js";
+import { cameFromFocus } from "./lib/focusJump.js";
 import { WorkbenchShell } from "./workbench/WorkbenchShell.js";
 import { ownTitleBar } from "./shell/WindowControls.js";
 import { WINDOW_CONTROLS_WIDTH } from "./shell/StudioChrome.js";
@@ -248,7 +249,7 @@ export function App() {
         // 画布审阅 (2026-10-27): a topic's canvas, a question on it opened.
         const squadId = sessionId ? squadOfSession(squadsSnapshot.current, sessionId, sessionsNow.current) : null;
         if (squadId && sessionId) {
-          setView({ kind: "squad", squadId, sessionId, nav: Date.now(), ...(passage ? { passage } : {}) });
+          setView({ kind: "squad", squadId, sessionId, nav: Date.now(), ...(cameFromFocus(sessionId) ? { fromAlert: true } : {}), ...(passage ? { passage } : {}) });
           return;
         }
         if (!taskId && topicId) {
@@ -345,7 +346,7 @@ export function App() {
       {deskLead.pop}
       <DevUiBar link={link} dir={settings?.devUiDir ?? null} />
       {/* Only Orca's workbench since 2026-12-08 (the user: 去掉经典布局, plans/orca-ui.md). */}
-      <WorkbenchShell visible context={ctx} route={shown} views={views} live={live} needs={needs} needView={needs && needs === squadNeeds.length && squadNeeds[0] ? { kind: "squad", ...squadNeeds[0], nav: Date.now() } : undefined} overlayOpen={!!settingsOpen || dutyOpen || remoteOpen || quickOpen}
+      <WorkbenchShell visible context={ctx} route={shown} views={views} live={live} needs={needs} needView={needs && needs === squadNeeds.length && squadNeeds[0] ? { kind: "squad", ...squadNeeds[0], nav: Date.now(), fromAlert: true } : undefined} overlayOpen={!!settingsOpen || dutyOpen || remoteOpen || quickOpen}
         onActivateView={(next, nextScope) => { setScope(nextScope); setShownView(next); }}
         onSearch={openHit} onDuty={() => setDutyOpen(true)}
         nav={{ ...nav, go }} mark={mascot?.src} leadButton={deskLead.button}

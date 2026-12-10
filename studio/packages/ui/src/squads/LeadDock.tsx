@@ -9,8 +9,7 @@ import { isStuck, leadAsks, personName, squadNow, stuckKey, type LeadAsk } from 
 
 // 领队输入框上面的卡片区 (R4-14 第 1 步, 2026-12-08, plans/done/lead-talk.md; the user: 回来看到的是领队回了好几件别的事，还反复说
 // 「3 个问题在等你」): what the 小队 waits for the person with, kept in place over the 领队's composer instead of told again in
-// its replies. Its 队员's own questions are the same cards (the user: 只是将要我回答的窗口汇总到一起): the answer goes to who
-// asked, and a card answered anywhere is gone everywhere. Approvals are not here (小队页 「要你做的」 has them).
+// its replies. A member’s decision is answered here, and its native requests link to its conversation.
 
 const FOLDED = "amo.leadDockFolded";
 const ROWS = 3;
@@ -26,7 +25,7 @@ const foldedLeads = (): string[] => {
 export function LeadDock({ link, squad, sessions, decisions, onJump }: { link: HostLink; squad: SquadView; sessions: readonly Session[]; decisions: readonly DecisionRequest[]; onJump(sessionId: string): void }) {
   const acked = useStuckAcks();
   const now = squadNow(squad, sessions, acked);
-  const stuck = now.people.filter((x) => isStuck(x) && x.p.role !== "lead");
+  const stuck = now.people.filter(isStuck);
   const asks = leadAsks(now, decisions);
   const latest = useSessionLatest(link, asks.flatMap((a) => (!a.card && !a.wait && a.x.s ? [a.x.s] : [])));
   const leadId = squad.lead.sessionId;
@@ -42,7 +41,7 @@ export function LeadDock({ link, squad, sessions, decisions, onJump }: { link: H
     setFolded(next);
     writeStoredJson(FOLDED, [...foldedLeads().filter((id) => id !== leadId), ...(next ? [leadId] : [])].slice(-100));
   };
-  const title = asks.some((a) => a.wait) ? "等你处理" : "等你回答";
+  const title = asks.some((a) => a.wait || a.x.stand === "approval") ? "等你处理" : "等你回答";
   const pickedHere = asks.some((a) => a.key === picked) ? picked : undefined;
   const openKey = pickedHere ?? (asks.length === 1 && picked !== null ? asks[0]!.key : null);
   // The open one is never among 「还有 N 个」.
@@ -81,15 +80,15 @@ export function LeadDock({ link, squad, sessions, decisions, onJump }: { link: H
             <div className="lead-asks-list">
               {shown.map((a) =>
                 a.card ? (
-                  <Ask key={`${a.key}:${a.card.editedAt ?? ""}`} link={link} a={a} card={a.card} open={a.key === openKey} onOpen={(open) => setPicked(open ? a.key : null)} onJump={onJump} />
+                  <DecisionAsk key={`${a.key}:${a.card.editedAt ?? ""}`} link={link} a={a} card={a.card} open={a.key === openKey} onOpen={(open) => setPicked(open ? a.key : null)} onJump={onJump} />
                 ) : (
                   <div key={a.key} className="lead-ask lead-ask-row" data-testid="lead-ask" data-session={a.x.p.sessionId} data-wait={a.wait?.kind}>
                     <span className="lead-ask-line">
                       <From a={a} />
-                      <span className="lead-ask-text">{a.wait?.text ?? (latest.get(a.x.p.sessionId)?.text || "停下来等你回答")}</span>
+                      <span className="lead-ask-text">{a.wait?.text ?? (latest.get(a.x.p.sessionId)?.text || (a.x.stand === "approval" ? "正在等你批准" : "停下来等你回答"))}</span>
                     </span>
                     <button type="button" className="lead-quick" onClick={() => onJump(a.x.p.sessionId)} title={a.wait ? (a.wait.kind === "relay" ? "到它的对话里看全文，决定发不发" : "到它的对话里看全文，决定送不送进去") : "它停下来等着：到它的对话里回答"} data-testid="lead-ask-go">
-                      {a.wait ? "去看" : "去回答"}
+                      {a.wait ? "去看" : a.x.stand === "approval" ? "去批准" : "去回答"}
                     </button>
                   </div>
                 ),
@@ -126,7 +125,7 @@ function From({ a, to, onJump }: { a: LeadAsk; to?: string | null; onJump?(sessi
   );
 }
 
-function Ask({ link, a, card, open, onOpen, onJump }: { link: HostLink; a: LeadAsk; card: DecisionRequest; open: boolean; onOpen(open: boolean): void; onJump(sessionId: string): void }) {
+export function DecisionAsk({ link, a, card, open, onOpen, onJump }: { link: HostLink; a: LeadAsk; card: DecisionRequest; open: boolean; onOpen(open: boolean): void; onJump(sessionId: string): void }) {
   const who = useOriginWho();
   // A 队员's own card: that 队员. The 领队's: the 队员 on the work it names, if there is one.
   const to = a.own ? (card.squad?.item && who ? who.byItem(card.squad.item) : null) : a.x.p.sessionId;

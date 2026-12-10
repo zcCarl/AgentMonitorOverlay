@@ -103,7 +103,7 @@ export function useDeskLead(world: { link: HostLink; state: StateSnapshot } | nu
   const button = (
     <button
       type="button"
-      className="desk-lead-toggle inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground hover:bg-accent hover:text-foreground aria-pressed:bg-accent aria-pressed:text-foreground"
+      className="desk-lead-toggle inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-border bg-background px-2 text-xs font-medium text-foreground hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-accent aria-pressed:text-foreground"
       aria-pressed={open}
       onClick={() => toggle.current()}
       title="和工作台主控对话（Ctrl J）：在任何页面叫出来，再按一次收起"

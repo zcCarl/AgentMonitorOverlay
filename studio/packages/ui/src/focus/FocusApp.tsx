@@ -392,15 +392,25 @@ export function FocusApp() {
 
   const renderAsk = (d: (typeof asks)[number]) => {
               const s = state.sessions.find((x) => x.id === d.sessionId)!;
+              const squad = state.squads?.find((q) => q.id === squadOfSession(state.squads, d.sessionId, state.sessions));
+              const from = d.squad ? `小队「${squad?.name ?? d.squad.name}」${d.squad.role === "领队" ? "的领队" : ` · ${d.squad.item ?? s.title}`}` : s.title;
               return (
                 <div key={d.id} className="focus-entry [--tone:var(--border-strong)] [background:var(--panel)] [border-width:1px] [border-style:solid] [border-color:var(--border)] [border-left-width:3px] [border-left-style:solid] [border-left-color:var(--tone)] [border-radius:3px] data-[tone=att]:[--tone:var(--attention)] data-[tone=run]:[--tone:var(--running)] data-[tone=done]:[--tone:var(--running)] data-[tone=wait]:[--tone:var(--muted-dot)] data-[tone=bad]:[--tone:var(--error)] [&:not(amo-x)]:data-[interrupted]:[--tone:var(--error)] open" data-tone="att" data-testid="focus-decision">
-                  <DecisionCard
+                  {squad ? (
+                    <div className="flex items-start gap-2 px-2.5 py-2">
+                      <div className="flex min-w-0 flex-1 flex-col gap-1">
+                        <span className="truncate text-xs text-muted-foreground" title={from}>{from}</span>
+                        <span className="wrap-anywhere text-sm">{d.question}</span>
+                      </div>
+                      <button type="button" className="focus-btn" onClick={() => goToDeal(d.sessionId, d.taskId)}>去回答</button>
+                    </div>
+                  ) : <DecisionCard
                     link={link}
                     decision={d}
-                    sessionTitle={d.squad ? `小队「${state.squads?.find((q) => q.id === d.squad?.id)?.name ?? d.squad.name}」${d.squad.role === "领队" ? "的领队" : ` · ${d.squad.item ?? s.title}`}` : `${title(s)} · ${s.title || "会话"}`}
+                    sessionTitle={d.squad ? from : `${title(s)} · ${s.title || "会话"}`}
                     className="focus-detail [padding:0_10px_10px_10px] flex flex-col gap-2 focus-decision pt-2.5"
                     onWriteElsewhere={() => goToDeal(d.sessionId, d.taskId)}
-                  />
+                  />}
                 </div>
               );
             };

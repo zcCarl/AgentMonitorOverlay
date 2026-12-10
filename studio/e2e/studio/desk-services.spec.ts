@@ -49,9 +49,24 @@ async function deskFrame(): Promise<Frame> {
 async function darkShot(name: string): Promise<void> {
   const { page, app } = studio!;
   await screenshot(app, "studio", name, page);
-  await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
-  await screenshot(app, "studio", `${name}-dark`, page);
-  await page.evaluate(() => document.documentElement.removeAttribute("data-theme"));
+  const before = await page.evaluate(() => {
+    const root = document.documentElement;
+    const previous = { theme: root.getAttribute("data-theme"), classes: root.className };
+    root.setAttribute("data-theme", "dark");
+    root.classList.remove("light");
+    root.classList.add("dark");
+    return previous;
+  });
+  try {
+    await screenshot(app, "studio", `${name}-dark`, page);
+  } finally {
+    await page.evaluate(({ theme, classes }) => {
+      const root = document.documentElement;
+      root.className = classes;
+      if (theme === null) root.removeAttribute("data-theme");
+      else root.setAttribute("data-theme", theme);
+    }, before);
+  }
 }
 
 test("工作台服务: the page starts one, the person allows it once in AMO's dialog; 「服务 1/2」 and its panel start, stop, show the log and set 自动启动", async () => {
@@ -128,6 +143,7 @@ test("工作台服务: the page starts one, the person allows it once in AMO's d
   await expect.poll(async () => (await studio!.api<DeskService[]>("GET", "/api/desk/services")).find((s) => s.name === "data")?.command).toBe("node server.mjs 第二版");
   await f.locator("#go").click();
   await expect(ask).toContainText("node server.mjs 第二版");
+  await darkShot("desk-service-command-changed");
   await page.getByTestId("desk-service-approval-yes").click();
   await expect(f.locator("#out")).toHaveText("拿到：第二版");
   await expect(ask).toHaveCount(0);

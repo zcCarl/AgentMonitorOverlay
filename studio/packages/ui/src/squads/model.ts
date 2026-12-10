@@ -240,8 +240,7 @@ export interface LeadAsk {
 
 /**
  * What waits for the person's answer in a 小队: its open cards, oldest first, then the sessions stopped at a question of
- * their own, then what is to be sent or let in — not the 领队's, whose popup is in this very conversation; nor approvals
- * and plans (「要你做的」).
+ * their own, then what is to be sent or let in. Native requests from the leader are already in its conversation.
  */
 export function leadAsks(now: Pick<SquadNow, "people">, decisions: readonly DecisionRequest[]): LeadAsk[] {
   const byId = new Map(now.people.map((x) => [x.p.sessionId, x]));
@@ -253,7 +252,7 @@ export function leadAsks(now: Pick<SquadNow, "people">, decisions: readonly Deci
       const own = x.p.role === "lead";
       return { key: card.id, x, own, card, about: card.squad?.item ? nameLine(card.squad.item) : own ? "领队" : personName(x.p).main };
     });
-  const stopped = now.people.filter((x) => x.p.role !== "lead" && x.s?.status === "awaiting-answer").map((x): LeadAsk => ({ key: x.p.sessionId, x, own: false, card: null, about: personName(x.p).main }));
+  const stopped = now.people.filter((x) => x.p.role !== "lead" && (x.s?.status === "awaiting-answer" || x.stand === "approval")).map((x): LeadAsk => ({ key: x.p.sessionId, x, own: false, card: null, about: personName(x.p).main }));
   const waits = now.people.filter((x) => x.p.role !== "lead").flatMap((x) => (x.p.waits ?? []).map((wait, i): LeadAsk => ({ key: `${x.p.sessionId}:wait${i}`, x, own: false, card: null, wait, about: personName(x.p).main })));
   return [...cards, ...stopped, ...waits];
 }

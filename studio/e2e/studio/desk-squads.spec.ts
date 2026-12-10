@@ -194,6 +194,7 @@ test("工作台 小队: the person makes a 领队 from the session menu, starts 
   const start = page.getByTestId("squad-start-dialog");
   await start.locator('[data-testid="squad-start-template"][data-name="通用小队"]').check();
   await expect(start.getByTestId("squad-start-go")).toBeDisabled();
+  await expect(start.getByRole("textbox", { name: "领队会话名（可不填）" })).toBeVisible();
   await start.getByTestId("new-session-text").fill("把 alpha 的待办理一遍");
   await start.getByTestId("squad-start-name").fill("待办小队");
   await screenshot(app, "studio", "desk-squad-start-dialog", page);
@@ -212,8 +213,10 @@ test("工作台 小队: the person makes a 领队 from the session menu, starts 
 
   // The new-task page's 「小队」 row: 不起 by default; a template picked starts a 小队 and no task.
   await page.getByTestId("new-task").click();
-  await expect(page.getByTestId("draft-squad-none")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("draft-squad-pick")).toHaveText("不起小队");
+  await page.getByTestId("draft-squad-pick").click();
   await page.locator('[data-testid="draft-squad-template"][data-name="通用小队"]').click();
+  await expect(page.getByTestId("draft-squad-pick")).toHaveText("小队：通用小队");
   await expect(page.getByTestId("draft-squad-grant-session_start")).toBeVisible();
   await pickDraftChoice(page, "project", "alpha");
   await pickDraftModel(page, "Mock 模型");
@@ -249,7 +252,9 @@ test("工作台 小队: the person makes a 领队 from the session menu, starts 
   await page.getByTestId("desk-squads-open").click();
   const card = page.getByTestId("desk-squads-dialog").locator(`[data-testid="desk-squad"][data-squad="${third.id}"]`);
   const rows = card.getByTestId("desk-squad-member");
-  await expect(rows).toHaveText(["R1 · 发版说明空闲", "R2 · 打包前检查等你批准"], { timeout: 15_000 });
+  await expect(rows).toHaveCount(2);
+  await expect(rows.filter({ hasText: "R1 · 发版说明" })).toContainText("空闲");
+  await expect(rows.filter({ hasText: "R2 · 打包前检查" })).toContainText("等你批准");
   await card.scrollIntoViewIfNeeded();
   await screenshot(app, "studio", "desk-squad-members", page);
   await darkShot(page, async () => {
@@ -261,7 +266,7 @@ test("工作台 小队: the person makes a 领队 from the session menu, starts 
   await expect(card).toContainText("小队自己的 3 个会话一起归档");
   await card.getByTestId("desk-squad-end-go").click();
   await expect(page.getByTestId("desk-squads-error")).toContainText("还有 1 个会话在跑或在等你");
-  await rows.nth(1).click();
+  await rows.filter({ hasText: "R2 · 打包前检查" }).click();
   await expect(side).toContainText("R2 · 打包前检查");
   await page.getByTestId("squad-page").getByRole("button", { name: "批准", exact: true }).first().click();
   await expect(page.locator('[data-testid="squad-row"][data-session]').filter({ hasText: "R2" })).toHaveAttribute("data-state", "idle", { timeout: 30_000 });
