@@ -1,11 +1,11 @@
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DeskService, HostEvent, ModelProfile } from "@amo-studio/protocol";
-import { listenInStudioRange, removeTempDir } from "@amo-studio/testkit";
+import { listenInStudioRange, removeTempDir, standInPort } from "@amo-studio/testkit";
 import { CodexRuntime } from "../../runtime/codex/codex-runtime.js";
 import { FakeServers } from "../../runtime/codex/fake-servers.test-support.js";
 import { HostService } from "../../service.js";
@@ -21,7 +21,7 @@ import { createServer } from "node:http";
 import { existsSync, writeFileSync } from "node:fs";
 writeFileSync("connect.json", JSON.stringify({ pid: process.pid, port: process.env.AMO_SERVICE_PORT, token: process.env.AMO_SERVICE_TOKEN, host: process.env.AMO_STUDIO_DESK_DIR ?? null }));
 console.log("服务起来了");
-createServer((req, res) => { res.statusCode = existsSync("sick") ? 500 : 200; res.end("ok"); }).listen(Number(process.env.AMO_SERVICE_PORT), "127.0.0.1");
+createServer((req, res) => { res.statusCode = existsSync("../../sick") ? 500 : 200; res.end("ok"); }).listen(Number(process.env.AMO_SERVICE_PORT), "127.0.0.1");
 `;
 
 // Real processes, started and stopped: about 3 s each alone, over the usual 5 s on a busy machine.
@@ -84,6 +84,9 @@ const until = async (pred: () => boolean, ms = 10_000) => {
   expect(pred()).toBe(true);
 };
 const running = (name: string) => until(() => get(name).state === "running");
+const inspect = (name: string) => service.desk.services.inspect(name);
+const approve = (name: string) => service.desk.services.approve(name, inspect(name).approval!.revision);
+const linkKind = process.platform === "win32" ? "junction" : "dir";
 const gone = (pid: number) => {
   try {
     process.kill(pid, 0);
@@ -111,7 +114,8 @@ describe("工作台服务: service.json", () => {
     service.desk.services.reload(["服务/no-command/service.json"]);
     const all = Object.fromEntries(service.desk.services.list().map((s) => [s.name, s.error]));
     expect(Object.keys(all).sort()).toEqual(["Upper", "connects-out", "good", "later", "newer", "no-command", "no-port", "other-name", "out"]);
-    expect(all).toMatchObject({ good: null, later: null, newer: "说明文件的格式太新，更新 AMO", out: "cwd 只能在这个服务的文件夹里" });
+    expect(all).toMatchObject({ good: null, later: null, newer: "说明文件的格式太新，更新 AMO" });
+    expect(all.out).toContain("cwd 只能在这个服务的文件夹里");
     expect(all["other-name"]).toContain("要和文件夹名 other-name 一样");
     expect(all.Upper).toContain("小写字母");
     expect(all["connects-out"]).toContain("connect");
@@ -123,16 +127,39 @@ describe("工作台服务: service.json", () => {
     await expect(service.desk.services.start("elsewhere")).rejects.toThrow(/没有服务/);
   });
 
-  it("updates only autostart on the latest queued definition", async () => {
+  it("keeps the local autostart preference separate from concurrent edits to service.json", async () => {
     put("data", { autostart: false });
     const path = "服务/data/service.json";
-    const edited = { name: "data", command: `${NODE} server.mjs --updated`, brief: "刚改的", version: "2" };
+    const edited = { name: "data", command: `${NODE} server.mjs --updated`, brief: "刚改的", version: "2", autostart: false };
     const writing = service.desk.writeFile({ path, text: JSON.stringify(edited) });
-    const enabling = service.desk.setServiceAutostart("data", true);
-    const disabling = service.desk.setServiceAutostart("data", false);
-    await Promise.all([writing, enabling, disabling]);
-    expect(JSON.parse(service.desk.readFile(path).text)).toEqual({ ...edited, autostart: false });
-    expect(get("data")).toMatchObject({ command: edited.command, autostart: false });
+    service.desk.services.setAutostart("data", true);
+    await writing;
+    expect(service.desk.readFile(path).text).toBe(JSON.stringify(edited));
+    expect(inspect("data")).toMatchObject({ command: edited.command, autostart: true });
+    await shut();
+    open();
+    expect(inspect("data").autostart).toBe(true);
+
+    await service.desk.writeFile({ path, text: JSON.stringify({ ...edited, autostart: true }) });
+    expect(inspect("data").autostart).toBe(true);
+    await service.desk.writeFile({ path, text: JSON.stringify(edited) });
+    expect(inspect("data").autostart).toBe(false);
+  });
+
+  it.each([["换行", "\n", "000A"], ["双向", "\u202e", "202E"], ["零宽", "\u200b", "200B"]])("rejects invisible command controls: %s", (_label, char, code) => {
+    put("data", { command: `node ${char}server.mjs` });
+    expect(get("data")).toMatchObject({ approved: false, approval: null });
+    expect(get("data").problem).toContain(`U+${code}`);
+  });
+
+  it("rejects a linked connect path and any linked directory in the code", () => {
+    put("data", { connect: "link/connection.json" });
+    const fixture = join(root, "fixture");
+    mkdirSync(fixture);
+    symlinkSync(fixture, join(dir("data"), "link"), linkKind);
+    expect(inspect("data").problem).toMatch(/connect.+联接|connect.+链接/);
+    put("data", {});
+    expect(inspect("data").problem).toMatch(/服务文件夹有符号链接或目录联接/);
   });
 
   it("the folder's watcher has a new service.json read", async () => {
@@ -149,7 +176,7 @@ describe("工作台服务: approved once, then run", () => {
     expect(get("data")).toMatchObject({ state: "blocked", error: "等你批准", approved: false, url: `http://127.0.0.1:${port}`, where: "local", from: "" });
     await expect(service.desk.services.start("data")).rejects.toThrow(/还没有批准/);
 
-    service.desk.services.approve("data", get("data").command);
+    approve("data");
     expect(get("data")).toMatchObject({ state: "stopped", approved: true, error: null });
     await service.desk.services.start("data");
     await running("data");
@@ -178,16 +205,17 @@ describe("工作台服务: approved once, then run", () => {
 
   it("requires approval of the displayed command again after a change", async () => {
     put("one", {});
-    const before = get("one").command;
+    const before = inspect("one").approval!.revision;
     store.setKv("desk:service-ok:one", service.desk.folder());
     expect(get("one").approved).toBe(false);
     service.desk.services.approve("one", before);
     const command = `${NODE} -e "setInterval(() => {}, 1000)"`;
     // Write without reloading the watcher: approval and start must verify the file themselves.
     writeFileSync(join(dir("one"), "service.json"), JSON.stringify({ name: "one", command }));
-    expect(() => service.desk.services.approve("one", before)).toThrow(/命令已改/);
+    expect(() => service.desk.services.approve("one", before)).toThrow(/配置或代码已改/);
     await expect(service.desk.services.start("one")).rejects.toThrow(/还没有批准/);
-    service.desk.services.approve("one", command);
+    expect(inspect("one").approval).toMatchObject({ fieldsChanged: ["command"], codeChanged: false });
+    approve("one");
     await service.desk.services.start("one");
     expect(get("one")).toMatchObject({ state: "running", approved: true });
     await service.desk.services.stop("one");
@@ -197,12 +225,74 @@ describe("工作台服务: approved once, then run", () => {
     expect(service.desk.services.list().map((s) => [s.name, s.approved])).toEqual([["two", false]]);
   });
 
+  it.each([["cwd", "sub"], ["connect", "connection.json"]] as const)("requires approval when only %s changes", async (field, value) => {
+    put("data", {});
+    mkdirSync(join(dir("data"), "sub"));
+    approve("data");
+    put("data", { [field]: value });
+    expect(get("data").approval).toMatchObject({ fieldsChanged: [field], codeChanged: false });
+    await expect(service.desk.services.start("data")).rejects.toThrow(/还没有批准/);
+  });
+
+  it("does not accept a confirmation for another service with identical code and settings", () => {
+    put("one", {});
+    put("two", {});
+    const first = inspect("one").approval!;
+    expect(inspect("two").approval?.fingerprint).toBe(first.fingerprint);
+    expect(() => service.desk.services.approve("two", first.revision)).toThrow(/配置或代码已改/);
+    expect(get("two").approved).toBe(false);
+  });
+
+  it("requires approval of a script-only change and refuses a stale confirmation", async () => {
+    put("data", {});
+    const before = approve("data").approval!;
+    writeFileSync(join(dir("data"), "server.mjs"), "// revised fixture");
+    expect(() => service.desk.services.approve("data", before.revision)).toThrow(/配置或代码已改/);
+    expect(inspect("data").approval).toMatchObject({ fieldsChanged: [], codeChanged: true });
+    await expect(service.desk.services.start("data")).rejects.toThrow(/还没有批准/);
+  });
+
+  it("keeps approval for health, restart, autostart and the configured connect output", async () => {
+    const port = await freePort();
+    const def = { port, connect: "runtime.json", command: ` ${NODE}   server.mjs ` };
+    put("data", def);
+    const before = approve("data");
+    expect(before.command).toBe(def.command);
+    put("data", { ...def, health: "/health", restart: "never", autostart: true });
+    writeFileSync(join(dir("data"), def.connect), "{}");
+    const after = inspect("data");
+    expect(after).toMatchObject({ approved: true, approval: { fingerprint: before.approval!.fingerprint, revision: before.approval!.revision } });
+  });
+
+  it("rejects a changed port during launch", async () => {
+    const port = await freePort();
+    put("data", { port });
+    approve("data");
+    const starting = service.desk.services.start("data");
+    put("data", { port: standInPort(port) });
+    await expect(starting).rejects.toThrow(/端口在启动期间改了/);
+    expect(get("data")).toMatchObject({ approved: false, approval: { fieldsChanged: ["port"] } });
+  });
+
+  it("checks the real connect path again when cleaning up", async () => {
+    put("data", { connect: "output/connection.json", command: `${NODE} -e "setInterval(() => {}, 1000)"` });
+    const fixture = join(root, "fixture");
+    mkdirSync(fixture);
+    const protectedFile = join(fixture, "connection.json");
+    writeFileSync(protectedFile, "fixture");
+    approve("data");
+    await service.desk.services.start("data");
+    symlinkSync(fixture, join(dir("data"), "output"), linkKind);
+    await service.desk.services.stop("data");
+    expect(readFileSync(protectedFile, "utf8")).toBe("fixture");
+  });
+
   it("a port someone has: not started, said, and theirs left alone", async () => {
     const other: Server = createServer((_q, r) => r.end("theirs"));
     const port = await listenInStudioRange(other);
     try {
       put("data", { port, health: "/" });
-      service.desk.services.approve("data", get("data").command);
+      approve("data");
       await expect(service.desk.services.start("data")).rejects.toThrow(/被占着/);
       expect(get("data")).toMatchObject({ state: "blocked" });
       expect(get("data").error).toContain("可能是手动起的");
@@ -216,7 +306,7 @@ describe("工作台服务: approved once, then run", () => {
     const other = createServer();
     const port = await listenInStudioRange(other);
     put("data", { port });
-    service.desk.services.approve("data", get("data").command);
+    approve("data");
     const starting = service.desk.services.start("data").catch(() => undefined);
     await service.desk.services.stop("data");
     await starting;
@@ -228,13 +318,13 @@ describe("工作台服务: approved once, then run", () => {
 describe("工作台服务: kept up", () => {
   it("restarted when its health fails 3 times, with a new token", async () => {
     put("data", { port: await freePort(), health: "/health", connect: "connect.json" });
-    service.desk.services.approve("data", get("data").command);
+    approve("data");
     await service.desk.services.start("data");
     await running("data");
     const first = connectOf("data");
-    writeFileSync(join(dir("data"), "sick"), "");
+    writeFileSync(join(service.desk.folder(), "sick"), "");
     await until(() => get("data").state === "crashed" || events.some((l) => l[0]?.state === "crashed"));
-    rmSync(join(dir("data"), "sick"));
+    rmSync(join(service.desk.folder(), "sick"));
     await running("data");
     expect(events.some((l) => l[0]?.state === "unhealthy")).toBe(true);
     const second = connectOf("data");
@@ -243,12 +333,29 @@ describe("工作台服务: kept up", () => {
     await until(() => gone(first.pid));
   });
 
+  it("reviews the current command before a crash retry, without waiting for the file watcher", async () => {
+    put("data", { command: `${NODE} -e "process.exit(3)"` });
+    service.desk.services.timing = { ...service.desk.services.timing, backoffMs: [150] };
+    approve("data");
+    const command = `${NODE} -e "process.exit(0)"`;
+    const change = (event: HostEvent) => {
+      if (event.type !== "desk.services" || !event.services.some((s) => s.name === "data" && s.state === "crashed")) return;
+      service.off("event", change);
+      writeFileSync(join(dir("data"), "service.json"), JSON.stringify({ name: "data", command }));
+    };
+    service.on("event", change);
+    await service.desk.services.start("data");
+    await until(() => get("data")?.approval?.fieldsChanged.includes("command") === true);
+    expect(get("data")).toMatchObject({ state: "blocked", approved: false });
+    expect(events.flat().filter((s) => s.name === "data" && s.state === "starting")).toHaveLength(1);
+  });
+
   it("5 crashes stop it; 'never' stops at the first; code 0 is no crash", async () => {
     put("crash", { command: `${NODE} -e "console.error('坏了'); process.exit(3)"` });
     put("never", { command: `${NODE} -e "process.exit(4)"`, restart: "never" });
     put("done", { command: `${NODE} -e "process.exit(0)"` });
     for (const n of ["crash", "never", "done"]) {
-      service.desk.services.approve(n, get(n).command);
+      approve(n);
       await service.desk.services.start(n);
     }
     await until(() => !!get("crash").error?.includes("挂得太多，停了"), 20_000);
@@ -262,7 +369,7 @@ describe("工作台服务: kept up", () => {
 });
 
 describe("工作台服务: with the Host and the 工作台", () => {
-  const forever = { command: `${NODE} -e "require('fs').writeFileSync('pid', String(process.pid)); setInterval(() => {}, 1000)"`, autostart: true };
+  const forever = { command: `${NODE} -e "require('fs').writeFileSync('pid', String(process.pid)); setInterval(() => {}, 1000)"`, autostart: true, connect: "pid" };
   const pidOf = async (name: string) => {
     await until(() => existsSync(join(dir(name), "pid")) && readFileSync(join(dir(name), "pid"), "utf8") !== "");
     const pid = Number(readFileSync(join(dir(name), "pid"), "utf8"));
@@ -274,7 +381,7 @@ describe("工作台服务: with the Host and the 工作台", () => {
     put("auto", forever);
     put("hand", { ...forever, autostart: false });
     for (const n of ["auto", "hand"]) {
-      service.desk.services.approve(n, get(n).command);
+      approve(n);
       await service.desk.services.start(n);
     }
     const pids = [await pidOf("auto"), await pidOf("hand")];
@@ -292,9 +399,36 @@ describe("工作台服务: with the Host and the 工作台", () => {
     await pidOf("auto");
   });
 
+  it("does not autostart an edited command when the Host restarts", async () => {
+    put("auto", forever);
+    approve("auto");
+    const config = join(dir("auto"), "service.json");
+    await shut();
+    writeFileSync(config, JSON.stringify({ name: "auto", ...forever, command: `${NODE} -e "process.exit(0)"` }));
+    open();
+    await until(() => !!get("auto"));
+    await new Promise((done) => setTimeout(done, 200));
+    expect(get("auto")).toMatchObject({ approved: false, state: "blocked", approval: { fieldsChanged: ["command"] } });
+    expect(events.flat().some((s) => s.state === "starting")).toBe(false);
+  });
+
+  it("leaves autostart blocked if the command changes during a move", async () => {
+    put("auto", forever);
+    approve("auto");
+    const from = service.desk.folder();
+    const to = join(root, "moved");
+    const moveFs = service.desk.moveFs;
+    service.desk.moveFs = { ...moveFs, rename: (old, next) => {
+      moveFs.rename(old, next);
+      if (old === `${from}.amo-moving` && next === to) writeFileSync(join(to, "服务", "auto", "service.json"), JSON.stringify({ name: "auto", ...forever, command: `${NODE} -e "process.exit(0)"` }));
+    } };
+    await service.desk.setFolder({ folder: to });
+    expect(get("auto")).toMatchObject({ approved: false, state: "blocked", approval: { fieldsChanged: ["command"] } });
+  });
+
   it("a service's folder deleted: it stops", async () => {
     put("auto", forever);
-    service.desk.services.approve("auto", get("auto").command);
+    approve("auto");
     await service.desk.services.start("auto");
     const pid = await pidOf("auto");
     rmSync(join(dir("auto"), "service.json"));
@@ -305,7 +439,7 @@ describe("工作台服务: with the Host and the 工作台", () => {
 
   it("moved with the 工作台 it stays approved and runs there; in another 工作台 taken up, the same name is asked about", async () => {
     put("auto", forever);
-    service.desk.services.approve("auto", get("auto").command);
+    approve("auto");
     await service.desk.services.start("auto");
     const pid = await pidOf("auto");
     const to = join(root, "moved");

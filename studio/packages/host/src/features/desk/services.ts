@@ -1,30 +1,36 @@
 import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { appendFileSync, closeSync, existsSync, fstatSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, realpathSync, renameSync, rmSync, statSync } from "node:fs";
+import { appendFileSync, closeSync, existsSync, fstatSync, mkdirSync, openSync, readSync, renameSync, statSync } from "node:fs";
 import { get } from "node:http";
 import { connect, createServer } from "node:net";
 import { join, resolve } from "node:path";
+import { approvalDetails, readServiceDef, removeConnectFile, serviceFolderKey, serviceNames, type Def, type ServiceIdentity } from "./service-definition.js";
 import { DESK_SERVICE_DIR, DESK_SERVICE_FILE, type DeskService, type DeskServiceLog, type DeskServiceState } from "@amo-studio/protocol";
 import { HostError } from "../../core/shared.js";
 import { withoutHostEnv } from "../../runtime/agent-env.js";
 import { lowerAgentPriority } from "../../runtime/priority.js";
 import type { Store } from "../../store/store.js";
-import { within } from "./move.js";
 
 // 工作台服务 (R3-21 C, 2026-12-07, plans/done/desk-components.md「第 3 步」): the small local servers the 调度 writes for its page,
 // each a folder 服务/<name>/ of the 工作台 with a service.json. The Host runs them: they stay when Studio's window closes,
-// stop with the Host, and approved autostart services start again with it. The person approves a specific command — kept
+// stop with the Host, and approved autostart services start again with it. Approval binds the effective launch settings and the code — kept
 // in the Host's kv, not in the folder the 调度 writes, and given only by POST …/approve, which neither a page's bridge nor
 // an MCP tool has. A process AMO did not start is never stopped: a port already taken is said, and that is all.
 
-// Old approvals only recorded a folder, so there is no evidence of which command the person saw.
-const okKey = (name: string) => `desk:service-command-ok:${name}`;
-const approval = (folder: string, command: string) => JSON.stringify({ folder: folder.toLowerCase(), command });
+// The service configuration and code snapshot are local, bound to the workbench folder.
+const okKey = (name: string) => `desk:service-approval:${name}`;
+const autoKey = (name: string) => `desk:service-autostart:${name}`;
+
+interface ApprovalRecord { folder: string; identity: ServiceIdentity }
+interface AutostartPreference { folder: string; declared: boolean; enabled: boolean }
+
+function jsonRecord<T>(value: string | undefined): T | undefined {
+  if (!value) return undefined;
+  try { return JSON.parse(value) as T; } catch { return undefined; }
+}
 /** What runs now ({ name: { pid, at } }), for the Host after one that was killed and left them running. */
 const RUNNING_KEY = "desk:services-running";
 
-const NAME = /^[a-z0-9-]+$/;
-const SCHEMA = 1;
 const LOG_MAX = 2 * 1024 * 1024;
 const LOG_TAIL_BYTES = 256 * 1024;
 
@@ -42,22 +48,6 @@ export interface ServiceTiming {
   portMs: number;
 }
 export const SERVICE_TIMING: ServiceTiming = { healthMs: 10_000, startingMs: 500, startMs: 30_000, backoffMs: [1_000, 5_000, 30_000, 300_000], windowMs: 600_000, crashes: 5, portMs: 2_000 };
-
-/** A service.json as read; `problem`: why it cannot be started. */
-interface Def {
-  name: string;
-  title: string;
-  brief: string;
-  command: string;
-  dir: string;
-  cwd: string;
-  port: number | null;
-  health: string | null;
-  autostart: boolean;
-  restart: "on-failure" | "never";
-  connect: string | null;
-  problem: string | null;
-}
 
 interface Run {
   child: ChildProcess;
@@ -96,59 +86,7 @@ export interface ServiceKeeperDeps {
   log(line: string): void;
 }
 
-const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
-const real = (p: string) => {
-  try {
-    return realpathSync(p);
-  } catch {
-    return resolve(p);
-  }
-};
 const stopped = { state: "stopped" as const, error: null };
-
-/** Reads 服务/<name>/service.json. Fields it does not know (第 4 步: version, source, remote, ops) are left alone. */
-export function readServiceDef(root: string, name: string): Def {
-  const dir = join(root, DESK_SERVICE_DIR, name);
-  const def: Def = { name, title: name, brief: "", command: "", dir, cwd: dir, port: null, health: null, autostart: false, restart: "on-failure", connect: null, problem: null };
-  const bad = (problem: string): Def => ({ ...def, problem });
-  let raw: Record<string, unknown>;
-  try {
-    const v = JSON.parse(readFileSync(join(dir, DESK_SERVICE_FILE), "utf8").replace(/^﻿/, "")) as unknown;
-    if (!v || typeof v !== "object" || Array.isArray(v)) return bad(`${DESK_SERVICE_FILE} 要是一个 JSON 对象`);
-    raw = v as Record<string, unknown>;
-  } catch (err) {
-    return bad(`${DESK_SERVICE_FILE} 读不了：${err instanceof Error ? err.message : String(err)}`);
-  }
-  def.title = text(raw.title) || name;
-  def.brief = text(raw.brief);
-  def.command = text(raw.command);
-  def.autostart = raw.autostart === true;
-  if (raw.schema !== undefined && raw.schema !== SCHEMA) return bad(typeof raw.schema === "number" && raw.schema > SCHEMA ? "说明文件的格式太新，更新 AMO" : `schema 要写 ${SCHEMA}`);
-  if (!NAME.test(name)) return bad(`文件夹名只能用小写字母、数字和 -：${name}`);
-  if (raw.name !== name) return bad(`name（${text(raw.name) || "没写"}）要和文件夹名 ${name} 一样`);
-  if (!within(real(dir), real(root))) return bad("这个文件夹是指到工作台外面的链接");
-  if (!def.command) return bad("没有写 command");
-  if (raw.port !== undefined && raw.port !== null) {
-    if (!Number.isInteger(raw.port) || (raw.port as number) < 1 || (raw.port as number) > 65535) return bad("port 要是 1–65535 的整数");
-    def.port = raw.port as number;
-  }
-  if (text(raw.health)) {
-    if (!text(raw.health).startsWith("/")) return bad("health 要是 / 开头的路径");
-    if (!def.port) return bad("写了 health 就要写 port");
-    def.health = text(raw.health);
-  }
-  if (raw.restart !== undefined && raw.restart !== "on-failure" && raw.restart !== "never") return bad('restart 只能是 "on-failure" 或 "never"');
-  if (raw.restart === "never") def.restart = "never";
-  def.cwd = resolve(dir, text(raw.cwd) || ".");
-  if (!within(def.cwd, dir) || !within(real(def.cwd), real(dir))) return bad("cwd 只能在这个服务的文件夹里");
-  if (!existsSync(def.cwd)) return bad(`cwd 不存在：${def.cwd}`);
-  if (text(raw.connect)) {
-    const file = resolve(dir, text(raw.connect));
-    if (!within(file, dir) || file === resolve(dir) || file.toLowerCase() === resolve(dir, DESK_SERVICE_FILE).toLowerCase()) return bad("connect 只能是这个服务的文件夹里的一个文件");
-    def.connect = file;
-  }
-  return def;
-}
 
 export class ServiceKeeper {
   timing: ServiceTiming = SERVICE_TIMING;
@@ -175,59 +113,96 @@ export class ServiceKeeper {
     this.say();
     void Promise.all([before, this.leftovers]).then(() => {
       if (this.active !== want) return;
-      for (const e of this.entries.values()) if (e.def.autostart && !e.def.problem && this.approved(e.def)) void this.launch(e).catch(() => undefined);
+      for (const e of this.entries.values()) if (this.autostarts(e.def) && !e.def.problem && this.approved(e.def)) void this.launch(e, true).catch(() => undefined);
     });
   }
 
-  /** Files of the folder changed: the service.json files are read again. What runs goes on as it was started. */
+  /** Refresh affected definitions and fingerprints. Running processes keep the version they started with. */
   reload(paths: string[]): void {
-    if (!this.active || !paths.some((p) => p === DESK_SERVICE_DIR || (p.startsWith(`${DESK_SERVICE_DIR}/`) && (p.split("/").length === 2 || p.endsWith(`/${DESK_SERVICE_FILE}`))))) return;
-    this.scan();
+    if (!this.active) return;
+    const changed = new Set(paths.filter((p) => p.startsWith(`${DESK_SERVICE_DIR}/`)).map((p) => p.split("/")[1]!));
+    if (paths.includes(DESK_SERVICE_DIR)) this.scan();
+    else if (changed.size) this.scan(changed);
+    else return;
     this.say();
   }
 
-  private scan(): void {
-    const root = this.active!;
-    let names: string[] = [];
-    try {
-      names = readdirSync(join(root, DESK_SERVICE_DIR)).filter((n) => existsSync(join(root, DESK_SERVICE_DIR, n, DESK_SERVICE_FILE)));
-    } catch {
-      // No 服务/ folder: no services.
-    }
+  private scan(changed?: ReadonlySet<string>): void {
+    const names = new Set(serviceNames(this.active!));
     for (const name of names) {
-      const def = readServiceDef(root, name);
+      if (changed && !changed.has(name)) continue;
+      const def = this.refreshDef(name);
       const e = this.entries.get(name);
       if (e) e.def = def;
       else this.entries.set(name, { def, run: null, idle: stopped, crashes: [], retry: null, starting: null, asked: 0 });
     }
     for (const [name, e] of this.entries) {
-      if (names.includes(name)) continue;
+      if (names.has(name)) continue;
       this.entries.delete(name);
       void this.halt(e);
     }
   }
 
+  private approvalOf(def: Def) {
+    if (!this.active || !def.identity || def.problem) return null;
+    const saved = jsonRecord<ApprovalRecord>(this.deps.store().getKv(okKey(def.name))?.value);
+    return approvalDetails(this.active, def.name, def.identity, saved?.folder === serviceFolderKey(this.active) ? saved.identity : undefined);
+  }
+
   private approved(def: Def): boolean {
-    return !!this.active && this.deps.store().getKv(okKey(def.name))?.value === approval(this.active, def.command);
+    const a = this.approvalOf(def);
+    return !!a && !a.first && !a.codeChanged && !a.fieldsChanged.length;
+  }
+
+  private autoPreference(name: string) {
+    return jsonRecord<AutostartPreference>(this.deps.store().getKv(autoKey(name))?.value);
+  }
+
+  private autostarts(def: Def): boolean {
+    const pref = this.autoPreference(def.name);
+    return pref && this.active && pref.folder === serviceFolderKey(this.active) && pref.declared === def.autostart ? pref.enabled : def.autostart;
+  }
+
+  /** The UI checkbox is a Host preference. It never rewrites an agent's service.json. */
+  setAutostart(name: string, enabled: unknown): DeskService {
+    if (typeof enabled !== "boolean") throw new HostError("bad_request", "自动启动设置无效");
+    const e = this.entry(name);
+    const def = this.checkedDef(e);
+    const store = this.deps.store();
+    if (enabled === def.autostart) store.deleteKv(autoKey(name));
+    else store.setKv(autoKey(name), JSON.stringify({ folder: serviceFolderKey(this.active!), declared: def.autostart, enabled }));
+    this.say();
+    return this.view(e, true);
+  }
+
+  private refreshDef(name: string): Def {
+    const root = this.active!;
+    const def = readServiceDef(root, name);
+    const pref = this.autoPreference(name);
+    if (!def.problem && pref?.folder === serviceFolderKey(root) && pref.declared !== def.autostart)
+      this.deps.store().deleteKv(autoKey(name));
+    return def;
   }
 
   private checkedDef(e: Entry): Def {
-    const def = e.def = readServiceDef(this.active!, e.def.name);
+    const def = e.def = this.refreshDef(e.def.name);
     if (def.problem) throw new HostError("conflict", `「${def.title}」起不来：${def.problem}`);
     return def;
   }
 
   private requireApproval(def: Def): void {
-    if (!this.approved(def)) throw new HostError("conflict", `「${def.title}」的当前命令还没有批准，请在 AMO 里确认`);
+    if (!this.approved(def)) throw new HostError("conflict", `「${def.title}」的当前配置或代码还没有批准，请在 AMO 里确认`);
   }
 
   private view(e: Entry, withToken: boolean): DeskService {
     const { def, run } = e;
-    const approved = this.approved(def);
+    const approval = this.approvalOf(def);
+    const approved = !!approval && !approval.first && !approval.codeChanged && !approval.fieldsChanged.length;
+    const autostart = this.autostarts(def);
     const port = run ? run.def.port : def.port;
     let { state, error } = run ?? e.idle;
     if (!run && def.problem) [state, error] = ["blocked", def.problem];
-    else if (!run && def.autostart && !approved) [state, error] = ["blocked", "等你批准"];
+    else if (!run && !approved && (autostart || (approval && !approval.first))) [state, error] = ["blocked", "等你批准"];
     return {
       name: def.name,
       title: def.title,
@@ -240,7 +215,8 @@ export class ServiceKeeper {
       where: "local",
       from: "",
       approved,
-      autostart: def.autostart,
+      autostart,
+      approval,
       command: def.command,
       cwd: def.cwd,
       log: this.logFile(def.name),
@@ -279,13 +255,22 @@ export class ServiceKeeper {
 
   // ---- approving, starting, stopping
 
+  /** Read fresh before displaying an approval, even if the watcher has not fired. */
+  inspect(name: string): DeskService {
+    const e = this.entry(name);
+    e.def = this.refreshDef(name);
+    this.say();
+    return this.view(e, true);
+  }
+
   /** The person's 「允许」, in AMO's own UI. */
-  approve(name: string, command: unknown): DeskService {
+  approve(name: string, revision: unknown): DeskService {
     const e = this.entry(name);
     try {
       const def = this.checkedDef(e);
-      if (def.command !== command) throw new HostError("conflict", "服务命令已改，请查看当前命令后再批准");
-      this.deps.store().setKv(okKey(name), approval(this.active!, def.command));
+      if (this.approvalOf(def)?.revision !== revision || typeof revision !== "string")
+        throw new HostError("conflict", "服务配置或代码已改，请查看当前版本后再批准");
+      this.deps.store().setKv(okKey(name), JSON.stringify({ folder: serviceFolderKey(this.active!), identity: def.identity }));
     } finally {
       this.say();
     }
@@ -328,21 +313,21 @@ export class ServiceKeeper {
   /** The 工作台 moved (the same one, elsewhere): what was approved in it stays approved. */
   repath(from: string, to: string): void {
     const store = this.deps.store();
-    let names: string[] = [];
-    try {
-      names = readdirSync(join(to, DESK_SERVICE_DIR));
-    } catch {
-      return;
-    }
-    for (const name of names) {
+    for (const name of serviceNames(to)) {
       const def = readServiceDef(to, name);
-      if (!def.problem && store.getKv(okKey(name))?.value === approval(resolve(from), def.command))
-        store.setKv(okKey(name), approval(resolve(to), def.command));
+      const saved = jsonRecord<ApprovalRecord>(store.getKv(okKey(name))?.value);
+      if (saved?.folder === serviceFolderKey(from)) {
+        // Keep history for the change explanation even if the moved code needs approval again.
+        store.setKv(okKey(name), JSON.stringify({ ...saved, folder: serviceFolderKey(to) }));
+      }
+      const pref = this.autoPreference(name);
+      if (!def.problem && pref?.folder === serviceFolderKey(from) && pref.declared === def.autostart)
+        store.setKv(autoKey(name), JSON.stringify({ ...pref, folder: serviceFolderKey(to) }));
     }
   }
 
-  private launch(e: Entry): Promise<void> {
-    e.starting ??= this.open(e).finally(() => {
+  private launch(e: Entry, autostart = false): Promise<void> {
+    e.starting ??= this.open(e, autostart).finally(() => {
       if (e.idle.state === "starting") e.idle = stopped;
       e.starting = null;
       this.say();
@@ -350,7 +335,7 @@ export class ServiceKeeper {
     return e.starting;
   }
 
-  private async open(e: Entry): Promise<void> {
+  private async open(e: Entry, autostart: boolean): Promise<void> {
     if (e.retry) clearTimeout(e.retry);
     e.retry = null;
     if (e.run) return;
@@ -368,8 +353,9 @@ export class ServiceKeeper {
     if (asked !== e.asked) throw new HostError("conflict", `「${def.title}」在启动时被停掉了`);
     // Port checks yield to the event loop. Re-read before spawning even if the watcher has not fired yet.
     const current = this.checkedDef(e);
+    if (current.port !== def.port) throw new HostError("conflict", "服务端口在启动期间改了，请重新确认后启动");
     this.requireApproval(current);
-    if (current.port !== def.port) throw new HostError("conflict", "服务端口在启动期间改了，请再启动一次");
+    if (autostart && !this.autostarts(current)) return;
     def = current;
     const token = randomBytes(24).toString("hex");
     const env = { ...withoutHostEnv(process.env), AMO_SERVICE_TOKEN: token, ...(def.port ? { AMO_SERVICE_PORT: String(def.port) } : {}) };
@@ -401,7 +387,7 @@ export class ServiceKeeper {
     this.noteRunning(run.def.name, null);
     // Killed with /F, a service cannot take its connect file away itself.
     try {
-      if (run.def.connect && lstatSync(run.def.connect).isFile()) rmSync(run.def.connect);
+      removeConnectFile(run.def);
     } catch {
       // None there.
     }
@@ -419,9 +405,9 @@ export class ServiceKeeper {
         e.idle = { state: "crashed", error: `${why}，${wait >= 60_000 ? `${Math.round(wait / 60_000)} 分钟` : `${Math.round(wait / 1000)} 秒`}后再起` };
         e.retry = setTimeout(() => {
           e.retry = null;
-          // Its service.json may have been broken meanwhile: the list says so, and the person starts it.
-          if (e.def.problem || !this.approved(e.def)) e.idle = { state: "crashed", error: why };
-          else void this.launch(e).catch(() => undefined);
+          // Read again inside launch, including edits that have not reached the watcher.
+          e.idle = { state: "crashed", error: why };
+          void this.launch(e).catch(() => undefined);
         }, wait);
         e.retry.unref?.();
       }

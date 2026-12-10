@@ -1006,7 +1006,8 @@ export interface HostRoutes
   "POST /api/desk/services/:name/stop": { req: void; res: import("./desk.js").DeskService };
   "POST /api/desk/services/:name/restart": { req: void; res: import("./desk.js").DeskService };
   /** The person's 「允许」 (once per name): only AMO's own UI calls it — no page's bridge and no MCP tool has it. */
-  "POST /api/desk/services/:name/approve": { req: { command: string }; res: import("./desk.js").DeskService };
+  "GET /api/desk/services/:name/approval": { req: void; res: import("./desk.js").DeskService };
+  "POST /api/desk/services/:name/approve": { req: { revision: string }; res: import("./desk.js").DeskService };
   /** ?tail=200: its last lines. */
   "PATCH /api/desk/services/:name/autostart": { req: { autostart: boolean }; res: import("./desk.js").DeskService };
   "GET /api/desk/services/:name/log": { req: void; res: import("./desk.js").DeskServiceLog };

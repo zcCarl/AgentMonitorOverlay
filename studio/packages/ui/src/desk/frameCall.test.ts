@@ -6,7 +6,7 @@ import { restrictedWindow } from "./windows/shell.js";
 // R3-17 (the user 12-04): a window's page outside the 工作台 folder, not given trust, reads and sends but cannot change the
 // 工作台 (amo.write) nor speak to the 调度 as the person (amo.say).
 
-const SERVICE: DeskService = { name: "data", title: "数据", brief: "", state: "running", error: null, problem: null, port: 47810, url: "http://127.0.0.1:47810", token: "secret", where: "local", from: "", approved: true, autostart: false, command: "node server.mjs", cwd: "D:\\desk\\服务\\data", log: "D:\\data\\logs\\data.log" };
+const SERVICE: DeskService = { name: "data", title: "数据", brief: "", state: "running", error: null, problem: null, port: 47810, url: "http://127.0.0.1:47810", token: "secret", where: "local", from: "", approved: true, approval: null, autostart: false, command: "node server.mjs", cwd: "D:\\desk\\服务\\data", log: "D:\\data\\logs\\data.log" };
 
 function target(): { calls: string[]; to: DeskCallTarget } {
   const calls: string[] = [];

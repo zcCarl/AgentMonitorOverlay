@@ -9,7 +9,7 @@ import { listenInStudioRange } from "@amo-studio/testkit";
 import { launchStudio, screenshot, type Studio } from "../support/studio.js";
 
 // 工作台服务 (R3-21 D, 2026-12-07, plans/done/desk-components.md): the page starts a service of a few lines with amo.services,
-// the person allows it in AMO's dialog (once per service), the page reaches it with the url and token it is given; the
+// the person approves its current settings and code in AMO's dialog, the page reaches it with the url and token it is given; the
 // 工作台's head has 「服务 1/2」 and its panel.
 
 let studio: Studio | undefined;
@@ -69,7 +69,7 @@ async function darkShot(name: string): Promise<void> {
   }
 }
 
-test("工作台服务: the page starts one, the person allows it once in AMO's dialog; 「服务 1/2」 and its panel start, stop, show the log and set 自动启动", async () => {
+test("工作台服务: the page starts one, the person approves its settings and code in AMO's dialog; 「服务 1/2」 and its panel start, stop, show the log and set 自动启动", async () => {
   const root = mkdtempSync(join(tmpdir(), "amo-studio-e2e-"));
   const folder = join(root, "AMO 工作台");
   studio = await launchStudio({ root, env: { AMO_STUDIO_DESK_DIR: folder } });
@@ -96,7 +96,7 @@ test("工作台服务: the page starts one, the person allows it once in AMO's d
     writeFileSync(join(folder, "服务", name, "service.json"), JSON.stringify({ schema: 1, name, ...more }, null, 2));
   };
   const data = { title: "工作台数据服务", brief: "把看板要的数据拼好放在内存里，页面一次取走", port, health: "/health" };
-  def("data", { ...data, command: "node server.mjs" });
+  def("data", { ...data, command: "node   server.mjs" });
   def("watch", { title: "盯打包机", brief: "每分钟看一次打包机", command: "node watch.mjs", autostart: true });
   const button = page.getByTestId("desk-services-open");
   await expect(button).toContainText("服务 0/2");
@@ -106,7 +106,10 @@ test("工作台服务: the page starts one, the person allows it once in AMO's d
   const f = await deskFrame();
   const ask = page.getByTestId("desk-service-approval");
   await f.locator("#go").click();
-  await expect(ask).toContainText("node server.mjs");
+  const commandText = ask.getByTestId("desk-service-command");
+  await expect(commandText).toHaveCSS("white-space", "pre-wrap");
+  expect(await commandText.textContent()).toBe("node   server.mjs");
+  await expect(ask.getByTestId("desk-service-fingerprint")).toHaveText(/^[a-f0-9]{64}$/);
   await expect(ask).toContainText(join(folder, "服务", "data"));
   await expect(ask).toContainText(String(port));
   await expect(page.getByTestId("desk-service-approval-yes")).toBeEnabled();
@@ -131,7 +134,7 @@ test("工作台服务: the page starts one, the person allows it once in AMO's d
   await darkShot("desk-services");
   await row.getByTestId("desk-service-autostart").click();
   await expect(row.getByTestId("desk-service-autostart")).toBeChecked();
-  expect(JSON.parse(readFileSync(join(folder, "服务", "data", "service.json"), "utf8"))).toEqual({ schema: 1, name: "data", ...data, command: "node server.mjs", autostart: true });
+  expect(JSON.parse(readFileSync(join(folder, "服务", "data", "service.json"), "utf8"))).toEqual({ schema: 1, name: "data", ...data, command: "node   server.mjs" });
   await row.getByTestId("desk-service-stop").click();
   await expect(row.getByTestId("desk-service-state")).toHaveText("○ 停着");
   await page.keyboard.press("Escape");
@@ -143,8 +146,25 @@ test("工作台服务: the page starts one, the person allows it once in AMO's d
   await expect.poll(async () => (await studio!.api<DeskService[]>("GET", "/api/desk/services")).find((s) => s.name === "data")?.command).toBe("node server.mjs 第二版");
   await f.locator("#go").click();
   await expect(ask).toContainText("node server.mjs 第二版");
+  await expect(ask.getByTestId("desk-service-approval-changes")).toHaveText("与上次批准相比，命令有变动。");
   await darkShot("desk-service-command-changed");
   await page.getByTestId("desk-service-approval-yes").click();
   await expect(f.locator("#out")).toHaveText("拿到：第二版");
   await expect(ask).toHaveCount(0);
+
+  // Restart via REST must reject a changed command without stopping the current process.
+  def("data", { ...data, command: "node server.mjs 更新中" });
+  await expect(studio.api("POST", "/api/desk/services/data/restart")).rejects.toThrow(/还没有批准/);
+  expect(await studio.api("GET", "/api/desk/services/data/approval")).toMatchObject({ approved: false, state: "running" });
+
+  // Restore the approved configuration, then edit only the script and approve it through the panel.
+  def("data", { ...data, command: "node server.mjs 第二版" });
+  writeFileSync(join(folder, "服务", "data", "server.mjs"), SERVER.replace('res.statusCode === 403 ? "要口令" : process.argv[2] ?? "第一版"', 'res.statusCode === 403 ? "要口令" : "仅代码新版"'));
+  await button.click();
+  await row.getByTestId("desk-service-allow").click();
+  await expect(ask.getByTestId("desk-service-approval-changes")).toHaveText("与上次批准相比，代码有变动。");
+  await expect(ask.getByTestId("desk-service-approval-yes")).toBeEnabled();
+  await darkShot("desk-service-code-changed");
+  await page.getByTestId("desk-service-approval-yes").click();
+  await expect(f.locator("#out")).toHaveText("拿到：仅代码新版");
 });

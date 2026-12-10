@@ -111,6 +111,18 @@ export const DESK_SERVICE_FILE = "service.json";
 /** blocked: waits for the person's approval, its port is taken, or its service.json cannot be used (`error` says which). */
 export type DeskServiceState = "stopped" | "starting" | "running" | "unhealthy" | "crashed" | "blocked";
 
+export type DeskServiceApprovalField = "command" | "cwd" | "port" | "connect";
+
+export interface DeskServiceApproval {
+  revision: string;
+  fingerprint: string;
+  port: number | null;
+  connect: string | null;
+  first: boolean;
+  fieldsChanged: DeskServiceApprovalField[];
+  codeChanged: boolean;
+}
+
 export interface DeskService {
   /** Its folder's name, and its id. */
   name: string;
@@ -128,8 +140,9 @@ export interface DeskService {
   /** 第 4 步: remote services and where one was installed from; now always local and "". */
   where: "local";
   from: string;
-  /** The person allowed it (once, by its name). */
+  /** Whether the current launch settings and code match the person’s approval. */
   approved: boolean;
+  approval: DeskServiceApproval | null;
   autostart: boolean;
   command: string;
   cwd: string;
