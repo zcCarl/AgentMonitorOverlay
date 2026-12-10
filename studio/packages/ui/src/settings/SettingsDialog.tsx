@@ -240,7 +240,7 @@ export function SettingsDialog({ link, state, settings, page: startPage, onClose
             )}
 
             {page === "models" && <ModelsPage link={link} settings={settings} />}
-            {page === "subsession" && <SubsessionPage link={link} settings={settings} />}
+            {page === "subsession" && <SubsessionPage link={link} settings={settings} onGovernance={() => setPage("experimental")} />}
             {page === "quota" && <QuotaPage link={link} settings={settings} />}
             {page === "stats" && <StatsPage link={link} />}
 
@@ -273,7 +273,7 @@ export function SettingsDialog({ link, state, settings, page: startPage, onClose
             {page === "features" && <FeaturesSection link={link} disabled={settings?.disabledFeatures ?? []} teamAutoSend={settings?.teamAutoSend ?? false} shellHelp={settings?.shellHelp ?? true} />}
             {page === "experimental" && (
               <>
-                <ExperimentalSection link={link} state={state} on={settings?.experimentalFeatures ?? []} />
+                <ExperimentalSection link={link} state={state} settings={settings} on={settings?.experimentalFeatures ?? []} />
                 <DevUiSection link={link} dir={settings?.devUiDir ?? null} />
               </>
             )}

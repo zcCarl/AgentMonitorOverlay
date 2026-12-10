@@ -23,7 +23,7 @@ const GRAPH: Record<string, string[]> = {
   collab: ["sessions"],
   config: ["claudeaccounts", "scratchpad"],
   datamgmt: ["attachments", "projects"],
-  desk: ["canvas", "config", "projects", "sessions", "tasks"],
+  desk: ["channels", "model-selection", "canvas", "config", "projects", "sessions", "tasks"],
   duty: ["sessions", "tasks"],
   fastshell: ["config"],
   gitreview: ["projects", "remote", "sessions"],
@@ -37,9 +37,11 @@ const GRAPH: Record<string, string[]> = {
   retention: ["config", "datamgmt", "duty", "sessions", "tasks", "teamrelay"],
   review: ["sessions"],
   scratchpad: ["attachments"],
-  sessions: ["attachments", "collab", "config", "fastshell", "mcp", "remote", "review", "tasks"],
-  taskplans: ["canvas", "collab", "sessions", "tasks"],
-  tasks: ["canvas", "config", "mcp", "remote", "sessions"],
+  "model-selection": ["channels", "config"],
+  stats: ["claudeaccounts"],
+  sessions: ["channels", "context", "model-selection", "attachments", "collab", "config", "fastshell", "mcp", "remote", "review", "tasks"],
+  taskplans: ["channels", "model-selection", "canvas", "collab", "sessions", "tasks"],
+  tasks: ["channels", "model-selection", "canvas", "config", "mcp", "remote", "sessions"],
   // 协作 (2026-11-23): 转到我的会话 may start a new task's session.
   teamrelay: ["attachments", "config", "sessions", "tasks"],
   topics: ["tasks"],
@@ -82,7 +84,7 @@ const text = new Map(files.map((f) => [f, readFileSync(f, "utf8")]));
 /** HostService field → the folder of its feature (service.ts `readonly x: XFeature = new XFeature(this)`). */
 function featureFolders(): Map<string, string> {
   const classFolder = new Map<string, string>();
-  for (const f of files) for (const m of text.get(f)!.matchAll(/export class (\w+) extends (?:Feature|DeskFiles|SessionTerminals)\b/g)) classFolder.set(m[1]!, folderOf(f)!);
+  for (const f of files) for (const m of text.get(f)!.matchAll(/export class (\w+) extends (?:Feature|DeskFiles|SessionTerminals|SessionPeerModels)\b/g)) classFolder.set(m[1]!, folderOf(f)!);
   const out = new Map<string, string>();
   for (const m of readFileSync(join(SRC, "service.ts"), "utf8").matchAll(/readonly (\w+): (\w+) = new \w+\(this\)/g)) {
     const folder = classFolder.get(m[2]!);

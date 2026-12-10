@@ -1,3 +1,6 @@
+import type { UsageRecoveryPreview, GovernanceUsageRow, PromptFootprintResponse } from "./governance-usage.js";
+import type { AgentSelectionPolicy } from "./agent-selection.js";
+import type { SelectionCatalog } from "./agent-selection.js";
 // Host API: REST requests/responses and the WS event stream. Host listens on 127.0.0.1 only.
 import type { AccountUsage, Annotation, FolderAccessStatus, CanvasDoc, ChecklistItem, ScheduleProposal, DecisionRequest, Id, MailMessage, MailRecipient, ModelProfile, TaskNote, TodoItem, Session, SessionItem, SessionOptions, Task, TaskColumn, TaskPlan, PlannedTask, Relay, Timestamp, Topic, TurnState, TopicDoc, Workspace } from "./entities.js";
 import type { TaskIssueSource } from "./entities.js";
@@ -190,6 +193,9 @@ export interface PermissionOption {
 
 /** What a profile offers: its models (with efforts) and its permission settings. */
 export interface ProfileChoices {
+  /** False only when discovery failed and the list is a fallback, not verified account capability. */
+  verified?: boolean;
+  sourceNote?: string;
   profileId: Id;
   models: ModelOption[];
   permissions: PermissionOption[];
@@ -288,7 +294,7 @@ export const OPTIONAL_FEATURES: readonly { id: OptionalFeature; label: string; h
  * 设置 → 测试功能 (2026-11-01, the user: 设置里加个测试功能页，这个功能加个开关): features still being tried out. The
  * opposite of OPTIONAL_FEATURES: off until the person turns one on, and the settings list the ones turned on.
  */
-export type ExperimentalFeature = "panorama" | "tracks" | "typing-hold" | "whiteboard" | "review-progress" | "desk" | "fastshell";
+export type ExperimentalFeature = "panorama" | "tracks" | "typing-hold" | "whiteboard" | "review-progress" | "desk" | "fastshell" | "agent-governance";
 
 /**
  * `dev` (2026-11-09, the user: 给测试功能全景加一个开发中的标记): still being built, shown as 「开发中」 beside its name —
@@ -308,6 +314,7 @@ export const EXPERIMENTAL_FEATURES: readonly {
   /** What the feature has once it is on, with no switch of its own: said on its own page. */
   has?: readonly { label: string; hint: string }[];
 }[] = [
+  { id: "agent-governance", label: "AI 自主选型与额度优化", hint: "让 AI 按任务选择型号、复用会话、精简上下文，并在派活前检查额度、完整记录用量。关闭不打断当前工作或删除记录；工具加载变化在安全重连时生效。", has: [{ label: "自主选型与会话复用", hint: "你指定的型号优先；AI 自选时根据任务决定，默认 high。" }, { label: "上下文与额度", hint: "按需工具、阶段压缩、中断计量和派活前额度提醒。" }] },
   {
     id: "fastshell",
     label: "快速命令",
@@ -453,6 +460,7 @@ export interface StudioSettings {
   navSections: NavSection[];
   /** 设置 → 子会话 (2026-10-26): notes on models as sub-sessions, for the main model. */
   subsessionNotes: SubsessionNote[];
+  agentSelection?: AgentSelectionPolicy;
   /** 自动归档 (R4-19): what it took, for the task list's 撤销; null or absent: nothing to show. */
   autoArchived?: AutoArchived | null;
 }
@@ -801,6 +809,11 @@ export interface HostRoutes
   "POST /api/workspaces/:id/archive": { req: void; res: { workspace: Workspace; tasks: Task[] } };
   /** Restores the project and the tasks that were archived with it. */
   "POST /api/workspaces/:id/unarchive": { req: void; res: { workspace: Workspace; tasks: Task[] } };
+  "POST /api/stats/claude-recovery/preview": { req: { from: string; to: string }; res: UsageRecoveryPreview };
+  "POST /api/stats/claude-recovery/apply": { req: { previewId: string }; res: { changed: number; unchanged: number } };
+  "GET /api/stats/governance": { req: void; res: GovernanceUsageRow[] };
+  "GET /api/sessions/:id/context-footprint": { req: void; res: PromptFootprintResponse };
+  "GET /api/sessions/:id/model-catalog": { req: void; res: SelectionCatalog };
   "GET /api/settings": { req: void; res: StudioSettings };
   /** The Claude Code that Claude sessions run on (2026-10-24). */
   "GET /api/claude-code": { req: void; res: ClaudeCodeStatus };
@@ -877,7 +890,7 @@ export interface HostRoutes
   /** The file itself; also accepts `?token=` so an <img> can load it. */
   "GET /api/attachments/:id": { req: void; res: Blob };
   /** `commonDir`: moves the common space to this folder (created if missing; it must not be a registered project). */
-  "PUT /api/settings": { req: { commonDir?: string; devUiDir?: string | null; presets?: SessionPreset[]; disabledFeatures?: OptionalFeature[]; experimentalFeatures?: ExperimentalFeature[]; teamAutoSend?: boolean; shellHelp?: boolean; scratchpadShortcut?: string; modelPrefs?: Record<string, ModelPrefs | null>; scratchpadSafeNewlines?: boolean; quotaDisplay?: Record<string, QuotaDisplay | null>; quickModels?: QuickModel[]; autoCompactTokens?: number | null; autoCompactProfiles?: Record<string, AutoCompactChoice | null>; projectGroups?: Array<Omit<ProjectGroup, "id"> & { id?: Id }>; topicGroups?: Array<Omit<TopicGroup, "id"> & { id?: Id }>; /** R5-10: all three, in order. */ navSections?: NavSection[]; pinnedTasks?: Id[]; subsessionNotes?: SubsessionNote[] }; res: StudioSettings };
+  "PUT /api/settings": { req: { commonDir?: string; devUiDir?: string | null; presets?: SessionPreset[]; disabledFeatures?: OptionalFeature[]; experimentalFeatures?: ExperimentalFeature[]; teamAutoSend?: boolean; shellHelp?: boolean; scratchpadShortcut?: string; modelPrefs?: Record<string, ModelPrefs | null>; scratchpadSafeNewlines?: boolean; quotaDisplay?: Record<string, QuotaDisplay | null>; quickModels?: QuickModel[]; autoCompactTokens?: number | null; autoCompactProfiles?: Record<string, AutoCompactChoice | null>; projectGroups?: Array<Omit<ProjectGroup, "id"> & { id?: Id }>; topicGroups?: Array<Omit<TopicGroup, "id"> & { id?: Id }>; /** R5-10: all three, in order. */ navSections?: NavSection[]; pinnedTasks?: Id[]; subsessionNotes?: SubsessionNote[]; agentSelection?: AgentSelectionPolicy }; res: StudioSettings };
   /** Models (with reasoning efforts) and permission settings of a profile, asked from its CLI. */
   "GET /api/profiles/:id/choices": { req: void; res: ProfileChoices };
   "GET /api/credentials": { req: void; res: CredentialStatus[] };

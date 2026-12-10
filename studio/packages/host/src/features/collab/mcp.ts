@@ -1,3 +1,4 @@
+import { digestSchema, digestText } from "../context/reports.js";
 import { z } from "zod";
 import type { Id, MailRecipient } from "@amo-studio/protocol";
 import { HostError } from "../../core/shared.js";
@@ -19,12 +20,13 @@ export function collabTools({ service, caller, ownTask }: ToolContext): AmoTool[
       name: "handoff_submit",
       title: "提交交接",
       description: "Submit a handoff summary for your own AMO task: what is done, what is left, where the relevant files are, and anything the next session must know.",
-      inputSchema: { summary: z.string(), stuck: z.boolean().optional() },
+      inputSchema: { summary: z.string(), digest: digestSchema.optional(), stuck: z.boolean().optional() },
       readOnly: false,
       autoApprove: true,
       run: (args) => writeAsync(caller, async (c) => {
         const stuck = args.stuck === true;
-        const { note, woke } = await service.collab.handoff(c.sessionId, args.summary, stuck);
+        const summary = args.digest ? `${digestText(digestSchema.parse(args.digest))}\n${args.summary}` : args.summary;
+        const { note, woke } = await service.collab.handoff(c.sessionId, summary, stuck);
         service.desk.noteHandoff(c.sessionId, note.text, stuck, woke);
         return note;
       }),

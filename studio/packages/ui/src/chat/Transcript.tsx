@@ -1,3 +1,4 @@
+import { SelectionReceipt } from "./SelectionReceipt.js";
 import { type ReactNode, createContext, memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Annotation, ApprovalDecision, ModelProfile, Session, SessionItem, TurnUsage } from "@amo-studio/protocol";
 import { inTurn, messageOrigin, splitAnnotationRefs, splitRoleUpdate } from "@amo-studio/protocol";
@@ -94,6 +95,7 @@ function TranscriptBody(props: TranscriptProps) {
   const fork = useMemo(() => ({ onFork: props.onFork, claude, ...(props.forkOff ? { off: props.forkOff } : {}) }), [props.onFork, claude, props.forkOff]);
   return (
     <ForkContext.Provider value={fork}>
+      {props.session?.options.governance && <SelectionReceipt receipt={props.session.options.governance.receipt} />}
       <TranscriptInner {...props} />
     </ForkContext.Provider>
   );

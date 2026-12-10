@@ -1,3 +1,8 @@
+import { recordPromptPart } from "../context/diagnostics.js";
+import { governanceEnabled } from "../model-selection/policy.js";
+import { contextCompacting } from "../context/policy.js";
+import { requestStageCompact } from "../context/policy.js";
+import { reportPreview } from "../context/reports.js";
 import { inTurn, type Id, type MessageOrigin, type Session, type SessionItem } from "@amo-studio/protocol";
 import { newId, type SessionItemInput } from "../../store/store.js";
 import { Feature, type FeatureHost } from "../../core/feature.js";
@@ -8,6 +13,7 @@ const PERSON_SHOWN = 8;
 const PERSON_LINE_MAX = 600;
 const REPORT_MAX = 4000;
 import { HostError, isRemoteCopy } from "../../core/shared.js";
+import { assertDelegationAccepted, delegationStatus } from "./delegation-delivery.js";
 
 // 会话收件箱 (2026-11-04, plans/done/message-delivery.md): messages from agents and from Studio itself — a 中转 reply, 值守
 // going on in a session, 传话 (task_message), a forwarded mail, session_send, session_start's report — go into the
@@ -20,6 +26,7 @@ import { HostError, isRemoteCopy } from "../../core/shared.js";
 // restart goes on sending. One that cannot go in becomes 没送到 with a line saying why (重新发送 tries again); an
 // archived session's become 没送到 too. A copy of a remote session is not held here: its rows are the other computer's.
 
+const GOVERNANCE_PAUSED_KEY = "governance:paused:";
 const INBOX_KEY = "sessions.inbox";
 /** session_send's queue before the inbox (2026-11-01..11-04): session id → texts. Moved into the inbox at start. */
 const PEER_QUEUE_KEY = "sessions.peer-queue";
@@ -94,9 +101,12 @@ export class SessionInbox extends Feature<"collab"> {
     return this.store.findItems(s.id, "user").filter((u) => u.createdAt <= last.createdAt).at(-1)?.seq ?? 0;
   }
 
-  reportHandoff(sessionId: Id, summary: string, stuck: boolean): boolean {
+  reportHandoff(sessionId: Id, summary: string, stuck: boolean, ref?:string): boolean {
+    requestStageCompact(this.store,sessionId,ref??summary.slice(0,100));
+    this.sessions.scheduleCompact(sessionId);
     const s = this.store.getSession(sessionId);
     if (!s?.reportTo || s.archivedAt || isRemoteCopy(s) || (!stuck && reportWhenFor(this.store, s.id) !== "handoff")) return false;
+    if(ref&&governanceEnabled(this.store))summary=reportPreview(summary,undefined,ref).text;
     const text = `【你开的会话「${s.title || "未命名会话"}」（${s.id}）${stuck ? "卡住了" : "交接了"}】\n${summary}${memberOfLead(this.store, s.id, s.reportTo) ? this.personSince(s) : ""}`;
     this.put(s.reportTo, text, { kind: "report", from: s.title || "未命名会话", sessionId: s.id, state: stuck ? "failed" : "done" }).catch(() => undefined);
     return true;
@@ -121,7 +131,7 @@ export class SessionInbox extends Feature<"collab"> {
       const mailed = this.store.listMail({ sessionId: to }).some((m) => m.fromSessionId === s.id && m.createdAt >= turn.startedAt);
       const [last] = this.store.findItems(s.id, "agent", {}, { newest: true, limit: 1 });
       const reply = last && last.type === "agent" && last.createdAt >= turn.startedAt ? last.markdown.trim() : "";
-      const excerpt = reply.length > REPORT_MAX ? `${reply.slice(0, REPORT_MAX)}…（后面省略；完整的用 session_tree 或打开会话看）` : reply;
+      const excerpt = governanceEnabled(this.store)&&last?reportPreview(reply,undefined,`item:${last.id}`).text:reply.length > REPORT_MAX ? `${reply.slice(0, REPORT_MAX)}…（后面省略；完整的用 session_tree 或打开会话看）` : reply;
       text = mailed ? `【你开的会话${name}这一轮做完了，它已经用留言把结果发给你】` : `【你开的会话${name}这一轮做完了】\n${excerpt || "（它没有回复文字）"}`;
     }
     // Into the caller's inbox (2026-11-04): it goes in once the caller is free, rather than into its running turn.
@@ -161,6 +171,7 @@ export class SessionInbox extends Feature<"collab"> {
   /** 停止 by the person: hold what comes until they write again. */
   pause(sessionId: Id): void {
     this.paused.add(sessionId);
+    if(governanceEnabled(this.store)) this.store.setKv(GOVERNANCE_PAUSED_KEY+sessionId,"1");
     this.told.delete(sessionId);
     if (this.held(sessionId).length) this.tellPaused(sessionId);
   }
@@ -168,7 +179,9 @@ export class SessionInbox extends Feature<"collab"> {
   /** The person wrote again: what is held goes in now, with their message (queued or steered as theirs would be). */
   resume(sessionId: Id): void {
     const typed = this.stopTyping(sessionId);
-    if (!this.paused.delete(sessionId) && !typed) return;
+    const persisted=this.store.getKv(GOVERNANCE_PAUSED_KEY+sessionId)?.value === "1";
+    if(persisted)this.store.deleteKv(GOVERNANCE_PAUSED_KEY+sessionId);
+    if (!this.paused.delete(sessionId) && !typed && !persisted) return;
     this.told.delete(sessionId);
     void this.flush(sessionId, true).catch(() => undefined);
   }
@@ -213,7 +226,7 @@ export class SessionInbox extends Feature<"collab"> {
    * when it is. `delivered`: it went in now; `waiting`: how many of the session's are still held. `origin` (2026-11-15,
    * plans/collab-framework.md): who it is from, kept on the row — the conversation shows it as theirs, not the person's.
    */
-  async put(sessionId: Id, text: string, origin?: MessageOrigin): Promise<{ delivered: boolean; waiting: number }> {
+  async put(sessionId: Id, text: string, origin?: MessageOrigin, itemId?: Id): Promise<{ delivered: boolean; waiting: number }> {
     const s = this.requireSession(sessionId);
     if (s.archivedAt || s.writer === "archived") throw new HostError("read_only", "这个会话已归档，不能再往里发消息");
     if (s.kind === "sub") throw new HostError("read_only", "子 agent 不能单独接收消息");
@@ -222,19 +235,28 @@ export class SessionInbox extends Feature<"collab"> {
       await this.sessions.sendMessage(sessionId, text);
       return { delivered: true, waiting: 0 };
     }
+    if(itemId)await this.flushing.get(sessionId);
     const item = await this.sessions.lock.withLock(sessionId, async () => {
-      const current = this.requireSession(sessionId);
-      if (current.archivedAt || current.writer === "archived") throw new HostError("read_only", "这个会话已归档，不能再往里发消息");
-      const role = this.sessions.roleUpdate(sessionId);
-      const row = this.append(current, this.sessions.withRole(text, role.lines), origin);
-      role.told();
-      this.remember(sessionId);
-      if (this.paused.has(sessionId)) this.tellPaused(sessionId);
+      const current=this.requireSession(sessionId);
+      if(current.archivedAt||current.writer==="archived")throw new HostError("read_only","这个会话已归档，不能再往里发消息");
+      const prior=itemId?this.store.getItem(itemId):undefined;
+      if(prior){
+        if(prior.sessionId!==sessionId||prior.type!=="user")throw new HostError("conflict","派活消息 ID 已被其他会话使用。");
+        if(delegationStatus(prior)==="not-sent"){
+          const retry=this.store.replaceItem({...prior,delivery:"held",delegationDelivery:undefined});
+          this.publish({type:"item.updated",item:retry});this.remember(sessionId);return retry;
+        }
+        assertDelegationAccepted(prior);return prior;
+      }
+      const role=this.sessions.roleUpdate(sessionId),message=this.sessions.withRole(text,role.lines);
+      const row=this.append(current,message,origin,itemId);role.told();
+      if(governanceEnabled(this.store))recordPromptPart(this.store,sessionId,"首条消息（含委派前缀）",message);
+      this.remember(sessionId);if(this.isPaused(sessionId))this.tellPaused(sessionId);
       return row;
     });
     await this.flush(sessionId);
     const now = this.store.getItem(item.id);
-    return { delivered: !(now?.type === "user" && now.delivery === "held"), waiting: this.held(sessionId).length };
+    return { delivered: itemId?assertDelegationAccepted(now)==="delivered":governanceEnabled(this.store)?now?.type==="user"&&!now.delivery:!(now?.type==="user"&&now.delivery==="held"), waiting: this.held(sessionId).length };
   }
 
   /** 立即发送 on a held row: it goes now — into the running turn as the person's would, which then gives way to it. */
@@ -255,7 +277,7 @@ export class SessionInbox extends Feature<"collab"> {
 
   /** The person stopped it and has not written since (协作 counts its agent 等主人 then, 2026-11-23). */
   isPaused(sessionId: Id): boolean {
-    return this.paused.has(sessionId);
+    return this.paused.has(sessionId) || this.store.getKv(GOVERNANCE_PAUSED_KEY+sessionId)?.value === "1";
   }
 
   /** The session's held rows, oldest first. */
@@ -292,7 +314,7 @@ export class SessionInbox extends Feature<"collab"> {
       for (const it of held) this.mark(it.id, "unsent");
       return this.forget(sessionId);
     }
-    if (this.paused.has(sessionId)) return;
+    if (this.isPaused(sessionId) || contextCompacting(this.store,sessionId)) return;
     // The person is writing here: with their message (resume), or once the box has been still (typed's timer).
     if (this.typing.has(sessionId) && !withTurn) return;
     if (!free(s) && !(withTurn && s.status === "running" && writable(s))) return;
@@ -306,19 +328,43 @@ export class SessionInbox extends Feature<"collab"> {
     for (const it of held) {
       const current = this.store.getItem(it.id);
       if (current?.type !== "user" || current.delivery !== "held") continue;
+      const durable=it.id.startsWith("i-delegation-");
+      if(durable&&(current.delegationDelivery==="sending"||current.delegationDelivery==="unknown"))continue;
       if (before !== null) await this.turnSeen(sessionId, before);
+      if(this.isPaused(sessionId) || contextCompacting(this.store,sessionId)) return;
+      const liveSession=this.store.getSession(sessionId);
+      if(!liveSession || liveSession.archivedAt) return;
       before = current.seq;
       try {
+        const sender=current.origin?.kind==="send"?current.origin.sessionId:undefined;
+        const senderBefore=sender?this.store.getSession(sender):undefined;
+        if(governanceEnabled(this.store)&&current.origin?.kind==="send"&&current.origin.sessionId)await this.sessions.preflightContinuation(current.origin.sessionId,liveSession,it.id);
+        // The person can stop/archive/withdraw while quota or model metadata is being read.
+        // No asynchronous boundary is allowed between these checks and beginning the actual send.
+        const ready=this.store.getSession(sessionId),latest=this.store.getItem(it.id);
+        if(this.isPaused(sessionId)||contextCompacting(this.store,sessionId)||this.typing.has(sessionId)&&!withTurn)return;
+        if(!ready||ready.archivedAt||ready.writer==="archived"){this.mark(it.id,"unsent");return this.forget(sessionId);}
+        if(latest?.type!=="user"||latest.delivery!=="held")continue;
+        if(!free(ready)&&!(withTurn&&ready.status==="running"&&writable(ready)))return;
+        const senderAfter=sender?this.store.getSession(sender):undefined;
+        if(sender&&(!senderAfter||senderAfter.archivedAt)){this.mark(it.id,"unsent");continue;}
+        if(JSON.stringify(ready.options)!==JSON.stringify(liveSession.options)||JSON.stringify(senderBefore?.options)!==JSON.stringify(senderAfter?.options)){this.again.add(sessionId);return;}
         // Set before sending: the runtime keeps the item's other fields when it changes its delivery.
-        if (behindPerson) this.publish({ type: "item.updated", item: this.store.replaceItem({ ...current, withPerson: true }) });
+        if (behindPerson) this.publish({ type: "item.updated", item: this.store.replaceItem({ ...latest, withPerson: true }) });
+        if(durable)this.store.replaceItem({...this.store.getItem(it.id)!,delegationDelivery:"sending"} as SessionItem);
         await this.sessions.resendLocked(sessionId, it.id);
-        const sent = this.store.getItem(it.id);
-        if (sent?.type === "user" && sent.delivery === "unsent") {
-          this.again.delete(sessionId);
-          this.againWithTurn.delete(sessionId);
-          break;
+        if(durable){const sent=this.store.getItem(it.id);if(sent?.type==="user")this.store.replaceItem({...sent,delegationDelivery:undefined});}
+        const sent=this.store.getItem(it.id);
+        if(sent?.type==="user"&&sent.delivery==="unsent"){
+          this.again.delete(sessionId);this.againWithTurn.delete(sessionId);break;
         }
       } catch (err) {
+        if(durable){
+          const failed=this.store.getItem(it.id);
+          const handoff=this.store.findItems(sessionId,"handoff").reverse().find(i=>i.type==="handoff"&&this.store.getSessionHandoff(i.handoffId)?.inputItemId===it.id);
+          const knownRejected=handoff?.type==="handoff"&&handoff.phase==="failed"||!!err&&typeof err==="object"&&"handoffNotSubmitted" in err&&err.handoffNotSubmitted===true;
+          if(failed?.type==="user")this.store.replaceItem({...failed,delegationDelivery:knownRejected||failed.delivery==="held"?"not-sent":"unknown"});
+        }
         this.mark(it.id, "unsent");
         const why = err instanceof Error ? err.message : String(err);
         this.publish({ type: "item.appended", item: this.store.appendItem(this.row(s, { type: "notice", level: "warning", message: `这条消息没能送进会话：${why}。可以点它下面的「重新发送」再试。` }, "inbox/failed")) });
@@ -346,8 +392,8 @@ export class SessionInbox extends Feature<"collab"> {
     }
   }
 
-  private append(s: Session, text: string, origin?: MessageOrigin): SessionItem {
-    const item = this.store.appendItem(this.row(s, { type: "user", text, delivery: "held", ...(origin ? { origin } : {}) }, "user/inbox"));
+  private append(s: Session, text: string, origin?: MessageOrigin, itemId?: Id): SessionItem {
+    const item = this.store.appendItem({ ...this.row(s, { type: "user", text, delivery: "held", ...(origin ? { origin } : {}) }, "user/inbox"), ...(itemId ? { id: itemId } : {}) });
     this.publish({ type: "item.appended", item });
     return item;
   }

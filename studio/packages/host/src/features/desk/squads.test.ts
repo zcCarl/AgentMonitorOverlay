@@ -17,6 +17,7 @@ import { readMembers, readSquads, squadCard, squadLedBy, startingLeads, writeSqu
 import { recordRole, roleUpdate } from "../../core/role.js";
 import { newId } from "../../store/store.js";
 import { parseTemplate, SEED_TEMPLATES } from "./templates.js";
+import { catalogFor } from "../model-selection/catalog.js";
 
 // 小队 (R3-4 第一批, 2026-12-03, plans/desk-squads.md): templates in the 工作台, a 小队's 领队 and what it may call (A2),
 // its 队员 and when they wake it (A3), the reports and _amo/squads.json — only while 测试功能 「工作台」 is on.
@@ -99,6 +100,27 @@ describe("小队模板", () => {
 });
 
 describe("小队", () => {
+  it("resumes a registered governance squad whose first message was not stored, and validates request content",async()=>{
+    const {dispatch}=await ready();
+    service.config.updateSettings({experimentalFeatures:["desk","agent-governance"]});
+    store.updateSession(dispatch.id,{options:{...dispatch.options,governanceReady:true}});
+    const catalog=await catalogFor(service,dispatch.id,{});
+    const candidate=catalog.candidates.find(c=>c.profileId==="p-ds")!;
+    const input={template:"通用小队",name:"review recovery",project:alpha.id,text:"first job",selection:{requestId:"squad-recovery",catalogId:catalog.id,tier:"B",profileId:candidate.profileId,model:candidate.model,reason:"test",newSessionReason:"first squad"}};
+    const put=vi.spyOn(service.sessions.inbox,"put").mockRejectedValueOnce(new Error("crash before first inbox row"));
+    try{
+      await expect(service.desk.startSquad(dispatch.id,input)).rejects.toThrow(/crash/);
+      expect(readSquads(store)).toHaveLength(1);
+      const first=readSquads(store)[0]!;
+      expect(userTexts(first.leadSessionId)).toHaveLength(0);
+      const retried=await service.desk.startSquad(dispatch.id,input);
+      expect(retried.session.id).toBe(first.leadSessionId);
+      expect(userTexts(first.leadSessionId)).toHaveLength(1);
+      await expect(service.desk.startSquad(dispatch.id,{...input,text:"other job"})).rejects.toThrow(/requestId/);
+      await expect(service.desk.startSquad(dispatch.id,{...input,name:"other name"})).rejects.toThrow(/requestId/);
+      expect(readSquads(store)).toHaveLength(1);
+    }finally{put.mockRestore();}
+  });
   it("makes a session already there the 领队: its card says so, it is listed only what it was given, the 调度 changes that", async () => {
     const { dispatch, folder } = await ready();
     const lead = await service.tasks.addSession(work.id, { profileId: "p-ds" });

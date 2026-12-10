@@ -505,7 +505,7 @@ export class ClaudeRuntime extends RuntimeBase implements SessionRuntimeApi {
       return { ...base, models: await this.askModelsFor(profile, cacheKey), source: "cli" };
     } catch (err) {
       this.emit("log", `could not ask Claude Code for its models (${profileId}): ${firstLine(err)}`);
-      return { ...base, models: CLAUDE_BUILTIN_MODELS, source: "builtin" };
+      return { ...base, models: CLAUDE_BUILTIN_MODELS, source: "builtin", verified: false, sourceNote: "未能读取当前账号的型号，显示内置回退列表；自动派活前需要成功读取型号。" };
     }
   }
 

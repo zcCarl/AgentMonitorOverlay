@@ -1,0 +1,6 @@
+import type { SessionRuntime } from "./entities.js";
+export interface UsageAmounts { input:number;cacheWrite:number;cacheRead:number;output:number }
+export interface UsageRecoveryChange { sessionId:string;turnId:string;before:UsageAmounts|null;after:UsageAmounts;matchedMessages:number;status:"recovered"|"partial";evidence:Array<{logPath:string;firstLine:number;lastLine:number}> }
+export interface UsageRecoveryPreview { previewId:string;matched:number;unmatched:number;before:UsageAmounts;after:UsageAmounts;changes:UsageRecoveryChange[];notes:string[] }
+export interface GovernanceUsageRow { sessionId:string;title:string;profileId:string;model:string|null;effort:string|null;context:number|null;input:number;cacheWrite:number;cacheRead:number;output:number;partialTurns:number;recoveredTurns:number }
+export interface PromptFootprintResponse { generatedAt:string;bindingId?:string;generation?:number;runtime?:SessionRuntime;mode?:"native-deferred"|"catalog"|"full";firstResponseInput?:number|null;tools:{available:number;initial:number};sections:Array<{name:string;bytes:number;chars:number;tokens:number|null;measurement:"actual"|"estimate"|"unavailable"}>;reductionPercent:number|null;note:string }

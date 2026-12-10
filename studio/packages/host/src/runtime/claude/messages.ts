@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { SDKMessage, SlashCommand as SdkSlashCommand } from "@anthropic-ai/claude-agent-sdk";
 import type { BackgroundState, Id } from "@amo-studio/protocol";
 import { readChatSettings } from "../chat-settings.js";
@@ -70,6 +71,12 @@ export class ClaudeMessages {
         if (e.type === "message_start") {
           if (!live.running) turns.started(sessionId, live);
           turns.clearRetry(live);
+          const message = (m.event as unknown as { message?: { id?: string; model?: string; usage?: { input_tokens?: number; cache_creation_input_tokens?: number | null; cache_read_input_tokens?: number | null } } }).message;
+          if(live.turn){
+            live.turn.provisionalMessageId=message?.id?undefined:`provisional:${randomUUID()}`;
+            live.turn.messageId=message?.id??live.turn.provisionalMessageId;live.turn.model=message?.model;live.turn.inputUsage=message?.usage;
+            if(live.turn.messageId && message?.usage) turns.recordUsage(sessionId,live,live.turn.messageId,{...message.usage,output_tokens:0},message.model??"");
+          }
           live.blocks.clear();
         } else if (e.type === "content_block_start" && e.content_block?.type === "text") {
           const item = this.core.appendItem(sessionId, { type: "agent", markdown: "", streaming: true }, { method: "stream/text" });
@@ -90,6 +97,7 @@ export class ClaudeMessages {
           live.text.set(itemId, (live.text.get(itemId) ?? "") + e.delta.text);
           this.core.emitTransient({ type: "item.delta", sessionId, itemId, append: e.delta.text });
         }
+        if(e.type === "message_delta" && live.turn?.messageId) turns.recordUsage(sessionId,live,live.turn.messageId,{...live.turn.inputUsage,output_tokens:e.usage?.output_tokens},live.turn.model ?? "");
         return;
       }
       case "assistant": {
@@ -111,6 +119,7 @@ export class ClaudeMessages {
         }
         const used = (m.message as { usage?: { input_tokens?: number; output_tokens?: number; cache_read_input_tokens?: number | null; cache_creation_input_tokens?: number | null } }).usage;
         if (used) live.context = (used.input_tokens ?? 0) + (used.cache_read_input_tokens ?? 0) + (used.cache_creation_input_tokens ?? 0) + (used.output_tokens ?? 0);
+        if (used) turns.recordUsage(sessionId,live,m.message.id,used,m.message.model);
         for (const block of m.message.content) {
           if (block.type === "thinking") {
             // Settles the oldest thinking item still streaming, like text below.

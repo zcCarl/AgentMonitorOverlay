@@ -1,3 +1,4 @@
+import { readSelectionPolicy, checkSelectionPolicy, SELECTION_POLICY_KEY } from "../model-selection/policy.js";
 import { existsSync, mkdirSync, statSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 import { navSectionOrder, parseRemoteProfileId, AUTO_COMPACT_MAX, AUTO_COMPACT_MIN, MAX_PROJECT_GROUPS, MAX_QUICK_MODELS, MAX_SUBSESSION_NOTES, SUBSESSION_NOTE_MAX, SUBSESSION_PERMISSIONS, type SubsessionNote, type SubsessionPermission, OPTIONAL_FEATURES, EXPERIMENTAL_FEATURES, type ExperimentalFeature, type ProjectGroup, type TopicGroup, type QuickModel, type AccountUsage, type CredentialStatus, type OptionalFeature, type ProfileChoices, type SessionPreset, type Id, type QuotaDisplay, type StudioSettings } from "@amo-studio/protocol";
@@ -47,6 +48,7 @@ export class ConfigFeature extends Feature<"claudeAccounts" | "scratchpad"> {
       navSections: navSectionOrder(this.readNavSections()),
       pinnedTasks: this.pinnedTasks(),
       subsessionNotes: this.subsessionNotes(),
+      agentSelection: readSelectionPolicy(this.store),
       autoArchived: readAutoArchived(this.store),
     };
   }
@@ -311,7 +313,8 @@ export class ConfigFeature extends Feature<"claudeAccounts" | "scratchpad"> {
     }
   }
 
-  updateSettings(input: { commonDir?: unknown; devUiDir?: unknown; presets?: unknown; disabledFeatures?: unknown; experimentalFeatures?: unknown; teamAutoSend?: unknown; shellHelp?: unknown; scratchpadShortcut?: unknown; modelPrefs?: unknown; scratchpadSafeNewlines?: unknown; quotaDisplay?: unknown; quickModels?: unknown; autoCompactTokens?: unknown; autoCompactProfiles?: unknown; projectGroups?: unknown; topicGroups?: unknown; navSections?: unknown; pinnedTasks?: unknown; subsessionNotes?: unknown }): StudioSettings {
+  updateSettings(input: { commonDir?: unknown; devUiDir?: unknown; presets?: unknown; disabledFeatures?: unknown; experimentalFeatures?: unknown; teamAutoSend?: unknown; shellHelp?: unknown; scratchpadShortcut?: unknown; modelPrefs?: unknown; scratchpadSafeNewlines?: unknown; quotaDisplay?: unknown; quickModels?: unknown; autoCompactTokens?: unknown; autoCompactProfiles?: unknown; projectGroups?: unknown; topicGroups?: unknown; navSections?: unknown; pinnedTasks?: unknown; subsessionNotes?: unknown; agentSelection?: unknown }): StudioSettings {
+    if (input.agentSelection !== undefined) this.store.setKv(SELECTION_POLICY_KEY, JSON.stringify(checkSelectionPolicy(input.agentSelection)));
     if (input.subsessionNotes !== undefined) this.store.setKv(SUBSESSION_NOTES_KEY, JSON.stringify(this.checkSubsessionNotes(input.subsessionNotes)));
     if (input.projectGroups !== undefined) this.store.setKv(PROJECT_GROUPS_KEY, JSON.stringify(this.checkProjectGroups(input.projectGroups)));
     if (input.navSections !== undefined) {
@@ -399,6 +402,7 @@ export class ConfigFeature extends Feature<"claudeAccounts" | "scratchpad"> {
       const ids = input.experimentalFeatures;
       if (!Array.isArray(ids) || ids.some((id) => !known.includes(id as ExperimentalFeature))) throw new HostError("bad_request", `experimentalFeatures must list some of: ${known.join(", ")}`);
       this.store.setKv(EXPERIMENTAL_FEATURES_KEY, JSON.stringify(known.filter((id) => ids.includes(id))));
+      if(!ids.includes("agent-governance")) this.store.db.prepare("UPDATE kv SET value=json_set(value,'$.state','cancelled') WHERE key LIKE 'governance:compact-stage:%' AND json_valid(value) AND json_extract(value,'$.state')='pending'").run();
     }
     if (input.presets !== undefined) {
       if (!Array.isArray(input.presets) || input.presets.length > MAX_PRESETS) throw new HostError("bad_request", `presets must be a list of at most ${MAX_PRESETS}`);

@@ -1,3 +1,9 @@
+import { z } from "zod";
+import { fail, type AmoTool } from "./tool-kit.js";
+import { toolFootprint, recordPromptFootprint } from "../features/context/diagnostics.js";
+import type { PromptFootprintResponse } from "@amo-studio/protocol";
+import { governanceEnabled } from "../features/model-selection/policy.js";
+import { compactTools } from "./tool-dispatch.js";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
@@ -9,6 +15,7 @@ import { PROMPTED_WRITE_TOOLS } from "./names.js";
 import { recordRole, roleCard } from "../features/guide/role.js";
 import { fastShellTools } from "../features/fastshell/mcp.js";
 import { toolContext } from "./tool-kit.js";
+import { readConnection, saveConnection, connectionTools } from "./connection-state.js";
 
 // AMO MCP over Streamable HTTP, stateless (one server per request), served by the Host at /mcp. Codex sessions reach
 // it with a token that opens /mcp only, plus a per-thread header naming the session; Claude sessions get the same
@@ -16,13 +23,43 @@ import { toolContext } from "./tool-kit.js";
 // instructions into its system prompt, so theirs carry the session's role card (as Claude's do), and DSH runs MCP
 // tools without asking, so the writes the person approves first are left out for them.
 
+// Freeze compact discovery until this native client reconnects; legacy discovery still follows its bound role.
+const advertisedSnapshots = new WeakMap<object,Map<string,AmoTool[]>>();
+
 /** `connecting`: the request is the client's `initialize`, the one that reads the instructions. */
-export function createAmoMcpServer(service: HostService, caller: McpCaller | null = null, connecting = false, discovery?: McpDiscovery, connection?: AbortSignal): McpServer {
+export function createAmoMcpServer(service: HostService, caller: McpCaller | null = null, connecting = false, discovery?: McpDiscovery, connection?: AbortSignal, connectionKey?: string): McpServer {
   const dsh = caller ? service.store.getSession(caller.sessionId)?.runtime === "dsh" : discovery?.runtime === "dsh";
   const server = new McpServer({ name: AMO_MCP_NAME, version: "0.5.0" }, { instructions: dsh && caller ? dshInstructions(service, caller.sessionId, connecting) : amoInstructions(service) });
   const prompted = new Set<string>(PROMPTED_WRITE_TOOLS);
-  const tools = amoToolsFor(service, caller);
-  if (!caller && discovery) tools.push(...fastShellTools(toolContext(service, null), discovery));
+  const original = () => {
+    const available=amoToolsFor(service,caller);
+    if(!caller&&discovery)available.push(...fastShellTools(toolContext(service,null),discovery));
+    return available.filter(t=>!(dsh&&prompted.has(t.name)));
+  };
+  const all = original();
+  const key=connectionKey??caller?.sessionId;
+  let state=key?readConnection(service.store,key):null;
+  // Missing old metadata is legacy until initialize, never silently upgraded by an ordinary tool call.
+  const compacted=!!(key && (caller||discovery) && (connecting?governanceEnabled(service.store):state?.compact));
+  const offered=compacted?compactTools(all,original):all;
+  let advertised=advertisedSnapshots.get(service.store);if(!advertised)advertisedSnapshots.set(service.store,advertised=new Map());
+  if(key && (connecting || !state))state=saveConnection(service.store,key,compacted,offered,{...toolFootprint(all,offered,amoInstructions(service)),mode:compacted?"catalog":"full"});
+  if(key && (connecting || !advertised.has(key)))advertised.set(key,compacted&&state?connectionTools(state):offered);
+  const shapes=compacted&&key?advertised.get(key)??offered:offered;
+  const tools=shapes.map(t=>({...t,run:(args:Record<string,unknown>,signal?:AbortSignal)=>{
+    const current=(compacted?compactTools(original(),original):original()).find(x=>x.name===t.name);
+    if(!current)return fail("该工具当前未启用或身份没有权限。请用 amo_whoami 查看当前规则。");
+    if(t.autoApprove&&!current.autoApprove)return fail("该工具现在需要审批，请安全重连后通过原审批通道调用。");
+    const parsed=z.object(current.inputSchema).safeParse(args);
+    return parsed.success?current.run(parsed.data,signal):fail(`参数无效：${parsed.error.message}`);
+  }}));
+  if(key){
+    if(caller && state && (governanceEnabled(service.store)||state.compact))recordPromptFootprint(service.store,caller.sessionId,state.footprint);
+    if(caller) {
+      const session=service.store.getSession(caller.sessionId),ready=state?.compact===true;
+      if(session&&session.options.governanceReady!==ready)service.store.updateSession(session.id,{options:{...session.options,governanceReady:ready}});
+    }
+  }
   for (const t of tools) {
     if (dsh && prompted.has(t.name)) continue;
     const annotations = { readOnlyHint: t.readOnly, destructiveHint: false, openWorldHint: false };
@@ -56,7 +93,7 @@ export async function handleMcpRequest(service: HostService, req: IncomingMessag
   if (token && !sessionId && identities?.retired(token)) service.log("mcp: refused a session token from before the session's current generation");
   const connecting = !!body && typeof body === "object" && (body as { method?: unknown }).method === "initialize";
   const controller = new AbortController();
-  const server = createAmoMcpServer(service, sessionId ? { sessionId } : null, connecting, identities?.discoveryFor(token), controller.signal);
+  const server = createAmoMcpServer(service, sessionId ? { sessionId } : null, connecting, identities?.discoveryFor(token), controller.signal,token);
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   res.on("close", () => {
     controller.abort();

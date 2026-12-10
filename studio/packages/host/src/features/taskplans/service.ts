@@ -1,3 +1,5 @@
+import { executeApprovedPlan } from "./execution.js";
+import { governanceEnabled } from "../model-selection/policy.js";
 import { isCommon, TASK_DESCRIPTION_MAX, TASK_PLAN_MAX_TASKS, wouldCycle, type Id, type ModelProfile, type PlannedTask, type Task, type TaskPlan } from "@amo-studio/protocol";
 import { newId } from "../../store/store.js";
 import { HostError } from "../../core/shared.js";
@@ -15,7 +17,7 @@ const DECIDED_SHOWN_MS = 24 * 3600_000;
  * the tasks, puts them on the canvas (a group per project when they span several) with their dependencies, starts
  * them or leaves them in 待办, and tells the 主控 which tasks they became — or dismisses it, with a note.
  */
-export class TaskPlansFeature extends Feature<"canvases" | "collab" | "sessions" | "tasks"> {
+export class TaskPlansFeature extends Feature<"channels" | "canvases" | "collab" | "sessions" | "tasks"> {
   list(): TaskPlan[] {
     const since = Date.now() - DECIDED_SHOWN_MS;
     return this.store.listTaskPlans().filter((p) => p.state === "open" || Date.parse(p.decidedAt ?? p.createdAt) > since);
@@ -55,8 +57,9 @@ export class TaskPlansFeature extends Feature<"canvases" | "collab" | "sessions"
       const description = optionalText(t.description, `task ${key}: description`, TASK_DESCRIPTION_MAX);
       const firstMessage = optionalText(t.firstMessage, `task ${key}: firstMessage`, FIRST_MESSAGE_MAX);
       // model: an account, or "<account>/<model>"; effort: checked against the model it will run (as session_start).
-      const picked = t.model === undefined || t.model === "" ? { profileId: this.requireSession(sessionId).profileId } : await this.f.sessions.modelByRef(String(t.model));
-      const effort = typeof t.effort === "string" && t.effort.trim() ? await this.f.sessions.effortFor(picked.profileId, picked.model, t.effort.trim()) : undefined;
+      const auto = this.f.sessions.preparePeerSelection(sessionId,t);
+      const picked = auto ? { profileId: auto.receipt.profileId, model: auto.receipt.model } : t.model === undefined || t.model === "" ? { profileId: this.requireSession(sessionId).profileId } : await this.f.sessions.modelByRef(String(t.model));
+      const effort = auto ? auto.receipt.effort : typeof t.effort === "string" && t.effort.trim() ? await this.f.sessions.effortFor(picked.profileId, picked.model, t.effort.trim()) : undefined;
       const options = picked.model || effort ? { ...(picked.model ? { model: picked.model } : {}), ...(effort ? { effort } : {}) } : undefined;
       const dependsOn = Array.isArray(t.dependsOn) ? t.dependsOn.map(String) : [];
       tasks.push({ key, title, workspaceId, ...(description ? { description } : {}), ...(firstMessage ? { firstMessage } : {}), profileId: picked.profileId, ...(options ? { options } : {}), dependsOn });
@@ -67,8 +70,15 @@ export class TaskPlansFeature extends Feature<"canvases" | "collab" | "sessions"
   }
 
   /** The person accepts, with their changes: the tasks are made (and started, with `run`). */
-  async accept(id: Id, input: { tasks?: unknown; run?: unknown }): Promise<TaskPlan> {
+  private readonly accepting = new Map<Id,Promise<TaskPlan>>();
+  async accept(id: Id,input:{tasks?:unknown;run?:unknown}):Promise<TaskPlan>{
+    const existing=this.accepting.get(id);if(existing)return existing;
+    const job=this.acceptOnce(id,input);this.accepting.set(id,job);
+    try{return await job;}finally{this.accepting.delete(id);}
+  }
+  private async acceptOnce(id: Id, input: { tasks?: unknown; run?: unknown }): Promise<TaskPlan> {
     const plan = this.requirePlan(id);
+    if(plan.state === "accepted" && plan.execution) return plan;
     if (plan.state !== "open") throw new HostError("conflict", "this proposal was decided already");
     const run = input.run === true;
     const given: Array<Record<string, unknown>> = Array.isArray(input.tasks) ? (input.tasks as Array<Record<string, unknown>>) : plan.tasks.map((t) => ({ ...t }));
@@ -90,6 +100,10 @@ export class TaskPlansFeature extends Feature<"canvases" | "collab" | "sessions"
     const topic = plan.topicId ? this.store.getTopic(plan.topicId) : undefined;
     const topicId = topic && !topic.archivedAt ? topic.id : null;
     // A group per project when the tasks span several (the person's case: one migration in three projects).
+    let made: Array<{key:string;task:Task}>;
+    if(governanceEnabled(this.store)||plan.execution) made=await executeApprovedPlan(this.host,plan,kept,run,topicId);
+    else {
+    made=[];
     const projects = [...new Set(kept.map((t) => t.workspaceId))];
     const groups = new Map<Id, Id>();
     if (topicId && projects.length > 1) {
@@ -98,7 +112,7 @@ export class TaskPlansFeature extends Feature<"canvases" | "collab" | "sessions"
         groups.set(ws, this.f.canvases.canvasCreateGroup(topicId, { title: w && !isCommon(w) ? w.name : "未指定项目", ...(w && !isCommon(w) ? { workspace: ws } : {}) }).groupId);
       }
     }
-    const made: Array<{ key: string; task: Task }> = [];
+
     for (const t of kept) {
       const { task } = await this.f.tasks.createTask({
         title: t.title,
@@ -109,6 +123,7 @@ export class TaskPlansFeature extends Feature<"canvases" | "collab" | "sessions"
       const described = t.description ? this.f.tasks.updateTask(task.id, { description: t.description }) : task;
       if (topicId) this.f.canvases.canvasPlaceTask(task.id, groups.get(t.workspaceId) ?? null);
       made.push({ key: t.key, task: described });
+    }
     }
     if (topicId) {
       for (const t of kept) {

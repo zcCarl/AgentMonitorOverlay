@@ -20,6 +20,10 @@ export interface KvKey {
 
 export const KV_KEYS: readonly KvKey[] = [
   // Settings (设置)
+  { key: "governance:footprint:", scope: "session", owner: "features/context/diagnostics.ts", what: "Native startup input footprint without prompt content" },
+  { key: "governance:paused:", scope: "session", owner: "features/sessions/inbox.ts", what: "User pause retained across a Host restart" },
+  { key: "governance:compact-stage:", scope: "session", owner: "features/context/policy.ts", what: "Completed phase compaction checkpoint" },
+  { key: "settings:agent-selection", scope: "global", owner: "features/model-selection/policy.ts", what: "Agent selection policy" },
   { key: "settings:presets", scope: "global", owner: "core/shared.ts", what: "常用预设" },
   { key: "settings:disabled-features", scope: "global", owner: "core/shared.ts", what: "设置 → 功能：关掉的功能" },
   { key: "settings:experimental-features", scope: "global", owner: "core/shared.ts", what: "设置 → 功能：打开的实验功能" },
@@ -131,6 +135,7 @@ export const KV_KEYS: readonly KvKey[] = [
   { key: "claude-adopted:", scope: "outside", owner: "runtime/claude/outside.ts", what: "接续已有会话：已经接过的原会话 → 接着做的 Studio 会话" },
   { key: "mcp-identity:session:", scope: "session", owner: "mcp/identity.ts", what: "会话的 MCP token" },
   { key: "mcp-identity:token:", scope: "token", owner: "mcp/identity.ts", what: "MCP token → 会话（跟着会话删）" },
+  { key: "mcp-connection:", scope: "token", owner: "mcp/connection-state.ts", what: "MCP 连接已公布的协议及工具形状，Host 重启保留" },
   { key: "remote.review-comments:", scope: "task", owner: "features/remote/comments.ts", what: "远程任务的 Review 批注" },
   { key: "mcp:project:", scope: "workspace", owner: "features/mcp/service.ts", what: "项目的 MCP 开关" },
   { key: "dsh-folder:", scope: "folder", owner: "runtime/dsh/dsh-runtime.ts", what: "DSH 改过权限的文件夹（按路径，不随会话删）" },
@@ -142,3 +147,4 @@ export const kvPrefixes = (scope: "session" | "task" | "workspace"): string[] =>
 /** The session's key that holds its MCP token; the token's own key is `MCP_TOKEN_PREFIX + token`. */
 export const MCP_SESSION_PREFIX = "mcp-identity:session:";
 export const MCP_TOKEN_PREFIX = "mcp-identity:token:";
+export const MCP_CONNECTION_PREFIX = "mcp-connection:";

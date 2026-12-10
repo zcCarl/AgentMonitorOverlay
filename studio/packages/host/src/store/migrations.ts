@@ -469,4 +469,7 @@ export const MIGRATIONS: readonly Migration[] = [
     '$.runtime', COALESCE(json_extract(body, '$.runtime'), (SELECT runtime FROM sessions WHERE id = items.session_id)))
     WHERE type = 'turn';
   `,
+  // 32-33: experimental delegation recovery and per-response Claude usage.
+  `CREATE TABLE delegation_requests (caller_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE, request_id TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY(caller_id, request_id));`,
+  `CREATE TABLE claude_call_usage (session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE, turn_id TEXT NOT NULL, message_id TEXT NOT NULL, model TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY(session_id,turn_id,message_id));`,
 ];

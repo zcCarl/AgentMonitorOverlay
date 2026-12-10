@@ -91,7 +91,7 @@ export interface Live {
   call?: { firstAt: number | null; tokens: number } | null;
   /** The turn in progress (from the first message of a run to its result). */
   /** `lastMessage`: the uuid of its latest transcript message so far (its turn item's forkPoint when it ends). */
-  turn: { id: string; itemId: Id; lastMessage?: string } | null;
+  turn: { id: string; itemId: Id; lastMessage?: string; governance?: boolean; hasChildUsage?: boolean; sessionId?: Id; messageId?: string; provisionalMessageId?: string; model?: string; inputUsage?: { input_tokens?: number; cache_creation_input_tokens?: number | null; cache_read_input_tokens?: number | null } } | null;
   /** Agent items still streaming, oldest first. */
   streaming: Id[];
   /** Thinking items still streaming, oldest first, with when they started. */

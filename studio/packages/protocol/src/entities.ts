@@ -1,3 +1,4 @@
+import type { SelectionReceipt } from "./agent-selection.js";
 // Core entities shared by Host, app and UI. See docs/next-gen-vision-architecture-2026-10.md and
 // studio/design/interaction-notes.md for the meaning of each state.
 import type { QuestionFields } from "./questions.js";
@@ -152,6 +153,10 @@ export interface ModelProfile {
  * permissions (ids from the profile's `ProfileChoices`). Absent fields use the profile's defaults.
  */
 export interface SessionOptions {
+  /** The native connection has advertised the experimental selection tools. Internal, not a public option. */
+  governanceReady?: boolean;
+  /** Internal launch receipt, never accepted from a public options patch. */
+  governance?: { callerId: Id; receipt: SelectionReceipt; /** Person-authorized permission for this launch's first message only. */ permissionFromPerson?:string };
   model?: string;
   effort?: string;
   permission?: string;
@@ -348,6 +353,13 @@ export type TurnState = "running" | "completed" | "failed" | "interrupted";
 
 /** Token usage of one turn (all model calls in it). */
 export interface TurnUsage {
+  /** Fingerprint of the last recovery source; a log recovery does not prove its tail is complete. */
+  recoveryFingerprint?: string;
+  /** Original provider aggregate, which may include child agents. */
+  reported?: { input: number; cacheWrite: number; cacheRead: number; output: number };
+  cacheWrite?: number;
+  status?: "confirmed" | "partial" | "recovered";
+  source?: "responses" | "result" | "log";
   input: number;
   cachedInput: number;
   output: number;
@@ -547,7 +559,7 @@ export type SessionItem =
    * person's own turn; the user: 「留言的立即发送 触发了 打断重发」). `origin` (2026-11-15): not the person's — who put it
    * there (see MessageOrigin).
    */
-  | (ItemBase & { type: "user"; text: string; images?: MessageImage[]; delivery?: UserDelivery; withPerson?: true; origin?: MessageOrigin; /** Whose word it is (R4-27). */ by?: MessageSender; /** When the model got it, of one that had to wait (R4-14): which turn read it. */ readAt?: Timestamp })
+  | (ItemBase & { type: "user"; text: string; images?: MessageImage[]; delivery?: UserDelivery; /** Durable delegation attempt; unknown requires reconciliation, not automatic replay. */ delegationDelivery?: "sending" | "unknown" | "not-sent"; withPerson?: true; origin?: MessageOrigin; /** Whose word it is (R4-27). */ by?: MessageSender; /** When the model got it, of one that had to wait (R4-14): which turn read it. */ readAt?: Timestamp })
   | (ItemBase & { type: "agent"; markdown: string; streaming: boolean })
   /** The model's thinking before or between steps. */
   | (ItemBase & { type: "reasoning"; text: string; streaming: boolean; durationMs?: number })
@@ -557,7 +569,7 @@ export type SessionItem =
    * `forkPoint` (Claude, 2026-11-10): the uuid of the turn's last transcript message, to fork the session through this
    * turn (forkSession's upToMessageId). Turns from before it have none: only the latest of them can be forked.
    */
-  | (ItemBase & { type: "turn"; turnId: string; state: TurnState; startedAt: Timestamp; endedAt?: Timestamp; usage?: TurnUsage; decode?: TurnDecode; error?: string; retry?: TurnRetry; forkPoint?: string; bindingId?: Id; profileId?: Id; runtime?: SessionRuntime; model?: string; effort?: string })
+  | (ItemBase & { type: "turn"; governance?: boolean; turnId: string; state: TurnState; startedAt: Timestamp; endedAt?: Timestamp; usage?: TurnUsage; decode?: TurnDecode; error?: string; retry?: TurnRetry; forkPoint?: string; bindingId?: Id; profileId?: Id; runtime?: SessionRuntime; model?: string; effort?: string })
   | (ItemBase & { type: "model_switch"; fromProfileId?: Id; fromModel?: string; fromEffort?: string; toProfileId: Id; runtime: SessionRuntime; model?: string; effort?: string; generation: number })
   | (ItemBase & { type: "handoff"; handoffId: Id; phase: SessionHandoffPhase; strategy: "full" | "delta"; deliveryMode: "inline" | "native"; fromProfileId?: Id; fromRuntime?: SessionRuntime; fromModel?: string; toProfileId: Id; toRuntime: SessionRuntime; toModel?: string; sourceBindingId?: Id; targetBindingId?: Id; includedCount?: number; omittedCount?: number; includedItemIds?: Id[]; omittedItemIds?: Id[]; error?: string })
   /** `rules` (R5-3): approved by the person's 审批规则, and by which. Clients that do not know it show 已批准. */
@@ -660,6 +672,8 @@ export const TOPIC_DOC_TITLE_MAX = 120;
  * them on the topic's canvas with their dependencies, and tells the 主控 which tasks they became.
  */
 export interface TaskPlan {
+  /** Durable execution checkpoints for an accepted experimental delegation. */
+  execution?: { fingerprint:string; groups:Record<Id,Id>; items:Record<string,{taskId:Id;sessionId?:Id}> };
   id: Id;
   /** The topic the tasks go into (the 主控's topic); null when the 主控's task is in none (its project's board). */
   topicId: Id | null;

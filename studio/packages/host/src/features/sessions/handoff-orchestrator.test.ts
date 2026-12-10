@@ -513,6 +513,29 @@ describe("handoff orchestration with real storage and lightweight runtimes", () 
     expect(sends[0]!.options.userItemId).toBe(users[0]!.id);
     expect(handoffs().at(-1)).toMatchObject({ phase: "accepted" });
   });
+  it("governance inbox checks the pending target quota and uses M2 activation with the stable delegation id",async()=>{
+    host.config.updateSettings({experimentalFeatures:["agent-governance"]});
+    const caller=store.createSession({...session,id:newId("s"),title:"caller",runtimeRef:"caller-ref"});
+    store.setSessionStartedBy(session.id,caller.id);
+    await pending();
+    host.runtime.cachedUsage=(profileId)=>({profileId,label:profileId,windows:[{label:"5h",usedPercent:profileId==="a"?100:10,resetsAt:new Date(Date.now()+3600000).toISOString()}],updatedAt:new Date().toISOString(),note:null});
+    const itemId="i-delegation-m2-accepted";
+    const origin={kind:"send" as const,from:"caller",sessionId:caller.id};
+    expect(await host.sessions.inbox.put(session.id,"handoff work",origin,itemId)).toMatchObject({delivered:true});
+    expect(store.getSession(session.id)).toMatchObject({profileId:"b",runtime:"claude",generation:2,pendingHandoff:null});
+    expect(handoffs().at(-1)).toMatchObject({phase:"accepted"});
+    expect(sends[0]!.options.userItemId).toBe(itemId);
+    await host.sessions.inbox.put(session.id,"handoff work",origin,itemId);
+    expect(sends).toHaveLength(1);
+  });
+  it("governance blocks an exhausted pending handoff target before activation",async()=>{
+    host.config.updateSettings({experimentalFeatures:["agent-governance"]});
+    const caller=store.createSession({...session,id:newId("s"),title:"caller",runtimeRef:"caller-ref"});
+    store.setSessionStartedBy(session.id,caller.id);await pending();
+    host.runtime.cachedUsage=(profileId)=>({profileId,label:profileId,windows:[{label:"5h",usedPercent:profileId==="b"?100:10,resetsAt:new Date(Date.now()+3600000).toISOString()}],updatedAt:new Date().toISOString(),note:null});
+    await expect(host.sessions.sendPeer(caller.id,{sessionId:session.id,text:"continue"})).rejects.toThrow(/quota_blocked/);
+    expect(store.getSession(session.id)?.profileId).toBe("a");expect(runtime.prepareBinding).not.toHaveBeenCalled();expect(sends).toHaveLength(0);
+  });
 
   it("records same-channel model and effort changes once against the last completed snapshot", async () => {
     add({ type: "turn", turnId: "done", state: "completed", startedAt: new Date().toISOString(), model: "old", effort: "low", profileId: "a", runtime: "codex" });

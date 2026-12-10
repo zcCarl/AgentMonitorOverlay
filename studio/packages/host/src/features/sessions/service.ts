@@ -1,3 +1,8 @@
+import { requestStageCompact, maybeCompact, contextCompacting } from "../context/policy.js";
+import { reportPreview } from "../context/reports.js";
+import { governanceEnabled } from "../model-selection/policy.js";
+import { prepareSelection, runSelectedPeer, type PeerInput } from "../model-selection/launch.js";
+import { deliveryId } from "../model-selection/records.js";
 import { resolve } from "node:path";
 import { LATEST_ITEMS, REPORT_WHEN, type ReportWhen, sessionLatest, type SessionLatest, experimentalEnabled, inTurn, isCommon, type ModelOption, type PendingHandoff, type SubsessionNote, type SubsessionSetup, type Workspace, asyncAnswerText, composeAnnotationRefs, composeRoleUpdate, formContent, type Attachment, type SessionOptions, type ProfileChoices, type ApprovalDecision, type ForkTurn, type Id, type Session, type SessionItem } from "@amo-studio/protocol";
 import type { SendMode, SendOptions } from "../../runtime/runtime.js";
@@ -7,8 +12,8 @@ import { readSquads, memberOfLead } from "../../core/squads.js";
 import { startedPeer } from "../../core/owner.js";
 import type { Store } from "../../store/store.js";
 import { questionReply } from "./question-reply.js";
-import { SessionTerminals } from "./terminals.js";
-import { isPeerRuntime, peerPermission, PERMISSIONS, PERMISSION_LEVELS, type PermissionLevel } from "./peer-permissions.js";
+import { SessionPeerModels } from "./peer-models.js";
+import { isPeerRuntime, widerPermission, peerPermission, PERMISSIONS, PERMISSION_LEVELS, type PermissionLevel } from "./peer-permissions.js";
 
 export { peerPermission } from "./peer-permissions.js";
 import { roleUpdate } from "../../core/role.js";
@@ -86,7 +91,7 @@ export const SLOW_SEND_MS = 5000;
 const busy = (s: Session) => inTurn(s.status);
 
 /** Sessions: conversation, approvals, branches, archive, names and options, terminals. */
-export class SessionsFeature extends SessionTerminals {
+export class SessionsFeature extends SessionPeerModels {
   readonly handoffEngine = new HandoffOrchestrator(this.host);
   /** Messages from agents and from Studio: held until the session is free (inbox.ts). */
   readonly inbox = new SessionInbox(this.host, this);
@@ -190,6 +195,7 @@ export class SessionsFeature extends SessionTerminals {
 
   private async sendMessageLocked(sessionId: Id, text: string, attachments: readonly Id[] = [], annotations: readonly Id[] = [], options: SendOptions = {}): Promise<{ mode: SendMode }> {
     const session = this.requireSession(sessionId);
+    if (contextCompacting(this.store,sessionId)) throw new HostError("conflict", "正在完成阶段压缩，请稍后发送；输入不会被清除。");
     const referenced = annotations.length ? this.f.review.referencedAnnotations(sessionId, annotations) : null;
     if (referenced) {
       const result = await this.sendMessageLocked(sessionId, composeAnnotationRefs(text ?? "", referenced.refs), attachments, [], options);
@@ -276,7 +282,12 @@ export class SessionsFeature extends SessionTerminals {
 
   /** 重新发送 a message its process never read, with the pictures it had (those still kept here). */
   async resend(sessionId: Id, itemId: Id, options: SendOptions = {}): Promise<{ mode: SendMode }> {
-    return this.lock.withLock(sessionId, () => this.resendLocked(sessionId, itemId, options));
+    return this.lock.withLock(sessionId, async () => {
+      const result=await this.resendLocked(sessionId,itemId,options);
+      const item=this.store.getItem(itemId);
+      if(item?.type==="user"&&item.delegationDelivery)this.publish({type:"item.updated",item:this.store.replaceItem({...item,delegationDelivery:undefined})});
+      return result;
+    });
   }
 
   /** Called by inbox only while holding this.lock; never reacquire the non-reentrant lock here. */
@@ -348,6 +359,8 @@ export class SessionsFeature extends SessionTerminals {
 
   /** 停止, the person's (here or from another device): the inbox holds what comes until they write again (2026-11-04, the user). */
   async interrupt(sessionId: Id): Promise<void> {
+    // Record the person's stop immediately, even while metadata/preflight holds M2's session lock.
+    if(governanceEnabled(this.store)){this.requireSession(sessionId);this.inbox.pause(sessionId);}
     return this.lock.withLock(sessionId, () => this.interruptLocked(sessionId));
   }
 
@@ -438,7 +451,24 @@ export class SessionsFeature extends SessionTerminals {
    * `workspace` runs it in another project (by name, id or path) while it stays the task's; `permission` (read-only /
    * write / full) picks its runtime's matching permission instead of the model's default.
    */
-  async startPeer(fromSessionId: Id, input: { text?: unknown; model?: unknown; title?: unknown; report?: unknown; workspace?: unknown; permission?: unknown; effort?: unknown; forPerson?: unknown; setup?: unknown; fast?: unknown; mcp?: unknown; tools?: unknown }, into?: Id | { squadId: Id }, opener = "工作台主控"): Promise<Session> {
+  preparePeerSelection(callerId: Id, input: PeerInput) { return prepareSelection(this.host,callerId,input); }
+
+  async startPeer(fromSessionId: Id, input: PeerInput, into?: Id | { squadId: Id }, opener = "工作台主控"): Promise<Session> {
+    return runSelectedPeer(this.host, fromSessionId, input, into, {
+      channels:this.f.channels,
+      create: (next, identity, existingId) => this.startPeerLegacy(fromSessionId,next,into,opener,identity,existingId),
+      person: async () => {
+        const setup=this.setupOf(fromSessionId,input.setup);if(!setup)return null;
+        const runs=await this.modelOption(setup.profileId,setup.model??undefined);
+        return {profileId:setup.profileId,model:setup.model??runs?.id??this.requireProfile(setup.profileId).model??"",effort:setup.effort??this.noteDefaults(setup.profileId,setup.model??null).effort??(runs?.efforts.includes("high")?"high":runs?.efforts.length?runs.defaultEffort:undefined)};
+      },
+      validateReuse: target => this.validatePeerReuse(fromSessionId,target,input,into),
+      paused: id => this.inbox.isPaused(id),
+      send: (id,text,itemId) => this.inbox.put(id,text,{kind: "send", from: this.requireSession(fromSessionId).title || fromSessionId, sessionId: fromSessionId},itemId),
+    });
+  }
+
+  private async startPeerLegacy(fromSessionId: Id, input: { text?: unknown; model?: unknown; title?: unknown; report?: unknown; workspace?: unknown; permission?: unknown; effort?: unknown; forPerson?: unknown; setup?: unknown; fast?: unknown; mcp?: unknown; tools?: unknown; selection?: unknown }, into?: Id | { squadId: Id }, opener = "工作台主控", governance?: SessionOptions["governance"], existingId?: string): Promise<Session> {
     const from = this.requireSession(fromSessionId);
     if (from.kind === "sub") throw new HostError("bad_request", "子 agent 不能开 AMO 会话：交给你的主会话来开。");
     if (from.topicId) throw new HostError("bad_request", "你是专题会话，没有自己的任务：开任务要用 task_plan_propose 提案。");
@@ -465,6 +495,7 @@ export class SessionsFeature extends SessionTerminals {
       : typeof input.model === "string" && input.model.trim()
         ? await this.modelByRef(input.model.trim())
         : { profileId: from.profileId };
+    if (governance) picked = { profileId: governance.receipt.profileId, ...(governance.receipt.model ? {model:governance.receipt.model} : {}) };
     // For the person (2026-10-26: 「本 task 里另起一个 session，我来处理」 came out as one hung under its starter, which
     // Focus leaves to the starter): a session of the task like one they opened, not reporting back.
     const forPerson = input.forPerson === true;
@@ -478,6 +509,7 @@ export class SessionsFeature extends SessionTerminals {
     // 远程 (step 2, 「授权范围」): a task granted to a paired device keeps its sessions in its own project and on the
     // models allowed for remote use (another one is swapped for the default allowed one, and the new session told).
     const remote = task ? this.f.remote.grants.limitDelegation(task.id, { profileId: picked.profileId, elsewhere: workspace.id !== homeId }) : null;
+    if (governance && remote?.note) throw new HostError("bad_request", "所选型号不在远程授权范围内，请重新选择，不能静默替换型号。");
     if (remote?.note) picked = { profileId: remote.profileId };
     const profileId = picked.profileId;
     // 设置 → 子会话's defaults for this model (2026-11-05, the user's choice): used for what the agent leaves out.
@@ -495,6 +527,7 @@ export class SessionsFeature extends SessionTerminals {
       // The person's own choice (a setup, or their default where the agent named none) is not held to the caller's.
       const personChose = !!setup?.permission || (asked === undefined && !!defaults?.permission);
       const permission = await this.peerPermission(from, profileId, level, personChose);
+      if(governance&&personChose&&permission)governance={...governance,permissionFromPerson:permission};
       if (permission) options = { ...options, permission };
     }
     if (!remote?.note) {
@@ -537,8 +570,8 @@ export class SessionsFeature extends SessionTerminals {
     ].join("\n");
     // The title goes in at the start (2026-11-25): renamed only afterwards, a runtime naming an untitled session after
     // its first message as it sends it (Codex) could do so after the rename — the 11-25 run's 执行 kept 「【由本任务的会话…」.
-    const started = await this.f.tasks.startSession({ taskId, topicId: null, ...(squadId ? { squadId } : {}) }, workspace,
-      { profileId, text: message, ...(title ? { title } : {}), ...(options ? { options } : {}) }, { kind: "session", sessionId: from.id });
+    const started = existingId ? this.requireSession(existingId) : await this.f.tasks.startSession({ taskId, topicId: null, ...(squadId ? { squadId } : {}) }, workspace,
+      { profileId, ...(!governance ? { text: message } : {}), ...(title ? { title } : {}), ...(options ? { options } : {}) }, { kind: "session", sessionId: from.id }, governance);
     // 委派 (10-22): the session list shows it under the caller; otherwise it is a main session like any other. One for
     // the person stands on its own, beside the caller (and its 背景更新 go in with the person's next message).
     if (!forPerson) this.store.setSessionStartedBy(started.id, from.id);
@@ -549,7 +582,8 @@ export class SessionsFeature extends SessionTerminals {
     const named = title ? await this.renameSession(session.id, title).catch(() => session) : session;
     // A quick turn may have ended before the session was marked.
     if (report) this.inbox.checkReport(this.requireSession(named.id));
-    return named;
+    if (governance) await this.inbox.put(named.id,message,{kind: "send",from: from.title || from.id,sessionId:from.id},deliveryId(from.id,governance.receipt.requestId));
+    return this.requireSession(named.id);
   }
 
   /**
@@ -623,6 +657,7 @@ export class SessionsFeature extends SessionTerminals {
     if (!s || !startedPeer(from, s)) throw new HostError("bad_request", `会话 ${input.sessionId} 不是你用 session_start 开的，不能往里发：只能发给你自己开的会话（人开的、别的会话开的、forPerson 开给人的都不行）。`);
     if (s.archivedAt) throw new HostError("bad_request", `会话 ${s.id} 已经归档了：要接着做就用 session_start 开个新的。`);
     const text = boundedText(input.text, "text", 20_000);
+    if(governanceEnabled(this.store))await this.preflightContinuation(fromSessionId,s);
     const { delivered, waiting } = await this.inbox.put(s.id, `【开启你的会话「${from.title || "未命名会话"}」（${from.id}）发来】\n${text}`, { kind: "send", from: from.title || "未命名会话", sessionId: from.id });
     return { session: this.requireSession(s.id), delivered, waiting };
   }
@@ -638,124 +673,6 @@ export class SessionsFeature extends SessionTerminals {
    * default); and it is never wider than the caller's — a level that would be is refused, a default that would be is
    * brought down to the caller's level.
    */
-  private async peerPermission(from: Session, profileId: Id, level: PermissionLevel | null, personChose = false): Promise<string | undefined> {
-    const runtime = this.requireProfile(profileId).runtime;
-    if (!isPeerRuntime(runtime)) return undefined;
-    const choices = await this.f.config.choices(profileId).catch(() => null);
-    if (personChose && level) return peerPermission(null, runtime, level, choices);
-    const callerPermission = isPeerRuntime(from.runtime) ? from.options.permission || (await this.f.config.choices(from.profileId).catch(() => null))?.defaultPermission || "" : "";
-    const caller = isPeerRuntime(from.runtime) && callerPermission ? { runtime: from.runtime, permission: callerPermission } : null;
-    return peerPermission(caller, runtime, level, choices);
-  }
-
-  /**
-   * A session an agent sets up for later (duty_save, 2026-10-31): model, permission and effort as session_start takes
-   * them; the permission left out is the caller's own (an unattended session that asks would wait for nobody).
-   */
-  async optionsFor(fromSessionId: Id, input: { model?: unknown; permission?: unknown; effort?: unknown }): Promise<{ profileId: Id; options: SessionOptions }> {
-    const from = this.requireSession(fromSessionId);
-    const picked: { profileId: Id; model?: string } = typeof input.model === "string" && input.model.trim() ? await this.modelByRef(input.model.trim()) : { profileId: from.profileId };
-    let options: SessionOptions = picked.model ? { model: picked.model } : {};
-    let level: PermissionLevel | null = null;
-    if (input.permission !== undefined && input.permission !== null && input.permission !== "") {
-      level = PERMISSION_LEVELS.find((l) => l === input.permission) ?? null;
-      if (!level) throw new HostError("bad_request", `permission must be one of: ${PERMISSION_LEVELS.join(", ")}`);
-    }
-    const permission = await this.peerPermission(from, picked.profileId, level);
-    if (permission) options = { ...options, permission };
-    if (typeof input.effort === "string" && input.effort.trim()) options = { ...options, effort: await this.effortFor(picked.profileId, picked.model, input.effort.trim()) };
-    return { profileId: picked.profileId, options };
-  }
-
-  /** session_start's `setup`: the 子会话设定 of that name sent to the caller (null when none is asked for). */
-  private setupOf(fromId: Id, name: unknown): SubsessionSetup | null {
-    if (name === undefined || name === null || name === "") return null;
-    if (typeof name !== "string") throw new HostError("bad_request", "setup must be the name of a 子会话设定, e.g. 子会话·Opus·high");
-    const want = name.trim().replace(/^@/, "");
-    const all = readSetups(this.store, fromId);
-    const hit = all.find((s) => s.name === want);
-    if (hit) return hit;
-    throw new HostError(
-      "bad_request",
-      all.length
-        ? `没有叫「${want}」的子会话设定。人发给你的有：${all.map((s) => `「${s.name}」`).join("、")}`
-        : `没有叫「${want}」的子会话设定：人还没在发给你的消息里 @ 过子会话。去掉 setup，自己用 model、effort 开。`,
-    );
-  }
-
-  /**
-   * 设置 → 子会话's defaults for a model as a sub-session: its own entry's (the account's entry is the default model's
-   * own), else the account's fast and permission (an effort only fits the list of the model it was set for).
-   */
-  private noteDefaults(profileId: Id, model: string | null): Pick<SubsessionNote, "effort" | "fast" | "permission"> {
-    const notes = this.f.config.subsessionNotes().filter((n) => n.profileId === profileId);
-    const own = notes.find((n) => (n.model ?? null) === model);
-    const account = notes.find((n) => n.model === null);
-    const fast = own?.fast ?? account?.fast;
-    const permission = own?.permission ?? account?.permission;
-    return { ...(own?.effort ? { effort: own.effort } : {}), ...(fast !== undefined ? { fast } : {}), ...(permission ? { permission } : {}) };
-  }
-
-  /** The model a session of `profileId` would run (the chosen one, else the profile's default), as its CLI lists it. */
-  private async modelOption(profileId: Id, chosen: string | undefined): Promise<ModelOption | undefined> {
-    const choices = await this.f.config.choices(profileId).catch(() => null);
-    if (!choices?.models.length) return undefined;
-    const model = chosen ?? fillDefaults({}, choices, readModelPrefs(this.store)[profileId]).model;
-    return choices.models.find((m) => m.id === model) ?? choices.models.find((m) => m.isDefault) ?? choices.models[0];
-  }
-
-  /** Keeps 子会话设定 sent with a message to this session (POST /api/sessions/:id/messages, a task's first session). */
-  rememberSetups(sessionId: Id, setups: readonly SubsessionSetup[]): void {
-    this.requireSession(sessionId);
-    for (const s of setups) this.requireProfile(s.profileId);
-    rememberSetups(this.store, sessionId, setups);
-  }
-
-  async effortFor(profileId: Id, chosen: string | undefined, want: string): Promise<string> {
-    const choices = await this.f.config.choices(profileId).catch(() => null);
-    if (!choices?.models.length) return want;
-    const model = chosen ?? fillDefaults({}, choices, readModelPrefs(this.store)[profileId]).model;
-    const runs = choices.models.find((m) => m.id === model) ?? choices.models.find((m) => m.isDefault) ?? choices.models[0]!;
-    const name = `${this.requireProfile(profileId).label}（${runs.label}）`;
-    if (!runs.efforts.length) throw new HostError("bad_request", `${name} 没有思考强度可选，去掉 effort 再开`);
-    const hit = runs.efforts.find((e) => e.toLowerCase() === want.toLowerCase());
-    if (!hit) throw new HostError("bad_request", `${name} 的 effort 只能是：${runs.efforts.join(", ")}`);
-    return hit;
-  }
-
-  /**
-   * An agent's model (session_start, task_plan_propose; 2026-10-26: 「@ 开子会话」 picks a model of an account, not only
-   * the account): a model profile as amo_whoami names it; or "<profile>/<model>", one of that profile's models by id or
-   * name; or a model's id or name in any profile's list (the first profile that has it).
-   */
-  async modelByRef(ref: string): Promise<{ profileId: Id; model?: string }> {
-    try {
-      return { profileId: this.host.profileByRef(ref).id };
-    } catch (err) {
-      const slash = ref.indexOf("/");
-      const named = slash > 0 ? this.profiles.find((p) => !p.hidden && [p.id, p.label].some((x) => x.toLowerCase() === ref.slice(0, slash).trim().toLowerCase())) : undefined;
-      const want = (named ? ref.slice(slash + 1) : ref).trim().toLowerCase();
-      for (const p of named ? [named] : this.profiles.filter((x) => !x.hidden)) {
-        const choices = await this.f.config.choices(p.id).catch(() => null);
-        const m = choices?.models.find((x) => x.id.toLowerCase() === want || x.label.toLowerCase() === want);
-        if (m) return m.isDefault ? { profileId: p.id } : { profileId: p.id, model: m.id };
-      }
-      if (named) throw new HostError("bad_request", `${named.label} 没有型号 ${ref.slice(slash + 1).trim()}`);
-      throw err;
-    }
-  }
-
-  /** A live project (or the common space) by id, name or folder path, as project_context lists them. */
-  workspaceByRef(ref: unknown): Workspace {
-    if (typeof ref !== "string") throw new HostError("bad_request", "workspace must be a project's name, id or path");
-    const want = ref.trim();
-    const norm = (p: string) => resolve(p).replace(/[\\/]+$/, "").toLowerCase();
-    const live = this.store.listWorkspaces().filter((w) => !w.archivedAt);
-    const found = live.find((w) => w.id === want) ?? live.find((w) => w.name.toLowerCase() === want.toLowerCase()) ?? live.find((w) => norm(w.path) === norm(want));
-    if (!found) throw new HostError("bad_request", `project ${want} not found; choose one of: ${live.filter((w) => !isCommon(w)).map((w) => w.name).join(", ")}`);
-    return found;
-  }
-
   /**
    * session_start's report (2026-10-22, after a session stopped by the person reported a half answer as done and its
    * real end went unreported): each turn of the session that ends is told to the one that started it, once — done
@@ -768,6 +685,7 @@ export class SessionsFeature extends SessionTerminals {
     this.host.on("event", (e) => {
       if (e.type !== "session.upserted") return;
       if (e.session.reportTo) this.inbox.checkReport(e.session);
+      this.scheduleCompact(e.session.id);
     });
     // The inbox (session_send's messages among them) after the reports: the caller hears of the turn first.
     this.inbox.watch();
@@ -775,10 +693,18 @@ export class SessionsFeature extends SessionTerminals {
 
   recoverPendingHandoffs(): void { this.handoffEngine.recoverPendingHandoffs(); }
 
+  private readonly compactChecks=new Set<Id>();
+  scheduleCompact(id:Id):void {
+    if(this.compactChecks.has(id)||!governanceEnabled(this.store))return;
+    this.compactChecks.add(id);
+    void this.lock.withLock(id,()=>maybeCompact(this.host,id,()=>this.inbox.isPaused(id)||this.inbox.held(id).length>0||!!this.store.getSession(id)?.pendingHandoff))
+      .finally(()=>this.compactChecks.delete(id)).then(()=>this.inbox.flush(id)).catch(()=>{});
+  }
+
   personSince(s: Session): string { return this.inbox.personSince(s); }
   checkReport(s: Session): void { this.inbox.checkReport(s); }
   reportWhen(sessionId: Id): ReportWhen { return reportWhenFor(this.store, sessionId); }
-  reportHandoff(sessionId: Id, summary: string, stuck: boolean): boolean { return this.inbox.reportHandoff(sessionId, summary, stuck); }
+  reportHandoff(sessionId: Id, summary: string, stuck: boolean, ref?:string): boolean { return this.inbox.reportHandoff(sessionId, summary, stuck, ref); }
 }
 
 /**

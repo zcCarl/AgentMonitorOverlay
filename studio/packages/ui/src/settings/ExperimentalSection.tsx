@@ -1,3 +1,5 @@
+import { AgentSelectionSettings } from "./AgentSelectionSettings.js";
+import type { StudioSettings } from "@amo-studio/protocol";
 import { useEffect, useState } from "react";
 import { DeskFolderRow } from "../desk/DeskFolder.js";
 import { useDesk } from "../desk/useDesk.js";
@@ -15,7 +17,7 @@ import { call, HostApiError, type HostLink } from "../host/client.js";
 
 type Row = (typeof EXPERIMENTAL_FEATURES)[number];
 
-export function ExperimentalSection({ link, on, state }: { link: HostLink; on: readonly ExperimentalFeature[]; state: StateSnapshot }) {
+export function ExperimentalSection({ link, on, state, settings }: { settings: StudioSettings | null; link: HostLink; on: readonly ExperimentalFeature[]; state: StateSnapshot }) {
   // Shown at once; the Host's settings event confirms it (or the error puts it back).
   const [shown, setShown] = useState<readonly ExperimentalFeature[]>(on);
   const [busy, setBusy] = useState(false);
@@ -79,6 +81,7 @@ export function ExperimentalSection({ link, on, state }: { link: HostLink; on: r
           <span className="settings-heading [font-family:var(--font-display)] font-bold">{feature.label}</span>
         </div>
         {check(feature)}
+        {feature.id === "agent-governance" && <AgentSelectionSettings link={link} settings={settings} enabled={!off} />}
         {feature.has && feature.has.length > 0 && (
           <>
             <span className="settings-label text-[13px] [color:var(--text-dim)] min-w-12 [.maintenance-cli_&]:min-w-22 [.maintenance-cli_&]:flex-none [.subsession-field_>_&]:flex-none [.subsession-field_>_&]:w-19 [.subsession-field_>_&]:pt-1.25 feature-group mt-1.5 font-semibold [&:not(amo-x)]:[color:var(--text)]">已经有的（打开「{feature.label}」就有）</span>
@@ -111,8 +114,8 @@ export function ExperimentalSection({ link, on, state }: { link: HostLink; on: r
           <div key={f.id} className="feature-with-detail flex flex-col gap-1">
             {check(f)}
             {f.id === "desk" && shown.includes("desk") && desk && <DeskFolderRow link={link} info={desk} state={state} />}
-            {options.length > 0 && (
-              <button type="button" className="btn-ghost small feature-detail-open self-start ml-5.5" onClick={() => setDetail(f.id)} title={`${f.label}里已经有什么，还有哪些开发中的选项可以单独打开`} data-testid={`experimental-${f.id}-open`}>
+            {(options.length > 0 || f.id === "agent-governance") && (
+              <button type="button" className="btn-ghost small feature-detail-open self-start ml-5.5" onClick={() => setDetail(f.id)} title={`${f.label}里已经有什么，还有哪些开发中的选项可以单独打开`} data-testid={f.id === "agent-governance" ? "agent-governance-details" : `experimental-${f.id}-open`}>
                 详细设置{tried ? ` · 开了 ${tried} 项` : ""} ›
               </button>
             )}

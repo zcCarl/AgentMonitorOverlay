@@ -1,3 +1,5 @@
+import { contextTools } from "./context/mcp.js";
+import { modelSelectionTools } from "./model-selection/mcp.js";
 import type { HostService } from "../service.js";
 import type { Route } from "../http/route.js";
 import type { AmoTool, ToolContext } from "../mcp/tool-kit.js";
@@ -83,6 +85,8 @@ export interface HostFeature {
 export const FEATURES: readonly HostFeature[] = [
   { name: "projects", routes: projectsRoutes, tools: projectsTools },
   { name: "config", routes: configRoutes },
+  { name: "context", routes: () => [], tools: contextTools },
+  { name: "model-selection", routes: () => [], tools: modelSelectionTools },
   { name: "fastshell", routes: () => [], tools: fastShellTools },
   { name: "claudeaccounts", routes: claudeAccountsRoutes },
   { name: "channels", routes: channelsRoutes },

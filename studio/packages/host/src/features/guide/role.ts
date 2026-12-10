@@ -1,3 +1,4 @@
+import { governanceSnapshot, selectionReady } from "../model-selection/policy.js";
 import { isCommon, type Id, type Task } from "@amo-studio/protocol";
 import type { FeatureHost } from "../../core/feature.js";
 import { ROLE_DUTY, ROLE_NAME, roleFacts, subjectFacts, type RoleFacts, type RoleSubject } from "../../core/role.js";
@@ -71,6 +72,8 @@ function cardOf(service: CardHost, f: RoleFacts): string {
   }
   // 设置 → 子会话 (2026-10-26): what the person wrote about models as sub-sessions, where this session may start some
   // (session_start) or split work into tasks (task_plan_propose).
+  const governance = governanceSnapshot(service.store);
+  if (governance.enabled && governance.policy.mode === "agent" && (!f.sessionId || selectionReady(service.store,f.sessionId))) lines.push("- AI 自主选型实验已开启：派活前用 model_catalog 看具体型号、额度和可复用会话；自己按任务决定 A/B/C 与型号，启动时传 selection（含 requestId 和简短理由）。用户明确指定优先，默认 high。优先复用同任务合适会话；新开说明原因。模型 ID 不用查文件或猜测。交接只报结论、改动、验证、遗留和引用，不转发整段工具日志。");
   const notes = f.session.kind === "sub" ? [] : service.config.subsessionNotes();
   if (notes.length) {
     lines.push("- 人写的模型用法（开子会话 session_start、拆任务 task_plan_propose 时参考；model 照括号里的写）：");

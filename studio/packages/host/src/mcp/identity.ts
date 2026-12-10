@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import type { Id } from "@amo-studio/protocol";
 import type { Store } from "../store/store.js";
 import type { CodexConfig } from "../runtime/profiles.js";
-import { MCP_SESSION_PREFIX, MCP_TOKEN_PREFIX } from "../store/kv-keys.js";
+import { MCP_SESSION_PREFIX, MCP_TOKEN_PREFIX, MCP_CONNECTION_PREFIX } from "../store/kv-keys.js";
 
 // Who is calling the AMO MCP. A Codex thread sends its own token in a header that Studio set at thread/start (and sets
 // again on resume and fork); the Host maps the token back to the session. Tokens are kept in the store so an app-server
@@ -122,6 +122,7 @@ export class McpIdentities {
       const token = row.key.slice(MCP_TOKEN_PREFIX.length);
       if (token === except || binding?.sessionId !== sessionId || binding.generation >= before) continue;
       this.store.deleteKv(row.key);
+      this.store.deleteKv(MCP_CONNECTION_PREFIX+token);
       this.discard(token);
       if (stored === token) this.store.deleteKv(bySession(sessionId));
       count++;

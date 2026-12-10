@@ -2,6 +2,22 @@
   "schemaVersion": 1,
   "topics": [
     {
+      "id": "studio.agentGovernance",
+      "label": "AI 自主选型、上下文与额度优化（实验）",
+      "aliases": ["自主选型", "额度优化", "用量", "中断计量", "model_catalog", "agent-governance", "历史补账"],
+      "category": "host",
+      "purpose": "默认关闭的测试功能：AI 根据真实目录自主选型，Host 校验派活和复用；工具按需加载、交接摘要与阶段压缩；Claude 响应账本和历史补账。关闭保留记录，不终止当前工作。",
+      "anchors": [
+        { "label": "实验设置", "path": "studio/packages/host/src/features/model-selection/policy.ts", "anchor": "export function governanceSnapshot" },
+        { "label": "目录", "path": "studio/packages/host/src/features/model-selection/catalog.ts", "anchor": "export async function catalogFor" },
+        { "label": "派活与复用", "path": "studio/packages/host/src/features/model-selection/launch.ts", "anchor": "export async function runSelectedPeer" },
+        { "label": "逐响应计量", "path": "studio/packages/host/src/runtime/claude/turn-usage.ts", "anchor": "export function recordCallUsage" },
+        { "label": "实验详情", "path": "studio/packages/ui/src/settings/AgentSelectionSettings.tsx", "anchor": "export function AgentSelectionSettings" }
+      ],
+      "related": ["studio.sessions", "studio.channels"],
+      "next": ["studio/plans/agent-model-selection.md", "studio/plans/agent-model-selection-implementation.md"]
+    },
+    {
       "id": "studio.retention",
       "label": "数据管理、保留时间与自动归档",
       "aliases": ["保留时间", "自动归档", "自动删除", "彻底删除", "cleanupPeriodDays"],

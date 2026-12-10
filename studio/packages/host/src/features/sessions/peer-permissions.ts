@@ -31,7 +31,7 @@ function permissionLevel(runtime: PeerRuntime, permission: string): number {
 }
 
 /** Whether `permission` (of `runtime`) lets a session do more than the caller's: by order on the same CLI, by level across. */
-function widerPermission(runtime: PeerRuntime, permission: string, callerRuntime: PeerRuntime, callerPermission: string): boolean {
+export function widerPermission(runtime: PeerRuntime, permission: string, callerRuntime: PeerRuntime, callerPermission: string): boolean {
   if (runtime === callerRuntime) {
     const order = PERMISSION_ORDER[runtime];
     const [a, b] = [order.indexOf(permission), order.indexOf(callerPermission)];

@@ -1,3 +1,6 @@
+import { recordPromptPart } from "../context/diagnostics.js";
+import { governanceEnabled } from "../model-selection/policy.js";
+import { launchQuota } from "../model-selection/preflight.js";
 import { mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -10,7 +13,7 @@ import { fillDefaults, readModelPrefs } from "../../core/model-prefs.js";
 import { checkSetups } from "../sessions/setups.js";
 
 /** Tasks: creating, renaming, moving, archiving, their sessions; bringing older data into structure v2. */
-export class TasksFeature extends Feature<"canvases" | "config" | "mcp" | "remote" | "sessions"> {
+export class TasksFeature extends Feature<"channels" | "canvases" | "config" | "mcp" | "remote" | "sessions"> {
   /** How long a task's sessions must all have stood still before it moves to 待审阅 (a turn often follows another at once). */
   reviewSettleMs = 4000;
   private readonly movingBefore = new Map<Id, boolean>();
@@ -301,7 +304,7 @@ export class TasksFeature extends Feature<"canvases" | "config" | "mcp" | "remot
     return changed;
   }
 
-  async addSession(taskId: Id, input: NewSessionInput, by?: MessageSender): Promise<Session> {
+  async addSession(taskId: Id, input: NewSessionInput, by?: MessageSender, governance?: Session["options"]["governance"]): Promise<Session> {
     const task = this.requireTask(taskId);
     if (task.archivedAt) throw new HostError("read_only", "archived tasks cannot get new sessions");
     // A copy of a remote task (远程 step 2): the session starts where the task runs, on a model allowed there.
@@ -342,8 +345,10 @@ export class TasksFeature extends Feature<"canvases" | "config" | "mcp" | "remot
     for (const s of sessions.filter((x) => !x.parentId && x.archivedAt && x.archivedAt >= since && !going.has(x.id))) await this.wrap(() => this.runtime.unarchive(s.id));
   }
 
-  async startSession(owner: { taskId: Id | null; topicId: Id | null; squadId?: Id }, workspace: Workspace, input: NewSessionInput, by?: MessageSender): Promise<Session> {
+  async startSession(owner: { taskId: Id | null; topicId: Id | null; squadId?: Id }, workspace: Workspace, input: NewSessionInput, by?: MessageSender, governance?: Session["options"]["governance"]): Promise<Session> {
     const options = await this.withDefaults(input.profileId, sessionOptions(input.options));
+    if (governance) options.governance = governance;
+    await launchQuota(this.host,input.profileId,options.model??this.requireProfile(input.profileId).model??"",!!governance,this.f.channels);
     // 新会话 / 新任务 (2026-11-17): MCP picked for the session — only names its project offers, none for Codex — checked
     // here, the one path every new session takes (the dialog, the new-task page, a paired device, session_start).
     // What was asked is checked alone; the task's latest choices go under it (MCP 设置, 2026-11-04), so a server removed
@@ -361,6 +366,7 @@ export class TasksFeature extends Feature<"canvases" | "config" | "mcp" | "remot
     const resumeFrom = this.resumeFrom(input);
     const session = await this.wrap(() => this.runtime.startSession({ ...owner, profileId: input.profileId, workspace, ...(title ? { title } : {}), ...(input.text && !images.length ? { text: input.text, ...(by ? { by } : {}) } : {}), options, ...(resumeFrom ? { resumeFrom } : {}) }));
     if (images.length) await this.f.sessions.sendMessage(session.id, input.text ?? "", images, [], by ? { by } : {});
+    if(governanceEnabled(this.store) && input.text) recordPromptPart(this.store,session.id,"首条消息（含委派前缀）",input.text);
     // The owner's updatedAt moves with its sessions so the board can sort by activity.
     if (owner.taskId) this.publish({ type: "task.upserted", task: this.store.updateTask(owner.taskId, {}) });
     else if (owner.topicId) this.publish({ type: "topic.upserted", topic: this.store.updateTopic(owner.topicId, {}) });

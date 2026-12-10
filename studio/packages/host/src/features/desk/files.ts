@@ -46,7 +46,7 @@ const WRITING = /\.tmp(dir)?(\.[\w.-]*)?(\/|$)/;
 const posix = (p: string) => p.split(sep).join("/");
 
 /** The persisted workspace, page files, snapshots, and their watcher. */
-export class DeskFiles extends Feature<"config" | "projects" | "sessions" | "tasks" | "canvases"> {
+export class DeskFiles extends Feature<"channels" | "config" | "projects" | "sessions" | "tasks" | "canvases"> {
   protected watcher: FSWatcher | null = null;
   private watching = "";
   private snapshotTimer: NodeJS.Timeout | null = null;

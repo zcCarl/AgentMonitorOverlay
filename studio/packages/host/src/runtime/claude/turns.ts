@@ -1,3 +1,5 @@
+import { governanceEnabled } from "../../features/model-selection/policy.js";
+import { recordCallUsage, mergeCallUsage, settleTurnUsage, providerUsage, asTurnUsage, type ProviderUsage } from "./turn-usage.js";
 import { randomUUID } from "node:crypto";
 import type { BackgroundState, Id, TurnRetry, TurnState } from "@amo-studio/protocol";
 import { tail } from "../items.js";
@@ -23,13 +25,28 @@ export class ClaudeTurns {
     if (!live.turn) {
       live.notices.clear();
       const turnId = randomUUID();
-      const item = this.core.appendItem(sessionId, { type: "turn", turnId, state: "running", startedAt: this.core.now().toISOString(), ...live.applied }, { method: "turn/start", turnId });
-      live.turn = { id: turnId, itemId: item.id };
+      const enabled = governanceEnabled(this.core.store);
+      const item = this.core.appendItem(sessionId, { type: "turn", turnId, ...(enabled ? {governance:true} : {}), state: "running", startedAt: this.core.now().toISOString(), ...live.applied }, { method: "turn/start", turnId });
+      live.turn = { id: turnId, itemId: item.id, governance: enabled, sessionId };
       this.onTurnStart(sessionId, live, by);
     }
     live.running = true;
     this.core.clearIdle(live);
     this.core.setStatus(sessionId, waitingStatus(live));
+  }
+
+  recordUsage(sessionId: Id, live: Live, messageId: string, used: ProviderUsage, model: string): void {
+    const turn=live.turn;
+    if(!turn?.governance || !messageId || model === "<synthetic>" || !isCurrentLive(this.core,sessionId,live))return;
+    this.core.store.transaction(()=>{
+      if(turn.provisionalMessageId && messageId!==turn.provisionalMessageId){
+        mergeCallUsage(this.core.store,sessionId,turn.id,turn.provisionalMessageId,messageId,providerUsage(used),model);
+        turn.provisionalMessageId=undefined;turn.messageId=messageId;
+      }
+      recordCallUsage(this.core.store,sessionId,turn.id,messageId,providerUsage(used),model);
+      const total=settleTurnUsage(this.core.store,sessionId,turn.id,null);
+      this.core.updateItem(turn.itemId,it=>it.type === "turn" ? {...it,model: model || it.model,usage:{...asTurnUsage(total.usage,total.status,total.source),...(live.context ? {context:live.context}: {})}} : it);
+    });
   }
 
   end(live: Live, state: TurnState, usage?: Usage, contextWindow?: number): void {
@@ -38,6 +55,11 @@ export class ClaudeTurns {
     const item = this.core.store.getItem(turn.itemId);
     if (!item || !isCurrentLive(this.core, item.sessionId, live)) return;
     live.turn = null;
+    if(turn.governance && turn.sessionId){
+      const settled=settleTurnUsage(this.core.store,turn.sessionId,turn.id,usage?providerUsage(usage):null,turn.hasChildUsage);
+      this.core.updateItem(turn.itemId,it=>it.type === "turn" ? {...it,state,endedAt:this.core.now().toISOString(),...(turn.lastMessage?{forkPoint:turn.lastMessage}:{}),usage:{...asTurnUsage(settled.usage,settled.status,settled.source),...(usage?{reported:providerUsage(usage)}:{}),...(live.context?{context:live.context}:{}),...(contextWindow?{contextWindow}:{})}}:it);
+      return;
+    }
     const read = usage?.cache_read_input_tokens ?? 0;
     const input = (usage?.input_tokens ?? 0) + read + (usage?.cache_creation_input_tokens ?? 0);
     this.core.updateItem(turn.itemId, (it) =>

@@ -6,7 +6,7 @@ import { collectSubtreeIds, ENDED_STATUSES, type CanvasDoc, type HostEvent, type
 import { DocumentStore } from "./documents.js";
 import { ATTACHMENT_ID, boundItemText, toSessionBinding, toSessionHandoff, type BoundedItemsOptions, type BoundedItemsResult, str, strOrNull, toItem, toSession, toTask, toTopic, toWorkspace, type Row } from "./rows.js";
 import { MIGRATIONS } from "./migrations.js";
-import { kvPrefixes, MCP_SESSION_PREFIX, MCP_TOKEN_PREFIX } from "./kv-keys.js";
+import { kvPrefixes, MCP_SESSION_PREFIX, MCP_TOKEN_PREFIX, MCP_CONNECTION_PREFIX } from "./kv-keys.js";
 
 /** A HostEvent before the store assigns its sequence number. */
 export type HostEventInput = HostEvent extends infer E ? (E extends HostEvent ? Omit<E, "seq"> : never) : never;
@@ -652,7 +652,7 @@ export class Store extends DocumentStore {
       // Their kv keys (kv-keys.ts; 2026-11-04: until then they stayed for good), a session's MCP token's too.
       for (const id of sessions) {
         const token = this.getKv(MCP_SESSION_PREFIX + id)?.value;
-        if (token) this.deleteKv(MCP_TOKEN_PREFIX + token);
+        if (token) { this.deleteKv(MCP_TOKEN_PREFIX + token); this.deleteKv(MCP_CONNECTION_PREFIX + token); }
       }
       const dropKv = (scope: "session" | "task" | "workspace", list: Iterable<Id>) => {
         const prefixes = kvPrefixes(scope);
@@ -741,15 +741,15 @@ export class Store extends DocumentStore {
 
   /** Items still under way: a pending approval or question, a reply streaming, a tool, command, turn or compaction running. */
   /** Every turn that recorded usage, with only what 设置 → 统计 needs (SQLite reads the JSON; nothing else is parsed). */
-  listTurnUsage(): Array<{ sessionId: Id; startedAt: string; input: number; cached: number; output: number }> {
+  listTurnUsage(): Array<{ sessionId: Id; profileId?: Id; startedAt: string; input: number; cached: number; output: number }> {
     return this.db
       .prepare(
-        `SELECT session_id AS sessionId, COALESCE(json_extract(body, '$.startedAt'), created_at) AS startedAt,
+        `SELECT session_id AS sessionId, json_extract(body, '$.profileId') AS profileId, COALESCE(json_extract(body, '$.startedAt'), created_at) AS startedAt,
                 COALESCE(json_extract(body, '$.usage.input'), 0) AS input, COALESCE(json_extract(body, '$.usage.cachedInput'), 0) AS cached,
                 COALESCE(json_extract(body, '$.usage.output'), 0) AS output
            FROM items WHERE type = 'turn' AND json_extract(body, '$.usage') IS NOT NULL`,
       )
-      .all() as Array<{ sessionId: Id; startedAt: string; input: number; cached: number; output: number }>;
+      .all() as Array<{ sessionId: Id; profileId?: Id; startedAt: string; input: number; cached: number; output: number }>;
   }
 
   listUnfinishedItems(sessionId: Id): SessionItem[] {

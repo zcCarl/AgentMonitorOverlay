@@ -1,3 +1,4 @@
+import { selectionSchema } from "../model-selection/launch.js";
 import { z } from "zod";
 import { TASK_PLAN_MAX_TASKS } from "@amo-studio/protocol";
 import { writeAsync, type AmoTool, type ToolContext } from "../../mcp/tool-kit.js";
@@ -13,6 +14,7 @@ export function taskPlansTools({ service, caller }: ToolContext): AmoTool[] {
         summary: z.string(),
         tasks: z.array(
           z.object({
+            selection: selectionSchema.optional(),
             key: z.string().optional(),
             title: z.string(),
             project: z.string().optional(),

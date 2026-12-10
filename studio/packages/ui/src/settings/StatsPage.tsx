@@ -1,3 +1,4 @@
+import { GovernanceUsage } from "./GovernanceUsage.js";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import type { TokenStats, TokenStatsRange } from "@amo-studio/protocol";
 import { call, HostApiError, type HostLink } from "../host/client.js";
@@ -115,6 +116,7 @@ export function StatsPage({ link }: { link: HostLink }) {
     return (
       <section className="settings-section flex flex-col gap-2 pt-3 [border-top:1px_solid_var(--border)] [.settings-page_>_&:first-child]:[border-top:none] [.settings-page_>_&:first-child]:pt-0 [.models-detail_>_&:first-of-type]:[border-top:none] [.models-detail_>_&:first-of-type]:pt-0 [.channel-page_>_&:first-child]:[border-top:none] [.channel-page_>_&:first-child]:pt-0 [&_>_.chips]:justify-start stats" aria-label="统计">
         {head}
+      <GovernanceUsage link={link}/>
         {error ? (
           <span className="form-error" role="alert">
             {error}

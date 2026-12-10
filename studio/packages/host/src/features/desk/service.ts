@@ -1,10 +1,12 @@
+import { launchQuota } from "../model-selection/preflight.js";
+import { delegationTask, readDelegation, delegationEffect, selectionRequestId, requestHash } from "../model-selection/records.js";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { DESK_CAPABILITIES, DESK_CAPABILITY_LABEL, DESK_CAPABILITY_TOOL, DISPATCH_SQUAD, inTurn, messageOrigin, splitRoleUpdate, SQUAD_MODE_LABEL, titleFromText, type DeskCapability, type DeskSquads, type HostEvent, type Id, type NewSessionInput, type Session, type SessionItem, type SquadGiven, type SquadMode, type SquadRecap, type SquadView, type Task, type Workspace } from "@amo-studio/protocol";
 import { HostError, isRemoteCopy } from "../../core/shared.js";
 import { leadTools, type SquadKeeper } from "./squads.js";
 import { modeOf, type SquadTemplate } from "./templates.js";
-import { leadCard, memberCard, squadLedBy, squadPlace, startingLeads, type SquadRecord } from "../../core/squads.js";
+import { readSquads, leadCard, memberCard, squadLedBy, squadPlace, startingLeads, type SquadRecord } from "../../core/squads.js";
 import { newId } from "../../store/store.js";
 import { recordRole } from "../../core/role.js";
 import { PERSON } from "../../runtime/runtime.js";
@@ -123,17 +125,24 @@ export class DeskFeature extends DeskFiles {
     return !!taskId && this.store.getSession(sessionId)?.taskId === taskId;
   }
 
-  async createTask(fromId: Id, input: { project?: unknown; title?: unknown; description?: unknown; text?: unknown; model?: unknown; effort?: unknown; permission?: unknown; report?: unknown; sessionTitle?: unknown; mode?: unknown; item?: unknown }): Promise<{ task: Task; session: Session | null }> {
+  async createTask(fromId: Id, input: { project?: unknown; title?: unknown; description?: unknown; text?: unknown; model?: unknown; effort?: unknown; permission?: unknown; report?: unknown; sessionTitle?: unknown; mode?: unknown; item?: unknown; selection?: unknown }): Promise<{ task: Task; session: Session | null }> {
     this.caller(fromId, "task_create");
     if (typeof input.project !== "string" || !input.project.trim()) throw new HostError("bad_request", "project is required: a project's name, id or folder (_amo/projects.json lists them)");
     const workspace = this.f.sessions.workspaceByRef(input.project);
     if (workspace.id === this.workspaceId()) throw new HostError("bad_request", "工作台自己的项目里不另建任务：派活去别的项目");
     const title = typeof input.title === "string" ? input.title.trim().slice(0, 200) : "";
     if (!title) throw new HostError("bad_request", "title is required");
-    let { task } = await this.f.tasks.createTask({ title, workspaceId: workspace.id });
+    const asked = input.selection && typeof input.selection === "object" ? input.selection as Record<string, unknown> : null;
+    const requestId = typeof asked?.requestId === "string" ? asked.requestId : null;
+    const prior = requestId ? readDelegation(this.store,fromId,`task/${requestId}`) : null;
+    const prepared = !prior && typeof input.text === "string" && input.text.trim() ? this.f.sessions.preparePeerSelection(fromId,input) : null;
+    if(prepared) await launchQuota(this.host,prepared.receipt.profileId,prepared.receipt.model,false,this.f.channels);
+    const reserved = requestId ? delegationTask(this.store,fromId,requestId,{...input,selection:{...asked,catalogId:undefined}},prepared?.receipt,title,workspace.id) : null;
+    let task = reserved ?? (await this.f.tasks.createTask({ title, workspaceId: workspace.id })).task;
+    if(reserved && !prior) this.publish({type: "task.upserted",task});
     if (typeof input.description === "string" && input.description.trim()) task = this.f.tasks.updateTask(task.id, { description: input.description });
     const text = typeof input.text === "string" ? input.text.trim() : "";
-    const session = text ? await this.startSession(fromId, { taskId: task.id, text, model: input.model, effort: input.effort, permission: input.permission, report: input.report, title: input.sessionTitle, mode: input.mode, item: input.item }, "task_create") : null;
+    const session = text ? await this.startSession(fromId, { taskId: task.id, text, model: input.model, effort: input.effort, permission: input.permission, report: input.report, title: input.sessionTitle, mode: input.mode, item: input.item, selection: input.selection }, "task_create") : null;
     return { task: this.requireTask(task.id), session };
   }
 
@@ -145,7 +154,7 @@ export class DeskFeature extends DeskFiles {
    * folder to work in, as session_start's (startPeer checks it and says so in its first message) — a round's work stays
    * in one task instead of a task per folder.
    */
-  async startSession(fromId: Id, input: { taskId?: unknown; workspace?: unknown; text?: unknown; model?: unknown; effort?: unknown; permission?: unknown; report?: unknown; title?: unknown; mode?: unknown; item?: unknown }, as: DeskCapability = "session_start"): Promise<Session> {
+  async startSession(fromId: Id, input: { taskId?: unknown; workspace?: unknown; text?: unknown; model?: unknown; effort?: unknown; permission?: unknown; report?: unknown; title?: unknown; mode?: unknown; item?: unknown; selection?: unknown }, as: DeskCapability = "session_start"): Promise<Session> {
     const { session: from, squad } = this.caller(fromId, as);
     const inTask = input.taskId !== undefined && input.taskId !== null && input.taskId !== "";
     // The 调度's own 队员 stay in tasks (the user 12-07); only a 领队 has a 小队 to open them in.
@@ -166,8 +175,11 @@ export class DeskFeature extends DeskFiles {
     const card = memberCard(this.store, squad, { mode, item });
     const since = new Date().toISOString();
     const session = await this.squads.starting(from.id, () => this.f.sessions.startPeer(from.id, { ...rest, text: text ? `${card}\n\n---\n\n${text}` : text, ...(report !== undefined ? { report } : {}), ...(mode === "manual" ? { forPerson: true } : {}) }, task ? task.id : { squadId: squad!.id }, squad ? `小队「${squad.name}」的领队` : "调度"));
-    this.squads.join(session.id, { squad: squad?.id ?? DISPATCH_SQUAD, mode, item }, since);
-    recordRole(this.host, session.id);
+    delegationEffect(this.store,from.id,selectionRequestId(input),"desk-member",row=>{
+      if(row && row.receipt.action!=="started") this.itemFor(from.id,session.id,item,since)?.note(row.receipt.action==="queued");
+      else this.squads.join(session.id, { squad: squad?.id ?? DISPATCH_SQUAD, mode, item }, since);
+      recordRole(this.host, session.id);
+    });
     return session;
   }
 
@@ -253,7 +265,7 @@ export class DeskFeature extends DeskFiles {
    * task. A new 领队 is the person's session (they talk to it directly; the user 12-03: 用户可以直接找某个领队), not
    * reporting to the 调度.
    */
-  async startSquad(fromId: Id, input: { template?: unknown; name?: unknown; sessionId?: unknown; project?: unknown; text?: unknown; sessionTitle?: unknown; model?: unknown; effort?: unknown; permission?: unknown; grants?: unknown; mode?: unknown }): Promise<{ squad: SquadRecord; session: Session }> {
+  async startSquad(fromId: Id, input: { template?: unknown; name?: unknown; sessionId?: unknown; project?: unknown; text?: unknown; sessionTitle?: unknown; model?: unknown; effort?: unknown; permission?: unknown; grants?: unknown; mode?: unknown; selection?: unknown }): Promise<{ squad: SquadRecord; session: Session }> {
     const from = this.lead(fromId);
     const spec = this.squadSpec(input);
     const { template, name } = spec;
@@ -262,7 +274,9 @@ export class DeskFeature extends DeskFiles {
     if (!text) throw new HostError("bad_request", "text is required: what the new 领队 is to do first (or sessionId: make a session already there the 领队)");
     if (typeof input.project !== "string" || !input.project.trim()) throw new HostError("bad_request", "where the new 领队 works: project (its name, id or folder), or sessionId: a session already there");
     const workspace = this.leadsProject(this.f.sessions.workspaceByRef(input.project));
-    const squadId = newId("sq");
+    const selectionId=selectionRequestId(input);
+    const squadId = selectionId ? `sq-${requestHash([from.id,selectionId]).slice(0,32)}` : newId("sq");
+    const existingSquad=readSquads(this.store).find(q=>q.id===squadId);
     const draft = this.squads.draft({ ...spec, id: squadId });
     const by = { by: from.id, spec, draft };
     const start = (permission: unknown, effort: unknown) =>
@@ -271,6 +285,8 @@ export class DeskFeature extends DeskFiles {
         {
           text: `${leadCard(draft)}\n\n---\n\n${text}`,
           model: input.model ?? template.model ?? undefined,
+          selection: input.selection,
+          ...(selectionId?{squadSpecHash:requestHash([template,name,spec.mode,spec.grants,spec.groups])}:{}),
           effort,
           permission,
           title: typeof input.sessionTitle === "string" && input.sessionTitle.trim() ? input.sessionTitle : `${name} · 领队`,
@@ -285,9 +301,15 @@ export class DeskFeature extends DeskFiles {
     // gets the 调度's; an effort its model has not, the model's default. What the 调度 wrote itself is refused as usual.
     let permission = input.permission ?? template.permission ?? undefined;
     let effort = input.effort ?? template.effort ?? undefined;
+    // Resolve the template's permission fallback before reserving an idempotent launch request.
+    if(selectionId&&input.permission===undefined&&permission!==undefined){
+      const selected=input.selection as {profileId?:string;model?:string};
+      try{await this.f.sessions.optionsFor(from.id,{model:selected.profileId&&selected.model?`${selected.profileId}/${selected.model}`:input.model??template.model,permission});}
+      catch(err){if(err instanceof HostError&&/不能比你宽/.test(err.message))permission=undefined;else throw err;}
+    }
     for (;;) {
       try {
-        return await this.squads.starting(from.id, () => this.startLead(by, () => start(permission, effort)));
+        return await this.squads.starting(from.id, async () => existingSquad ? {squad:existingSquad,session:await start(permission,effort)} : this.startLead(by, () => start(permission, effort)));
       } catch (err) {
         if (!(err instanceof HostError)) throw err;
         if (input.permission === undefined && permission !== undefined && /不能比你宽/.test(err.message)) permission = undefined;
@@ -318,7 +340,8 @@ export class DeskFeature extends DeskFiles {
     } catch (err) {
       startingLeads.delete(draft.id);
       this.leadStored.delete(draft.id);
-      if (squad) this.squads.drop(squad);
+      // An automatic launch stores its session before first-message delivery. Keep that creation checkpoint.
+      if (squad && !this.store.listSessions().some(s=>s.squadId===draft.id&&s.options.governance)) this.squads.drop(squad);
       throw err;
     }
   }

@@ -185,7 +185,7 @@ export class CollabFeature extends Feature<"sessions"> {
     const note: TaskNote = { id: newId("note"), taskId: s.taskId, sessionId, kind: "handoff", text, createdAt: new Date().toISOString() };
     this.store.addTaskNote(note);
     this.publish({ type: "task.note.added", note });
-    const woke = this.f.sessions.reportHandoff(s.id, text, stuck);
+    const woke = this.f.sessions.reportHandoff(s.id, text, stuck, `note:${note.id}`);
     return { note, woke };
   }
 

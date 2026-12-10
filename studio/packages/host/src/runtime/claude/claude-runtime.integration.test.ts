@@ -65,6 +65,44 @@ afterAll(async () => {
 });
 
 describe("ClaudeRuntime", () => {
+  it("governance persists each response and keeps it when a process ends without result, even after disabling",async()=>{
+    store.setKv("settings:experimental-features",JSON.stringify(["agent-governance"]));
+    try{
+      const s=await runtime.startSession({taskId:task.id,topicId:null,profileId:"claude-mock",workspace,text:"usage governance"});
+      await until(()=>status(s.id)==="idle"&&agentTexts(s.id).includes("MOCK: usage governance"),"governance first reply");
+      const first=items(s.id).find(i=>i.type==="turn");
+      expect(first?.type==="turn"&&first.usage?.status).toBe("confirmed");
+      const internals=runtime as unknown as {live:Map<string,unknown>;processes:{onMessage(id:string,live:unknown,m:unknown):void}};
+      const live=internals.live.get(s.id);
+      const message={type:"assistant",parent_tool_use_id:null,uuid:"governance-message",message:{id:"usage-call",role:"assistant",model:"mock-claude",content:[],usage:{input_tokens:2,cache_creation_input_tokens:10,cache_read_input_tokens:100,output_tokens:9}}};
+      internals.processes.onMessage(s.id,live,{type:"stream_event",parent_tool_use_id:null,event:{type:"message_start",message:{id:"usage-call",model:"mock-claude",usage:{input_tokens:2,cache_creation_input_tokens:10,cache_read_input_tokens:100}}}});
+      const start=items(s.id).filter(i=>i.type==="turn").at(-1)!;
+      expect(start.type==="turn"&&start.usage).toMatchObject({input:112,output:0,status:"partial"});
+      internals.processes.onMessage(s.id,live,message);
+      internals.processes.onMessage(s.id,live,message);
+      internals.processes.onMessage(s.id,live,{type:"stream_event",parent_tool_use_id:null,event:{type:"message_start",message:{model:"mock-claude"}}});
+      internals.processes.onMessage(s.id,live,{type:"stream_event",parent_tool_use_id:null,event:{type:"message_delta",usage:{output_tokens:9999}}});
+      internals.processes.onMessage(s.id,live,{...message,message:{...message.message,id:"formal-after-stream",usage:{input_tokens:0,output_tokens:1}}});
+      const originalUsage=store.db.prepare("SELECT body FROM claude_call_usage WHERE session_id=? AND message_id='usage-call'").get(s.id) as {body:string};
+      expect(JSON.parse(originalUsage.body).output).toBe(9);
+      const before=items(s.id).filter(i=>i.type==="turn").at(-1)!;
+      expect(before.type==="turn"&&before.usage).toMatchObject({input:112,cachedInput:100,cacheWrite:10,output:10008,status:"partial"});
+      internals.processes.onMessage(s.id,live,{...message,message:{...message.message,id:"spawn-usage",usage:{},content:[{type:"tool_use",id:"governance-child",name:"Agent",input:{description:"usage child",prompt:"inspect"}}]}});
+      const sub=items(s.id).find(i=>i.type==="subagent");
+      if(sub?.type!=="subagent")throw new Error("missing child");
+      const subMessage={...message,parent_tool_use_id:"governance-child",message:{...message.message,id:"child-response",model:"child-model",usage:{input_tokens:3,cache_creation_input_tokens:5,cache_read_input_tokens:10,output_tokens:7}}};
+      internals.processes.onMessage(s.id,live,subMessage);
+      (live as {subUsage:Map<string,unknown>}).subUsage.clear();
+      internals.processes.onMessage(s.id,live,subMessage);
+      const childTurns=items(sub.childSessionId).filter(i=>i.type==="turn");
+      expect(childTurns).toHaveLength(1);
+      expect(childTurns[0]).toMatchObject({model:"child-model",usage:{input:18,cacheWrite:5,cachedInput:10,output:7,status:"partial"}});
+      store.setKv("settings:experimental-features","[]");
+      await (runtime as unknown as {close(id:string):Promise<void>}).close(s.id);
+      const after=store.getItem(before.id);
+      expect(after?.type==="turn"&&after.usage).toMatchObject({input:112,cachedInput:100,output:10008,status:"partial"});
+    }finally{store.setKv("settings:experimental-features","[]");}
+  },120000);
   it("starts with the chosen model and effort, and switches them in a running session", async () => {
     const s = await runtime.startSession({ taskId: task.id, topicId: null, profileId: "claude-mock", workspace, text: "opts one", options: { model: "mock-claude-b", effort: "high" } });
     await until(() => agentTexts(s.id).includes("MOCK: opts one") && status(s.id) === "idle", "first reply");

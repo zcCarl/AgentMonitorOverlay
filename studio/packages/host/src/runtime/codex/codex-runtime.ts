@@ -1,3 +1,5 @@
+import { recordPromptPart } from "../../features/context/diagnostics.js";
+import { governanceEnabled } from "../../features/model-selection/policy.js";
 import type { ApprovalRules } from "../../core/approval-rules.js";
 import { createHash, randomUUID } from "node:crypto";
 import { inTurn, type ApprovalDecision, type Attachment, type Id, type ModelOption, type ModelProfile, type ProfileChoices, type QuestionReply, type Session, type SessionOptions, type SlashCommand, type SlashCommandList, type SlashCommandResult, type UserDelivery, type Workspace, type AccountUsage, type codex } from "@amo-studio/protocol";
@@ -162,6 +164,7 @@ export class CodexRuntime extends RuntimeBase {
     });
     this.sessionState(session.id).applied = { model: started.model, ...(started.reasoningEffort ? { effort: started.reasoningEffort } : {}) };
     if (token) this.options.identities!.bind(token, session.id);
+    if(governanceEnabled(this.store))recordPromptPart(this.store,session.id,"实际角色卡",developerInstructions);
     if (developerInstructions) this.options.roleGiven?.(session.id);
     // MCP servers that are on but Codex cannot take (SSE) are left out of its config: say so instead of nothing (2026-11-09).
     const skipped = existing ? [] : (this.options.servers.unsupportedMcp?.() ?? []);

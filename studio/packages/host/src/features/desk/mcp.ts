@@ -1,3 +1,4 @@
+import { selectionSchema } from "../model-selection/launch.js";
 import { z } from "zod";
 import { DESK_CAPABILITIES, REPORT_WHEN } from "@amo-studio/protocol";
 import { startingLead } from "../../core/squads.js";
@@ -5,6 +6,7 @@ import { leadTools } from "./squads.js";
 import { write, writeAsync, type AmoTool, type ToolContext } from "../../mcp/tool-kit.js";
 
 const startFields = {
+  selection: selectionSchema.optional().describe("With AI self-selection enabled: read model_catalog and choose concrete model and tier; reuseSessionId continues an existing suitable session."),
   text: z.string().describe("its first message: enough to work on its own; name the 工作台 files it should read or write by their absolute paths"),
   model: z.string().optional().describe("a model's name or id from amo_whoami (default yours), or '<that name>/<one of its models>'"),
   effort: z.string().optional(),
@@ -99,6 +101,7 @@ export function deskTools({ service, caller, starting }: ToolContext): AmoTool[]
       description:
         "调度 only: start a 小队 from a 小队模板 (template: its name or file in the 工作台's 小队模板/). Its 领队 is a new session working in a project (project: its name, id or folder), the 小队's own and in no task, with text as its first message; or a session already there (sessionId: it becomes the 领队, told so with text or a default line). grants: what the 领队 may do (task_create, session_start, message, session_archive, task_archive; default the template's). The 领队 gets its role in its card; the person talks to it directly.",
       inputSchema: {
+        selection: selectionSchema.optional(),
         template: z.string(),
         name: z.string().optional(),
         sessionId: z.string().optional(),

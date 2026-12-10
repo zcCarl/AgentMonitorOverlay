@@ -6,6 +6,7 @@ import { isCurrentLive, type Live } from "./live.js";
 import type { ClaudeTurns } from "./turns.js";
 import { agentToolUseId } from "./wake.js";
 import { subagentLogFile, subagentStatsOf } from "./subagent-log.js";
+import { ClaudeSubagentUsage } from "./subagent-usage.js";
 
 type CallUsage = { input_tokens?: number; output_tokens?: number; cache_read_input_tokens?: number | null; cache_creation_input_tokens?: number | null };
 
@@ -14,10 +15,11 @@ type CallUsage = { input_tokens?: number; output_tokens?: number; cache_read_inp
 // for Codex; it cannot take messages itself. An agent can be resumed with SendMessage, even by a later process.
 
 export class ClaudeSubagents {
+  private readonly ledger:ClaudeSubagentUsage;
   constructor(
     private readonly core: ClaudeCore,
     private readonly turns: ClaudeTurns,
-  ) {}
+  ) { this.ledger=new ClaudeSubagentUsage(core); }
 
   /** An Agent call: a child session in the tree and a summary line in the parent, instead of a tool card. */
   start(sessionId: Id, live: Live, toolUseId: string, input: Record<string, unknown>): void {
@@ -35,6 +37,7 @@ export class ClaudeSubagents {
       options: parent.options,
     });
     this.core.setStatus(child.id, "running");
+    if(live.turn?.governance){live.turn.hasChildUsage=true;this.ledger.start(child.id);}
     if (typeof input.prompt === "string" && input.prompt) this.core.appendItem(child.id, { type: "user", text: input.prompt }, { method: "agent/prompt", itemId: toolUseId });
     live.subs.set(toolUseId, child.id);
     this.core.appendItem(sessionId, { type: "subagent", childSessionId: child.id, summary: name }, { method: "tool_use", itemId: toolUseId });
@@ -53,7 +56,7 @@ export class ClaudeSubagents {
       if (s && s.status !== "running") this.core.setStatus(child, "running");
     }
     if (m.type === "assistant") {
-      this.count(child, live, m.message as { id?: string; usage?: CallUsage });
+      this.count(child, live, m.message as { id?: string; model?:string; usage?: CallUsage });
       for (const block of m.message.content) {
         // Its thinking and text too since 2026-10-27 (forwardSubagentText): before, only its tool calls came.
         if (block.type === "thinking" && block.thinking) this.core.appendItem(child, { type: "reasoning", text: block.thinking, streaming: false }, { method: "assistant" });
@@ -78,9 +81,11 @@ export class ClaudeSubagents {
    * exact; its output is not: Claude Code sends a subagent's messages before the call's final output count, and not
    * its stream (CLI 2.1.x, checked against the mock 2026-10-17), so output shows as the count at the call's start.
    */
-  private count(child: Id, live: Live, message: { id?: string; usage?: CallUsage }): void {
+  private count(child: Id, live: Live, message: { id?: string; model?:string; usage?: CallUsage }): void {
     const used = message.usage;
     if (!used || !message.id) return;
+    if(live.turn?.governance) live.turn.hasChildUsage=true;
+    if(this.ledger.count(child,live,message))return;
     let run = live.subUsage.get(child);
     if (!run) {
       const item = this.core.appendItem(child, { type: "turn", turnId: randomUUID(), state: "running", startedAt: this.core.now().toISOString() }, { method: "agent/usage" });
@@ -133,6 +138,7 @@ export class ClaudeSubagents {
     const toolUseId = child.runtimeRef?.split("/agent/")[1];
     if (!parent?.runtimeRef || !toolUseId) return false;
     const file = subagentLogFile(this.core.homeOf(parent.id).dir, parent.runtimeRef, toolUseId);
+    if(file&&this.ledger.fill(child.id,file))return true;
     const stats = file ? subagentStatsOf(file) : null;
     if (!stats) return false;
     const usage = (u: TurnUsage | undefined): TurnUsage => ({ ...u, input: stats.input, cachedInput: stats.cachedInput, output: stats.output, reasoning: 0, context: u?.context ?? 0 });

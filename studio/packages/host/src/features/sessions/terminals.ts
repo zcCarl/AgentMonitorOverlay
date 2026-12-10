@@ -4,7 +4,7 @@ import { HostError, TERMINAL_TOKEN_ENV } from "../../core/shared.js";
 import type { TerminalHandle } from "../../terminal/launcher.js";
 import { SessionLock } from "./session-lock.js";
 
-export class SessionTerminals extends Feature<"attachments" | "collab" | "config" | "fastShell" | "mcp" | "remote" | "review" | "tasks"> {
+export class SessionTerminals extends Feature<"channels" | "attachments" | "collab" | "config" | "fastShell" | "mcp" | "remote" | "review" | "tasks"> {
   readonly lock = new SessionLock();
   /** Terminals that hold a Claude session (handoff); closing one gives the session back. */
   private readonly handoffs = new Map<Id, TerminalHandle>();

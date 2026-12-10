@@ -1,3 +1,5 @@
+import { toolFootprint, recordPromptFootprint } from "../../features/context/diagnostics.js";
+import { governanceEnabled } from "../../features/model-selection/policy.js";
 import { step } from "../../core/stalls.js";
 import { resolve as resolvePath } from "node:path";
 import { createSdkMcpServer, query, tool, type HookCallbackMatcher, type HookEvent, type SDKMessage, type SDKUserMessage, type SlashCommand as SdkSlashCommand } from "@anthropic-ai/claude-agent-sdk";
@@ -375,6 +377,8 @@ export class ClaudeProcesses {
    * allowed up front; everything else still goes through canUseTool.
    */
   private mcpOptions(sessionId: Id, plan: McpLaunch, live: Live) {
+    const currentSession=this.core.store.getSession(sessionId),ready=governanceEnabled(this.core.store);
+    if(currentSession&&currentSession.options.governanceReady!==ready)this.core.store.updateSession(sessionId,{options:{...currentSession.options,governanceReady:ready}});
     const tools = this.options.mcpTools?.(sessionId) ?? [];
     const others = Object.fromEntries(Object.entries(plan.explicit).map(([name, spec]) => [name, sdkServer(spec)]));
     if (!tools.length) {
@@ -392,8 +396,12 @@ export class ClaudeProcesses {
       }, { annotations: { readOnlyHint: t.readOnly } })),
       // Claude Code 2.1.304 (SDK 0.3.304) defers MCP tools behind ToolSearch by default: the agent would have to look
       // AMO's few, always-used tools up before every first use. They stay in the prompt (2026-10-20).
-      alwaysLoad: true,
+      alwaysLoad: !governanceEnabled(this.core.store),
     });
+    if(governanceEnabled(this.core.store)){
+      const footprint=toolFootprint(tools,[],this.options.mcpInstructions?.(sessionId) ?? AMO_MCP_INSTRUCTIONS);
+      recordPromptFootprint(this.core.store,sessionId,{...footprint,mode:"native-deferred",reductionPercent:null,note:"Claude 使用原生 ToolSearch。已记录实际注册定义和共享/角色说明的字节数；原生延迟加载后的首请求工具 tokens 不可见，不能按 HTTP 代理目录估算降幅。",sections:footprint.sections.map(s=>s.name==="AMO 当前工具定义"?{...s,name:"Claude 首请求工具输入（由 CLI 延迟加载）",bytes:0,chars:0,measurement:"unavailable"}:s)});
+    }
     live.mcp = { plan, amo: server, dynamic: {} };
     return { mcpServers: { ...(others as Record<string, never>), [AMO_MCP_NAME]: server }, allowedTools: tools.filter((t) => t.autoApprove).map((t) => `mcp__${AMO_MCP_NAME}__${t.name}`) };
   }
