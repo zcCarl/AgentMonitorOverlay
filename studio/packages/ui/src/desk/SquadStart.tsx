@@ -1,18 +1,11 @@
 import { useEffect, useState } from "react";
-import { Check, ChevronDown, Users } from "lucide-react";
-import { DESK_CAPABILITIES, DESK_CAPABILITY_LABEL, SQUAD_TEMPLATE_DIR, type DeskCapability, type DeskSquads, type ModelProfile, type NewSessionInput, type Session, type SquadStartInput, type SquadView, type Task } from "@amo-studio/protocol";
+import { type DeskCapability, type ModelProfile, type NewSessionInput, type Session, type SquadStartInput, type SquadView, type Task } from "@amo-studio/protocol";
 import { call, HostApiError, type HostLink } from "../host/client.js";
 import { Modal } from "../lib/Modal.js";
 import { dismissToasts } from "../lib/toast.js";
-import { Input } from "../orca/components/ui/input.js";
 import { Textarea } from "../orca/components/ui/textarea.js";
-import { Command, CommandGroup, CommandItem, CommandList } from "../orca/components/ui/command.js";
-import { Popover, PopoverContent, PopoverTrigger } from "../orca/components/ui/popover.js";
-import { cn } from "../orca/lib/class-names.js";
 import { SessionSetupFields, useSessionSetup } from "../sessionpick/SessionSetup.js";
-import { ModeMark } from "../squads/ModeMark.js";
-import { useSquads } from "./SquadsPanel.js";
-import { PillCheck } from "./PillCheck.js";
+import { useSquads } from "./useSquads.js";
 
 // 人起小队 (R3-4 第二批, 2026-12-04, plans/desk-squads.md): before, only the 调度 could (desk_squad_start); now the person
 // can too, in three places — the task page's session menu (设为领队… on the session shown, 起小队… for a new one in this
@@ -27,7 +20,7 @@ export interface SquadPick {
 
 /** The templates and the pick, its grants starting from the template's 默认 (its `tools`) each time another is picked. */
 export function useSquadPick(link: HostLink, initial?: string) {
-  const [data] = useSquads(link);
+  const [data, , loadState] = useSquads(link);
   const [pick, setPick] = useState<SquadPick | null>(null);
   const usable = data?.templates.filter((t) => !t.error) ?? [];
   useEffect(() => {
@@ -40,51 +33,15 @@ export function useSquadPick(link: HostLink, initial?: string) {
     const t = data?.templates.find((x) => x.file === file);
     if (t) setPick((cur) => ({ template: t.file, grants: t.tools ?? [], name: cur?.name ?? "" }));
   };
-  const body = (): Pick<SquadStartInput, "template" | "grants" | "name"> | null => (pick ? { template: pick.template, grants: pick.grants, ...(pick.name.trim() ? { name: pick.name.trim() } : {}) } : null);
-  return { data, pick, setPick, choose, body, usable };
+  const valid = !!pick && !loadState.error && usable.some(t => t.file === pick.template);
+  const body = (): Pick<SquadStartInput, "template" | "grants" | "name"> | null => (pick && valid ? { template: pick.template, grants: pick.grants, ...(pick.name.trim() ? { name: pick.name.trim() } : {}) } : null);
+  return { data, pick, setPick, choose, body, usable, loadState, valid };
 }
 export type SquadPicker = ReturnType<typeof useSquadPick>;
 
-/** 模板, 小队名, 派活工具: one row each, in the fork-field rows the session dialogs use. */
-export function SquadFields({ picker, busy, compact }: { picker: SquadPicker; busy: boolean; compact?: boolean }) {
-  const { data, pick, setPick, choose } = picker;
-  const template = data?.templates.find((t) => t.file === pick?.template);
-  if (!data) return <span className="settings-hint">正在读取小队模板…</span>;
-  if (!data.templates.length) return <span className="settings-hint" data-testid="squad-start-none">工作台里还没有小队模板（{SQUAD_TEMPLATE_DIR}/）：先打开一次工作台页面，它会放进两个起步用的。</span>;
-  return (
-    <>
-      <div className="fork-field">
-        <span className="fork-label">小队模板</span>
-        <div className="squad-start-templates" role="radiogroup" aria-label="小队模板">
-          {data.templates.map((t) => (
-            <label key={t.file} className={`squad-start-template${t.error ? " bad" : ""}`} title={t.error ? `坏了：${t.error}` : t.brief}>
-              <input type="radio" name="squad-template" checked={pick?.template === t.file} disabled={busy || !!t.error} onChange={() => choose(t.file)} data-testid="squad-start-template" data-name={t.name} />
-              <span className="squad-start-tname">{t.name}</span>
-              {!compact && <span className="squad-start-tnote">{t.error ?? t.brief}</span>}
-            </label>
-          ))}
-        </div>
-      </div>
-      <div className="fork-field">
-        <span className="fork-label">小队名</span>
-        <div>
-          <Input className="fork-input" density="compact" aria-label="小队名" value={pick?.name ?? ""} maxLength={40} placeholder={template ? `可不填：叫「${template.name}」` : ""} disabled={busy || !pick} onChange={(e) => pick && setPick({ ...pick, name: e.target.value })} data-testid="squad-start-name" />
-        </div>
-      </div>
-      <div className="fork-field">
-        <span className="fork-label">派活工具</span>
-        <div>
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="领队能用的派活工具">
-            {DESK_CAPABILITIES.map((c) => (
-              <PillCheck key={c} label={DESK_CAPABILITY_LABEL[c]} checked={!!pick?.grants.includes(c)} disabled={busy || !pick} onChange={(on) => pick && setPick({ ...pick, grants: on ? [...pick.grants, c] : pick.grants.filter((g) => g !== c) })} testId={`squad-start-grant-${c}`} />
-            ))}
-          </div>
-          {template && <span className="settings-hint">领队能用哪些，按模板勾好了；队员默认 <ModeMark mode={template.mode ?? "semi"} />。以后在小队页的「派活工具…」里也能改。</span>}
-        </div>
-      </div>
-    </>
-  );
-}
+export { SquadFields } from "./SquadFields.js";
+import { SquadFields } from "./SquadFields.js";
+import { Button } from "../orca/components/ui/button.js";
 
 const fail = (err: unknown) => (err instanceof HostApiError ? err.message : String(err));
 
@@ -138,14 +95,14 @@ export function MakeLeadDialog({ link, session, onClose, onDone }: { link: HostL
         </span>
       )}
       <div className="fork-actions">
-        <span className="settings-hint">它开的会话、派的活都算这个小队；这个任务的主控也换成它。</span>
+        <span className="settings-hint">它开的会话、派的活都算这个小队；原任务和会话保留；任务已有主控时不替换。</span>
         <span className="spacer" />
-        <button type="button" className="btn-ghost" onClick={onClose}>
+        <Button type="button" variant="outline" onClick={onClose}>
           取消
-        </button>
-        <button type="button" className="btn-primary" disabled={busy || !picker.pick || !!leads} onClick={() => void submit()} data-testid="squad-lead-go">
+        </Button>
+        <Button type="button" disabled={busy || !picker.valid || !!leads} onClick={() => void submit()} data-testid="squad-lead-go">
           设为小队领队
-        </button>
+        </Button>
       </div>
     </Modal>
   );
@@ -158,7 +115,7 @@ export function SquadSessionDialog({ link, task, profiles, onClose, onStarted }:
   const setup = useSessionSetup({ link, profiles, scope: { task: task.id } });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const ready = setup.ready && !!picker.pick && !!setup.text.trim() && !busy;
+  const ready = setup.ready && picker.valid && !!setup.text.trim() && !busy;
   async function submit() {
     const body = picker.body();
     if (!ready || !body) return;
@@ -191,12 +148,12 @@ export function SquadSessionDialog({ link, task, profiles, onClose, onStarted }:
       <div className="fork-actions">
         <span className="settings-hint">领队和它的队员归小队，不进这个任务：从左栏的「小队」里打开。</span>
         <span className="spacer" />
-        <button type="button" className="btn-ghost" onClick={onClose}>
+        <Button type="button" variant="outline" onClick={onClose}>
           取消
-        </button>
-        <button type="button" className="btn-primary" disabled={!ready} onClick={() => void submit()} data-testid="squad-start-go">
+        </Button>
+        <Button type="button" disabled={!ready} onClick={() => void submit()} data-testid="squad-start-go">
           起小队
-        </button>
+        </Button>
       </div>
     </Modal>
   );
@@ -207,86 +164,11 @@ export function SquadSessionDialog({ link, task, profiles, onClose, onStarted }:
  * instead of a task (R3-25), its 领队 the session started, with what it may do ticked below.
  */
 export function DraftSquadRow({ picker, on, onToggle, busy }: { picker: SquadPicker; on: boolean; onToggle(on: boolean): void; busy: boolean }) {
-  const { data, pick, setPick, choose } = picker;
-  const [open, setOpen] = useState(false);
-  if (!data?.templates.length) return null;
-  const current = on ? data.templates.find((t) => t.file === pick?.template) : undefined;
-  // The page's pickers (项目, 专题) and pill boxes (设为主控), 2026-12-10 (界面分析 H2): the old chips lost their look
-  // under the page's Orca preflight and read as one run of words.
-  return (
-    <div className="flex flex-wrap items-center gap-1.5 px-0.5" role="group" aria-label="小队" data-testid="draft-squad">
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <button
-            type="button"
-            disabled={busy}
-            className={cn(
-              "inline-flex h-7 max-w-[220px] items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer",
-              current ? "border-border bg-background text-foreground shadow-2xs hover:bg-pill-hover-bg" : "border-transparent bg-muted/65 text-muted-foreground hover:bg-pill-hover-bg hover:text-foreground",
-              "data-[state=open]:border-border data-[state=open]:bg-accent data-[state=open]:text-foreground",
-            )}
-            aria-label={current ? `小队：${current.name}` : "不起小队"}
-            title={current ? `起小队「${current.name}」：${current.brief}` : "起小队：开一个会话当领队，不建任务"}
-            data-testid="draft-squad-pick"
-          >
-            <Users className="size-3.5 shrink-0 opacity-70" />
-            <span className="truncate">{current ? `小队：${current.name}` : "不起小队"}</span>
-            <ChevronDown className="size-3 shrink-0 opacity-55" />
-          </button>
-        </PopoverTrigger>
-        <PopoverContent align="start" sideOffset={6} tone="menu" className="w-[300px] p-0" data-testid="draft-squad-popover">
-          <Command surface="menu" density="menu">
-            <CommandList className="scrollbar-sleek max-h-[280px] p-1">
-              <CommandGroup>
-                <CommandItem
-                  value="__none__"
-                  onSelect={() => {
-                    onToggle(false);
-                    setOpen(false);
-                  }}
-                  data-testid="draft-squad-none"
-                  data-picked={!on || undefined}
-                >
-                  <Check className={cn("size-3.5 shrink-0", on ? "opacity-0" : "opacity-100")} />
-                  <span className="truncate">不起小队</span>
-                  <span className="ml-auto truncate text-[11px] text-muted-foreground">建一个任务</span>
-                </CommandItem>
-              </CommandGroup>
-              <CommandGroup heading="起小队（不建任务）">
-                {data.templates.map((t) => (
-                  <CommandItem
-                    key={t.file}
-                    value={t.file}
-                    disabled={!!t.error}
-                    title={t.error ? `坏了：${t.error}` : t.brief}
-                    onSelect={() => {
-                      choose(t.file);
-                      onToggle(true);
-                      setOpen(false);
-                    }}
-                    data-testid="draft-squad-template"
-                    data-name={t.name}
-                    data-picked={(on && pick?.template === t.file) || undefined}
-                  >
-                    <Check className={cn("size-3.5 shrink-0", on && pick?.template === t.file ? "opacity-100" : "opacity-0")} />
-                    <span className="truncate">{t.name}</span>
-                    <span className={cn("ml-auto max-w-[150px] truncate text-[11px]", t.error ? "text-destructive" : "text-muted-foreground")}>{t.error ? "模板有误" : t.brief}</span>
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            </CommandList>
-          </Command>
-        </PopoverContent>
-      </Popover>
-      {on && pick && (
-        <>
-          <span className="ml-1 text-xs text-muted-foreground">派活工具</span>
-          {DESK_CAPABILITIES.map((c) => (
-            <PillCheck key={c} label={DESK_CAPABILITY_LABEL[c]} checked={pick.grants.includes(c)} disabled={busy} onChange={(v) => setPick({ ...pick, grants: v ? [...pick.grants, c] : pick.grants.filter((g) => g !== c) })} testId={`draft-squad-grant-${c}`} />
-          ))}
-          <span className="basis-full px-0.5 text-[11px] text-muted-foreground">起的是小队，不建任务：开一个会话当领队，角色卡放在第一句话前面</span>
-        </>
-      )}
+  return <section className="flex w-full flex-col gap-4" aria-label="创建类型" data-testid="draft-squad">
+    <div className="inline-flex w-fit items-center gap-1 rounded-lg bg-muted p-1" role="group" aria-label="创建类型">
+      <Button type="button" size="xs" variant={on ? "ghost" : "secondary"} disabled={busy} aria-pressed={!on} onClick={() => onToggle(false)} data-testid="draft-squad-none">建任务</Button>
+      <Button type="button" size="xs" variant={on ? "secondary" : "ghost"} disabled={busy} aria-pressed={on} onClick={() => onToggle(true)} data-testid="draft-squad-pick">起小队</Button>
     </div>
-  );
+    {on && <SquadFields picker={picker} busy={busy} compact />}
+  </section>;
 }

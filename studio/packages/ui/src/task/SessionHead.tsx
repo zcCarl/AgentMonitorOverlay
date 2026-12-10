@@ -1,3 +1,4 @@
+import { SquadSessionHead, type SquadHeadAction } from "../squads/SquadSessionHead.js";
 import { useState, type ReactNode } from "react";
 import type { Session } from "@amo-studio/protocol";
 import { HostApiError, type HostLink } from "../host/client.js";
@@ -112,6 +113,24 @@ export function SessionHead({
     setSessionMenu(null);
     f();
   };
+  if (compact) {
+    const entries: SquadHeadAction[] = [
+      ...(onTrack ? [{ label: tracked ? "取消追踪" : "追踪", testId: "session-track", pressed: tracked, run: onTrack }] : []),
+      ...(menu ?? []),
+      ...(onReview ? [{ label: "Git Review", testId: "session-review", run: onReview }] : []),
+      ...(canFork ? [{ label: "从最新一轮分支…", testId: "session-fork", run: onFork, disabled: busy || !session.runtimeRef || forkRuntime === "dsh" || !!forkOff, title: forkOff }] : []),
+      ...(terminal ? [{ label: "在终端打开", testId: "session-terminal", run: onTerminal }] : []),
+      ...(dir && vscode ? [{ label: "VS Code 打开文件夹", testId: "session-vscode", run: () => void openInEditor(link, { path: dir }).catch(fail) }] : []),
+      ...(dir ? [{ label: "在资源管理器打开", testId: "session-explorer", run: () => void revealInExplorer(link, { path: dir }).catch(fail) }] : []),
+      { label: "书签", testId: "session-marks", run: () => openMarks({ topicId: topicId ?? "none", workspaceId: session.workspaceId, ...(session.taskId ? { taskId: session.taskId } : {}) }) },
+      ...(onCopyRef ? [{ label: "复制会话引用", testId: "session-copy-ref", run: onCopyRef }] : []),
+      ...(onBindTodo ? [{ label: "绑定到待办", testId: "session-bind-todo", run: onBindTodo }] : []),
+      ...(onCowork ? [{ label: "拉进协作", testId: "session-cowork", run: onCowork }] : []),
+      ...(onArchive ? [{ label: "归档会话", testId: "session-archive", run: onArchive, disabled: busy || !!archiveOff, title: archiveOff }] : []),
+      ...(onArchiveUnder ? [{ label: "归档下级会话", testId: "session-archive-under", run: onArchiveUnder }] : []),
+    ];
+    return <SquadSessionHead title={session.title} archived={!!session.archivedAt} rename={onRename} before={before} after={after} actions={actions} model={model} project={project} menu={entries} archiveOff={archiveOff} />;
+  }
   return (
     <div data-compact={compact || undefined} className={lead || extra ? "thread-head [.wb-tab-panel_&]:min-h-9 [.wb-tab-panel_&]:[padding:3px_12px] [.wb-tab-panel_&]:flex-wrap [.wb-tab-panel_&]:[gap:3px_7px] [.wb-tab-panel_&.docked_.bar-label]:hidden [.wb-tab-panel_&.docked]:absolute [.wb-tab-panel_&.docked]:top-2 [.wb-tab-panel_&.docked]:right-3 [.wb-tab-panel_&.docked]:z-6 [.wb-tab-panel_&.docked]:w-auto [.wb-tab-panel_&.docked]:min-h-0 [.wb-tab-panel_&.docked]:p-0.5 [.wb-tab-panel_&.docked]:gap-0.25 [.wb-tab-panel_&.docked]:[border:1px_solid_var(--border)] [.wb-tab-panel_&.docked]:[border-radius:10px] [.wb-tab-panel_&.docked]:[background:var(--popover)] [.wb-tab-panel_&.docked]:[box-shadow:0_4px_14px_var(--wb-shadow)] [.wb-tab-panel_&.docked]:[opacity:0.45] [.wb-tab-panel_&.docked]:[transition:opacity_120ms_ease] [.wb-tab-panel_.thread-col:hover_>_&.docked]:opacity-100 [.wb-tab-panel_&.docked:focus-within]:opacity-100 [.wb-tab-panel_&.docked_:is(.thread-task-state,.thread-task-name,.thread-crumb,.thread-title,.thread-model,.thread-project,.spacer)]:hidden [.wb-tab-panel_&.docked_+_:is(.archived-banner,.handoff-banner,.cowork-bar,.tower-switch)]:mt-12 [.wb-tab-panel_&.docked]:[max-width:calc(100%_-_24px)] [.wb-tab-panel_&.docked]:flex-wrap [.wb-tab-panel_&.docked]:justify-end flex items-center [border-bottom:1px_solid_var(--border)] [background:var(--panel)] flex-nowrap gap-2.5 [padding:6px_16px_6px_24px] min-h-11 box-border [@media(max-width:_1000px)]:gap-1.5 [@media(max-width:_1000px)]:pl-4 [&_.btn-ghost]:[border-color:transparent] [&_.btn-ghost]:bg-transparent [&_.btn-ghost:hover:not(:disabled)]:[border-color:var(--border)] [&_.btn-ghost:hover:not(:disabled)]:[background:var(--panel-raised)] docked" : "thread-head [.wb-tab-panel_&]:min-h-9 [.wb-tab-panel_&]:[padding:3px_12px] [.wb-tab-panel_&]:flex-wrap [.wb-tab-panel_&]:[gap:3px_7px] [.wb-tab-panel_&.docked_.bar-label]:hidden [.wb-tab-panel_&.docked]:absolute [.wb-tab-panel_&.docked]:top-2 [.wb-tab-panel_&.docked]:right-3 [.wb-tab-panel_&.docked]:z-6 [.wb-tab-panel_&.docked]:w-auto [.wb-tab-panel_&.docked]:min-h-0 [.wb-tab-panel_&.docked]:p-0.5 [.wb-tab-panel_&.docked]:gap-0.25 [.wb-tab-panel_&.docked]:[border:1px_solid_var(--border)] [.wb-tab-panel_&.docked]:[border-radius:10px] [.wb-tab-panel_&.docked]:[background:var(--popover)] [.wb-tab-panel_&.docked]:[box-shadow:0_4px_14px_var(--wb-shadow)] [.wb-tab-panel_&.docked]:[opacity:0.45] [.wb-tab-panel_&.docked]:[transition:opacity_120ms_ease] [.wb-tab-panel_.thread-col:hover_>_&.docked]:opacity-100 [.wb-tab-panel_&.docked:focus-within]:opacity-100 [.wb-tab-panel_&.docked_:is(.thread-task-state,.thread-task-name,.thread-crumb,.thread-title,.thread-model,.thread-project,.spacer)]:hidden [.wb-tab-panel_&.docked_+_:is(.archived-banner,.handoff-banner,.cowork-bar,.tower-switch)]:mt-12 [.wb-tab-panel_&.docked]:[max-width:calc(100%_-_24px)] [.wb-tab-panel_&.docked]:flex-wrap [.wb-tab-panel_&.docked]:justify-end flex items-center [border-bottom:1px_solid_var(--border)] [background:var(--panel)] flex-nowrap gap-2.5 [padding:6px_16px_6px_24px] min-h-11 box-border [@media(max-width:_1000px)]:gap-1.5 [@media(max-width:_1000px)]:pl-4 [&_.btn-ghost]:[border-color:transparent] [&_.btn-ghost]:bg-transparent [&_.btn-ghost:hover:not(:disabled)]:[border-color:var(--border)] [&_.btn-ghost:hover:not(:disabled)]:[background:var(--panel-raised)]"} data-testid="thread-head">
       {before}

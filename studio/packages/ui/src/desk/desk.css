@@ -105,19 +105,13 @@ body.desk-lead-dragging iframe { pointer-events: none; }
 .desk-service-approval { width: 540px; gap: 10px; }
 
 /* 人起小队 (R3-4 第二批, SquadStart.tsx): 设为领队… / 起小队… dialogs and the new-task page's 「小队」 row. */
-.squad-start-dialog { width: 640px; max-height: calc(100vh - 96px); gap: 12px; overflow-y: auto; }
+.squad-start-dialog { width: min(640px, calc(100vw - 32px)); max-height: calc(100vh - 96px); gap: 12px; overflow-y: auto; }
 /* 2026-12-10 (界面分析 M6): the title over its line of what it does, each field's name over it; the Orca fields. */
 .squad-start-dialog .fork-head { display: flex; flex-direction: column; gap: 2px; }
 .squad-start-dialog .fork-from { color: var(--text-dim); font-size: var(--fs-cap); }
 .squad-start-dialog .fork-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .squad-start-dialog .fork-field > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .squad-start-dialog .fork-label { color: var(--text-dim); font-size: var(--fs-cap); font-weight: 500; }
-.squad-start-dialog .fork-actions { display: flex; align-items: center; gap: 8px; }
+.squad-start-dialog .fork-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; position: sticky; bottom: -16px; background: var(--background); padding: 12px 0; border-top: 1px solid var(--border); }
+.squad-start-dialog .fork-actions > .settings-hint { flex-basis: 100%; }
 .squad-start-dialog .fork-actions .spacer { flex: 1; }
-.squad-start-templates { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.squad-start-template { display: flex; align-items: baseline; gap: 8px; font-size: 13px; color: var(--text); cursor: pointer; min-width: 0; }
-.squad-start-template input { flex: none; align-self: center; }
-.squad-start-tname { flex: none; font-weight: 600; }
-.squad-start-tnote { color: var(--text-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.squad-start-template.bad { cursor: default; }
-.squad-start-template.bad .squad-start-tname, .squad-start-template.bad .squad-start-tnote { color: var(--error-text); white-space: normal; }

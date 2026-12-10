@@ -41,7 +41,7 @@ export function flash(el: HTMLElement): void {
   setTimeout(() => el.classList.remove("md-flash"), 1600);
 }
 
-export function ReplyNav({ scroller, itemCount }: { scroller: RefObject<HTMLDivElement | null>; itemCount: number }) {
+export function ReplyNav({ scroller, itemCount, belowToolbar = false }: { scroller: RefObject<HTMLDivElement | null>; itemCount: number; belowToolbar?: boolean }) {
   const [position, setPosition] = useState({ index: -1, total: 0 });
 
   const refresh = useCallback(() => {
@@ -105,7 +105,7 @@ export function ReplyNav({ scroller, itemCount }: { scroller: RefObject<HTMLDivE
 
   if (position.total < 2) return null;
   return (
-    <div className="reply-nav [.wb-tab-panel_.thread-col:has(_>_.thread-head.docked)_&]:top-13 [.wb-tab-panel_.thread-col:has(_>_.thread-head.docked)_&]:right-3 absolute top-2 right-3.5 z-5 flex items-center gap-0.5 p-0.5 [border-radius:8px] [border:1px_solid_var(--border)] [background:var(--overlay)] [&_button]:w-6.5 [&_button]:h-6 [&_button]:border-0 [&_button]:[border-radius:6px] [&_button]:bg-transparent [&_button]:[color:var(--text-dim)] [&_button]:cursor-pointer [&_button:hover]:[background:var(--panel-raised)] [&_button:hover]:[color:var(--text)]" role="navigation" aria-label="回复跳转">
+    <div className="reply-nav [.wb-tab-panel_.thread-col:has(_>_.thread-head.docked)_&]:top-13 [.wb-tab-panel_.thread-col:has(_>_.thread-head.docked)_&]:right-3 absolute top-2 right-3.5 z-5 flex items-center gap-0.5 p-0.5 [border-radius:8px] [border:1px_solid_var(--border)] [background:var(--overlay)] [&_button]:w-6.5 [&_button]:h-6 [&_button]:border-0 [&_button]:[border-radius:6px] [&_button]:bg-transparent [&_button]:[color:var(--text-dim)] [&_button]:cursor-pointer [&_button:hover]:[background:var(--panel-raised)] [&_button:hover]:[color:var(--text)]" role="navigation" style={belowToolbar ? { top: 48 } : undefined} aria-label="回复跳转">
       <button type="button" aria-label="上一条回复" title="上一条回复（Alt+↑）" onClick={() => jump(-1)}>
         ↑
       </button>

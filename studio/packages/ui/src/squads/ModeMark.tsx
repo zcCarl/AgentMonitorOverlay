@@ -28,10 +28,10 @@ export function ModeIcon({ mode }: { mode: SquadMode }) {
 export function ModeFace({ mode }: { mode: SquadMode }) {
   return (
     <>
-      <span className="sq-mode-icon">
+      <span className="inline-flex shrink-0">
         <ModeIcon mode={mode} />
       </span>
-      <span className="sq-mode-word">{MODE_WORD[mode]}</span>
+      <span className="whitespace-nowrap">{MODE_WORD[mode]}</span>
     </>
   );
 }
@@ -39,7 +39,7 @@ export function ModeFace({ mode }: { mode: SquadMode }) {
 /** Only shown, in a line of text (队员默认 …). */
 export function ModeMark({ mode }: { mode: SquadMode }) {
   return (
-    <span className="sq-mode" title={modeTitle(mode)} data-mode={mode}>
+    <span className="inline-flex items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground" title={modeTitle(mode)} data-mode={mode}>
       <ModeFace mode={mode} />
     </span>
   );

@@ -78,6 +78,8 @@ test("工作台 小队: the 调度 makes a session the 领队; the panel ticks i
   const dialog = page.getByTestId("desk-squads-dialog");
   const card = dialog.getByTestId("desk-squad");
   await expect(card).toHaveCount(1);
+  await card.locator('[data-slot="collapsible-trigger"]').first().click();
+  await dialog.getByRole("button", { name: /^模板 / }).click();
   await expect(card).toContainText("AMO 维护");
   await expect(card.getByTestId("desk-squad-lead")).toHaveText(squad.lead.title);
   await expect(card.getByTestId("desk-squad-grant-session_start")).toBeChecked();
@@ -111,12 +113,12 @@ test("工作台 小队: the 调度 makes a session the 领队; the panel ticks i
 
   // 归档…: asked once more, then among the archived; its 领队 is in a task and stays. 恢复 gives it back what it had.
   await card.getByTestId("desk-squad-end").click();
-  await expect(card).toContainText("会话都在别的任务里，不动");
-  await card.getByTestId("desk-squad-end-go").click();
+  await expect(page.getByRole("dialog").last()).toContainText("属于其它任务的会话留在原任务");
+  await page.getByTestId("desk-squad-end-go").click();
   await expect(dialog.getByTestId("desk-squads-none")).toBeVisible({ timeout: 10_000 });
   await expect(open).toHaveText(/^小队/);
   await expect(open).not.toContainText("1");
-  await dialog.getByTestId("desk-squads-archived").locator("summary").click();
+  await dialog.getByTestId("desk-squads-archived").getByRole("button", { name: /^已归档/ }).click();
   await dialog.getByTestId("desk-squad-restore").click();
   await expect(card).toHaveCount(1, { timeout: 10_000 });
   await expect.poll(async () => (await squads()).squads[0]?.grants, { timeout: 10_000 }).toEqual(["task_create", "session_start"]);
@@ -150,7 +152,8 @@ test("工作台 小队: the person makes a 领队 from the session menu, starts 
   if (!(await page.getByTestId("session-make-lead").isVisible())) await page.getByTestId("session-more").click();
   await page.getByTestId("session-make-lead").click();
   const lead = page.getByTestId("squad-lead-dialog");
-  await lead.locator('[data-testid="squad-start-template"][data-name="AMO 维护"]').check();
+  await lead.getByTestId("squad-template-picker").click();
+  await page.locator('[data-testid="squad-start-template"][data-name="AMO 维护"]').click();
   for (const c of ["task_create", "session_start", "message", "session_archive", "task_archive"]) await expect(lead.getByTestId(`squad-start-grant-${c}`)).toBeChecked();
   for (const c of ["task_create", "session_archive", "task_archive"]) await lead.getByTestId(`squad-start-grant-${c}`).uncheck();
   await screenshot(app, "studio", "desk-squad-lead-dialog", page);
@@ -192,7 +195,8 @@ test("工作台 小队: the person makes a 领队 from the session menu, starts 
   await page.getByTestId("session-more").click();
   await page.getByTestId("session-start-squad").click();
   const start = page.getByTestId("squad-start-dialog");
-  await start.locator('[data-testid="squad-start-template"][data-name="通用小队"]').check();
+  await start.getByTestId("squad-template-picker").click();
+  await page.locator('[data-testid="squad-start-template"][data-name="通用小队"]').click();
   await expect(start.getByTestId("squad-start-go")).toBeDisabled();
   await expect(start.getByRole("textbox", { name: "领队会话名（可不填）" })).toBeVisible();
   await start.getByTestId("new-session-text").fill("把 alpha 的待办理一遍");
@@ -213,10 +217,11 @@ test("工作台 小队: the person makes a 领队 from the session menu, starts 
 
   // The new-task page's 「小队」 row: 不起 by default; a template picked starts a 小队 and no task.
   await page.getByTestId("new-task").click();
-  await expect(page.getByTestId("draft-squad-pick")).toHaveText("不起小队");
+  await expect(page.getByTestId("draft-squad-pick")).toHaveAttribute("aria-pressed", "false");
   await page.getByTestId("draft-squad-pick").click();
+  await page.getByTestId("squad-template-picker").click();
   await page.locator('[data-testid="draft-squad-template"][data-name="通用小队"]').click();
-  await expect(page.getByTestId("draft-squad-pick")).toHaveText("小队：通用小队");
+  await expect(page.getByTestId("draft-squad-pick")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("draft-squad-grant-session_start")).toBeVisible();
   await pickDraftChoice(page, "project", "alpha");
   await pickDraftModel(page, "Mock 模型");
@@ -251,6 +256,7 @@ test("工作台 小队: the person makes a 领队 from the session menu, starts 
   await page.getByTestId("nav-desk").click();
   await page.getByTestId("desk-squads-open").click();
   const card = page.getByTestId("desk-squads-dialog").locator(`[data-testid="desk-squad"][data-squad="${third.id}"]`);
+  await card.locator('[data-slot="collapsible-trigger"]').first().click();
   const rows = card.getByTestId("desk-squad-member");
   await expect(rows).toHaveCount(2);
   await expect(rows.filter({ hasText: "R1 · 发版说明" })).toContainText("空闲");
@@ -263,24 +269,27 @@ test("工作台 小队: the person makes a 领队 from the session menu, starts 
   });
   // Not while one of them waits; a click opens it on the 小队's page, approved there, then the 小队 is archived with its own, and comes back.
   await card.getByTestId("desk-squad-end").click();
-  await expect(card).toContainText("小队自己的 3 个会话一起归档");
-  await card.getByTestId("desk-squad-end-go").click();
+  await expect(page.getByRole("dialog").last()).toContainText("小队自己的 3 个会话会一起归档");
+  await page.getByTestId("desk-squad-end-go").click();
   await expect(page.getByTestId("desk-squads-error")).toContainText("还有 1 个会话在跑或在等你");
+  await page.getByRole("dialog").last().getByRole("button", { name: "取消", exact: true }).click();
   await rows.filter({ hasText: "R2 · 打包前检查" }).click();
   await expect(side).toContainText("R2 · 打包前检查");
   await page.getByTestId("squad-page").getByRole("button", { name: "批准", exact: true }).first().click();
   await expect(page.locator('[data-testid="squad-row"][data-session]').filter({ hasText: "R2" })).toHaveAttribute("data-state", "idle", { timeout: 30_000 });
   await page.getByTestId("nav-desk").click();
   await page.getByTestId("desk-squads-open").click();
+  await card.locator('[data-slot="collapsible-trigger"]').first().click();
   await expect(rows.nth(1)).toHaveAttribute("data-state", "idle", { timeout: 15_000 });
   await card.getByTestId("desk-squad-end").click();
-  await card.getByTestId("desk-squad-end-go").click();
+  await page.getByTestId("desk-squad-end-go").click();
   await expect(card).toHaveCount(0, { timeout: 15_000 });
   const archived = page.getByTestId("desk-squads-archived");
-  await archived.locator("summary").click();
+  await archived.getByRole("button", { name: /^已归档/ }).click();
   await expect(archived).toContainText("3 个会话一起恢复");
   await screenshot(app, "studio", "desk-squad-archived", page);
   expect((await studio.api<StateSnapshot>("GET", "/api/state")).sessions.filter((s) => s.squadId === third.id && !s.archivedAt)).toHaveLength(0);
   await archived.getByTestId("desk-squad-restore").click();
+  await card.locator('[data-slot="collapsible-trigger"]').first().click();
   await expect(rows).toHaveCount(2, { timeout: 15_000 });
 });

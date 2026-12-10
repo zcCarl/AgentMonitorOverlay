@@ -668,11 +668,12 @@ export function Thread({ link, presets, session, firstMessage, profile, profiles
       <div className="thread-wrap flex-1 min-h-0 relative flex flex-col overflow-hidden [&[data-dragging]::after]:[content:'松开即可加入输入框'] [&[data-dragging]::after]:absolute [&[data-dragging]::after]:inset-2 [&[data-dragging]::after]:z-6 [&[data-dragging]::after]:pointer-events-none [&[data-dragging]::after]:flex [&[data-dragging]::after]:items-center [&[data-dragging]::after]:justify-center [&[data-dragging]::after]:[color:var(--text-dim)] [&[data-dragging]::after]:[font-size:var(--fs-sm)] [&[data-dragging]::after]:[border:2px_dashed_var(--attention-border)] [&[data-dragging]::after]:[border-radius:var(--r-l)] [&[data-dragging]::after]:[background:color-mix(in_srgb,var(--selection)_30%,transparent)] [.thread-stage[data-tower='under']_&]:[grid-area:1_/_1_/_2_/_2] [.thread-stage[data-tower='under']_&]:z-2 [.thread-stage[data-tower='under']_&]:invisible [.thread-stage[data-tower='under']_&_>_.q-popup]:visible" data-dragging={dragging || undefined} {...dropTarget}>
         <SessionDecisions decisions={decisions} openId={!readOnly && !nativeQuestionOpen ? decision?.id ?? null : null} onOpen={readOnly ? undefined : openDecision} />
         {leadView && <LeadFeed key={leadView.squad.lead.sessionId} link={link} view={leadView} sessions={sessions} onJump={onSquadJump ?? onJump} />}
-        <ReplyNav scroller={scroller} itemCount={shownItems.length} />
+        {!leadView?.reading && <ReplyNav scroller={scroller} itemCount={shownItems.length} belowToolbar={!!leadView} />}
         {/* Ctrl+F finds in the conversation on the page (folded steps are not searched); not while the building covers it. */}
-        <FindBar active={!!session && !cover} container={scroller} within=".thread-inner" />
+        <FindBar active={!!session && !cover && !leadView?.reading} container={scroller} within=".thread-inner" />
         <div
           className="thread @max-[560px]/pane:[.wb-tab-panel_&]:[padding:12px_12px_8px] [.thread-col_&]:flex-1 [.thread-wrap_>_&]:flex-1 [.thread-wrap_>_&]:min-h-0 flex-1 min-w-0 overflow-y-auto [padding:24px_24px_8px] [scrollbar-gutter:stable] data-[reading]:[container:chat-thread_/_inline-size] data-[reading]:pr-8.5 data-[reading]:[background:repeating-linear-gradient(to_bottom,color-mix(in_srgb,var(--chat-dim)_32%,transparent)_0_3px,transparent_3px_7px)_right_14px_top_/_1px_100%_no-repeat_local] relative [@supports_not_selector(::highlight(a))]:[&_[data-item-type='agent']_[data-annotated]]:cursor-pointer"
+          style={leadView?.reading ? { display: "none" } : undefined}
           data-testid="thread"
           data-view={view}
           data-reading={review ? "" : undefined}
@@ -757,7 +758,7 @@ export function Thread({ link, presets, session, firstMessage, profile, profiles
                   <SubagentStatusContext.Provider value={subagentStatus}>
                     <AlsoReadContext.Provider value={leadTalk && !leadTalk.all ? leadTalk.talk.also : null}>
                     <DrawnAsContext.Provider value={toldCards}>
-                    <Transcript session={session} items={shownItems} annotations={annotations} model={model} busy={busy || !!blocked} view={view} onApprove={onApprove} onJump={onJump} keepTurn={switching.current?.at?.key ?? initialScroll?.key} {...(leadTalk && !leadTalk.all ? { elsewhere: "领队正在处理队员的消息，在上面的「小队动态」里" } : {})} {...(onDelivery && !readOnly && !blocked ? { onDelivery: deliver, ...(sendNowOff ? { sendNowOff } : {}) } : {})} givingWay={halting === "now"} waitsForSubagents={waitsForSubagents} {...(onFork && !readOnly && !blocked ? { onFork, ...(forkRuntime ? { forkRuntime } : {}), ...(forkOff ? { forkOff } : {}) } : {})} {...(review ? { review } : {})} />
+                    <Transcript session={session} items={shownItems} annotations={annotations} model={model} busy={busy || !!blocked} view={view} onApprove={onApprove} onJump={onJump} keepTurn={switching.current?.at?.key ?? initialScroll?.key} {...(leadTalk && !leadTalk.all ? { elsewhere: "领队正在处理队员的消息，在上面的「动态」里" } : {})} {...(onDelivery && !readOnly && !blocked ? { onDelivery: deliver, ...(sendNowOff ? { sendNowOff } : {}) } : {})} givingWay={halting === "now"} waitsForSubagents={waitsForSubagents} {...(onFork && !readOnly && !blocked ? { onFork, ...(forkRuntime ? { forkRuntime } : {}), ...(forkOff ? { forkOff } : {}) } : {})} {...(review ? { review } : {})} />
                     </DrawnAsContext.Provider>
                     </AlsoReadContext.Provider>
                     {afterChat}

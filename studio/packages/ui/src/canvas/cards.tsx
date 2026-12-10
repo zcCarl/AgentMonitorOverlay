@@ -178,7 +178,7 @@ export function SquadCard({ node, squad, name, sessions, selected, flag, handles
           <>
             <span className="dot" style={{ background: look?.dot ?? "var(--muted-dot)" }} />
             <span style={{ color: look?.text ?? "var(--text-dim)" }} data-testid="canvas-squad-lead">
-              领队{look ? look.label : "不在了"}
+              领队 · {look ? look.label : "会话已归档"}
             </span>
             <span className="ref-home" data-testid="canvas-squad-members">
               · {squad.members ? `${squad.members} 个队员` : "还没有队员"}

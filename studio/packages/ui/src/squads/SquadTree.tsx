@@ -1,3 +1,5 @@
+import { useRef, useState } from "react";
+import { AgentStateDot } from "../orca/components/agent/status/AgentStateDot.js";
 import { nameLine, type Session, type SquadMode } from "@amo-studio/protocol";
 import type { HostLink } from "../host/client.js";
 import { useStoredIds } from "../lib/storedIds.js";
@@ -14,8 +16,8 @@ import { TrackedMark } from "./parts.js";
 
 // The task page's rows (SessionTree.tsx TreeLevel), written on the elements as there (2026-12-10, 界面分析 H1): a <button>
 // without them is drawn as a native one — boxed in light, a grey block in dark.
-const LINE = "tree-line flex min-w-0 items-center gap-0.5 [&:has(_>_.tree-row[aria-current='true'])]:[border-radius:var(--r-m)] [&:has(_>_.tree-row[aria-current='true'])]:[background:var(--selected)]";
-const ROW = "srow tree-row relative flex h-7.5 min-w-0 flex-1 flex-row items-center gap-2 [padding:0_8px] border-0 [border-radius:var(--r-m)] bg-transparent [color:var(--text)] text-left [font:inherit] cursor-pointer hover:[background:var(--chip)] [&[aria-current='true']]:[background:var(--selected)] [&.child]:h-7";
+const LINE = "tree-line flex min-w-0 items-center gap-0.5 [&:has(_>_.tree-row[aria-current='true'])]:[border-radius:var(--r-m)] [&:has(_>_.tree-row[aria-current='true'])]:[background:var(--accent)]";
+const ROW = "srow tree-row relative flex min-h-8 min-w-0 flex-1 flex-row items-center gap-2 [padding:0_8px] border-0 [border-radius:var(--r-m)] bg-transparent text-foreground text-left [font:inherit] cursor-pointer hover:bg-accent [&[aria-current='true']]:[background:var(--selected)] [&.child]:h-7";
 const ICON = "tree-icon flex-none inline-flex [color:var(--text-faint)] [&_svg]:[fill:none] [&_svg]:[stroke:currentColor] [&_svg]:[stroke-width:1.5] [&_svg]:[stroke-linecap:round] [&_svg]:[stroke-linejoin:round]";
 const TITLE = "srow-title flex-1 min-w-0 whitespace-nowrap overflow-hidden text-ellipsis [font-size:var(--fs-sm)] font-normal [.srow.tree-row:not(.child)_&]:font-semibold [.srow[aria-current='true']_&]:font-semibold";
 
@@ -66,7 +68,7 @@ function PersonState({ x }: { x: Person }) {
         {label}
       </span>
     );
-  return <span className="tree-dot sq-dot flex-none w-1.75 h-1.75 [border-radius:50%]" data-tone={tone} title={label} aria-label={label} />;
+  return <span className="inline-flex shrink-0 items-center" aria-label={label}><AgentStateDot state={tone === "run" ? "working" : "idle"} title={label} size="sm" /></span>;
 }
 
 /** The 「▸ N」 of a row: what hangs under it, coloured when something there runs or wants the person while folded. */
@@ -99,9 +101,14 @@ function Fold({ node, under, folds }: { node: SquadNode; under: SquadNode[]; fol
  * `tip`: the row's hover text beyond its name and state (a person's last words). `mode`: the 小队's 默认档位.
  */
 export function SquadTreeLevel({ link, nodes, depth, picked, mode, folds, tracked, tip, onPick }: { link: HostLink; nodes: readonly SquadNode[]; depth: number; picked: string | null; mode: SquadMode; folds: SquadFolds; tracked(s: Session): boolean; tip(x: Person): string; onPick(id: string): void }) {
+  const [hover, setHover] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const order = useRef<string[]>([]);
+  if (!hover && !focused) order.current = nodes.map(n => n.id);
+  const ranked = hover || focused ? [...nodes].sort((a, b) => { const rank = (id: string) => { const i = order.current.indexOf(id); return i < 0 ? Number.MAX_SAFE_INTEGER : i; }; return rank(a.id) - rank(b.id); }) : nodes;
   return (
-    <>
-      {nodes.map((n) => {
+    <div role="none" onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)} onFocusCapture={() => setFocused(true)} onBlurCapture={e => { if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false); }}>
+      {ranked.map((n) => {
         const lead = n.x?.p.role === "lead";
         const own = lead ? n.kids.filter((k) => !k.x) : n.kids;
         const always = lead ? n.kids.filter((k) => k.x) : [];
@@ -131,7 +138,7 @@ export function SquadTreeLevel({ link, nodes, depth, picked, mode, folds, tracke
                 data-depth={depth}
               >
                 <span className={ICON}>{KIND_ICON[iconOf(n)]}</span>
-                <span className={TITLE}>{nodeName(n)}</span>
+                <span className={`${TITLE} ${n.id === picked || x?.needs ? "whitespace-normal line-clamp-2" : ""}`}>{nodeName(n)}</span>
                 {lead && <span className="sq-tag">领队</span>}
                 {n.s && tracked(n.s) && <TrackedMark />}
                 {x ? <PersonState x={x} /> : n.s && <TreeState status={n.s.status} />}
@@ -148,7 +155,7 @@ export function SquadTreeLevel({ link, nodes, depth, picked, mode, folds, tracke
           </div>
         );
       })}
-    </>
+    </div>
   );
 }
 
@@ -170,7 +177,7 @@ export function SquadDetail({ node, parent, doing, mode }: { node: SquadNode; pa
   const small = node.x ? personName(node.x.p).small : "";
   return (
     <div className="slist-detail squad-detail [margin:10px_2px_0] [padding:10px_8px_2px] [border-top:1px_solid_var(--border)] flex flex-col gap-0.75 [font-size:var(--fs-cap)] [color:var(--text-dim)]" data-testid="squad-detail" data-session={node.id}>
-      <span className="slist-detail-title [font-size:var(--fs-sm)] font-semibold [color:var(--text)] overflow-hidden text-ellipsis whitespace-nowrap">{nodeName(node)}</span>
+      <span className="slist-detail-title text-sm font-semibold text-foreground whitespace-normal wrap-anywhere">{nodeName(node)}</span>
       <span>{[roleWord(node), mode, state, at ? relativeTime(at) : ""].filter(Boolean).join(" · ")}</span>
       {small && <span>会话「{small}」</span>}
       {parent && <span>由「{nodeName(parent)}」开的</span>}

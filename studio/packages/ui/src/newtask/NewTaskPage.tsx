@@ -122,6 +122,7 @@ export function NewTaskPage({
   const existingDesk = desk?.taskId ? tasks.find((task) => task.id === desk.taskId && !task.archivedAt) : undefined;
   const squadPicker = useSquadPick(link);
   const [squadOn, setSquadOn] = useState(squadFirst);
+  const [squadSessionTitle, setSquadSessionTitle] = useState("");
   const presets = settings?.presets ?? [];
   const { choices } = useProfileChoices(link, draft.pick.profileId);
   const model = choices ? activeModel(choices, draft.pick.model ? { model: draft.pick.model } : {}) : undefined;
@@ -179,10 +180,11 @@ export function NewTaskPage({
     subsession: true,
   });
 
-  const squad = deskShown && !deskMode && squadOn && !resume ? squadPicker.body() : null;
+  const squadMode = deskShown && !deskMode && !remoteMode && squadOn && !resume;
+  const squad = squadMode ? squadPicker.body() : null;
   const where = deskMode
     ? "在工作台文件夹里运行"
-    : `${draft.projectId ? `在 ${projects.find((w) => w.id === draft.projectId)?.name ?? "?"} 里运行` : "不指定项目：在公共目录里运行"}${topic ? ` · 放进「${topic.title}」` : ""}`;
+    : `${squadMode ? "将新建小队和领队会话，不建任务。 " : ""}${draft.projectId ? `在 ${projects.find((w) => w.id === draft.projectId)?.name ?? "?"} 里运行` : "不指定项目：在公共目录里运行"}${!squadMode && topic ? ` · 放进「${topic.title}」` : ""}`;
 
   async function submit(file: boolean) {
     if (busy || (deskMode && existingDesk)) return;
@@ -215,6 +217,7 @@ export function NewTaskPage({
       const mcp = file ? undefined : mcpToSend(mcpOffer, draft.options.mcp ?? {});
       const plain = {
         ...rest,
+        ...(squad ? { title: squadSessionTitle } : {}),
         options: { ...others, ...(mcp ? { mcp } : {}) },
         text,
         ...(resume && !rest.title.trim() ? { title: resume.title } : {}),
@@ -294,7 +297,7 @@ export function NewTaskPage({
     return () => window.removeEventListener("keydown", onKey);
   }, [profiles, draft, model, update, remoteMode]);
 
-  const canStart = !busy && !!draft.pick.profileId && !(deskMode && !!existingDesk);
+  const canStart = !busy && !attach.uploading && !attach.failed && profiles.some(p => p.id === draft.pick.profileId && !p.unavailable) && !(deskMode && !!existingDesk) && (!deskShown || !squadOn || deskMode || !!resume || squadPicker.valid);
 
   return (
     <section
@@ -430,7 +433,7 @@ export function NewTaskPage({
                       {...(window.amo?.pickDirectory ? { onAdd: () => void addProject(), addLabel: "添加项目" } : {})}
                       testId="draft-project"
                     />
-                    {!squad && <ChoicePopover
+                    {!squadOn && <ChoicePopover
                       kind="topic"
                       noun="专题"
                       choices={rows.topicChoices}
@@ -447,7 +450,7 @@ export function NewTaskPage({
                         options={draft.options}
                         onPick={(pick, options) => update({ pick, options })}
                       />
-                      {!squad && topic && (
+                      {!squadOn && topic && (
                         <label
                           className={cn(
                             "inline-flex h-7 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors select-none",
@@ -479,7 +482,7 @@ export function NewTaskPage({
                           <span>显示在画布上</span>
                         </label>
                       )}
-                      {!squad && <label
+                      {!squadOn && <label
                         className={cn(
                           "inline-flex h-7 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer select-none",
                           draft.lead
@@ -601,10 +604,10 @@ export function NewTaskPage({
                 <div className="border-b border-border/50 px-3.5">
                   <input
                     className="draft-title h-9 w-full bg-transparent text-[13px] font-medium text-foreground outline-none placeholder:font-normal placeholder:text-chat-hint"
-                    value={draft.title}
-                    onChange={(e) => update({ title: e.target.value })}
-                    placeholder={squad ? "领队会话名（可不填，用第一句话当名字）" : "任务名称（可不填，用第一句话当名字）"}
-                    aria-label={squad ? "领队会话名" : "任务名"}
+                    value={squadMode ? squadSessionTitle : draft.title}
+                    onChange={(e) => squadMode ? setSquadSessionTitle(e.target.value) : update({ title: e.target.value })}
+                    placeholder={squadMode ? "领队会话名（可不填，用第一句话当名字）" : "任务名称（可不填，用第一句话当名字）"}
+                    aria-label={squadMode ? "领队会话名" : "任务名"}
                     maxLength={100}
                   />
                 </div>
@@ -724,10 +727,10 @@ export function NewTaskPage({
                     className="ml-0.5 inline-flex h-7.5 shrink-0 items-center gap-1 rounded-full bg-foreground px-3 text-xs font-medium text-background whitespace-nowrap transition-opacity hover:opacity-90 disabled:opacity-35 disabled:cursor-default cursor-pointer"
                     onClick={() => void submit(false)}
                     disabled={!canStart}
-                    title={resume ? "接续会话（Enter）" : "创建任务并开始（Enter）"}
+                    title={resume ? "接续会话（Enter）" : squadMode ? "启动小队和领队会话（不建任务）" : "创建任务并开始（Enter）"}
                     data-testid="draft-start"
                   >
-                    <span>{busy ? (resume ? "接续中…" : "启动中…") : resume ? "接续" : "开始"}</span>
+                    <span>{busy ? (resume ? "接续中…" : "启动中…") : resume ? "接续" : squadOn ? "启动小队" : "开始任务"}</span>
                     <ArrowUp className="size-3.5 shrink-0" strokeWidth={2.25} />
                   </button>
                 </div>

@@ -1,5 +1,6 @@
+import { Archived, Details } from "./SquadSections.js";
 import { useEffect, useRef, useState } from "react";
-import { inTurn, SQUAD_MODE_LABEL, type ArchivedSquad, type Session } from "@amo-studio/protocol";
+import { inTurn, SQUAD_MODE_LABEL, type Session } from "@amo-studio/protocol";
 import { call, HostApiError, type HostLink } from "../host/client.js";
 import { useSessionLatest } from "../board/sessionLatest.js";
 import { SquadGrantsDialog, useSquads } from "../desk/SquadsPanel.js";
@@ -12,10 +13,15 @@ import { EditableName } from "../task/EditableName.js";
 import { PopThread } from "../task/PopThread.js";
 import { SideToggle, useSideShown } from "../task/SessionSide.js";
 import { TreeState } from "../task/SessionTree.js";
+import { SquadsLoadState } from "../desk/useSquads.js";
+import { Button } from "../orca/components/ui/button.js";
+import { MoreHorizontal, Settings } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../orca/components/ui/dropdown-menu.js";
+import { SquadArchiveDialog } from "./SquadArchiveDialog.js";
 import { useStuckAcks } from "./ack.js";
 import { ModeButton } from "./ModeButton.js";
 import { SquadTopicButton } from "./SquadTopic.js";
-import { extraPerson, lasted, pathTo, personName, splitPeople, squadNow, squadOfSession, squadTree, type Person, type SquadNode } from "./model.js";
+import { extraPerson, pathTo, personName, splitPeople, squadNow, squadOfSession, squadTree, type Person, type SquadNode } from "./model.js";
 import { askedBy, doingText, PersonName, renameSquad, SQUAD_NAME_MAX, SquadWords, StandWord, useNow } from "./parts.js";
 import { SquadDetail, SquadTreeLevel, useSquadFolds } from "./SquadTree.js";
 import { SquadNeeds } from "./SquadNeeds.js";
@@ -32,14 +38,15 @@ export function SquadPage({ view, ctx }: { view: Extract<View, { kind: "squad" }
   const { link, state, setView } = ctx;
   const acked = useStuckAcks();
   const tracking = useTracked();
-  const [data, setData] = useSquads(link);
+  const [data, setData, loadState] = useSquads(link);
   const clock = useNow();
-  const col = useDragWidth("amo.squadWidth", 350, 260, 600);
+  const col = useDragWidth("amo.squadWidth", 300, 260, 420);
   // In a narrow page: the list, or the conversation (opened on a session: that one).
   const [pane, setPane] = useState<"list" | "thread">(view.sessionId ? "thread" : "list");
   // The right column (R4-28): of the session picked; with it open the list gives way earlier (squads.css).
   const [side, setSide] = useSideShown("amo.squadSidebar");
   const [unsent, setUnsent] = useState(0);
+  const [membersShown, setMembersShown] = useState(true);
   const [openRest, setOpenRest] = useState(false);
   const [details, setDetails] = useState(false);
   const [ending, setEnding] = useState(false);
@@ -60,12 +67,10 @@ export function SquadPage({ view, ctx }: { view: Extract<View, { kind: "squad" }
     return null;
   };
   const picked = now ? (now.people.find((x) => x.p.sessionId === view.sessionId) ?? extraOf(view.sessionId) ?? now.lead ?? now.people[0] ?? null) : null;
-  const decisionInList = !!picked && picked.p.role !== "lead" && !!now?.people.includes(picked);
-  const answerInList = !!view.fromAlert && decisionInList && ctx.data.openDecisions.some((d) => d.sessionId === picked?.p.sessionId);
-  // On a narrow page, an alert for a member’s decision opens the list where that decision can be answered.
+  // Pending rows are summaries; an alert opens the member conversation where its request can be answered.
   useEffect(() => {
-    if (view.nav) setPane(view.sessionId && !answerInList ? "thread" : "list");
-  }, [view.nav, view.sessionId, answerInList]);
+    if (view.nav) setPane(view.sessionId ? "thread" : "list");
+  }, [view.nav, view.sessionId]);
   const latest = useSessionLatest(link, now ? [...now.people, ...(picked && !now.people.includes(picked) ? [picked] : [])].flatMap((x) => (x.s ? [x.s] : [])) : []);
   const folds = useSquadFolds();
   // The one picked (from Focus, search, a link) inside a folded row: the way to it opens, as in the task page's list.
@@ -91,7 +96,7 @@ export function SquadPage({ view, ctx }: { view: Extract<View, { kind: "squad" }
   const newSquad = () => setView({ kind: "new", squad: true });
 
   if (!squad || !now) {
-    if (!data) return <div className="placeholder">正在读取小队…</div>;
+    if (!data) return <div className="p-6"><SquadsLoadState state={loadState} /></div>;
     return (
       <section className="squad-none" data-testid="squad-none" aria-label="小队">
         {archived ? (
@@ -131,9 +136,9 @@ export function SquadPage({ view, ctx }: { view: Extract<View, { kind: "squad" }
   };
   const { shown, rest } = splitPeople(now.people, clock, { keep: (x) => x === picked || (!!x.s && tracking.has(x.s)) });
   const toList = (
-    <button type="button" className="btn-ghost small squad-to-list" onClick={() => setPane("list")} data-testid="squad-to-list">
-      ‹ 队员{picked?.p.role !== "lead" && now.needs.length > 0 ? ` · ${now.needs.length} 要你处理` : ""}
-    </button>
+    <span className="squad-to-list"><Button type="button" variant="ghost" size="xs" onClick={() => setPane("list")} data-testid="squad-to-list">
+      ‹ 成员{picked?.p.role !== "lead" && now.needs.length > 0 ? ` · ${now.needs.length} 要你处理` : ""}
+    </Button></span>
   );
   const own = now.people.filter((x) => !x.p.taskId).length;
   const doing = (x: Person) => doingText(x, latest.get(x.p.sessionId), clock, asked);
@@ -146,39 +151,23 @@ export function SquadPage({ view, ctx }: { view: Extract<View, { kind: "squad" }
   const level = (nodes: SquadNode[], depth: number) => <SquadTreeLevel link={link} nodes={nodes} depth={depth} picked={picked?.p.sessionId ?? null} mode={squad.mode} folds={folds} tracked={tracking.has} tip={doing} onPick={pick} />;
 
   return (
-    <section className="squad-page" aria-label={`小队「${squad.name}」`} data-testid="squad-page" data-squad={squad.id} data-pane={pane} data-lead-dock={picked?.p.role === "lead" && !!picked.s || undefined} data-side={(side && !!picked?.s) || undefined}>
+    <section className="squad-page" aria-label={`小队「${squad.name}」`} data-testid="squad-page" data-squad={squad.id} data-pane={pane} data-members-collapsed={!membersShown || undefined} data-lead-dock={picked?.p.role === "lead" && !!picked.s || undefined} data-side={(side && !!picked?.s) || undefined}>
       <div className="page-head squad-head">
         {/* 改名 (R4-6, 2026-12-08), as a task's. An archived one is not: 恢复 it first. */}
         <h1 className="squad-title" title={`模板 ${squad.template}`} data-testid="squad-title">
           <EditableName value={squad.name} placeholder="未命名小队" label="小队名" maxLength={SQUAD_NAME_MAX} onSave={(name) => renameSquad(link, squad.id, name)} />
         </h1>
         <SquadWords now={now} />
+        {!membersShown && <Button variant="ghost" size="xs" onClick={() => { setMembersShown(true); setPane("list"); }} data-testid="squad-show-members">成员 {now.people.length}</Button>}
         <span className="spacer flex-1" />
-        {ending ? (
-          <>
-            <span className="settings-hint">{own ? `小队自己的 ${own} 个会话一起归档，以后能恢复` : "会话都在别的任务里，不动；以后能恢复"}</span>
-            <button type="button" className="btn-ghost small" disabled={busy} onClick={() => setEnding(false)}>
-              取消
-            </button>
-            <button type="button" className="btn-danger small" disabled={busy} onClick={() => void setEnd(squad.id, true)} data-testid="squad-end-go">
-              归档
-            </button>
-          </>
-        ) : (
-          <>
-            {/* R5-10: the answer to 加到专题 is here before the state has it. */}
-            <SquadTopicButton link={link} squadId={squad.id} name={squad.name} topic={squad.topic} topics={state.topics} onData={setData} />
-            <button type="button" className="btn-ghost small" onClick={() => setTools(true)} title="设置这个小队的领队能用哪些派活工具" data-testid="squad-tools">
-              派活工具…
-            </button>
-            <button type="button" className="btn-ghost small soft-danger" onClick={() => setEnding(true)} title="这个方向结束了：小队和它自己的会话一起归档，以后能恢复" data-testid="squad-end">
-              归档…
-            </button>
-          </>
-        )}
+        <SquadTopicButton link={link} squadId={squad.id} name={squad.name} topic={squad.topic} topics={state.topics} onData={setData} />
+        <Button variant="ghost" size="xs" onClick={() => setTools(true)} title="设置领队的派活工具" data-testid="squad-tools"><Settings className="size-3.5" />设置</Button>
+        <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon-xs" aria-label="小队更多操作" data-testid="squad-more-menu"><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem onSelect={() => setEnding(true)} data-testid="squad-end">归档小队…</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
       </div>
+      <SquadsLoadState state={loadState} />
       <div className="squad-body">
         <div className="squad-list" style={{ width: col.width }} data-testid="squad-list">
+          <div className="flex items-center justify-between px-2 py-1 text-xs font-medium text-muted-foreground"><span>成员 {now.people.length}</span><Button variant="ghost" size="xs" title="只看对话，收起成员列" onClick={() => { setPane("thread"); setMembersShown(false); }} data-testid="squad-collapse-members">对话</Button></div>
           <SquadNeeds link={link} now={now} decisions={ctx.data.openDecisions} doing={doing} pick={pick} />
           <div className="squad-tree" role="tree" aria-label="领队和队员" data-testid="squad-tree">
             {level(tree, 0)}
@@ -217,7 +206,6 @@ export function SquadPage({ view, ctx }: { view: Extract<View, { kind: "squad" }
                 state={state}
                 task={state.tasks.find((t) => t.id === picked.s!.taskId) ?? null}
                 session={picked.s}
-                decisionsInSquadList={decisionInList}
                 onJump={(id) => {
                   const to = state.sessions.find((s) => s.id === id);
                   if (to) goTo(to);
@@ -279,80 +267,8 @@ export function SquadPage({ view, ctx }: { view: Extract<View, { kind: "squad" }
           </div>
         </div>
       </div>
+      {ending && <SquadArchiveDialog name={squad.name} own={own} busy={busy} onClose={() => setEnding(false)} onConfirm={() => void setEnd(squad.id, true)} />}
       {tools && <SquadGrantsDialog link={link} squad={squad} onData={setData} onClose={() => setTools(false)} />}
     </section>
-  );
-}
-
-function Archived({ list, busy, open = false, onRestore }: { list: readonly ArchivedSquad[]; busy: boolean; open?: boolean; onRestore(id: string): void }) {
-  if (!list.length) return null;
-  return (
-    <details className="desk-squads-archived squad-archived" open={open || undefined} data-testid="squad-archived">
-      <summary>已归档的小队 {list.length}</summary>
-      <ul>
-        {list.map((q) => (
-          <li key={q.id} data-squad={q.id}>
-            <span className="squad-archived-name" title={q.name}>
-              {q.name}
-            </span>
-            <span className="desk-squads-tnote">{new Date(q.archivedAt).toLocaleDateString("zh-CN")}</span>
-            <span className="spacer flex-1" />
-            <button type="button" className="btn-ghost small" disabled={busy} onClick={() => onRestore(q.id)} data-testid="squad-archived-restore">
-              恢复
-            </button>
-          </li>
-        ))}
-      </ul>
-    </details>
-  );
-}
-
-/** What is only looked up now and then: 做过的事项, 档位, 目录, the commands still running. */
-function Details({ link, x, clock }: { link: HostLink; x: Person; clock: number }) {
-  const { p } = x;
-  const at = (iso: string) => new Date(iso).toLocaleString("zh-CN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
-  return (
-    <dl className="squad-details" data-testid="squad-details">
-      {p.mode && p.role === "member" && (
-        <>
-          <dt>档位</dt>
-          <dd>
-            <ModeButton link={link} p={p} />
-          </dd>
-        </>
-      )}
-      <dt>目录</dt>
-      <dd>
-        <code>{p.folder ?? "不知道"}</code>
-      </dd>
-      <dt>后台命令</dt>
-      <dd>
-        {p.background.length
-          ? p.background.map((b) => (
-              <div key={b.startedAt + b.command}>
-                {b.description && `${b.description} · `}
-                <code>{b.command}</code> · 跑了 {lasted(b.startedAt, clock)}
-              </div>
-            ))
-          : "没有在跑的"}
-      </dd>
-      {p.role !== "lead" && (
-        <>
-          <dt>事项</dt>
-          <dd>
-            {p.items.length
-              ? [...p.items].reverse().map((i, n) => (
-                  <div key={i.since} data-testid="squad-item">
-                    {i.handoffAt ? "✓" : n === 0 ? "●" : "○"} {i.item}
-                    <span className="sq-time">
-                      {at(i.since)} 开始{i.handoffAt ? `，${at(i.handoffAt)} 交接` : ""}
-                    </span>
-                  </div>
-                ))
-              : "没有记事项"}
-          </dd>
-        </>
-      )}
-    </dl>
   );
 }

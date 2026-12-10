@@ -1,3 +1,4 @@
+import { AgentStateDot } from "../orca/components/agent/status/AgentStateDot.js";
 import { useEffect, useState } from "react";
 import { call, HostApiError, type HostLink } from "../host/client.js";
 import { showToast } from "../lib/toast.js";
@@ -27,9 +28,7 @@ export function StandWord({ x, word = true }: { x: Person; word?: boolean }) {
   const { label, mark, tone } = lookOf(x);
   return (
     <span className={`sq-stand ${tone}`} title={label} {...(word ? {} : { "aria-label": label, role: "img" })}>
-      <span className="sq-mark" aria-hidden="true">
-        {mark}
-      </span>
+      <span aria-hidden="true"><AgentStateDot state={tone === "run" ? "working" : tone === "bad" ? "failed" : tone === "att" ? "waiting" : "idle"} title={null} size="sm" /></span>
       {word && label}
     </span>
   );

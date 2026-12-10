@@ -1,3 +1,5 @@
+import { Button } from "../orca/components/ui/button.js";
+import { Command, CommandInput, CommandEmpty, CommandList, CommandItem } from "../orca/components/ui/command.js";
 import { useState } from "react";
 import type { DeskSquads, SquadTopic, Topic } from "@amo-studio/protocol";
 import { call, HostApiError, type HostLink } from "../host/client.js";
@@ -25,7 +27,9 @@ export function SquadTopicButton({ link, squadId, name, topic, topics, onData }:
   }
   return (
     <>
-      <button
+      <Button
+        variant="ghost"
+        size="xs"
         type="button"
         className={topic ? "btn-ghost small squad-topic is-in" : "btn-ghost small squad-topic"}
         onClick={() => setOpen(true)}
@@ -33,7 +37,7 @@ export function SquadTopicButton({ link, squadId, name, topic, topics, onData }:
         data-testid="squad-topic"
       >
         {topic ? `专题「${topic.title}」${topic.archived ? "（已归档）" : ""}` : "加到专题…"}
-      </button>
+      </Button>
       {open && (
         <Modal className="squad-topic-modal" labelledBy="squad-topic-title" testId="squad-topic-dialog" busy={busy} onClose={() => setOpen(false)}>
           <span className="modal-title" id="squad-topic-title">
@@ -43,27 +47,18 @@ export function SquadTopicButton({ link, squadId, name, topic, topics, onData }:
           {live.length === 0 ? (
             <span className="settings-hint">还没有专题：先在左栏建一个。</span>
           ) : (
-            <ul className="squad-topic-list" aria-label="专题">
-              {live.map((t) => (
-                <li key={t.id}>
-                  <button type="button" className="squad-topic-pick" aria-current={t.id === topic?.id} disabled={busy || t.id === topic?.id} onClick={() => void put(t.id)} data-testid="squad-topic-pick" data-topic={t.id}>
-                    <span className="squad-topic-name">{t.title}</span>
-                    {t.id === topic?.id && <span className="squad-topic-here">✓ 现在在这里</span>}
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <Command><CommandInput placeholder="搜索专题" /><CommandList aria-label="专题"><CommandEmpty>没有匹配的专题</CommandEmpty>{live.map(t => <CommandItem key={t.id} value={t.title} aria-current={t.id === topic?.id} disabled={busy || t.id === topic?.id} onSelect={() => void put(t.id)} data-testid="squad-topic-pick" data-topic={t.id}><span className="min-w-0 flex-1 whitespace-normal wrap-anywhere">{t.title}</span>{t.id === topic?.id && <span className="text-xs text-muted-foreground">✓ 现在在这里</span>}</CommandItem>)}</CommandList></Command>
           )}
           <div className="squad-topic-actions">
             {topic && (
-              <button type="button" className="btn-ghost small soft-danger" disabled={busy} onClick={() => void put(null)} title="小队还在，只是不在这个专题里了：画布上的卡片拿掉" data-testid="squad-topic-leave">
+              <Button variant="outline" size="xs" type="button" className="btn-ghost small soft-danger" disabled={busy} onClick={() => void put(null)} title="小队还在，只是不在这个专题里了：画布上的卡片拿掉" data-testid="squad-topic-leave">
                 移出专题「{topic.title}」
-              </button>
+              </Button>
             )}
             <span className="spacer" />
-            <button type="button" className="btn-ghost small" disabled={busy} onClick={() => setOpen(false)}>
+            <Button type="button" className="btn-ghost small" disabled={busy} onClick={() => setOpen(false)}>
               取消
-            </button>
+            </Button>
           </div>
         </Modal>
       )}

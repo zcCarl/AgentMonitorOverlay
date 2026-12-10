@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "../orca/components/ui/collapsible.js";
+import { SquadArchiveDialog } from "../squads/SquadArchiveDialog.js";
+import { useState } from "react";
 import { DESK_CAPABILITIES, DESK_CAPABILITY_LABEL, SQUAD_TEMPLATE_DIR, type DeskCapability, type DeskSquads, type Session, type SquadView } from "@amo-studio/protocol";
 import { call, HostApiError, type HostLink } from "../host/client.js";
-import { onHostEvent, onHostReconnect } from "../host/events.js";
 import { Modal } from "../lib/Modal.js";
 import { Button } from "../orca/components/ui/button.js";
 import { useStuckAcks } from "../squads/ack.js";
@@ -17,29 +18,12 @@ import { ModeMark } from "../squads/ModeMark.js";
 // when the 工作台 page does not show them — the name and how it stands, a click opens it on the 小队's page
 // (its window until R4-2, 2026-12-07, when the 小队 got pages), nothing more.
 
-/** The 小队 and templates, read again when _amo/squads.json or a template changed. */
-export function useSquads(link: HostLink): [DeskSquads | null, (data: DeskSquads) => void] {
-  const [data, setData] = useState<DeskSquads | null>(null);
-  const load = useCallback(() => {
-    call(link, "GET /api/desk/squads")
-      .then(setData)
-      .catch(() => setData(null));
-  }, [link]);
-  useEffect(load, [load]);
-  useEffect(() => onHostReconnect(load), [load]);
-  useEffect(
-    () =>
-      onHostEvent((e) => {
-        if (e.type === "desk.changed" && e.paths.some((p) => p === "_amo/squads.json" || p.startsWith(`${SQUAD_TEMPLATE_DIR}/`))) load();
-      }),
-    [load],
-  );
-  return [data, setData];
-}
+export { useSquads } from "./useSquads.js";
+import { useSquads, SquadsLoadState } from "./useSquads.js";
 
 /** 「小队」 in the 工作台's head: how many, and a mark when a template is broken. */
 export function SquadsButton({ link, sessions, onOpen }: { link: HostLink; sessions: readonly Session[]; onOpen(squadId: string, sessionId: string): void }) {
-  const [data, setData] = useSquads(link);
+  const [data, setData, loadState] = useSquads(link);
   const [open, setOpen] = useState(false);
   const broken = data?.templates.filter((t) => t.error).length ?? 0;
   return (
@@ -52,7 +36,7 @@ export function SquadsButton({ link, sessions, onOpen }: { link: HostLink; sessi
           </span>
         )}
       </Button>
-      {open && <SquadsDialog link={link} sessions={sessions} data={data} onData={setData} onOpen={(q, s) => (setOpen(false), onOpen(q, s))} onClose={() => setOpen(false)} />}
+      {open && <SquadsDialog link={link} sessions={sessions} data={data} loadState={loadState} onData={setData} onOpen={(q, s) => (setOpen(false), onOpen(q, s))} onClose={() => setOpen(false)} />}
     </>
   );
 }
@@ -113,7 +97,7 @@ export function SquadGrantsDialog({ link, squad, onData, onClose }: { link: Host
   return (
     <Modal portal className="desk-squads-modal max-w-md" labelledBy="squad-grants-title" testId="squad-grants-dialog" busy={busy} onClose={onClose}>
       <span id="squad-grants-title" className="modal-title">派活工具 · {squad.name}</span>
-      <span className="text-xs font-normal text-muted-foreground">勾选领队能使用的工具。</span>
+      <span className="text-xs font-normal text-muted-foreground">勾选后立即生效；这是领队的派活工具，不是模型权限。</span>
       <SquadGrantFields name={squad.name} grants={grants} busy={busy} onToggle={(c, on) => void toggle(c, on)} />
       {error && <span className="form-error" role="alert">{error}</span>}
       <div className="flex justify-end"><Button type="button" variant="outline" size="xs" disabled={busy} onClick={onClose}>关闭</Button></div>
@@ -123,7 +107,7 @@ export function SquadGrantsDialog({ link, squad, onData, onClose }: { link: Host
 
 const changedGrants = (grants: readonly DeskCapability[], c: DeskCapability, on: boolean) => on ? [...grants, c] : grants.filter((g) => g !== c);
 
-function SquadsDialog({ link, sessions, data, onData, onOpen, onClose }: { link: HostLink; sessions: readonly Session[]; data: DeskSquads | null; onData(data: DeskSquads): void; onOpen(squadId: string, sessionId: string): void; onClose(): void }) {
+function SquadsDialog({ link, sessions, data, loadState, onData, onOpen, onClose }: { link: HostLink; sessions: readonly Session[]; data: DeskSquads | null; loadState: ReturnType<typeof useSquads>[2]; onData(data: DeskSquads): void; onOpen(squadId: string, sessionId: string): void; onClose(): void }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
   const [ending, setEnding] = useState("");
@@ -149,102 +133,29 @@ function SquadsDialog({ link, sessions, data, onData, onOpen, onClose }: { link:
   const ownOf = (s: SquadView) => s.sessions.filter((x) => !x.taskId).length;
   const toggle = (squad: SquadView, c: DeskCapability, on: boolean) => void patch(squad, { grants: changedGrants(grantsOf(squad), c, on) });
 
+  const endingSquad = data?.squads.find(s => s.id === ending);
   return (
-    <Modal portal className="desk-squads-modal" labelledBy="desk-squads-title" testId="desk-squads-dialog" onClose={onClose}>
-      <span className="modal-title" id="desk-squads-title">
-        小队
-      </span>
-      <p className="m-0 text-xs font-normal leading-relaxed text-muted-foreground">起小队用左栏「小队」旁的 ＋。</p>
-      {!data ? (
-        <span className="settings-hint">正在读取…</span>
-      ) : data.squads.length === 0 ? (
-        <span className="desk-squads-none" data-testid="desk-squads-none">
-          还没有小队。
-        </span>
-      ) : (
-        <ul className="desk-squads-list">
-          {data.squads.map((s) => (
-            <li key={s.id} className="desk-squad" data-testid="desk-squad" data-squad={s.id}>
-              <div className="desk-squad-head">
-                <span className="desk-squad-name">{s.name}</span>
-                <code className="desk-squad-template" title="从这个模板起的；模板改了，领队和队员的角色卡跟着变">
-                  {s.template}
-                </code>
-                <span className="spacer" />
-                {ending === s.id ? (
-                  <>
-                    <span className="desk-squad-confirm">{ownOf(s) ? `小队自己的 ${ownOf(s)} 个会话一起归档，以后能恢复` : "会话都在别的任务里，不动；以后能恢复"}</span>
-                    <Button type="button" variant="outline" size="xs" onClick={() => setEnding("")} disabled={busy === s.id}>
-                      取消
-                    </Button>
-                    <Button type="button" variant="destructive" size="xs" onClick={() => void patch(s, { end: true })} disabled={busy === s.id} data-testid="desk-squad-end-go">
-                      归档
-                    </Button>
-                  </>
-                ) : (
-                  <Button type="button" variant="outline" size="xs" onClick={() => setEnding(s.id)} disabled={busy === s.id} data-testid="desk-squad-end">
-                    归档…
-                  </Button>
-                )}
-              </div>
-              <div className="desk-squad-lead">
-                领队{" "}
-                <button type="button" className="link-btn" onClick={() => onOpen(s.id, s.lead.sessionId)} title="在小队页打开" data-testid="desk-squad-lead">
-                  {s.lead.title}
-                </button>
-                {s.lead.archived && <span className="desk-squad-warn">（已归档）</span>}
-                <span className="desk-squad-meta">
-                  {[s.lead.project, s.lead.task].filter(Boolean).join(" · ")} · 队员默认 <ModeMark mode={s.mode} /> · {s.members} 个队员
-                </span>
-              </div>
-              <SquadMembers squad={s} sessions={sessions} onOpen={(id) => onOpen(s.id, id)} />
+    <Modal portal className="flex w-[min(640px,calc(100vw-32px))] max-h-[85vh] flex-col overflow-hidden p-0" labelledBy="desk-squads-title" testId="desk-squads-dialog" busy={!!busy} onClose={onClose}>
+      <header className="shrink-0 border-b border-border px-5 py-4"><h2 className="m-0 text-base font-semibold" id="desk-squads-title">小队管理</h2><p className="mt-1 mb-0 text-xs text-muted-foreground">起小队用左栏的 ＋。派活工具勾选后立即生效。</p></header>
+      <div className="flex min-h-0 flex-col gap-4 overflow-y-auto p-5">
+        <SquadsLoadState state={loadState} />
+        {error && <p className="m-0 text-sm text-destructive wrap-anywhere" role="alert" data-testid="desk-squads-error">{error}</p>}
+        <Collapsible defaultOpen><CollapsibleTrigger className="w-full text-left text-sm font-semibold">活跃小队 {data?.squads.length ?? 0}</CollapsibleTrigger><CollapsibleContent className="pt-2">
+          {data && !data.squads.length && <p className="text-sm text-muted-foreground" data-testid="desk-squads-none">还没有小队。</p>}
+          {data?.squads.map(s => <Collapsible key={s.id} className="border-b border-border py-2" data-testid="desk-squad" data-squad={s.id}>
+            <div className="flex min-w-0 items-center gap-2"><CollapsibleTrigger className="flex min-w-0 flex-1 flex-col gap-1 text-left"><span className="text-sm font-medium wrap-anywhere">{s.name}</span><span className="text-xs text-muted-foreground">{s.members} 个队员 · 默认 <ModeMark mode={s.mode} /></span></CollapsibleTrigger><Button variant="ghost" size="xs" onClick={() => onOpen(s.id, s.lead.sessionId)} data-testid="desk-squad-lead">{s.lead.title}</Button><Button variant="ghost" size="xs" onClick={() => setEnding(s.id)} data-testid="desk-squad-end">归档…</Button></div>
+            <CollapsibleContent className="flex flex-col gap-3 pt-3">
+              <p className="m-0 text-xs text-muted-foreground wrap-anywhere">领队：{s.lead.title}{s.lead.archived ? "（已归档）" : ""} · {s.lead.project ?? "公共目录"}<br />模板：{s.template}</p>
+              <SquadMembers squad={s} sessions={sessions} onOpen={id => onOpen(s.id, id)} />
               <SquadGrantFields name={s.name} grants={grantsOf(s)} busy={busy === s.id} onToggle={(c, on) => toggle(s, c, on)} />
-            </li>
-          ))}
-        </ul>
-      )}
-      {data && data.archived.length > 0 && (
-        <details className="desk-squads-archived" data-testid="desk-squads-archived">
-          <summary>已归档 {data.archived.length}</summary>
-          <ul>
-            {data.archived.map((s) => (
-              <li key={s.id} data-testid="desk-squad-archived" data-squad={s.id}>
-                <span className="desk-squads-tname">{s.name}</span>
-                <span className="desk-squads-tnote">
-                  {new Date(s.archivedAt).toLocaleDateString("zh-CN")} 归档{s.sessions ? ` · ${s.sessions} 个会话一起恢复` : ""}
-                </span>
-                <span className="spacer" />
-                <Button type="button" variant="outline" size="xs" onClick={() => void patch(s, { end: false })} disabled={busy === s.id} data-testid="desk-squad-restore">
-                  恢复
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-      {error && (
-        <span className="form-error" role="alert" data-testid="desk-squads-error">
-          {error}
-        </span>
-      )}
-      {data && data.templates.length > 0 && (
-        <div className="desk-squads-templates">
-          <span className="settings-label">模板（工作台的 {SQUAD_TEMPLATE_DIR}/）</span>
-          <ul>
-            {data.templates.map((t) => (
-              <li key={t.file} className={t.error ? "bad" : ""} data-testid="desk-squad-template" data-bad={t.error ? "true" : undefined}>
-                <span className="desk-squads-tname">{t.name}</span>
-                <span className="desk-squads-tnote">{t.error ?? t.brief}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      <div className="flex justify-end">
-        <Button type="button" variant="outline" size="xs" onClick={onClose}>
-          关闭
-        </Button>
+            </CollapsibleContent>
+          </Collapsible>)}
+        </CollapsibleContent></Collapsible>
+        {!!data?.archived.length && <Collapsible data-testid="desk-squads-archived"><CollapsibleTrigger className="text-sm font-semibold">已归档 {data.archived.length}</CollapsibleTrigger><CollapsibleContent className="pt-2">{data.archived.map(s => <div key={s.id} className="flex items-center gap-2 border-b border-border py-2" data-testid="desk-squad-archived" data-squad={s.id}><span className="min-w-0 flex-1 text-sm wrap-anywhere">{s.name}<small className="block text-xs text-muted-foreground">{new Date(s.archivedAt).toLocaleDateString("zh-CN")} · {s.sessions} 个会话一起恢复</small></span><Button variant="outline" size="xs" disabled={busy === s.id} onClick={() => void patch(s, { end: false })} data-testid="desk-squad-restore">恢复</Button></div>)}</CollapsibleContent></Collapsible>}
+        <Collapsible><CollapsibleTrigger className="text-sm font-semibold">模板 {data?.templates.length ?? 0}</CollapsibleTrigger><CollapsibleContent className="pt-2"><p className="text-xs text-muted-foreground">工作台的 {SQUAD_TEMPLATE_DIR}/</p>{data?.templates.map(t => <div key={t.file} className="border-b border-border py-2" data-testid="desk-squad-template" data-bad={t.error ? "true" : undefined}><b className="text-sm">{t.name}</b><p className={`m-0 text-xs leading-relaxed wrap-anywhere ${t.error ? "text-destructive" : "text-muted-foreground"}`}>{t.error ?? t.brief}</p></div>)}</CollapsibleContent></Collapsible>
       </div>
+      <footer className="flex shrink-0 justify-end border-t border-border px-5 py-3"><Button variant="outline" size="xs" disabled={!!busy} onClick={onClose}>关闭</Button></footer>
+      {endingSquad && <SquadArchiveDialog error={error} name={endingSquad.name} own={ownOf(endingSquad)} busy={!!busy} onClose={() => setEnding("")} onConfirm={() => void patch(endingSquad, { end: true })} testId="desk-squad-end-go" />}
     </Modal>
   );
 }

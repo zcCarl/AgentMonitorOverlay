@@ -777,12 +777,14 @@
         { "label": "工作台路由", "path": "studio/packages/host/src/features/desk/routes.ts" },
         { "label": "工作台界面", "path": "studio/packages/ui/src/desk/DeskPage.tsx", "anchor": "export function DeskPage" },
         { "label": "小队页", "path": "studio/packages/ui/src/squads/SquadPage.tsx", "anchor": "export function SquadPage" },
+          { "label": "统一建队字段", "path": "studio/packages/ui/src/desk/SquadFields.tsx", "anchor": "export function SquadFields" },
+          { "label": "小队加载与错误", "path": "studio/packages/ui/src/desk/useSquads.tsx", "anchor": "export function useSquads" },
         { "label": "小队会话树", "path": "studio/packages/ui/src/squads/SquadTree.tsx", "anchor": "export function SquadTreeLevel" },
         { "label": "领队对话分流", "path": "studio/packages/ui/src/squads/LeadFeed.tsx", "anchor": "export function useLeadTalk" },
         { "label": "工作台独立窗口", "path": "studio/packages/app/src/desk-windows.ts" }
       ],
       "related": ["ui.workbench", "ui.chat", "ui.focus"],
-      "next": ["studio/plans/done/upstream-orca-port.md"]
+        "next": ["studio/plans/done/squad-orca-redesign.md", "studio/plans/done/upstream-orca-port.md"]
     },
     {
       "id": "ui.workbench",

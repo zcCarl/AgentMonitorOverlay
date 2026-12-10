@@ -1,14 +1,13 @@
-import { useState } from "react";
+import { Button } from "../orca/components/ui/button.js";
 import type { DecisionRequest } from "@amo-studio/protocol";
 import type { HostLink } from "../host/client.js";
 import { relativeTime } from "../lib/status.js";
 import { ackStuck } from "./ack.js";
-import { DecisionAsk } from "./LeadDock.js";
+
 import { isStuck, leadAsks, personName, stuckKey, type Person, type SquadNow } from "./model.js";
 import { StandWord } from "./parts.js";
 
 export function SquadNeeds({ link, now, decisions, doing, pick }: { link: HostLink; now: SquadNow; decisions: readonly DecisionRequest[]; doing(person: Person): string; pick(id: string): void }) {
-  const [opened, setOpened] = useState<string | null>(null);
   const cards = leadAsks(now, decisions).flatMap((a) => a.card ? [{ a, card: a.card }] : []);
   const needs = now.needs.filter((x) => !cards.some(({ a }) => a.x === x) || x.stand === "approval" || !!x.wait || isStuck(x));
   if (!needs.length && !cards.length) return null;
@@ -16,7 +15,7 @@ export function SquadNeeds({ link, now, decisions, doing, pick }: { link: HostLi
     <section className="squad-needs" aria-label="要你做的" data-testid="squad-needs">
       <h3>要你做的 {new Set([...now.needs, ...cards.map(({ a }) => a.x)]).size}</h3>
       {cards.map(({ a, card }) => (
-        <DecisionAsk key={`${card.id}:${card.editedAt ?? ""}`} a={a} card={card} link={link} open={opened === card.id} onOpen={(open) => setOpened(open ? card.id : null)} onJump={pick} />
+        <Button variant="ghost" size="xs" key={card.id} type="button" className="flex w-full flex-col gap-1 rounded-md px-2 py-1.5 text-left text-xs hover:bg-accent" onClick={() => pick(a.x.p.sessionId)} data-testid="squad-need" data-session={a.x.p.sessionId}><b>{a.about}</b><span className="line-clamp-2 text-muted-foreground">{card.question}</span></Button>
       ))}
       {needs.map((x) => (
         <div key={x.p.sessionId} className="squad-need">

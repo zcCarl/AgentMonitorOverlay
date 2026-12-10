@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { Button } from "../orca/components/ui/button.js";
 import type { DecisionRequest, Session, SquadRecapLine, SquadTold, SquadView } from "@amo-studio/protocol";
 import { Markdown } from "../lib/markdown.js";
 import { useStuckAcks } from "./ack.js";
@@ -39,6 +41,7 @@ export function ToldCard({ told, leadId }: { told: SquadTold; leadId: string }) 
 
 /** What the 小队 did while the person was away, at the end of the chat until 知道了 or their next message. */
 export function RecapCard({ got, squad, sessions, decisions }: { got: Recap; squad: SquadView; sessions: readonly Session[]; decisions: readonly DecisionRequest[] }) {
+  const [expanded, setExpanded] = useState(true);
   const acked = useStuckAcks();
   const now = squadNow(squad, sessions, acked);
   const stuck = now.people.filter((x) => isStuck(x) && x.p.role !== "lead").length;
@@ -56,7 +59,7 @@ export function RecapCard({ got, squad, sessions, decisions }: { got: Recap; squ
   return (
     <section className="lead-recap" aria-label="你不在的时候" data-testid="lead-recap">
       <div className="lead-recap-top">
-        <b>你不在的时候</b>
+        <Button variant="ghost" size="xs" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>你不在的时候 {expanded ? "收起" : "展开"}</Button>
         <span className="sq-time">
           {clock(got.from)} – {got.to ? clock(got.to) : "现在"}
         </span>
@@ -64,10 +67,10 @@ export function RecapCard({ got, squad, sessions, decisions }: { got: Recap; squ
           知道了
         </button>
       </div>
-      <dl>
+      {expanded && <dl>
         {got.recap.done.length > 0 && (
           <>
-            <dt className="done">✓ 做完 {got.recap.done.length}</dt>
+            <dt className="done">✓ 已交接 {got.recap.done.length}</dt>
             <dd>{lines(got.recap.done)}</dd>
           </>
         )}
@@ -77,7 +80,7 @@ export function RecapCard({ got, squad, sessions, decisions }: { got: Recap; squ
             <dd>{lines(got.recap.asked)}</dd>
           </>
         )}
-      </dl>
+      </dl>}
       {stuck + all.length > 0 && <p>{[stuck ? `卡住 ${stuck} 件` : "", asks ? `${asks} 个问题等你回答` : "", waits ? `${waits} 条消息等你点头` : ""].filter(Boolean).join("、")}，在输入框上面。</p>}
     </section>
   );

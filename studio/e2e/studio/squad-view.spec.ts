@@ -58,10 +58,10 @@ test("小队界面: nothing of it with 工作台 off; on, the left column, the �
 
   // 起一个小队: the new-task page with 「小队」 picked; the 小队's page opens on its 领队, who has no 队员 yet.
   await page.getByTestId("nav-squad-new").click();
-  await expect(page.getByTestId("draft-squad-pick")).toContainText("小队：");
-  await page.getByTestId("draft-squad-pick").click();
+  await expect(page.getByTestId("draft-squad-pick")).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("squad-template-picker").click();
   await page.locator('[data-testid="draft-squad-template"][data-name="AMO 维护"]').click();
-  await expect(page.getByTestId("draft-squad-pick")).toHaveText("小队：AMO 维护");
+  await expect(page.getByTestId("draft-squad-pick")).toHaveText("起小队");
   await pickDraftChoice(page, "project", "alpha");
   await pickDraftModel(page, "Mock 模型");
   await screenshot(app, "studio", "desk-squad-new-task", page);
@@ -218,9 +218,9 @@ test("小队界面: nothing of it with 工作台 off; on, the left column, the �
 
   // The Orca status bar opens the waiting squad conversation.
   await page.getByTestId("needs-you").click();
-  await expect(squadPage.getByTestId("question-card")).toHaveCount(0);
-  await needs.getByTestId("lead-ask-open").click();
-  await needs.getByRole("button", { name: "列表", exact: true }).click();
+  await expect(squadPage.getByTestId("question-card")).toHaveCount(1);
+  await squadPage.getByTestId("question-card").getByText("列表", { exact: true }).click();
+  await squadPage.getByTestId("question-card").getByRole("button", { name: "提交", exact: true }).click();
   await expect(needs).toHaveCount(0, { timeout: 15_000 });
   await page.keyboard.press("Control+k");
   await page.getByTestId("search-input").fill("R7 的会话");
@@ -232,9 +232,10 @@ test("小队界面: nothing of it with 工作台 off; on, the left column, the �
   await page.getByTestId("session-archive").click();
   await expect(squadPage.getByTestId("squad-row")).toHaveCount(12, { timeout: 15_000 });
   await expect.poll(async () => (await people()).every((s) => s.state !== "running"), { timeout: 30_000 }).toBe(true);
-  await squadPage.getByTestId("squad-end").click();
-  await expect(squadPage).toContainText("小队自己的 12 个会话一起归档");
-  await squadPage.getByTestId("squad-end-go").click();
+  await squadPage.getByTestId("squad-more-menu").click();
+  await page.getByTestId("squad-end").click();
+  await expect(page.getByRole("dialog").last()).toContainText("小队自己的 12 个会话会一起归档");
+  await page.getByTestId("squad-end-go").click();
   await expect(page.getByTestId("squad-none")).toContainText("归档了", { timeout: 15_000 });
   await expect(navRow).toHaveCount(0, { timeout: 15_000 });
   await screenshot(app, "studio", "squad-page-archived", page);

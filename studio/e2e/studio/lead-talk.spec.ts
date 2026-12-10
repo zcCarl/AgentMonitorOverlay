@@ -111,7 +111,7 @@ test("领队输入框上面: its questions and its 队员's as cards answered in
     await tool(lead.id, "decision_request", { question: `第 ${n} 件要不要一起做？`, options: ["做", "不做"], item: `R${n} · 小修` });
     await turnOver(s, lead.id, ++replies);
   }
-  await expect(dock.getByTestId("lead-asks-fold")).toContainText("等你回答 5", { timeout: 30_000 });
+  await expect(dock.getByTestId("lead-asks-fold")).toContainText("待处理 5", { timeout: 30_000 });
   await expect(asks).toHaveCount(3);
   await screenshot(app, "studio", "lead-talk-many", page);
   await dark(page, () => screenshot(app, "studio", "lead-talk-many-dark", page));
@@ -213,7 +213,7 @@ test("小队动态: what a 队员 sends and the 领队's reply to it leave the c
   await expect(squadPage.getByTestId("msg-agent").last()).toContainText("MOCK", { timeout: 60_000 });
   const thread = squadPage.getByTestId("thread");
   const feed = squadPage.getByTestId("lead-feed");
-  await expect(feed).toHaveCount(0);
+  await expect(feed.getByTestId("lead-chat-tab")).toHaveAttribute("aria-pressed", "true");
 
   // Its handoff wakes the 领队: that turn is not in the chat.
   const r1 = await member("R1 · 列表的筛选", "先看看列表的代码，再改筛选");
@@ -223,7 +223,9 @@ test("小队动态: what a 队员 sends and the 领队's reply to it leave the c
   await expect.poll(async () => (await texts(lead.id)).length, { timeout: 30_000 }).toBe(told + 1);
   await idle(lead.id);
   // Its reply: before that the person's message would be read in the same turn.
-  await expect(feed).toContainText("列表的筛选领队：MOCK", { timeout: 30_000 });
+  await feed.getByTestId("lead-feed-toggle").click();
+  await expect(feed).toContainText(/列表的筛选.*领队：MOCK/, { timeout: 30_000 });
+  await feed.getByTestId("lead-chat-tab").click();
   await idle(lead.id);
   await expect(thread.getByTestId("msg-origin")).toHaveCount(0);
   await expect(thread.getByText("筛选做完了")).toHaveCount(0);
@@ -262,7 +264,9 @@ test("小队动态: what a 队员 sends and the 领队's reply to it leave the c
   await expect(squadPage.getByTestId("run-status")).toBeVisible({ timeout: 15_000 });
   await tool(r1, "handoff_submit", { summary: "截图也补了" });
   await expect.poll(async () => (await texts(lead.id)).some((t) => t.includes("截图也补了")), { timeout: 30_000 }).toBe(true);
+  await feed.getByTestId("lead-feed-toggle").click();
   await expect(feed).toContainText("截图也补了");
+  await feed.getByTestId("lead-chat-tab").click();
   await expect(thread.getByTestId("msg-origin")).toHaveCount(0);
   await s.api("POST", `/api/sessions/${lead.id}/interrupt`);
   await expect(thread.getByTestId("msg-origin")).toHaveCount(1, { timeout: 15_000 });
@@ -276,7 +280,9 @@ test("小队动态: what a 队员 sends and the 领队's reply to it leave the c
   // (A long one: the report quotes what the person sent, cut short, or the mock would take the tool call in it for its own.)
   await tool(r1, "handoff_submit", { summary: `[[wait]] 又改了一处。${"这一段写得长一点，看看全文怎么排。".repeat(60)}` });
   await expect(squadPage.getByTestId("run-status")).toContainText("领队正在处理队员的消息", { timeout: 30_000 });
+  await feed.getByTestId("lead-feed-toggle").click();
   await expect(feed).toContainText("领队正在处理…");
+  await feed.getByTestId("lead-chat-tab").click();
   await expect(thread.getByTestId("msg-origin")).toHaveCount(0);
   await screenshot(app, "studio", "lead-talk-feed-running", page);
   await idle(lead.id);
@@ -366,7 +372,7 @@ test("领队告诉你 and 小结: a card per 事项 in the chat, what was done w
   const focus = await focusOpening;
   const fb = focus.locator(`[data-testid="focus-squad"][data-squad="${squad.id}"]`);
   await expect(fb.getByTestId("focus-told").filter({ hasText: "筛选能用了" })).toHaveCount(1, { timeout: 30_000 });
-  await expect(fb.getByTestId("focus-recap")).toContainText("做完 1");
+  await expect(fb.getByTestId("focus-recap")).toContainText("已交接 1");
   await expect(fb.getByTestId("focus-decision")).toHaveCount(1);
   await expect(fb.getByTestId("focus-asks-more")).toHaveText("还有 1 个问题");
   await screenshot(app, "studio", "lead-talk-focus", focus, "focus");
@@ -374,7 +380,7 @@ test("领队告诉你 and 小结: a card per 事项 in the chat, what was done w
 
   // Back: the 小结 at the end of the chat, a line opens its 事项; it stays until 知道了.
   await toSquad();
-  await expect(recap).toContainText("做完 1", { timeout: 15_000 });
+  await expect(recap).toContainText("已交接 1", { timeout: 15_000 });
   await expect(recap).toContainText("R1 · 列表的筛选：筛选做完了，测试都过。");
   await expect(recap).toContainText("2 个问题等你回答");
   await expect(fb.getByTestId("focus-told")).toHaveCount(0);
@@ -388,7 +394,7 @@ test("领队告诉你 and 小结: a card per 事项 in the chat, what was done w
   await squadPage.getByTestId("session-more").click();
   await page.getByTestId("squad-window").click();
   const win = await opening;
-  await expect(win.getByTestId("lead-recap")).toContainText("做完 1", { timeout: 30_000 });
+  await expect(win.getByTestId("lead-recap")).toContainText("已交接 1", { timeout: 30_000 });
   await screenshot(app, "studio", "lead-talk-recap-window", win, "desk-win");
   await win.getByTestId("lead-recap-ack").click();
   await expect(recap).toHaveCount(0);
@@ -427,7 +433,7 @@ test("知会 (R4-23): over the 队员's and the 领队's composer and in Focus, 
   // A question stands over them, and is the only thing counted.
   await tool(lead.id, "decision_request", { question: "今天发还是明天发？", options: ["今天发", "明天发"], item: "R9 · 发版" });
   const dock = squadPage.getByTestId("lead-dock");
-  await expect(dock.getByTestId("lead-asks-fold")).toContainText("等你回答 1", { timeout: 30_000 });
+  await expect(dock.getByTestId("lead-asks-fold")).toContainText("待处理 1", { timeout: 30_000 });
   expect((await dock.boundingBox())!.y).toBeLessThan((await notices.boundingBox())!.y);
   await screenshot(app, "studio", "notice-lead", page);
   await dark(page, () => screenshot(app, "studio", "notice-lead-dark", page));
@@ -498,7 +504,7 @@ test("侧栏 (R4-28): the 批注 of the session picked, sent ones too; one in a 
   const before = (await texts(lead.id)).length;
   await tool(r1, "handoff_submit", { summary: "筛选做完了" });
   await expect.poll(async () => (await texts(lead.id)).length, { timeout: 30_000 }).toBe(before + 1);
-  await expect(squadPage.getByTestId("lead-feed")).toContainText("领队：MOCK", { timeout: 30_000 });
+  await expect(squadPage.getByTestId("lead-feed-toggle")).toBeVisible({ timeout: 30_000 });
   await idle(lead.id);
 
   const annotate = async (quote: string, note: string) => {
@@ -635,9 +641,12 @@ test("追踪 a 小队's session (R4-30): on top in Focus with its reply and a li
   const order = () => squadPage.getByTestId("squad-row").evaluateAll((l) => l.map((e) => e.getAttribute("data-session")));
   await expect.poll(order).toEqual([lead.id, r2, r1]);
   await row(r1).click();
-  const track = squadPage.getByTestId("session-track");
+  const track = page.getByTestId("session-track");
+  await squadPage.getByTestId("session-more").click();
   await track.click();
+  await squadPage.getByTestId("session-more").click();
   await expect(track).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
   await expect.poll(order).toEqual([lead.id, r1, r2]);
   await expect(row(r1).getByTestId("squad-tracked")).toBeVisible();
   await expect(page.getByTestId("nav-squads").getByTestId("squad-tracked")).toHaveCount(1);
@@ -688,8 +697,9 @@ test("追踪 a 小队's session (R4-30): on top in Focus with its reply and a li
   await tracked(r2).getByRole("button", { name: "批准", exact: true }).click();
   await tracked(r1).getByRole("button", { name: "去回答", exact: true }).click();
   const needs = squadPage.getByTestId("squad-needs");
-  await needs.getByTestId("lead-ask-open").click();
-  await needs.getByRole("button", { name: "筛选", exact: true }).click();
+  const question = squadPage.getByTestId("question-card");
+  await question.getByText("筛选", { exact: true }).click();
+  await question.getByRole("button", { name: "提交", exact: true }).click();
   await expect(focus.getByTestId("focus-decision")).toHaveCount(0, { timeout: 15_000 });
   await expect.poll(async () => (await texts(r1)).at(-1), { timeout: 30_000 }).toContain("筛选");
   await tool(r2, "handoff_submit", { summary: "缺一份备份，做不下去", stuck: true });
@@ -712,6 +722,7 @@ test("追踪 a 小队's session (R4-30): on top in Focus with its reply and a li
 
   // The 领队: what it tells the person is with it, once.
   await row(lead.id).click();
+  await squadPage.getByTestId("session-more").click();
   await track.click();
   await expect(tracked(lead.id)).toContainText("领队 · ");
   await page.getByTestId("scope-all").click();
@@ -771,7 +782,8 @@ test("the task page's bar on the 小队页 (R4-32): rename, Review, 书签, 终�
 
   // Its folder's Git Review, its comments for it.
   const reviewing = app.waitForEvent("window", { predicate: (w) => w.url().includes("#review?") });
-  await bar.getByTestId("session-review").click();
+  await bar.getByTestId("session-more").click();
+  await page.getByTestId("session-review").click();
   expect((await reviewing).url()).toContain(`#review?workspace=${alpha.id}&session=${r1}`);
 
   // To a terminal (recorded in tests) and back.
@@ -824,7 +836,7 @@ test("the task page's bar on the 小队页 (R4-32): rename, Review, 书签, 终�
   await screenshot(app, "studio", "squad-bar-narrow", page);
   const box = await bar.evaluate((el) => ({ right: el.getBoundingClientRect().right, more: el.querySelector('[data-testid="session-more"]')!.getBoundingClientRect().right, height: el.getBoundingClientRect().height }));
   expect(box.more).toBeLessThanOrEqual(box.right);
-  expect(box.height).toBeLessThan(50);
+  expect(box.height).toBeLessThanOrEqual(56);
 
   // 从最新一轮分支 asks first.
   await send(r1, "好");

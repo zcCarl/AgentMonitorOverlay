@@ -4,6 +4,7 @@ import { relativeTime } from "../lib/status.js";
 import { ackStuck } from "../squads/ack.js";
 import { personName, squadWords, STAND_LABEL, stuckKey, type Person, type SquadNow } from "../squads/model.js";
 import { PinButton, SubRows } from "./FocusWorking.js";
+import { StandWord } from "../squads/parts.js";
 import { StatusWord } from "./StatusWord.js";
 
 /** A 小队 with something going on, and the parts of Focus that are its. */
@@ -52,7 +53,7 @@ export function FocusSquad({ block, open, onToggle, onOpen, goTo, goToSession, o
               <div key={x.p.sessionId}>
                 <div className="focus-row-line focus-squad-line">
                   <button type="button" className="focus-sub-row" onClick={() => goTo(x)} title={`${STAND_LABEL[x.stand]}，在小队页打开`} data-testid="focus-squad-row" data-session={x.p.sessionId}>
-                    <StatusWord tone="run" word={x.stand === "running" ? "在跑" : x.stand === "subs" ? "等子 agent" : "等后台"} />
+                    <StandWord x={x} />
                     <span className="focus-sub-name">{x.p.role === "lead" ? `领队 · ${personName(x.p).main}` : personName(x.p).main}</span>
                     <span className="focus-time">{relativeTime(x.at)}</span>
                   </button>
@@ -68,7 +69,7 @@ export function FocusSquad({ block, open, onToggle, onOpen, goTo, goToSession, o
         <div key={x.p.sessionId} className="focus-entry" data-tone="bad" data-testid="focus-squad-stuck">
           <div className="focus-row-line">
             <button type="button" className="focus-row" onClick={() => goTo(x)} title="在小队页打开">
-              <StatusWord tone="bad" word="卡住" />
+              <StandWord x={x} />
               <span className="focus-row-text">
                 <span className="focus-title">{personName(x.p).main}</span>
               </span>
@@ -89,7 +90,7 @@ export function FocusSquad({ block, open, onToggle, onOpen, goTo, goToSession, o
 /** What the 领队 told the person, and a line of 小结 (R4-14 第 3 步): 知道了 takes both, as being at its conversation does. */
 export function FocusLeadWords({ squad, told, recap, onOpen, onAck }: { squad: SquadView; told: readonly (SquadTold & { id: string })[]; recap: SquadRecap | undefined; onOpen(): void; onAck(): void }) {
   if (!told.length && !recap) return null;
-  const words = recap ? [recap.done.length ? `做完 ${recap.done.length}` : "", recap.asked.length ? `问过领队 ${recap.asked.length}` : ""].filter(Boolean).join(" · ") : "";
+  const words = recap ? [recap.done.length ? `已交接 ${recap.done.length}` : "", recap.asked.length ? `问过领队 ${recap.asked.length}` : ""].filter(Boolean).join(" · ") : "";
   return (
     <div className="focus-entry" data-tone={told.length ? "att" : "done"} data-testid="focus-lead-words" data-squad={squad.id}>
       {told.map((t) => (

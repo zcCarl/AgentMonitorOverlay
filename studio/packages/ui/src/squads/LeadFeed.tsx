@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Button } from "../orca/components/ui/button.js";
 import { flushSync } from "react-dom";
 import { fromMember, inTurn, itemKey, originLabel, originWord, splitLeadTalk, type DecisionRequest, type LeadTalk, type Session, type SessionItem, type SquadGiven, type SquadView } from "@amo-studio/protocol";
 import { REVEAL_ITEM_EVENT } from "../chat/Transcript.js";
@@ -33,6 +34,8 @@ export interface LeadTalkView {
   talk: LeadTalk;
   /** What the conversation shows now, with the 领队告诉你 cards. */
   shown: readonly SessionItem[];
+  reading: boolean;
+  setReading(reading: boolean): void;
   all: boolean;
   setAll(all: boolean): void;
 }
@@ -40,8 +43,9 @@ export interface LeadTalkView {
 /** A 领队's conversation told apart; null for any other session, and while no 队员 has written. */
 export function useLeadTalk(squad: SquadView | undefined, session: Session | null, sessions: readonly Session[], items: readonly SessionItem[]): LeadTalkView | null {
   const leadId = squad?.lead.sessionId ?? "";
+  const [reading, setReading] = useState(false);
   const [all, setAllState] = useState(() => readMap(ALL)[leadId] === true);
-  useEffect(() => setAllState(readMap(ALL)[leadId] === true), [leadId]);
+  useEffect(() => { setAllState(readMap(ALL)[leadId] === true); setReading(false); }, [leadId]);
   // By the ids alone: the 小队 and the sessions are new objects each time anything in Studio changes.
   const members = squad ? [...squad.sessions.map((p) => `${p.sessionId} ${p.role}`), ...sessions.filter((s) => s.startedBy === leadId).map((s) => s.id)].join(",") : "";
   const isMember = useMemo(() => (squad ? fromMember(squad, sessions) : null), [members]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -71,19 +75,19 @@ export function useLeadTalk(squad: SquadView | undefined, session: Session | nul
 
   return useMemo(
     () =>
-      squad && talk && (talk.rounds.length || toldId)
+      squad && talk
         ? {
             squad,
             talk,
             shown,
-            all,
+            all, reading, setReading,
             setAll: (v) => {
               setAllState(v);
               keep(ALL, leadId, v);
             },
           }
         : null,
-    [squad, talk, shown, toldId, all, leadId],
+    [squad, talk, shown, toldId, all, leadId, reading],
   );
 }
 
@@ -109,7 +113,9 @@ export function LeadFeed({ link, view, sessions, onJump }: { link: HostLink; vie
   const { squad, talk, all, setAll } = view;
   const leadId = squad.lead.sessionId;
   const rows = useMemo(() => talkRows(talk, squad, sessions, squad.lead.told), [talk, squad, sessions]);
-  const [open, setOpen] = useState(false);
+  const { reading: open, setReading: setOpen } = view;
+  useEffect(() => { const reveal = () => setOpen(false); window.addEventListener(REVEAL_ITEM_EVENT, reveal); return () => window.removeEventListener(REVEAL_ITEM_EVENT, reveal); }, []);
+  useEffect(() => { const key = (event: KeyboardEvent) => { if (event.key === "Escape" && !event.defaultPrevented) setOpen(false); }; window.addEventListener("keydown", key); return () => window.removeEventListener("keydown", key); }, []);
   const [row, setRow] = useState<string | null>(null);
   const [more, setMore] = useState(false);
   // What came since it was last opened; the first time, what is there already is not new.
@@ -131,21 +137,6 @@ export function LeadFeed({ link, view, sessions, onJump }: { link: HostLink; vie
   // (What the 领队 told the person is in the chat itself.)
   const fresh = seen ? rows.filter((r) => r.at > seen && r.events.some((e) => e.kind !== "told")).length : 0;
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const outside = (e: PointerEvent) => {
-      if (e.target instanceof Node && !box.current?.contains(e.target)) setOpen(false);
-    };
-    const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    window.addEventListener("pointerdown", outside);
-    window.addEventListener("keydown", key);
-    return () => {
-      window.removeEventListener("pointerdown", outside);
-      window.removeEventListener("keydown", key);
-    };
-  }, [open]);
   // From a 领队告诉你 card or 小结: at that 事项.
   const rowsNow = useRef(rows);
   rowsNow.current = rows;
@@ -163,30 +154,19 @@ export function LeadFeed({ link, view, sessions, onJump }: { link: HostLink; vie
     window.addEventListener(OPEN_FEED_EVENT, onOpen);
     return () => window.removeEventListener(OPEN_FEED_EVENT, onOpen);
   }, [leadId]);
-  if (!latest) return null;
-  const last = latest.events.at(-1);
+
+  const last = latest?.events.at(-1);
   const shown = more ? rows : rows.slice(0, ROWS);
   return (
-    <div className="lead-feed" ref={box} data-testid="lead-feed">
-      <div className="lead-feed-bar">
-        <button type="button" className="lead-feed-line" aria-expanded={open} onClick={toggle} title="队员和领队的来往：一件事一行，点开看全文" data-testid="lead-feed-toggle">
-          <b>小队动态</b>
-          {fresh > 0 && !open && (
-            <span className="lead-feed-new" data-testid="lead-feed-new">
-              {fresh} 件新的
-            </span>
-          )}
-          <span className="lead-feed-name">{latest.name}</span>
-          <span className="lead-feed-text">{latest.running ? "领队正在处理…" : last ? `${last.kind === "reply" || last.kind === "told" ? "领队：" : ""}${oneLine(last.text)}` : ""}</span>
-          <span className="sq-time">{relativeTime(latest.at)}</span>
-          <span aria-hidden="true">{open ? "▴" : "▾"}</span>
-        </button>
-        <button type="button" className="btn-ghost small" aria-pressed={all} onClick={() => setAll(!all)} title={all ? "只留你和领队的对话" : "和以前一样：领队和你、和队员的每一轮都按时间排在一起"} data-testid="lead-feed-all">
-          {all ? "只看聊天" : "全部按时间看"}
-        </button>
+    <div className="lead-feed" data-reading={open || undefined} ref={box} data-testid="lead-feed">
+      <div className="flex shrink-0 items-center gap-1 border-b border-border px-3 py-2" role="group" aria-label="阅读方式">
+        <Button variant={!open && !all ? "secondary" : "ghost"} size="xs" aria-pressed={!open && !all} onClick={() => { setOpen(false); setAll(false); }} data-testid="lead-chat-tab">聊天</Button>
+        <Button variant={open ? "secondary" : "ghost"} size="xs" aria-expanded={open} onClick={toggle} data-testid="lead-feed-toggle">动态{fresh ? ` · ${fresh} 件新的` : ""}</Button>
+        <Button className="ml-auto" variant={all ? "secondary" : "ghost"} size="xs" aria-pressed={all} onClick={() => { setOpen(false); setAll(!all); }} data-testid="lead-feed-all">{all ? "只看聊天" : "全部按时间看"}</Button>
       </div>
       {open && (
         <div className="lead-feed-drop" data-testid="lead-feed-drop">
+          {!shown.length && <p className="p-4 text-sm text-muted-foreground">还没有队员往来。之后交代、回报和回复会按事项显示在这里。</p>}
           {shown.map((r) => (
             <FeedRow
               key={r.key}
@@ -220,6 +200,7 @@ export function LeadFeed({ link, view, sessions, onJump }: { link: HostLink; vie
 
 function FeedRow({ link, squad, r, fresh, open, onOpen, onTurn, onJump }: { link: HostLink; squad: SquadView; r: TalkRow; fresh: boolean; open: boolean; onOpen(): void; onTurn(itemId: string): void; onJump(sessionId: string): void }) {
   // What the 领队 told it is in that session's own rows: read once the row is opened.
+  const [retry, setRetry] = useState(0);
   const [given, setGiven] = useState<SquadGiven[] | "failed" | null>(null);
   useEffect(() => {
     if (!open || !r.sessionId) return;
@@ -231,7 +212,7 @@ function FeedRow({ link, squad, r, fresh, open, onOpen, onTurn, onJump }: { link
     return () => {
       live = false;
     };
-  }, [open, r.sessionId, r.at, link]);
+  }, [open, r.sessionId, r.at, link, retry]);
   // The cards it put to the person itself (R5-8): the 领队 never heard the answers, so they are shown here.
   const [cards, setCards] = useState<DecisionRequest[]>([]);
   useEffect(() => {
@@ -244,7 +225,7 @@ function FeedRow({ link, squad, r, fresh, open, onOpen, onTurn, onJump }: { link
     return () => {
       live = false;
     };
-  }, [open, r.sessionId, r.at, link]);
+  }, [open, r.sessionId, r.at, link, retry]);
   // A long one opens at what came last, not at what it was told at first.
   const body = useRef<HTMLDivElement>(null);
   const placed = useRef(false);
@@ -272,12 +253,12 @@ function FeedRow({ link, squad, r, fresh, open, onOpen, onTurn, onJump }: { link
         </span>
         <span className="lead-feed-name">{r.name}</span>
         {fresh && <span className="lead-feed-new">新</span>}
-        <span className="lead-feed-text">{open ? "" : r.running ? "领队正在处理…" : last ? `${last.kind === "reply" || last.kind === "told" ? "领队：" : ""}${oneLine(last.text)}` : ""}</span>
+        <span className="lead-feed-text">{r.running ? "领队正在处理…" : open ? "" : last ? `${last.kind === "reply" || last.kind === "told" ? "领队：" : ""}${oneLine(last.text)}` : ""}</span>
         <span className="sq-time">{relativeTime(r.at)}</span>
       </button>
       {open && (
         <div className="lead-feed-body" ref={body}>
-          {(given === "failed" || (!r.sessionId && wrote)) && <p className="lead-feed-note">这个队员的会话读不到了（可能删掉了），领队交代它的话看「全部按时间看」。</p>}
+          {(given === "failed" || (!r.sessionId && wrote)) && <p className="lead-feed-note">这个队员的会话读不到了（可能删掉了），领队交代它的话看「全部按时间看」。{given === "failed" && <Button variant="outline" size="xs" onClick={() => setRetry(n => n + 1)}>重试</Button>}</p>}
           {events.map((e) => (
             <article key={e.id} className={`lead-feed-event ${e.kind}`} data-testid="lead-feed-event" data-kind={e.kind}>
               <div className="lead-feed-who">

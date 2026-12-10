@@ -1,3 +1,6 @@
+import { Button } from "../orca/components/ui/button.js";
+import { Input } from "../orca/components/ui/input.js";
+import { Textarea } from "../orca/components/ui/textarea.js";
 import { useState, type KeyboardEvent } from "react";
 import type { DecisionRequest, Session, SquadView } from "@amo-studio/protocol";
 import { useSessionLatest } from "../board/sessionLatest.js";
@@ -41,7 +44,7 @@ export function LeadDock({ link, squad, sessions, decisions, onJump }: { link: H
     setFolded(next);
     writeStoredJson(FOLDED, [...foldedLeads().filter((id) => id !== leadId), ...(next ? [leadId] : [])].slice(-100));
   };
-  const title = asks.some((a) => a.wait || a.x.stand === "approval") ? "等你处理" : "等你回答";
+  const title = "待处理";
   const pickedHere = asks.some((a) => a.key === picked) ? picked : undefined;
   const openKey = pickedHere ?? (asks.length === 1 && picked !== null ? asks[0]!.key : null);
   // The open one is never among 「还有 N 个」.
@@ -54,28 +57,28 @@ export function LeadDock({ link, squad, sessions, decisions, onJump }: { link: H
             <b>✕ 卡住：{personName(x.p).main}</b>
             {x.p.stuck && <span> {x.p.stuck}</span>}
           </span>
-          <button type="button" className="btn-ghost small" onClick={() => onJump(x.p.sessionId)} title="打开这个队员的对话" data-testid="lead-stuck-open">
+          <Button variant="ghost" size="xs" type="button" className="btn-ghost small" onClick={() => onJump(x.p.sessionId)} title="打开这个队员的对话" data-testid="lead-stuck-open">
             看
-          </button>
-          <button type="button" className="btn-ghost small" onClick={() => ackStuck(stuckKey(x))} title="收起这一条；它再卡住时会再出现" data-testid="lead-stuck-ack">
+          </Button>
+          <Button variant="ghost" size="xs" type="button" className="btn-ghost small" onClick={() => ackStuck(stuckKey(x))} title="收起这一条；它再卡住时会再出现" data-testid="lead-stuck-ack">
             知道了
-          </button>
+          </Button>
         </div>
       ))}
       {!allStuck && stuck.length > STUCK_ROWS && (
-        <button type="button" className="lead-more" onClick={() => setAllStuck(true)}>
+        <Button variant="ghost" size="xs" type="button" className="lead-more" onClick={() => setAllStuck(true)}>
           还有 {stuck.length - STUCK_ROWS} 个卡住
-        </button>
+        </Button>
       )}
       {asks.length > 0 && (
         <section className="lead-asks" aria-label={title} data-testid="lead-asks" data-folded={folded || undefined}>
-          <button type="button" className="lead-asks-head" aria-expanded={!folded} onClick={fold} data-testid="lead-asks-fold">
+          <Button variant="ghost" size="xs" type="button" className="lead-asks-head" aria-expanded={!folded} onClick={fold} data-testid="lead-asks-fold">
             <span>
               {title} {asks.length}
             </span>
             <small>{folded ? asks.map((a) => a.about).join("、") : ""}</small>
             <span aria-hidden="true">{folded ? "▸" : "▾"}</span>
-          </button>
+          </Button>
           {!folded && (
             <div className="lead-asks-list">
               {shown.map((a) =>
@@ -87,16 +90,16 @@ export function LeadDock({ link, squad, sessions, decisions, onJump }: { link: H
                       <From a={a} />
                       <span className="lead-ask-text">{a.wait?.text ?? (latest.get(a.x.p.sessionId)?.text || (a.x.stand === "approval" ? "正在等你批准" : "停下来等你回答"))}</span>
                     </span>
-                    <button type="button" className="lead-quick" onClick={() => onJump(a.x.p.sessionId)} title={a.wait ? (a.wait.kind === "relay" ? "到它的对话里看全文，决定发不发" : "到它的对话里看全文，决定送不送进去") : "它停下来等着：到它的对话里回答"} data-testid="lead-ask-go">
+                    <Button variant="ghost" size="xs" type="button" className="lead-quick" onClick={() => onJump(a.x.p.sessionId)} title={a.wait ? (a.wait.kind === "relay" ? "到它的对话里看全文，决定发不发" : "到它的对话里看全文，决定送不送进去") : "它停下来等着：到它的对话里回答"} data-testid="lead-ask-go">
                       {a.wait ? "去看" : a.x.stand === "approval" ? "去批准" : "去回答"}
-                    </button>
+                    </Button>
                   </div>
                 ),
               )}
               {shown.length < asks.length && (
-                <button type="button" className="lead-more" onClick={() => setAll(true)} data-testid="lead-asks-more">
+                <Button variant="ghost" size="xs" type="button" className="lead-more" onClick={() => setAll(true)} data-testid="lead-asks-more">
                   还有 {asks.length - shown.length} 个
-                </button>
+                </Button>
               )}
             </div>
           )}
@@ -115,9 +118,9 @@ function From({ a, to, onJump }: { a: LeadAsk; to?: string | null; onJump?(sessi
     <span className="lead-ask-from" title={a.own ? `领队在问你：${a.about}` : `${a.wait ? "队员在等你" : "队员自己在问你"}：${a.about}${a.wait ? "" : "\n回答直接发给它，不经过领队"}`}>
       {!a.own && <span className="sq-tag">队员</span>}
       {to && onJump ? (
-        <button type="button" className="lead-ask-who" onClick={() => onJump(to)} title={`打开「${a.about}」的对话`} data-testid="lead-ask-who">
+        <Button variant="ghost" size="xs" type="button" className="lead-ask-who" onClick={() => onJump(to)} title={`打开「${a.about}」的对话`} data-testid="lead-ask-who">
           {a.about} ›
-        </button>
+        </Button>
       ) : (
         <b>{a.about}</b>
       )}
@@ -175,14 +178,14 @@ export function DecisionAsk({ link, a, card, open, onOpen, onJump }: { link: Hos
     return (
       <div className="lead-ask" data-testid="lead-ask" data-session={card.sessionId}>
         <div className="lead-ask-row">
-          <button type="button" className="lead-ask-line" aria-expanded={false} onClick={() => onOpen(true)} title={card.question} data-testid="lead-ask-open">
+          <Button variant="ghost" size="xs" type="button" className="lead-ask-line" aria-expanded={false} onClick={() => onOpen(true)} title={card.question} data-testid="lead-ask-open">
             <From a={a} />
             <span className="lead-ask-text">{title}</span>
-          </button>
+          </Button>
           {card.recommend && (
-            <button type="button" className="lead-quick" disabled={busy} title={`按建议回答：${card.recommend}`} onClick={() => answer(card.recommend!)} data-testid="lead-ask-quick">
+            <Button variant="ghost" size="xs" type="button" className="lead-quick" disabled={busy} title={`按建议回答：${card.recommend}`} onClick={() => answer(card.recommend!)} data-testid="lead-ask-quick">
               建议：{card.recommend}
-            </button>
+            </Button>
           )}
         </div>
         {failed}
@@ -198,9 +201,9 @@ export function DecisionAsk({ link, a, card, open, onOpen, onJump }: { link: Hos
             改过
           </span>
         )}
-        <button type="button" className="lead-ask-fold" aria-expanded={true} onClick={() => onOpen(false)} title="收起" data-testid="lead-ask-fold">
+        <Button variant="ghost" size="xs" type="button" className="lead-ask-fold" aria-expanded={true} onClick={() => onOpen(false)} title="收起" data-testid="lead-ask-fold">
           ▴
-        </button>
+        </Button>
       </div>
       <h4>{title}</h4>
       {rest.length > 0 && <p>{rest.join("\n\n").trim()}</p>}
@@ -208,31 +211,31 @@ export function DecisionAsk({ link, a, card, open, onOpen, onJump }: { link: Hos
       {options.length > 0 && (
         <div className="lead-opts" role="group" aria-label="选项">
           {options.map((o) => (
-            <button key={o} type="button" data-rec={o === card.recommend || undefined} disabled={busy} onClick={() => answer(o)} data-testid="lead-opt">
+            <Button variant={o === card.recommend ? "default" : "outline"} size="xs" className="h-auto whitespace-normal text-left wrap-anywhere" key={o} type="button" data-rec={o === card.recommend || undefined} disabled={busy} onClick={() => answer(o)} data-testid="lead-opt">
               {o}{o === card.recommend && "（建议）"}
-            </button>
+            </Button>
           ))}
         </div>
       )}
       {why === null ? (
         <div className="lead-own">
-          <textarea className="field" rows={1} value={text} disabled={busy} placeholder={options.length ? "或者自己写" : "写下你的回答"} aria-label="自己写回答" onChange={(e) => setText(e.target.value)} onKeyDown={onEnter(() => answer(text))} />
-          <button type="button" className="btn-ghost small" disabled={busy || !text.trim()} onClick={() => answer(text)} data-testid="lead-own-send">
+          <Textarea className="field min-h-8 resize-none" rows={1} value={text} disabled={busy} placeholder={options.length ? "或者自己写" : "写下你的回答"} aria-label="自己写回答" onChange={(e) => setText(e.target.value)} onKeyDown={onEnter(() => answer(text))} />
+          <Button variant="ghost" size="xs" type="button" className="btn-ghost small" disabled={busy || !text.trim()} onClick={() => answer(text)} data-testid="lead-own-send">
             回答
-          </button>
-          <button type="button" className="btn-ghost small dim" disabled={busy} onClick={() => setWhy("")} title="不回答：卡片收起，告诉 AI 你没答" data-testid="lead-decline">
+          </Button>
+          <Button variant="ghost" size="xs" type="button" className="btn-ghost small dim" disabled={busy} onClick={() => setWhy("")} title="不回答：卡片收起，告诉 AI 你没答" data-testid="lead-decline">
             不答了
-          </button>
+          </Button>
         </div>
       ) : (
         <div className="lead-own">
-          <input className="field" value={why} disabled={busy} autoFocus placeholder="为什么不答（可以不写）" aria-label="不答的原因" onChange={(e) => setWhy(e.target.value)} onKeyDown={onEnter(decline, () => setWhy(null))} />
-          <button type="button" className="btn-ghost small" disabled={busy} onClick={decline} data-testid="lead-decline-go">
+          <Input className="field" value={why} disabled={busy} autoFocus placeholder="为什么不答（可以不写）" aria-label="不答的原因" onChange={(e) => setWhy(e.target.value)} onKeyDown={onEnter(decline, () => setWhy(null))} />
+          <Button variant="ghost" size="xs" type="button" className="btn-ghost small" disabled={busy} onClick={decline} data-testid="lead-decline-go">
             不答了
-          </button>
-          <button type="button" className="btn-ghost small dim" disabled={busy} onClick={() => setWhy(null)}>
+          </Button>
+          <Button variant="ghost" size="xs" type="button" className="btn-ghost small dim" disabled={busy} onClick={() => setWhy(null)}>
             返回
-          </button>
+          </Button>
         </div>
       )}
       {failed}

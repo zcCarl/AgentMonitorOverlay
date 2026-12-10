@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Session, SquadView } from "@amo-studio/protocol";
-import { ContextMenu } from "../lib/ContextMenu.js";
+import { ContextMenu, ContextMenuTrigger, ContextMenuContent, ContextMenuItem } from "../orca/components/ui/context-menu.js";
 import { readStored, writeStored } from "../lib/stored.js";
 import { useStuckAcks } from "./ack.js";
 import { personName, squadNow, squadWords } from "./model.js";
@@ -20,7 +20,6 @@ export function NavSquads({ squads, sessions, current, onOpen, onNew, onRename }
   const acked = useStuckAcks();
   const tracking = useTracked();
   const [folded, setFolded] = useState(() => readStored(FOLD_KEY) === "1");
-  const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
   const all = squads.map((q) => squadNow(q, sessions, acked));
   const shown = folded ? all.filter((n) => n.needs.length || n.squad.id === current || n.squad.id === renaming) : all;
@@ -49,16 +48,12 @@ export function NavSquads({ squads, sessions, current, onOpen, onNew, onRename }
         n.squad.id === renaming ? (
           <NameField key={n.squad.id} className="nav-rename" value={n.squad.name} label="小队名" maxLength={SQUAD_NAME_MAX} onSave={(name) => onRename(n.squad.id, name)} onClose={() => setRenaming(null)} />
         ) : (
-          <div key={n.squad.id} className="nav-item">
+          <ContextMenu key={n.squad.id}><ContextMenuTrigger asChild><div className="nav-item">
             <button
               type="button"
               className={cn("flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-left text-[12.5px]", n.squad.id === current ? "bg-worktree-sidebar-accent text-worktree-sidebar-accent-foreground" : "text-worktree-sidebar-foreground/65 hover:bg-worktree-sidebar-foreground/8")}
               aria-current={n.squad.id === current}
               onClick={() => onOpen(n.squad.id)}
-              onContextMenu={(e) => {
-                e.preventDefault();
-                setMenu({ id: n.squad.id, x: e.clientX, y: e.clientY });
-              }}
               title={[n.squad.name, squadWords(n).map((w) => w.text).join(" · ")].join("\n")}
               data-testid="nav-squad"
               data-squad={n.squad.id}
@@ -73,24 +68,8 @@ export function NavSquads({ squads, sessions, current, onOpen, onNew, onRename }
               )}
               <span className="text-3xs tabular-nums text-muted-foreground">{n.people.filter((x) => x.p.role === "member").length} 个队员</span>
             </button>
-          </div>
+          </div></ContextMenuTrigger><ContextMenuContent><ContextMenuItem onSelect={() => setRenaming(n.squad.id)} data-testid="nav-squad-rename">改名…</ContextMenuItem></ContextMenuContent></ContextMenu>
         ),
-      )}
-      {menu && (
-        <ContextMenu at={menu} label="小队" onClose={() => setMenu(null)}>
-          <button
-            type="button"
-            role="menuitem"
-            title="只改显示的名字；领队、队员和会话标题都不变"
-            onClick={() => {
-              setRenaming(menu.id);
-              setMenu(null);
-            }}
-            data-testid="nav-squad-rename"
-          >
-            改名…
-          </button>
-        </ContextMenu>
       )}
       {!all.length && !folded && (
         // Where the archived ones are restored, too.
