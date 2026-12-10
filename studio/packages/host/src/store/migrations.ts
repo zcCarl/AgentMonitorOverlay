@@ -433,4 +433,6 @@ export const MIGRATIONS: readonly Migration[] = [
   CREATE INDEX IF NOT EXISTS permission_log_at ON permission_log(at);
   CREATE INDEX IF NOT EXISTS permission_log_session ON permission_log(session_id);
   `,
+  // Earlier desk approvals cannot prove which code the person approved.
+  `DELETE FROM kv WHERE key GLOB 'desk:service-ok:*' OR key GLOB 'desk:service-command-ok:*';`,
 ];

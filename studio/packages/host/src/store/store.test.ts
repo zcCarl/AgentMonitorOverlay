@@ -48,6 +48,20 @@ describe("Store", () => {
     expect(makeStore(path).schemaVersion()).toBe(MIGRATIONS.length);
   });
 
+  it("removes earlier desk approval records when upgrading", () => {
+    const path = tempDbPath();
+    const before = makeStore(path);
+    before.setKv("desk:service-ok:fixture", "old folder");
+    before.setKv("desk:service-command-ok:fixture", "old command");
+    before.setKv("desk:folder", "desk");
+    before.db.prepare("DELETE FROM schema_migrations WHERE version = ?").run(MIGRATIONS.length);
+    open.pop()!.close();
+    const after = makeStore(path);
+    expect(after.getKv("desk:service-ok:fixture")).toBeUndefined();
+    expect(after.getKv("desk:service-command-ok:fixture")).toBeUndefined();
+    expect(after.getKv("desk:folder")?.value).toBe("desk");
+  });
+
   it("refuses data a newer Studio migrated, says so for the person, and leaves the file alone (2026-10-28)", () => {
     const path = tempDbPath();
     const store = makeStore(path);
