@@ -6,6 +6,7 @@ import { defaultProfile, rememberProfile, rememberWorkspace, repick } from "../l
 import { rememberPick, type ModelPick } from "../lib/recents.js";
 import { subSessionSetups, withMentionRefs, type MentionPick, type SubSessionSpec } from "../attach/mentions.js";
 import { readStoredJson, writeStoredJson } from "../lib/stored.js";
+import { readSquadPick, type SquadPick } from "../desk/squadPick.js";
 
 // The task being written: one draft, shared by the draft task page and the quick bar (Ctrl N), kept across restarts
 // so leaving the page never loses it.
@@ -13,6 +14,9 @@ import { readStoredJson, writeStoredJson } from "../lib/stored.js";
 export interface TaskDraft {
   /** The task's own name; empty: taken from the first sentence. */
   title: string;
+  /** Separate from the task title: switching creation mode must not overwrite either name. */
+  squadTitle?: string;
+  squadPick?: SquadPick | null;
   text: string;
   /** null: no project (the common folder). */
   projectId: string | null;
@@ -43,6 +47,8 @@ function load(profiles: readonly ModelProfile[]): TaskDraft {
     const pick = d.pick && profiles.some((p) => p.id === d.pick!.profileId && !p.hidden && !p.unavailable) ? d.pick : fresh.pick;
     return {
       title: typeof d.title === "string" ? d.title : "",
+      squadTitle: typeof d.squadTitle === "string" ? d.squadTitle : "",
+      squadPick: readSquadPick(d.squadPick),
       text: typeof d.text === "string" ? d.text : "",
       projectId: typeof d.projectId === "string" ? d.projectId : null,
       topicId: typeof d.topicId === "string" ? d.topicId : null,
@@ -119,7 +125,8 @@ export function useTaskDraft(profiles: readonly ModelProfile[]) {
   }, []);
   const reset = useCallback(
     (keep: Partial<TaskDraft> = {}) => {
-      const next = { ...emptyDraft(profiles), pick: latest.current.pick, ...keep };
+      // A normal task (including QuickStart/remote) must not discard a separately named squad draft.
+      const next = { ...emptyDraft(profiles), pick: latest.current.pick, squadTitle: latest.current.squadTitle, squadPick: latest.current.squadPick, ...keep };
       save(next);
       setDraft(next);
     },

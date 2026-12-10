@@ -40,7 +40,7 @@ export function SideToggle({ on, count, what, className = "btn-ghost small", onT
 }
 
 /** The column: `header`, then the session's annotations, sent ones too. */
-export function SessionSide({ link, session, data, busy, run, header }: { link: HostLink; session: Session | null; data: SessionData; busy: boolean; run<T>(fn: () => Promise<T>): Promise<void>; header?: ReactNode }) {
+export function SessionSide({ link, session, data, busy, run, header, onLocate }: { link: HostLink; session: Session | null; data: SessionData; busy: boolean; run<T>(fn: () => Promise<T>): Promise<void>; header?: ReactNode; onLocate?(): void }) {
   return (
     <AnnotationPanel
       header={header}
@@ -50,7 +50,7 @@ export function SessionSide({ link, session, data, busy, run, header }: { link: 
       onEdit={(id, note) => void run(() => call(link, "PATCH /api/annotations/:id", { id }, { note }))}
       onDelete={(id) => void run(() => call(link, "DELETE /api/annotations/:id", { id }))}
       onPin={(id, pinned) => void run(() => call(link, "PATCH /api/annotations/:id", { id }, { pinned }))}
-      onLocate={locateAnnotation}
+      onLocate={annotation => { onLocate?.(); locateAnnotation(annotation); }}
       refs={data.annotationRefs}
     />
   );

@@ -15,7 +15,7 @@ export function SquadNeeds({ link, now, decisions, doing, pick }: { link: HostLi
     <section className="squad-needs" aria-label="要你做的" data-testid="squad-needs">
       <h3>要你做的 {new Set([...now.needs, ...cards.map(({ a }) => a.x)]).size}</h3>
       {cards.map(({ a, card }) => (
-        <Button variant="ghost" size="xs" key={card.id} type="button" className="flex w-full flex-col gap-1 rounded-md px-2 py-1.5 text-left text-xs hover:bg-accent" onClick={() => pick(a.x.p.sessionId)} data-testid="squad-need" data-session={a.x.p.sessionId}><b>{a.about}</b><span className="line-clamp-2 text-muted-foreground">{card.question}</span></Button>
+        <Button variant="ghost" size="xs" key={card.id} type="button" className="flex h-auto min-h-12 w-full flex-col items-start justify-start gap-1 rounded-md px-2 py-1.5 text-left text-xs whitespace-normal hover:bg-accent" onClick={() => pick(a.x.p.sessionId)} data-testid="squad-need" data-session={a.x.p.sessionId}><b className="w-full shrink-0 wrap-anywhere">{a.about}</b><span className="line-clamp-2 w-full shrink-0 text-muted-foreground wrap-anywhere">{card.question}</span></Button>
       ))}
       {needs.map((x) => (
         <div key={x.p.sessionId} className="squad-need">

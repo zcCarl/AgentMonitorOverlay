@@ -213,7 +213,7 @@ export function SquadPage({ view, ctx }: { view: Extract<View, { kind: "squad" }
                 onForked={goTo}
                 passage={view.sessionId === picked.p.sessionId ? view.passage : undefined}
                 restoreScroll={view.scroll}
-                side={{ open: side, onCount: setUnsent }}
+                side={{ open: side, onCount: setUnsent, onClose: () => setSide(false) }}
                 head={{
                   compact: true,
                   tracked: tracking.has(picked.s),

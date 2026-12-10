@@ -120,9 +120,13 @@ export function NewTaskPage({
   const deskMode = deskShown && side === "desk";
   const desk = useDesk(link, deskShown);
   const existingDesk = desk?.taskId ? tasks.find((task) => task.id === desk.taskId && !task.archivedAt) : undefined;
-  const squadPicker = useSquadPick(link);
+  const squadPicker = useSquadPick(link, undefined, {
+    pick: draft.squadPick ?? null,
+    setPick: next => update({ squadPick: typeof next === "function" ? next(draft.squadPick ?? null) : next }),
+  });
   const [squadOn, setSquadOn] = useState(squadFirst);
-  const [squadSessionTitle, setSquadSessionTitle] = useState("");
+  const squadSessionTitle = draft.squadTitle ?? "";
+  const setSquadSessionTitle = (value: string) => update({ squadTitle: value });
   const presets = settings?.presets ?? [];
   const { choices } = useProfileChoices(link, draft.pick.profileId);
   const model = choices ? activeModel(choices, draft.pick.model ? { model: draft.pick.model } : {}) : undefined;
@@ -225,7 +229,7 @@ export function NewTaskPage({
       if (squad) {
         const made = await startSquadDraft(link, plain, squad, images, setups);
         attach.reset();
-        reset({ projectId: draft.projectId, topicId: draft.topicId });
+        reset({ projectId: draft.projectId, topicId: draft.topicId, title: draft.title, squadTitle: "", squadPick: null });
         showToast(`小队「${made.squad.name}」已启动`);
         return onSquad ? onSquad(made.squad.id, made.session.id) : onBack();
       }

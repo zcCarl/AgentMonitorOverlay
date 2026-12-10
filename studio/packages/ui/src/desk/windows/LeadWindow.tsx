@@ -84,7 +84,7 @@ function LeadInside({ link, state, task, spec, onSet }: { link: HostLink; state:
         <WinClose title="收起（Ctrl J）" />
       </div>
       <div className="desk-win-body thread-col" ref={body}>
-        <LeadThread link={link} state={state} task={task} session={session} pick={pick} toTask={(taskId, sessionId) => toWorkbench(taskId, sessionId)} side={{ open: side, onCount: setUnsent }} />
+        <LeadThread link={link} state={state} task={task} session={session} pick={pick} toTask={(taskId, sessionId) => toWorkbench(taskId, sessionId)} side={{ open: side, onCount: setUnsent, onClose: () => setSide(false) }} />
       </div>
     </>
   );

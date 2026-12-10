@@ -92,7 +92,7 @@ export function SessionWindow({ link, state, spec, onSet }: { link: HostLink; st
               if (to && !to.topicId) toWorkbench(to.taskId, id);
             }}
             onForked={(s) => toWorkbench(s.taskId, s.id)}
-            side={{ open: side, onCount: setUnsent }}
+            side={{ open: side, onCount: setUnsent, onClose: () => setSide(false) }}
           />
         )}
       </div>

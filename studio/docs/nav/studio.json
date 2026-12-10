@@ -784,7 +784,7 @@
         { "label": "工作台独立窗口", "path": "studio/packages/app/src/desk-windows.ts" }
       ],
       "related": ["ui.workbench", "ui.chat", "ui.focus"],
-        "next": ["studio/plans/done/squad-orca-redesign.md", "studio/plans/done/upstream-orca-port.md"]
+        "next": ["studio/plans/squad-orca-redesign.md", "studio/plans/done/upstream-orca-port.md"]
     },
     {
       "id": "ui.workbench",

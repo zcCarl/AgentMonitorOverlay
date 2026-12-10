@@ -520,7 +520,7 @@ test("侧栏 (R4-28): the 批注 of the session picked, sent ones too; one in a 
   const toggle = squadPage.getByTestId("sidebar-toggle");
   await expect(toggle).toHaveText(/侧栏\s*1/);
   await toggle.click();
-  const panel = squadPage.getByRole("complementary", { name: "批注" });
+  const panel = page.getByRole("complementary", { name: "批注" });
   const cards = panel.getByTestId("annotation");
   await expect(cards).toHaveCount(1);
   await expect(cards).toContainText("领队这句再想想");
@@ -580,6 +580,7 @@ test("侧栏 (R4-28): the 批注 of the session picked, sent ones too; one in a 
   await win.getByTestId("annotation").getByTitle("定位到原文").click();
   await expect(win.locator(`[data-item-id="${reply.id}"]`)).toBeInViewport();
   await screenshot(app, "studio", "squad-side-window", win, "desk-win");
+  if (await win.getByRole("dialog", { name: "会话批注" }).isVisible()) await win.getByRole("button", { name: "关闭批注检查器" }).click();
   await clickClosing(win, win.getByTestId("desk-win-close"));
 
   // Narrower.

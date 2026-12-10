@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { Session, StateSnapshot, Task } from "@amo-studio/protocol";
 import { call, HostApiError, type HostLink, type Passage } from "../host/client.js";
 import { useSettings } from "../settings/useSettings.js";
@@ -18,6 +18,7 @@ import { usePassage } from "./locate.js";
 import type { ReadPlace } from "./readPlace.js";
 import { SessionBar, type SessionBarPage } from "./SessionBar.js";
 import { SessionBanners } from "./SessionHead.js";
+import { SessionInspector, type InspectorBounds } from "./SessionInspector.js";
 
 /** 在侧栏预览 has no side in a pop-up: the viewer shows the file (its changes, when the link was to a diff). */
 export function previewInViewer(t: PreviewTarget, workspaceId: string, sessionId: string): void {
@@ -60,7 +61,7 @@ export function PopThread({
   /** The task page's bar over it (the 小队页, R4-32); `under`: right below the bar. Without it, the window has a title bar of its own. */
   head?: Omit<SessionBarPage, "onArchive"> & { under?: ReactNode };
   /** The right column (R4-28): whether it shows; `onCount` is told how many annotations are not sent yet. The same shape while mounted. */
-  side?: { open: boolean; onCount(unsent: number): void };
+  side?: { open: boolean; onCount(unsent: number): void; onClose(): void };
 }) {
   const settings = useSettings(link);
   const remote = useRemote(link);
@@ -90,6 +91,20 @@ export function PopThread({
   const unsent = data.annotations.filter((a) => !a.sentAt).length;
   const onCount = side?.onCount;
   useEffect(() => onCount?.(unsent), [onCount, unsent]);
+  const body = useRef<HTMLDivElement>(null);
+  const [inspectorBounds, setInspectorBounds] = useState<InspectorBounds | null>(null);
+  useLayoutEffect(() => {
+    const element = body.current;
+    if (!element) return;
+    const measure = () => {
+      const rect = element.getBoundingClientRect();
+      setInspectorBounds(rect.width && rect.height ? { width: rect.width, height: rect.height, top: rect.top, right: window.innerWidth - rect.right, bottom: window.innerHeight - rect.bottom } : null);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [!!side]);
   const thread = (
     <SessionThread
       link={link}
@@ -150,10 +165,10 @@ export function PopThread({
         </section>
       )}
       {side ? (
-        <div className="pop-body">
+        <div className="pop-body" ref={body}>
           <div className="pop-main [&_.composer-dock]:box-border [&_.composer-dock]:w-full [&_.composer-dock]:min-w-0 [&_.chat-bar]:flex-wrap! [&_.chat-bar_.session-options]:min-w-0 [&_.chat-bar_.session-options]:flex-wrap">
             <div className="thread-col">{thread}</div>
-            {side.open && <SessionSide link={link} session={session} data={data} busy={busy} run={run} header={task && <TaskSide key={task.id} link={link} state={state} task={task} session={session} />} />}
+            <SessionInspector bounds={inspectorBounds} open={side.open} onClose={side.onClose}><SessionSide link={link} session={session} data={data} busy={busy} run={run} onLocate={inspectorBounds && inspectorBounds.width <= 600 ? side.onClose : undefined} header={task && <TaskSide key={task.id} link={link} state={state} task={task} session={session} />} /></SessionInspector>
           </div>
         </div>
       ) : (

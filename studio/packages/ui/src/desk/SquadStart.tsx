@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { type DeskCapability, type ModelProfile, type NewSessionInput, type Session, type SquadStartInput, type SquadView, type Task } from "@amo-studio/protocol";
+import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
+import { type ModelProfile, type NewSessionInput, type Session, type SquadStartInput, type SquadView, type Task } from "@amo-studio/protocol";
 import { call, HostApiError, type HostLink } from "../host/client.js";
 import { Modal } from "../lib/Modal.js";
 import { dismissToasts } from "../lib/toast.js";
@@ -12,23 +12,21 @@ import { useSquads } from "./useSquads.js";
 // task) and the new-task page's 「小队」 row. All three pick a 小队模板 and what its 领队 may do, here; the Host checks the
 // rest (POST /api/desk/squads: not in the 调度's task, not a session already leading).
 
-export interface SquadPick {
-  template: string;
-  grants: DeskCapability[];
-  name: string;
-}
+import type { SquadPick } from "./squadPick.js";
+export type { SquadPick } from "./squadPick.js";
 
 /** The templates and the pick, its grants starting from the template's 默认 (its `tools`) each time another is picked. */
-export function useSquadPick(link: HostLink, initial?: string) {
+export function useSquadPick(link: HostLink, initial?: string, saved?: { pick: SquadPick | null; setPick: Dispatch<SetStateAction<SquadPick | null>> }) {
   const [data, , loadState] = useSquads(link);
-  const [pick, setPick] = useState<SquadPick | null>(null);
+  const [localPick, setLocalPick] = useState<SquadPick | null>(null);
+  const { pick, setPick } = saved ?? { pick: localPick, setPick: setLocalPick };
   const usable = data?.templates.filter((t) => !t.error) ?? [];
   useEffect(() => {
     if (pick || !data) return;
     const first = usable.find((t) => t.file === initial || t.name === initial) ?? usable[0];
     if (first) setPick({ template: first.file, grants: first.tools ?? [], name: "" });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data]);
+  }, [data, pick]);
   const choose = (file: string) => {
     const t = data?.templates.find((x) => x.file === file);
     if (t) setPick((cur) => ({ template: t.file, grants: t.tools ?? [], name: cur?.name ?? "" }));

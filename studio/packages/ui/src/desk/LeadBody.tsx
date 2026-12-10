@@ -92,7 +92,7 @@ export function LeadSessionSwitch({ sessions, session, pick }: { sessions: Sessi
 }
 
 /** The conversation: a session of the 主控 task is shown here; another task's (one it handed work to) goes to `toTask`. */
-export function LeadThread({ link, state, task, session, pick, toTask, side }: { link: HostLink; state: StateSnapshot; task: Task; session: Session | null; pick(id: string): void; toTask(taskId: string, sessionId: string): void; side?: { open: boolean; onCount(unsent: number): void } }) {
+export function LeadThread({ link, state, task, session, pick, toTask, side }: { link: HostLink; state: StateSnapshot; task: Task; session: Session | null; pick(id: string): void; toTask(taskId: string, sessionId: string): void; side?: { open: boolean; onCount(unsent: number): void; onClose(): void } }) {
   if (!session) return <div className="placeholder">主控任务还没有会话：到任务页开一个。</div>;
   return (
     <PopThread

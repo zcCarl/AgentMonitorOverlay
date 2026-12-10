@@ -1,4 +1,5 @@
 import { SquadSessionHead, type SquadHeadAction } from "../squads/SquadSessionHead.js";
+import { terminalBlockedReason } from "./terminalAvailability.js";
 import { useState, type ReactNode } from "react";
 import type { Session } from "@amo-studio/protocol";
 import { HostApiError, type HostLink } from "../host/client.js";
@@ -109,6 +110,8 @@ export function SessionHead({
   const canFork = !session.archivedAt && !(remote && session.kind === "sub") && !(forkRuntime === "claude" && session.kind === "sub");
   // DSH sessions (stage 17) have no terminal of their own to hand to, and no fork.
   const terminal = !session.archivedAt && !remote && session.writer !== "terminal-handoff" && session.runtime !== "dsh" && session.runtime !== "antigravity" && !(session.runtime === "claude" && session.kind === "sub");
+  const terminalOff = terminalBlockedReason(session, busy);
+  const terminalTitle = terminalOff ?? (session.runtime === "claude" ? "交给终端里的 Claude 继续，工作台暂时只读" : "终端接入同一会话，两边都能输入");
   const pick = (f: () => void) => () => {
     setSessionMenu(null);
     f();
@@ -119,7 +122,7 @@ export function SessionHead({
       ...(menu ?? []),
       ...(onReview ? [{ label: "Git Review", testId: "session-review", run: onReview }] : []),
       ...(canFork ? [{ label: "从最新一轮分支…", testId: "session-fork", run: onFork, disabled: busy || !session.runtimeRef || forkRuntime === "dsh" || !!forkOff, title: forkOff }] : []),
-      ...(terminal ? [{ label: "在终端打开", testId: "session-terminal", run: onTerminal }] : []),
+      ...(terminal ? [{ label: "在终端打开", testId: "session-terminal", run: onTerminal, disabled: !!terminalOff, title: terminalTitle }] : []),
       ...(dir && vscode ? [{ label: "VS Code 打开文件夹", testId: "session-vscode", run: () => void openInEditor(link, { path: dir }).catch(fail) }] : []),
       ...(dir ? [{ label: "在资源管理器打开", testId: "session-explorer", run: () => void revealInExplorer(link, { path: dir }).catch(fail) }] : []),
       { label: "书签", testId: "session-marks", run: () => openMarks({ topicId: topicId ?? "none", workspaceId: session.workspaceId, ...(session.taskId ? { taskId: session.taskId } : {}) }) },
@@ -247,8 +250,8 @@ ${dir}` : ""}` : `在公共目录里运行${dir ? `：${dir}` : ""}`} data-testi
             <button
               type="button"
               role="menuitem"
-              title={session.runtime === "claude" ? "交给终端里的 Claude 继续，工作台暂时只读" : "终端接入同一会话，两边都能输入"}
-              disabled={busy || !session.runtimeRef || (session.runtime === "claude" && session.status === "running")}
+              title={terminalTitle}
+              disabled={!!terminalOff}
               onClick={pick(onTerminal)}
               data-testid="session-terminal"
             >
