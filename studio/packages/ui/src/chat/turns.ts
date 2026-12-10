@@ -42,7 +42,9 @@ const isEmpty = (item: SessionItem) => (item.type === "reasoning" && !item.strea
 const isRowless = (item: SessionItem) => item.type === "turn" || item.type === "background" || item.type === "suggestion";
 
 /** What always shows at the end of a turn, folded or not: errors, notices, a compaction, a command's output. */
-const isTail = (item: SessionItem) => item.type === "error" || item.type === "notice" || item.type === "compaction" || item.type === "command";
+export const isModelBoundary = (item: SessionItem) => item.type === "model_switch" || item.type === "handoff";
+
+const isTail = (item: SessionItem) => isModelBoundary(item) || item.type === "error" || item.type === "notice" || item.type === "compaction" || item.type === "command";
 
 /** Work and replies: what an orphan stretch (below) is made of. Errors and notices without a turn stay with the turn before. */
 const isWork = (item: SessionItem) => item.type === "reasoning" || item.type === "tool" || item.type === "subagent" || item.type === "agent";
@@ -62,6 +64,12 @@ export function buildTranscript(items: readonly SessionItem[], sessionRunning: b
   let cur: Part | null = null;
   for (const item of items) {
     if (isRowless(item)) continue;
+    // A switch is an always-visible boundary, never folded into the preceding answer's work.
+    if (isModelBoundary(item)) {
+      parts.push({ turnId: undefined, items: [item] });
+      cur = null;
+      continue;
+    }
     const tid = turnIdOf(item);
     const prev = cur as Part | null;
     const curTurn = prev?.turnId ? turns.get(prev.turnId) : undefined;
@@ -82,7 +90,7 @@ export function buildTranscript(items: readonly SessionItem[], sessionRunning: b
 
   return parts.map((part, index) => {
     const turn = (part.turnId && turns.get(part.turnId)) || null;
-    const running = index === parts.length - 1 && sessionRunning && (!turn || turn.state === "running");
+    const running = !isModelBoundary(part.items[0]!) && index === parts.length - 1 && sessionRunning && (!turn || turn.state === "running");
     let start = 0;
     while (start < part.items.length && part.items[start]!.type === "user") start++;
     const inputs = part.items.slice(0, start);

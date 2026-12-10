@@ -54,8 +54,8 @@ export class NativeSubagents {
     this.schedule(30);
   }
 
-  close(): void {
-    this.flush();
+  close(persist = true): void {
+    if (persist) this.flush();
     this.generation++;
     if (this.timer) clearTimeout(this.timer);
     this.timer = undefined;

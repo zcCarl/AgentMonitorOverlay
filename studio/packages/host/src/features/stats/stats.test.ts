@@ -42,7 +42,9 @@ function session(taskId: string, workspaceId: string, profileId: string, kind: S
 }
 function turn(sessionId: string, startedAt: string, usage?: { input: number; cachedInput: number; output: number }): void {
   n += 1;
-  store.appendItem({ id: `t${n}`, sessionId, type: "turn", turnId: `turn-${n}`, state: "completed", startedAt, createdAt: startedAt, ...(usage ? { usage: { ...usage, reasoning: 0 } } : {}) } as never);
+  // 模型交接 (M1-3): a turn freezes the profile/runtime it ran under; the stats read those, not the session's current one.
+  const s = store.getSession(sessionId);
+  store.appendItem({ id: `t${n}`, sessionId, type: "turn", turnId: `turn-${n}`, state: "completed", startedAt, createdAt: startedAt, ...(s ? { profileId: s.profileId, runtime: s.runtime, ...(s.options.model ? { model: s.options.model } : {}) } : {}), ...(usage ? { usage: { ...usage, reasoning: 0 } } : {}) } as never);
 }
 
 describe("token stats", () => {
@@ -72,7 +74,7 @@ describe("token stats", () => {
       { date: "2026-10-27", profileId: "p-ds", input: 100, cached: 300, output: 15, turns: 2 },
     ]);
     expect(stats.models.sort((a, b) => a.profileId.localeCompare(b.profileId))).toEqual([
-      { profileId: "ch-deleted", label: "ch-deleted", runtime: null, model: null, removed: true },
+      { profileId: "ch-deleted", label: "ch-deleted", runtime: "claude", model: null, removed: true },
       { profileId: "p-claude", label: "Claude", runtime: "claude", model: null, removed: false },
       { profileId: "p-ds", label: "DS", runtime: "codex", model: "ds-model", removed: false },
     ]);

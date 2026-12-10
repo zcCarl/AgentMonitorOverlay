@@ -78,10 +78,10 @@ export class Transcript {
 
   raw(method: string, itemId?: string) { return { method, itemId, turnId: this.turnId }; }
 
-  openTurn(): void {
+  openTurn(snapshot?: { bindingId?: Id; profileId?: Id; runtime?: "antigravity"; model?: string; effort?: string }): void {
     if (this.current) return;
     const id = newId("t");
-    const { id: itemId } = this.core.appendItem(this.sessionId, { type: "turn", turnId: id, state: "running", startedAt: this.core.now().toISOString() }, { method: "session/prompt", turnId: id });
+    const { id: itemId } = this.core.appendItem(this.sessionId, { type: "turn", turnId: id, state: "running", startedAt: this.core.now().toISOString(), ...(snapshot ?? {}) }, { method: "session/prompt", turnId: id });
     this.current = { id, itemId };
   }
 

@@ -1,6 +1,6 @@
 import type { ApprovalRules } from "../../core/approval-rules.js";
 import type { Id, Session } from "@amo-studio/protocol";
-import type { RuntimeCore } from "../runtime.js";
+import type { RuntimeCore, WriteGuard, SendOptions } from "../runtime.js";
 import type { ClaudeHome } from "./claude-env.js";
 import type { Live } from "./live.js";
 
@@ -11,6 +11,7 @@ import type { Live } from "./live.js";
 export interface ClaudeCore extends RuntimeCore {
   /** The running Claude Code process per session. */
   readonly live: Map<Id, Live>;
+  isCurrent(sessionId: Id, guard?: WriteGuard): boolean;
   /** Processes being closed: a new one for the same session waits for it. */
   readonly closing: Map<Id, Promise<void>>;
   /** The config dir a session runs in (its transcript is there). */
@@ -18,7 +19,7 @@ export interface ClaudeCore extends RuntimeCore {
   /** The session's project folder. */
   cwdOf(sessionId: Id): string | undefined;
   ensureLive(session: Session): Live;
-  sendMessage(sessionId: Id, text: string): Promise<unknown>;
+  sendMessage(sessionId: Id, text: string, options?: SendOptions): Promise<unknown>;
   close(sessionId: Id): Promise<void>;
   clearIdle(live: Live): void;
   /** What an AMO tool call the person is asked to approve would change (AmoTool.approvalNote), for the card. */

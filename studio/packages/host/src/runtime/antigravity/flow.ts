@@ -21,6 +21,8 @@ interface FlowOptions {
   applyConfig(wire: Opened, options: SessionOptions): Promise<void>;
   stopGraceMs?: number;
   approvalRules?: ApprovalRules;
+  current?: () => boolean;
+  turnSnapshot?: (wire?: Opened) => { bindingId?: Id; profileId?: Id; runtime?: "antigravity"; model?: string; effort?: string };
 }
 
 const TURN_ACTIVITY = new Set(["agent_message_chunk", "agent_thought_chunk", "tool_call", "tool_call_update", "plan"]);
@@ -64,10 +66,10 @@ export class SessionFlow {
     this.warnedMcp = message;
     wire.agent.bind({
       update: (update, sessionId) => {
-        if (!this.disposed && this.wire === wire && !this.transcript.routeChild(sessionId, update)) this.onUpdate(update);
+        if (!this.disposed && (this.options.current?.() ?? true) && this.wire === wire && !this.transcript.routeChild(sessionId, update)) this.onUpdate(update);
       },
       permission: (params) => {
-        if (this.disposed || this.stopping || this.wire !== wire) return Promise.resolve(CANCELLED);
+        if (this.disposed || !(this.options.current?.() ?? true) || this.stopping || this.wire !== wire) return Promise.resolve(CANCELLED);
         this.openTurn();
         this.acceptSent();
         if (!this.sent) this.detached = true;
@@ -81,7 +83,7 @@ export class SessionFlow {
       },
       fileRead: (path) => this.transcript.fileRead(path),
       exit: () => {
-        if (this.wire === wire && !this.disposed) this.onExit();
+        if (this.wire === wire && !this.disposed && (this.options.current?.() ?? true)) this.onExit();
       },
     });
     return wire;
@@ -100,21 +102,22 @@ export class SessionFlow {
     return this.bind(next);
   }
 
-  private async disconnect(): Promise<void> {
+  private async disconnect(persistSubagents = true): Promise<void> {
     const prior = this.wire;
     this.wire = undefined;
-    this.subagents.close();
+    this.subagents.close(persistSubagents);
     await prior?.agent.close();
   }
 
   async submit(text: string, attachments: readonly Attachment[], options: SendOptions, item: (delivery: UserDelivery, turnId?: string) => Id): Promise<{ mode: SendMode }> {
     return this.exclusive(async () => {
-      if (this.disposed) throw badRequest("这个 Antigravity 会话已经关闭");
+      if (this.disposed || !(this.options.current?.() ?? true)) throw badRequest("这个 Antigravity 会话已经关闭");
       const wire = await this.native();
       // Queued video must use the model and runtime that actually receive the next turn.
-      const blocks = attachments.some(isVideoAttachment) ? undefined : await buildPrompt(text, attachments, wire.capabilities.images);
+      const wireText = [options.handoffContext, text].filter(Boolean).join("\n\n");
+      const blocks = attachments.some(isVideoAttachment) ? undefined : await buildPrompt(wireText, attachments, wire.capabilities.images);
       const running = !!this.transcript.turnId;
-      const next = { itemId: item("waiting", running ? this.transcript.turnId : undefined), text, attachments, blocks };
+      const next = { itemId: item("waiting", running ? this.transcript.turnId : undefined), text, attachments, blocks, ...(options.handoffContext ? { handoffContext: options.handoffContext } : {}) } as Message;
       this.queue.push(next);
       if (running) {
         if (options.now) await this.prioritize(next.itemId);
@@ -152,7 +155,7 @@ export class SessionFlow {
   }
 
   private async startNext(): Promise<void> {
-    if (this.disposed || this.transcript.turnId || !this.queue.length) return;
+    if (this.disposed || !(this.options.current?.() ?? true) || this.transcript.turnId || !this.queue.length) return;
     const message = this.queue.shift()!;
     try {
       const wire = await this.native();
@@ -171,12 +174,15 @@ export class SessionFlow {
   }
 
   private async runPrompt(wire: Opened, message: Message): Promise<void> {
+    if (this.disposed || !(this.options.current?.() ?? true)) return;
     this.clearSettleTimer();
     const replay = this.options.replay();
     const attachments = replay ? [...message.attachments, ...replay.attachments.filter((file) => !message.attachments.some((current) => current.id === file.id))] : message.attachments;
     // Use one attachment budget for the inherited history and the new message.
     const caps = wire.capabilities.images;
-    const text = replay ? `${replay.text}\n\n当前新消息：\n${message.text}` : message.text;
+    const handoff = (message as Message & { handoffContext?: string }).handoffContext;
+    const userText = [handoff, message.text].filter(Boolean).join("\n\n");
+    const text = replay ? `${replay.text}\n\n当前新消息：\n${userText}` : userText;
     const blocks = (!replay && message.blocks) || await buildPrompt(text, attachments, { ...caps, video: caps.video && wire.agent.config.acceptsVideo() });
     await wire.agent.allowAttachments(attachments);
     if (this.disposed || this.wire !== wire || !wire.agent.conn.alive) {
@@ -194,7 +200,7 @@ export class SessionFlow {
   }
 
   private promptDone(sent: Sent, value: unknown, error?: string): void {
-    if (this.sent !== sent || this.disposed) return;
+    if (this.sent !== sent || this.disposed || !(this.options.current?.() ?? true)) return;
     this.sent = undefined;
     const response = record(value);
     const reason = this.stopping ? "cancelled" : str(response.stopReason) ?? "end_turn";
@@ -244,7 +250,7 @@ export class SessionFlow {
   }
 
   private openTurn(): void {
-    this.transcript.openTurn();
+    this.transcript.openTurn(this.options.turnSnapshot?.(this.wire));
     this.statusFromRequests();
   }
 
@@ -381,6 +387,20 @@ export class SessionFlow {
       await this.disconnect();
       return "next-message";
     });
+  }
+
+  async detach(): Promise<void> {
+    this.disposed = true;
+    this.queue.length = 0;
+    this.sent = undefined;
+    this.clearSettleTimer();
+    if (this.inactivityTimer) clearTimeout(this.inactivityTimer);
+    if (this.nativeStopTimer) clearTimeout(this.nativeStopTimer);
+    this.inactivityTimer = undefined;
+    this.nativeStopTimer = undefined;
+    this.requests.cancel(false);
+    await this.disconnect(false);
+    await this.serial;
   }
 
   async close(): Promise<void> {

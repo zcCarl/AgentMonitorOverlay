@@ -1,5 +1,5 @@
 import type { SQLInputValue } from "node:sqlite";
-import type { Id, Session, SessionItem, SessionOptions, SessionWake, Task, TaskColumn, TaskRemote, Topic, Workspace } from "@amo-studio/protocol";
+import type { Id, Session, SessionBinding, SessionHandoff, SessionItem, SessionOptions, SessionWake, Task, TaskColumn, TaskRemote, Topic, Workspace } from "@amo-studio/protocol";
 
 // Rows of the store's tables as entities (stage 16 split out of store.ts).
 
@@ -89,6 +89,9 @@ export function toSession(r: Row): Session {
     writer: str(r.writer) as Session["writer"],
     runtimeRef: strOrNull(r.runtime_ref),
     options: parseOptions(r.options),
+    ...(r.active_binding_id ? { activeBindingId: str(r.active_binding_id) } : {}),
+    generation: Number(r.generation ?? 1),
+    pendingHandoff: r.pending_handoff ? JSON.parse(str(r.pending_handoff)) as Session["pendingHandoff"] : null,
     ...parseWake(r.wake),
     ...parseForkOf(r.fork_of),
     createdAt: str(r.created_at),
@@ -140,4 +143,32 @@ function parseOptions(v: unknown): SessionOptions {
 
 export function toItem(r: Row): SessionItem {
   return { ...(JSON.parse(str(r.body)) as object), seq: Number(r.seq) } as SessionItem;
+}
+
+export function toSessionBinding(r: Row): SessionBinding {
+  return { bindingId: str(r.binding_id), sessionId: str(r.session_id), profileId: str(r.profile_id), runtime: str(r.runtime) as SessionBinding["runtime"], runtimeRef: strOrNull(r.runtime_ref), generation: Number(r.generation), namespaceFingerprint: strOrNull(r.namespace_fingerprint), status: str(r.status) as SessionBinding["status"], scannedSeq: Number(r.scanned_seq), coveredItemVersions: JSON.parse(str(r.covered_item_versions_json)), createdAt: str(r.created_at), updatedAt: str(r.updated_at) };
+}
+
+export function toSessionHandoff(r: Row): SessionHandoff {
+  return { handoffId: str(r.handoff_id), requestId: str(r.request_id), sessionId: str(r.session_id), sourceBindingId: strOrNull(r.source_binding_id), targetBindingId: strOrNull(r.target_binding_id), generation: Number(r.generation), inputItemId: strOrNull(r.input_item_id), strategy: str(r.strategy) as SessionHandoff["strategy"], deliveryMode: str(r.delivery_mode) as SessionHandoff["deliveryMode"], phase: str(r.phase) as SessionHandoff["phase"], includedItemIds: JSON.parse(str(r.included_item_ids_json)), omittedItemIds: JSON.parse(str(r.omitted_item_ids_json)), payloadHash: strOrNull(r.payload_hash), error: strOrNull(r.error), createdAt: str(r.created_at), updatedAt: str(r.updated_at) };
+}
+
+export interface BoundedItemsOptions { itemId?: Id; afterSeq?: number; limit?: number; maxCharsPerItem?: number; textOffset?: number }
+export interface BoundedItemsResult { items: SessionItem[]; nextAfterSeq: number | null; nextTextOffset?: number }
+/** Text fields share one budget; identifiers, timestamps and runtime metadata stay intact. */
+export function boundItemText(item: SessionItem, maxChars: number, offset: number): { item: SessionItem; nextTextOffset?: number } {
+  const textFields = new Set(["text", "markdown", "message", "summary", "detail", "input", "output", "diff", "error", "progress", "prompt", "description", "content", "label", "warning"]);
+  let position = 0;
+  const walk = (value: unknown, key = ""): unknown => {
+    if (typeof value === "string" && textFields.has(key)) {
+      const start = position;
+      position += value.length;
+      return value.slice(Math.max(0, Math.min(value.length, offset - start)), Math.max(0, Math.min(value.length, offset + maxChars - start)));
+    }
+    if (Array.isArray(value)) return value.map(v => walk(v, key));
+    if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, walk(v, k)]));
+    return value;
+  };
+  const result = walk(item) as SessionItem;
+  return { item: result, ...(position > offset + maxChars ? { nextTextOffset: offset + maxChars } : {}) };
 }

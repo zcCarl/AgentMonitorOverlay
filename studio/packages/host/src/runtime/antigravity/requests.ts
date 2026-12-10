@@ -131,13 +131,13 @@ export class PendingRequests {
     this.changed();
   }
 
-  cancel(): void {
+  cancel(persist = true): void {
     const pending = [...this.waits.values()];
     this.waits.clear();
     for (const wait of pending) {
-      this.core.updateItem(wait.itemId, (i) => i.type === "question" ? { ...i, state: "cancelled" } : i.type === "approval" ? { ...i, state: "resolved-elsewhere" } : i);
+      if (persist) this.core.updateItem(wait.itemId, (i) => i.type === "question" ? { ...i, state: "cancelled" } : i.type === "approval" ? { ...i, state: "resolved-elsewhere" } : i);
       wait.answer(CANCELLED);
     }
-    this.changed();
+    if (persist) this.changed();
   }
 }

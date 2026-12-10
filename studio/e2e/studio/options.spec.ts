@@ -129,14 +129,32 @@ test("Claude sessions offer Claude Code's models, efforts and permission modes",
   await expect(summary).toContainText("只做计划");
   // Five effort bars, as Claude Code offers them.
   await expect(summary.getByTestId("effort").getByRole("button")).toHaveCount(5);
-  // Models switch within the same account only.
+  // Models are grouped by channel; switching within the current channel still applies immediately.
   await page.getByTestId("switch-model").click();
   const models = page.getByRole("dialog", { name: "换型号" });
-  await expect(models.getByRole("group", { name: "型号" }).getByRole("button")).toHaveText(["Mmock-claude", "Mmock-claude-b"]);
-  await expect(models).toContainText("要换到别家的模型，新开一个会话。");
-  await models.getByRole("button", { name: /mock-claude-b/ }).click();
+  const claudeModels = models.getByRole("group", { name: "Mock Claude", exact: true });
+  await expect(claudeModels.getByRole("button")).toHaveText(["Mmock-claude", "Mmock-claude-b"]);
+  await expect(models).toContainText("切到其他渠道将在下一条消息交接上下文");
+  await claudeModels.getByRole("button", { name: /mock-claude-b/ }).click();
   await expect(summary).toContainText("mock-claude-b");
   await expect(page.getByTestId("options-note")).toContainText("立即生效");
+  // A cross-channel choice is only pending until the next message; cancel restores the current selection.
+  await page.getByTestId("switch-model").click();
+  const codexModels = models.getByRole("group", { name: "Mock 模型", exact: true });
+  await codexModels.getByRole("button").first().click();
+  const pending = page.getByTestId("pending-handoff");
+  await expect(pending).toContainText("Mock Claude/mock-claude-b → Mock 模型/");
+  await expect(summary).toContainText("mock-claude-b");
+  await expect(page.getByTestId("options-note")).toContainText("已预选，下一条消息将交接上下文");
+  await page.getByTestId("switch-model").click();
+  await expect(codexModels.getByRole("button").first()).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
+  await pending.getByRole("button", { name: "取消", exact: true }).click();
+  await expect(pending).toHaveCount(0);
+  await page.getByTestId("switch-model").click();
+  await expect(claudeModels.getByRole("button", { name: /mock-claude-b/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(codexModels.getByRole("button").first()).toHaveAttribute("aria-pressed", "false");
+  await page.keyboard.press("Escape");
   // Permissions: Claude Code's modes as tiles.
   await page.getByTestId("switch-permission").click();
   const tray = page.getByRole("dialog", { name: "权限" });

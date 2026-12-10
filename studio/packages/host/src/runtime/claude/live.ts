@@ -1,6 +1,9 @@
+import { readFileSync } from "node:fs";
+import type { SendOptions, WriteGuard } from "../runtime.js";
+import type { ClaudeCore } from "./core.js";
 import type { PermissionResult, Query, SDKUserMessage, SlashCommand as SdkSlashCommand } from "@anthropic-ai/claude-agent-sdk";
 import type { McpLaunch } from "../mcp-launch.js";
-import type { McpServerSpec } from "@amo-studio/protocol";
+import type { Attachment, McpServerSpec } from "@amo-studio/protocol";
 import type { Id, QuestionPrompt, SessionStatus } from "@amo-studio/protocol";
 
 // What Studio keeps about one running Claude Code process of a session (stage 16 split out of claude-runtime.ts).
@@ -35,6 +38,10 @@ export interface LiveInput {
 
 /** One running Claude Code process for a session, fed through a streaming input. */
 export interface Live {
+  guard?: WriteGuard;
+  detached?: boolean;
+  /** Effective options of this process, advanced only after the SDK accepts a change. */
+  applied?: { bindingId?: Id; profileId: Id; runtime: "claude"; model?: string; effort?: string };
   q: Query;
   /** Settles when the query has ended and its process is gone. */
   done: Promise<void>;
@@ -210,4 +217,25 @@ export function newLive(push: Live["push"], end: Live["end"]): Live {
 /** What a running session waits for: an answer, an approval, or nothing. */
 export function waitingStatus(live: Live): SessionStatus {
   return live.questions.size ? "awaiting-answer" : live.approvals.size ? "awaiting-approval" : "running";
+}
+
+/** Callback ownership survives removal from the map during graceful close, but never a replacement. */
+export function isCurrentLive(core: ClaudeCore, sessionId: Id, live: Live): boolean {
+  const replacement = core.live?.get(sessionId);
+  return !live.detached && (!replacement || replacement === live) && (core.isCurrent?.(sessionId, live.guard) ?? !live.guard);
+}
+
+/** Read images before queueing SDK input, so a missing attachment remains safely retryable. */
+export function messageContent(text: string, images: readonly Attachment[]): SDKUserMessage["message"]["content"] {
+  const blocks = images.map((a) => ({ type: "image" as const, source: { type: "base64" as const, media_type: a.mime as "image/png", data: readFileSync(a.path).toString("base64") } }));
+  return blocks.length ? [...blocks, ...(text ? [{ type: "text" as const, text }] : [])] : text;
+}
+
+/** Only wrap local setup that cannot reject after scheduling the SDK push. */
+export async function beforeSdkQueue<T>(options: SendOptions, send: () => Promise<T>): Promise<T> {
+  try { return await send(); }
+  catch (error) {
+    if (options.handoffContext) throw Object.assign(error instanceof Error ? error : new Error(String(error)), { handoffNotSubmitted: true });
+    throw error;
+  }
 }

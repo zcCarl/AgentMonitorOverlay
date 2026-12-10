@@ -51,6 +51,9 @@ export async function handleMcpRequest(service: HostService, req: IncomingMessag
   const header = req.headers[MCP_SESSION_HEADER.toLowerCase()];
   const token = Array.isArray(header) ? header[0] : header;
   const sessionId = identities?.sessionFor(token) ?? null;
+  // 模型交接 (M1-2): a token from before the session's current generation names nobody (identity.ts), so the request
+  // goes on as an anonymous one and the write tools refuse it. The line keeps a handoff's stray call out of the dark.
+  if (token && !sessionId && identities?.retired(token)) service.log("mcp: refused a session token from before the session's current generation");
   const connecting = !!body && typeof body === "object" && (body as { method?: unknown }).method === "initialize";
   const controller = new AbortController();
   const server = createAmoMcpServer(service, sessionId ? { sessionId } : null, connecting, identities?.discoveryFor(token), controller.signal);

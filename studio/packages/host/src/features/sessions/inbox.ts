@@ -1,7 +1,12 @@
 import { inTurn, type Id, type MessageOrigin, type Session, type SessionItem } from "@amo-studio/protocol";
 import { newId, type SessionItemInput } from "../../store/store.js";
 import { Feature, type FeatureHost } from "../../core/feature.js";
-import type { SessionsFeature } from "./service.js";
+import { reportWhenFor, type SessionsFeature } from "./service.js";
+import { REPORT_PERSON_KEY } from "../../core/shared.js";
+import { personTyped, memberOfLead } from "../../core/squads.js";
+const PERSON_SHOWN = 8;
+const PERSON_LINE_MAX = 600;
+const REPORT_MAX = 4000;
 import { HostError, isRemoteCopy } from "../../core/shared.js";
 
 // 会话收件箱 (2026-11-04, plans/done/message-delivery.md): messages from agents and from Studio itself — a 中转 reply, 值守
@@ -28,13 +33,107 @@ const TURN_SEEN_MS = 3000;
  */
 export const TYPING_HOLD_MS = 5 * 60_000;
 
-export class SessionInbox extends Feature {
+export class SessionInbox extends Feature<"collab"> {
   constructor(
-    host: FeatureHost,
+    host: FeatureHost<"collab">,
     /** The feature the inbox is part of (it sends through it). */
     private readonly sessions: SessionsFeature,
   ) {
     super(host);
+  }
+
+  /**
+   * What the person said to it directly since it last woke its caller (R3-4 第二批 a: the AMO 维护 领队 stopped a 队员 that
+   * was following the person's own words, which it had not seen). Its own messages: a user item with no origin (not
+   * another session's, not a report), not its first message (its starter's). The newest few, each on one line. By the
+   * items' order (seq), not their times: a runtime may store a message after its turn.
+   */
+  personSince(s: Session): string {
+    const key = REPORT_PERSON_KEY + s.id;
+    const marked = this.store.getKv(key)?.value;
+    const after = marked !== undefined ? Number(marked) || 0 : this.personToldBefore(s);
+    const users = this.store.findItems(s.id, "user", {}, { after });
+    const first = this.store.findItems(s.id, "user", {}, { limit: 1 })[0]?.id;
+    const last = users.at(-1);
+    if (last) this.store.setKv(key, String(last.seq));
+    const said = users.flatMap((u) => {
+      const text = u.id !== first ? personTyped(u) : null;
+      return text ? [{ createdAt: u.createdAt, text }] : [];
+    });
+    if (!said.length) return "";
+    const shown = said.slice(-PERSON_SHOWN);
+    const when = (iso: string) => {
+      const d = new Date(iso);
+      return `${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    };
+    const line = (t: string) => {
+      const one = t.trim().replace(/\s*\n\s*/g, " / ");
+      return one.length > PERSON_LINE_MAX ? `${one.slice(0, PERSON_LINE_MAX)}…` : one;
+    };
+    return [
+      "",
+      "",
+      `【这段时间人直接对它说过的话（${said.length} 条）：它照这些做的，不算越权】`,
+      ...(said.length > shown.length ? [`（前面还有 ${said.length - shown.length} 条，见它的对话）`] : []),
+      ...shown.map((u) => `- ${when(u.createdAt)}：${line(u.text)}`),
+    ].join("\n");
+  }
+
+  /**
+   * Where personSince starts for a session with no mark yet: after its last report to its caller, or from its start when
+   * it never reported. R3-22 (2026-12-05): the mark came with R3-4 第二批, and the first report of a session started
+   * before then carried every word since its start — the AMO 维护 领队 got 「12-03 21:07：先修 main.ts:613…」 with a report
+   * of 12-04, said a day before, long dealt with. By the times here: a report has no item of the session to count by.
+   */
+  private personToldBefore(s: Session): number {
+    const last = this.store
+      .listMail({ sessionId: s.reportTo! })
+      .filter((m) => m.fromSessionId === s.id && m.to.kind === "session" && m.to.sessionId === s.reportTo)
+      .at(-1);
+    if (!last) return 0;
+    return this.store.findItems(s.id, "user").filter((u) => u.createdAt <= last.createdAt).at(-1)?.seq ?? 0;
+  }
+
+  reportHandoff(sessionId: Id, summary: string, stuck: boolean): boolean {
+    const s = this.store.getSession(sessionId);
+    if (!s?.reportTo || s.archivedAt || isRemoteCopy(s) || (!stuck && reportWhenFor(this.store, s.id) !== "handoff")) return false;
+    const text = `【你开的会话「${s.title || "未命名会话"}」（${s.id}）${stuck ? "卡住了" : "交接了"}】\n${summary}${memberOfLead(this.store, s.id, s.reportTo) ? this.personSince(s) : ""}`;
+    this.put(s.reportTo, text, { kind: "report", from: s.title || "未命名会话", sessionId: s.id, state: stuck ? "failed" : "done" }).catch(() => undefined);
+    return true;
+  }
+
+  checkReport(s: Session): void {
+    // A copy of a remote session (远程 step 2) is reported where it runs, never again from here.
+    if (isRemoteCopy(s)) return;
+    if (!s.reportTo || s.archivedAt || !(s.status === "idle" || s.status === "completed" || s.status === "interrupted" || s.status === "error")) return;
+    const [turn] = this.store.findItems(s.id, "turn", {}, { newest: true, limit: 1 });
+    if (!turn || turn.type !== "turn" || turn.state === "running") return;
+    if (reportWhenFor(this.store, s.id) === "handoff" && turn.state !== "failed" && turn.state !== "interrupted" && !s.wake?.limit) return;
+    const key = `report-turn:${s.id}`;
+    if (this.store.getKv(key)?.value === turn.id) return;
+    this.store.setKv(key, turn.id);
+    const to = s.reportTo;
+    const name = `「${s.title || "未命名会话"}」（${s.id}）`;
+    let text: string;
+    if (turn.state === "interrupted") text = `【你开的会话${name}被人停下了，还没有结论】它接着做完后，结果会再转给你。`;
+    else if (turn.state === "failed") text = `【你开的会话${name}出错停下了】\n${turn.error ?? "（没有错误信息）"}`;
+    else {
+      const mailed = this.store.listMail({ sessionId: to }).some((m) => m.fromSessionId === s.id && m.createdAt >= turn.startedAt);
+      const [last] = this.store.findItems(s.id, "agent", {}, { newest: true, limit: 1 });
+      const reply = last && last.type === "agent" && last.createdAt >= turn.startedAt ? last.markdown.trim() : "";
+      const excerpt = reply.length > REPORT_MAX ? `${reply.slice(0, REPORT_MAX)}…（后面省略；完整的用 session_tree 或打开会话看）` : reply;
+      text = mailed ? `【你开的会话${name}这一轮做完了，它已经用留言把结果发给你】` : `【你开的会话${name}这一轮做完了】\n${excerpt || "（它没有回复文字）"}`;
+    }
+    // Into the caller's inbox (2026-11-04): it goes in once the caller is free, rather than into its running turn.
+    if (memberOfLead(this.store, s.id, to)) text += this.personSince(s);
+    this.put(to, text, { kind: "report", from: s.title || "未命名会话", sessionId: s.id, state: turn.state === "interrupted" ? "stopped" : turn.state === "failed" ? "failed" : "done" }).catch(() => {
+      // The caller is gone or archived: it can still read it as mail.
+      try {
+        this.f.collab.sendMail(s.id, { kind: "session", sessionId: to }, text);
+      } catch {
+        // Nowhere to report to.
+      }
+    });
   }
 
   private known: Set<Id> | null = null;
@@ -123,11 +222,16 @@ export class SessionInbox extends Feature {
       await this.sessions.sendMessage(sessionId, text);
       return { delivered: true, waiting: 0 };
     }
-    const role = this.sessions.roleUpdate(sessionId);
-    const item = this.append(s, this.sessions.withRole(text, role.lines), origin);
-    role.told();
-    this.remember(sessionId);
-    if (this.paused.has(sessionId)) this.tellPaused(sessionId);
+    const item = await this.sessions.lock.withLock(sessionId, async () => {
+      const current = this.requireSession(sessionId);
+      if (current.archivedAt || current.writer === "archived") throw new HostError("read_only", "这个会话已归档，不能再往里发消息");
+      const role = this.sessions.roleUpdate(sessionId);
+      const row = this.append(current, this.sessions.withRole(text, role.lines), origin);
+      role.told();
+      this.remember(sessionId);
+      if (this.paused.has(sessionId)) this.tellPaused(sessionId);
+      return row;
+    });
     await this.flush(sessionId);
     const now = this.store.getItem(item.id);
     return { delivered: !(now?.type === "user" && now.delivery === "held"), waiting: this.held(sessionId).length };
@@ -137,9 +241,7 @@ export class SessionInbox extends Feature {
   async sendNow(sessionId: Id, itemId: Id): Promise<void> {
     const item = this.store.getItem(itemId);
     if (item?.type !== "user" || item.sessionId !== sessionId || item.delivery !== "held") return;
-    const rt = this.runtime;
-    if (!rt.resend) throw new HostError("bad_request", "this Host cannot send a held message");
-    await this.wrap(() => rt.resend!(sessionId, itemId, [], { now: true }));
+    await this.sessions.resend(sessionId, itemId, { now: true });
   }
 
   /** Watches sessions get free; sends what the last Host left held, and moves session_send's old queue in. */
@@ -169,7 +271,11 @@ export class SessionInbox extends Feature {
       if (withTurn) this.againWithTurn.add(sessionId);
       return running;
     }
-    const p = this.deliver(sessionId, withTurn).finally(() => {
+    const p = this.sessions.lock.withLock(sessionId, () => {
+      // A person's resume can arrive while this flush waits for their send to release the shared lock.
+      const resumed = this.againWithTurn.delete(sessionId);
+      return this.deliver(sessionId, withTurn || resumed);
+    }).finally(() => {
       this.flushing.delete(sessionId);
       const turn = this.againWithTurn.delete(sessionId);
       if (this.again.delete(sessionId)) void this.flush(sessionId, turn).catch(() => undefined);
@@ -193,7 +299,6 @@ export class SessionInbox extends Feature {
     // Behind the person's message (2026-11-08): marked so the row says it goes in by itself (see `withPerson`). Not by
     // status: a Codex session shows `running` only once turn/started comes back, after the person's send has returned.
     const behindPerson = withTurn;
-    const rt = this.runtime;
     // The first starts a turn; the others follow it at once (queued at the CLI, steered in, or DSH's next turn) — once
     // the turn is seen to run: Codex tells it (turn/started) only after its turn/start, and a second turn/start before
     // that would not be a steer.
@@ -204,10 +309,9 @@ export class SessionInbox extends Feature {
       if (before !== null) await this.turnSeen(sessionId, before);
       before = current.seq;
       try {
-        if (!rt.resend) throw new Error("this Host cannot send a held message");
         // Set before sending: the runtime keeps the item's other fields when it changes its delivery.
         if (behindPerson) this.publish({ type: "item.updated", item: this.store.replaceItem({ ...current, withPerson: true }) });
-        await rt.resend(sessionId, it.id, []);
+        await this.sessions.resendLocked(sessionId, it.id);
       } catch (err) {
         this.mark(it.id, "unsent");
         const why = err instanceof Error ? err.message : String(err);

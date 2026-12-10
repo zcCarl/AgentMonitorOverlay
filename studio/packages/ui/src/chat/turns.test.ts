@@ -26,6 +26,15 @@ const tool = (kind: "read" | "command" | "edit" | "search", summary: string, t?:
 });
 
 describe("buildTranscript", () => {
+  it("keeps model switches and handoffs visible between completed turns", () => {
+    const changed: SessionItem = { ...base(), type: "model_switch", fromModel: "old", toProfileId: "p", runtime: "codex", model: "new", generation: 2 };
+    const handoff: SessionItem = { ...base(), type: "handoff", handoffId: "h", phase: "failed", strategy: "full", deliveryMode: "inline", toProfileId: "q", toRuntime: "claude", error: "连接失败" };
+    const segs = buildTranscript([turn("a"), user("a", "a"), agent("A", "a"), changed, handoff, turn("b"), user("b", "b"), agent("B", "b")], false);
+    expect(segs.filter((s) => s.answer).map((s) => s.answer?.markdown)).toEqual(["A", "B"]);
+    expect(segs.flatMap((s) => s.tail)).toEqual([changed, handoff]);
+    expect(segs.filter((s) => s.tail.length).every((s) => !foldable(s) && !s.running && !s.turn)).toBe(true);
+  });
+
   it("keeps CLI records in sight: compaction and command output at the end, no rows for background commands or suggestions", () => {
     const compaction: SessionItem = { ...base("t2"), type: "compaction", state: "completed", beforeTokens: 12000 };
     const output: SessionItem = { ...base("t3"), type: "command", name: "cost", output: "Total cost: $0" };

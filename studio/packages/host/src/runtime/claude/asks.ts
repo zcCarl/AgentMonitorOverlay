@@ -3,7 +3,7 @@ import type { PermissionResult } from "@anthropic-ai/claude-agent-sdk";
 import { claudeAnswers, storedAnswers, type ApprovalDecision, type ApprovalKind, type Id, type QuestionPrompt, type QuestionReply, type SessionItem } from "@amo-studio/protocol";
 import { CLAUDE_DEFAULT_PERMISSION, claudePermissionMode } from "../choices.js";
 import type { ClaudeCore } from "./core.js";
-import { waitingStatus, type Live, type PendingQuestion } from "./live.js";
+import { isCurrentLive, waitingStatus, type Live, type PendingQuestion } from "./live.js";
 import { asksLeadFirst } from "../../core/squads.js";
 import { askedQuestions } from "./tool-use.js";
 
@@ -33,6 +33,7 @@ export class ClaudeAsks {
     toolInput: Record<string, unknown>,
     ctx: { signal: AbortSignal; toolUseID?: string; title?: string; description?: string; blockedPath?: string; suppressAlwaysAllowRule?: boolean; defaultToNo?: boolean; matchedAskRule?: unknown },
   ): Promise<PermissionResult> {
+    if (!isCurrentLive(this.core, sessionId, live)) return Promise.resolve({ behavior: "deny", message: "The session binding was replaced", interrupt: true });
     const input = toolInput;
     if (toolName === "AskUserQuestion") {
       const ask = asksLeadFirst(this.core.store, sessionId);
@@ -63,7 +64,7 @@ export class ClaudeAsks {
       live.approvals.set(approvalId, { itemId: item.id, input, toolUseId: ctx.toolUseID ?? null, resolve });
       ctx.signal.addEventListener("abort", () => {
         if (!live.approvals.delete(approvalId)) return;
-        this.core.updateItem(item.id, (it) => (it.type === "approval" && it.state === "pending" ? { ...it, state: "resolved-elsewhere" } : it));
+        if (isCurrentLive(this.core, sessionId, live)) this.core.updateItem(item.id, (it) => (it.type === "approval" && it.state === "pending" ? { ...it, state: "resolved-elsewhere" } : it));
         resolve({ behavior: "deny", message: "aborted" });
         this.afterWait(sessionId, live);
       });
@@ -96,7 +97,7 @@ export class ClaudeAsks {
       this.core.setStatus(sessionId, "awaiting-answer");
       ctx.signal.addEventListener("abort", () => {
         if (!live.questions.delete(item.id)) return;
-        this.cancelQuestion(item.id);
+        if (isCurrentLive(this.core, sessionId, live)) this.cancelQuestion(item.id);
         resolve({ behavior: "deny", message: "aborted" });
         this.afterWait(sessionId, live);
       });
@@ -106,7 +107,7 @@ export class ClaudeAsks {
   respondApproval(sessionId: Id, approvalId: string, decision: ApprovalDecision): void {
     const live = this.core.live.get(sessionId);
     const pending = live?.approvals.get(approvalId);
-    if (!live || !pending) throw new Error(`approval ${approvalId} is not pending`);
+    if (!live || !pending || !isCurrentLive(this.core, sessionId, live)) throw new Error(`approval ${approvalId} is not pending`);
     live.approvals.delete(approvalId);
     if (decision === "decline" && pending.toolUseId) {
       live.declinedTools.add(pending.toolUseId);
@@ -125,9 +126,9 @@ export class ClaudeAsks {
   async answerQuestion(sessionId: Id, itemId: Id, reply: QuestionReply): Promise<void> {
     const live = this.core.live.get(sessionId);
     const pending = live?.questions.get(itemId);
-    if (!live || !pending) throw new Error(`question ${itemId} is not pending`);
+    if (!live || !pending || !isCurrentLive(this.core, sessionId, live)) throw new Error(`question ${itemId} is not pending`);
     const settle = (patch: Partial<Extract<SessionItem, { type: "question" }>>) =>
-      this.core.updateItem(itemId, (it) => (it.type === "question" && it.state === "pending" ? { ...it, ...patch } : it));
+      isCurrentLive(this.core, sessionId, live) && this.core.updateItem(itemId, (it) => (it.type === "question" && it.state === "pending" ? { ...it, ...patch } : it));
     if (pending.kind === "ask") {
       if (reply.action === "answer") {
         live.questions.delete(itemId);
@@ -144,6 +145,7 @@ export class ClaudeAsks {
       // the permission picker shows it.
       const session = this.core.updateSession(sessionId, { options: { ...this.core.requireSession(sessionId).options, permission: CLAUDE_DEFAULT_PERMISSION } });
       await live.q.setPermissionMode(claudePermissionMode(session.options.permission)).catch((err: unknown) => this.core.log(`could not leave plan mode in ${sessionId}: ${String(err)}`));
+      if (!isCurrentLive(this.core, sessionId, live)) { pending.resolve({ behavior: "deny", message: "The session binding was replaced", interrupt: true }); return; }
       pending.resolve({ behavior: "allow", updatedInput: pending.input });
       settle({ state: "answered" });
     } else if (reply.action === "revise") {
@@ -184,6 +186,7 @@ export class ClaudeAsks {
    * background asked, 2026-10-16) there is no turn to go on with: it is idle again, not left 等你批准 for Focus.
    */
   private afterWait(sessionId: Id, live: Live): void {
+    if (!isCurrentLive(this.core, sessionId, live)) return;
     if (live.running || live.approvals.size || live.questions.size) this.core.setStatus(sessionId, waitingStatus(live));
     else {
       const status = this.core.store.getSession(sessionId)?.status;

@@ -84,6 +84,9 @@ export class CodexEvents {
   }
 
   onNotification(handle: CodexServerHandle, n: ServerNotification): void {
+    const threadId = (n.params as { threadId?: string } | undefined)?.threadId;
+    const owner = threadId ? this.core.findByThread(threadId) : undefined;
+    if (threadId && (!owner || owner.profileId !== handle.profileId || !this.core.isCurrent(owner.id))) return;
     switch (n.method) {
       case "thread/started":
         return this.onThreadStarted(handle, n.params.thread);
@@ -363,18 +366,24 @@ export class CodexEvents {
       case "userMessage": {
         // In review mode the message is Codex's own review prompt (the person's /code-review opened the turn).
         if (!done || review) return;
-        // Shown when it was sent (a steer, or a message sent again): the echo settles that row (立即发送, 2026-11-02).
+        // Keep aliases after confirmation: repeated completion/replay must never append the wire prompt.
         const clientId = (item as { clientId?: unknown }).clientId;
-        const sent = typeof clientId === "string" ? st.sent.get(clientId) : undefined;
-        if (sent) {
-          st.sent.delete(clientId as string);
-          this.core.updateItem(sent.itemId, (it) => (it.type === "user" ? withDelivery(it, undefined) : it));
+        const echoKey = `user:${item.id}`;
+        const sentEntry = typeof clientId === "string" ? [clientId, st.sent.get(clientId)] as const : [...st.sent].find(([, pending]) => JSON.stringify(pending.input) === JSON.stringify(item.content));
+        const sent = sentEntry?.[1];
+        const persisted = this.core.store.findItems(s.id, "user", {}).find(it => it.raw?.runtime === "codex" && (it.raw.itemId === item.id || (typeof clientId === "string" && it.raw.itemId === clientId)));
+        const known = sent?.itemId ?? st.items.get(echoKey) ?? (typeof clientId === "string" ? st.items.get(`user-client:${clientId}`) : undefined) ?? persisted?.id;
+        if (known) {
+          st.items.set(echoKey, known);
+          if (typeof clientId === "string") st.items.set(`user-client:${clientId}`, known);
+          if (sentEntry) st.sent.delete(sentEntry[0]);
+          this.core.updateItem(known, (it) => it.type === "user" ? { ...withDelivery(it, undefined), raw: { runtime: "codex", ...raw } } : it);
           return;
         }
         const content = (item.content ?? []) as Array<{ type?: string; text?: unknown; path?: unknown }>;
         const text = content.map((c) => (c && typeof c === "object" && typeof c.text === "string" ? c.text : "")).join("");
         const images = content.filter((c) => c?.type === "localImage" && typeof c.path === "string").map((c) => messageImage(c.path as string));
-        this.core.appendItem(s.id, { type: "user", text, ...(images.length ? { images } : {}) }, raw);
+        st.items.set(echoKey, this.core.appendItem(s.id, { type: "user", text, ...(images.length ? { images } : {}) }, raw).id);
         return;
       }
       case "reasoning": {
@@ -508,7 +517,11 @@ export class CodexEvents {
     const existing = this.turnItemId(sessionId, turnId);
     if (existing) return existing;
     const started = startedAt ? new Date(startedAt * 1000) : this.core.now();
-    const item = this.core.appendItem(sessionId, { type: "turn", turnId, state: "running", startedAt: started.toISOString() }, { method: "turn/started", turnId });
+    const st = this.core.sessionState(sessionId);
+    const session = this.core.requireSession(sessionId);
+    const profile = this.core.profile(session.profileId);
+    const snapshot = st.nextTurnSnapshot ?? { ...(session.activeBindingId ? { bindingId: session.activeBindingId } : {}), profileId: session.profileId, runtime: "codex" as const, ...(st.applied ?? { ...(profile.model ? { model: profile.model } : {}), ...(profile.reasoningEffort ? { effort: profile.reasoningEffort } : {}) }) };
+    const item = this.core.appendItem(sessionId, { type: "turn", turnId, state: "running", startedAt: started.toISOString(), ...snapshot }, { method: "turn/started", turnId });
     this.core.sessionState(sessionId).turns.set(turnId, item.id);
     return item.id;
   }

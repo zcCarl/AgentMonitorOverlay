@@ -183,7 +183,7 @@ export class NativeSessions {
   }
 
   async open(input: {
-    accountId: string; cwd: string; target: Id | McpDraft; sessionToken?: string; resume?: string; fork?: string;
+    accountId: string; cwd: string; target: Id | McpDraft; sessionToken?: string; resume?: string; fork?: string; preserveErrors?: boolean;
     attachments?: readonly (Pick<Attachment, "id" | "path"> | { id: null; path: string })[];
   }): Promise<Opened> {
     const { specs, nativeMcp, key: mcpKey } = this.extraMcp(input.target);
@@ -230,7 +230,7 @@ export class NativeSessions {
       return { agent, capabilities, mcpKey, skippedMcp, mcpNames, forked, ...(ruleHome ? { ruleHome } : {}), ...(nativeMcpState ? { nativeMcpState } : {}) };
     } catch (error) {
       await agent.close();
-      throw explain(error);
+      throw input.preserveErrors ? error : explain(error);
     }
   }
 

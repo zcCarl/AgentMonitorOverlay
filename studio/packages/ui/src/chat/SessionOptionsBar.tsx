@@ -1,9 +1,11 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import { Shield } from "lucide-react";
 import { WorkbenchPanelContext } from "../workbench/panelContext.js";
-import type { ModelProfile, Session, SessionOptions, SessionPreset } from "@amo-studio/protocol";
+import type { ModelProfile, ProfileChoices, Session, SessionOptions, SessionPreset } from "@amo-studio/protocol";
 import { call, HostApiError, type HostLink } from "../host/client.js";
 import { activeModel, optionsSummary, sameOptions, useProfileChoices } from "../lib/choices.js";
+import { SessionModelChoices } from "./SessionModelChoices.js";
+import { canSelectHandoff, handoffOptions } from "./modelHandoff.js";
 import { rememberPick } from "../lib/recents.js";
 import { EffortBars, FastToggle, Mark, nextEffort, PermissionTiles, pickLabel } from "./pickers.js";
 import { DSH_FULL_ACCESS, SandboxHint } from "../settings/SandboxHint.js";
@@ -11,8 +13,7 @@ import { remoteMcpOld, SessionMcpTray, useSessionMcp } from "../mcp/SessionMcp.j
 
 // Under the composer: what the session runs with — model, effort, permissions — each one click away
 // (design/ui-directions/new-task.html, "会话中切换"). Clicking the model or the permissions opens that group above the
-// composer; the effort bars are clicked directly. Models switch only within the session's own account (the context
-// stays); another account needs a new session. Codex takes a change from the next turn, Claude at once.
+// composer; the effort bars are clicked directly. Cross-channel choices wait for the next message to hand off context.
 
 type Tray = "model" | "permission" | "mcp" | null;
 
@@ -20,6 +21,7 @@ export function SessionOptionsBar({
   link,
   session,
   profile,
+  profiles = [],
   presets,
   disabled,
   remote,
@@ -27,6 +29,7 @@ export function SessionOptionsBar({
   link: HostLink;
   session: Session;
   profile: ModelProfile | undefined;
+  profiles?: readonly ModelProfile[];
   presets: readonly SessionPreset[];
   disabled: boolean;
   /**
@@ -96,13 +99,33 @@ export function SessionOptionsBar({
     rememberPick({ profileId: session.profileId, model: m?.isDefault ? null : id });
     void apply(next, `型号换成「${label}」`);
   };
+  async function selectModel(target: ModelProfile, targetChoices: ProfileChoices, id: string) {
+    if (disabled || busy) return;
+    if (target.id === session.profileId) {
+      setModel(id, targetChoices.models.find((m) => m.id === id)?.label ?? id);
+      return;
+    }
+    if (!canSelectHandoff(session, disabled || !!remote)) return;
+    setBusy(true);
+    try {
+      const options = handoffOptions(targetChoices, id, session.options);
+      await call(link, "PUT /api/sessions/:id/handoff", { id: session.id }, { profileId: target.id, options });
+      rememberPick({ profileId: target.id, model: id });
+      setTray(null);
+      setNote({ text: "已预选，下一条消息将交接上下文" });
+    } catch (err) {
+      setNote({ text: err instanceof HostApiError ? err.message : String(err), error: true });
+    } finally {
+      setBusy(false);
+    }
+  }
   const setEffort = (effort: string) => void apply({ ...session.options, effort }, "思考强度已改");
   const setFast = (on: boolean) => void apply(session.options, on ? "Fast 已开" : "Fast 已关", on);
   const setPermission = (id: string) => void apply({ ...session.options, permission: id }, `权限换成「${choices?.permissions.find((p) => p.id === id)?.label ?? id}」`);
 
   // Alt M: models, Alt P: permissions, Alt E: one effort up.
   useEffect(() => {
-    if (disabled) return;
+    if (disabled || busy) return;
     const onKey = (e: KeyboardEvent) => {
       if (!e.altKey || e.ctrlKey) return;
       const k = e.key.toLowerCase();
@@ -131,26 +154,16 @@ export function SessionOptionsBar({
           <SessionMcpTray link={link} session={session} state={mcp.state} onState={mcp.setState} disabled={remote ? !remote.writable : disabled} {...(remote ? { remote: remote.name } : {})} />
         </div>
       )}
-      {tray && tray !== "mcp" && choices && (
+      {tray && tray !== "mcp" && (tray === "model" || choices) && (
         <div className="tray" role="dialog" aria-label={tray === "model" ? "换型号" : "权限"} data-testid="options-tray">
           <div className="tray-h flex items-baseline gap-2.5 [font-size:var(--fs-sm)] font-semibold [&_kbd]:ml-auto">
             {tray === "model" ? "换型号" : "权限"}
-            <span className="tray-note [font-size:var(--fs-cap)] font-normal [color:var(--text-faint)]">{tray === "model" ? `只在 ${profile?.label ?? "同一家"} 里换，上下文不变，${when}` : when}</span>
+            <span className="tray-note [font-size:var(--fs-cap)] font-normal [color:var(--text-faint)]">{tray === "model" ? `同渠道${when}` : when}</span>
             <kbd>{tray === "model" ? "Alt M" : "Alt P"}</kbd>
           </div>
           {tray === "model" ? (
-            <>
-              <div className="tray-row flex gap-1.5 flex-wrap items-stretch" role="group" aria-label="型号">
-                {choices.models.map((m) => (
-                  <button key={m.id} type="button" className="mtile inline-flex items-center gap-1.75 [height:var(--ctl)] [padding:0_10px_0_4px] [border:1px_solid_var(--border)] [border-radius:var(--r-btn)] [background:var(--panel)] [color:var(--text)] [font-size:var(--fs-sm)] whitespace-nowrap cursor-pointer enabled:hover:[border-color:var(--text-faint)] aria-pressed:[border-color:var(--primary)] aria-pressed:[box-shadow:inset_0_0_0_1px_var(--primary)] disabled:[opacity:0.45] disabled:cursor-default [&.small]:h-6 [&.small]:[padding:0_8px_0_3px] [&.small]:gap-1.5 [&.small]:[font-size:var(--fs-cap)] [html_&[aria-pressed='true']]:[border-color:color-mix(in_srgb,var(--foreground)_35%,var(--background))] [html_&[aria-pressed='true']]:[box-shadow:none] [html_&[aria-pressed='true']]:[background:var(--accent)]" aria-pressed={model?.id === m.id} disabled={busy} title={m.description} onClick={() => setModel(m.id, m.label)}>
-                    <Mark profile={profile} model={m.id} small />
-                    <span className="mtile-main">{m.label}</span>
-                  </button>
-                ))}
-              </div>
-              <span className="tray-note [font-size:var(--fs-cap)] font-normal [color:var(--text-faint)]">要换到别家的模型，新开一个会话。</span>
-            </>
-          ) : (
+            <SessionModelChoices link={link} session={session} profiles={profiles.length ? profiles : profile ? [profile] : []} currentChoices={choices} disabled={disabled || busy} crossDisabled={!canSelectHandoff(session, disabled || !!remote)} onPick={(target, list, id) => void selectModel(target, list, id)} />
+          ) : choices ? (
             <>
               <PermissionTiles choices={choices} value={session.options.permission ?? null} onChange={setPermission} disabled={busy} />
               <SandboxHint
@@ -160,7 +173,7 @@ export function SessionOptionsBar({
                 onUseFull={() => setPermission(DSH_FULL_ACCESS)}
               />
             </>
-          )}
+          ) : null}
         </div>
       )}
       <div className="status-line [.wb-tab-panel_.chat-bar_&]:contents flex items-center gap-1 min-w-0 [.round-win_.chat-bar_&]:flex-wrap [.round-win_.chat-bar_&]:gap-y-0.5" data-testid="session-options" title={optionsSummary(choices, session.options)}>
@@ -168,12 +181,12 @@ export function SessionOptionsBar({
           type="button"
           className="seg-btn [.wb-tab-panel_.chat-bar_&]:h-7 [.wb-tab-panel_.chat-bar_&]:[padding:0_8px] [.wb-tab-panel_.chat-bar_&]:gap-1.25 [.wb-tab-panel_.chat-bar_&]:border-0 [.wb-tab-panel_.chat-bar_&]:[border-radius:8px] [.wb-tab-panel_.chat-bar_&]:[background:none] [.wb-tab-panel_.chat-bar_&]:[color:var(--chat-foreground-faint)] [.wb-tab-panel_.chat-bar_&]:text-[13px] [.wb-tab-panel_.chat-bar_&]:font-medium [.wb-tab-panel_.chat-bar_&:hover:not(:disabled)]:[background:var(--pill-hover-bg)] [.wb-tab-panel_.chat-bar_&:hover:not(:disabled)]:[color:var(--chat-foreground)] [.wb-tab-panel_.chat-bar_&[aria-expanded='true']]:[background:var(--pill-hover-bg)] [.wb-tab-panel_.chat-bar_&[aria-expanded='true']]:[color:var(--chat-foreground)] [transition:color_150ms_cubic-bezier(0.4,0,0.2,1),background-color_150ms_cubic-bezier(0.4,0,0.2,1),border-color_150ms_cubic-bezier(0.4,0,0.2,1),opacity_150ms_cubic-bezier(0.4,0,0.2,1)] inline-flex items-center gap-1.75 h-7 [padding:0_9px_0_5px] [border:1px_solid_transparent] [border-radius:var(--r-btn)] bg-transparent [color:var(--text)] [font-size:var(--fs-sm)] cursor-pointer whitespace-nowrap [&:not(amo-x)]:enabled:hover:[background:var(--panel-raised)] enabled:hover:[border-color:var(--border)] aria-expanded:[background:var(--tint)] aria-expanded:[border-color:var(--primary)] disabled:[color:var(--text-faint)] disabled:cursor-default [&_>_span[aria-hidden]]:[color:var(--text-faint)] [html_&[aria-expanded='true']]:[background:var(--accent)] [html_&[aria-expanded='true']]:[border-color:var(--border)]"
           aria-expanded={tray === "model"}
-          disabled={disabled || !choices}
+          disabled={disabled || busy}
           onClick={() => setTray((t) => (t === "model" ? null : "model"))}
           onContextMenu={(e) => {
             // Right click: the same models, as on the tiles elsewhere.
             e.preventDefault();
-            setTray("model");
+            if (!disabled && !busy) setTray("model");
           }}
           data-testid="switch-model"
         >

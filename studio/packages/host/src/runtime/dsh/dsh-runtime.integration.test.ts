@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CredentialStatus, DshStatus, ModelProfile, ProfileChoices, Session, SessionItem, StateSnapshot, Task, Workspace } from "@amo-studio/protocol";
 import { fakeAcpAgent, removeTempDir, TINY_PNG_BASE64 } from "@amo-studio/testkit";
 import { startHost, type RunningHost } from "../../host-process.js";
@@ -80,6 +80,9 @@ async function start(host: RunningHost, text: string): Promise<Session> {
 }
 
 beforeEach(() => {
+  // The fake ACP agent reports DEEPSEEK_BASE_URL; a developer's gateway must not become the default test endpoint.
+  vi.stubEnv("DEEPSEEK_BASE_URL", undefined);
+  vi.stubEnv("DEEPSEEK_API_KEY", undefined);
   root = mkdtempSync(join(tmpdir(), "amo-studio-test-dsh-"));
   dataDir = join(root, "data");
   mkdirSync(join(root, "ws"));
@@ -90,6 +93,7 @@ const DSH_HOME = process.env.DSH_HOME;
 
 afterEach(async () => {
   for (const h of running.splice(0)) await h.shutdown();
+  vi.unstubAllEnvs();
   if (DSH_HOME === undefined) delete process.env.DSH_HOME;
   else process.env.DSH_HOME = DSH_HOME;
   removeTempDir(root);

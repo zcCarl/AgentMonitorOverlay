@@ -14,6 +14,10 @@ export function sessionsRoutes(service: HostService): Route[] {
   });
   return [
     route("PATCH /api/sessions/:id/options", ({ params, body }) => service.sessions.updateSessionOptions(params.id!, body)),
+    // 预选交接 (模型交接 M1-4): the channel for the session's next handoff, nothing of the running turn touched. No
+    // remoteCopy: a copy's model is the computer it runs on's to choose (RemoteFeature.guardRoute refuses it).
+    route("PUT /api/sessions/:id/handoff", ({ params, body }) => service.sessions.setPendingHandoff(params.id!, body)),
+    route("DELETE /api/sessions/:id/handoff", ({ params }) => service.sessions.clearPendingHandoff(params.id!)),
     // 远程副本 (remoteCopy, http/route.ts): renamed on A (RemoteCopies.renameSession, 2026-10-30); its options are A's.
     route("PATCH /api/sessions/:id", ({ params, body }) => service.sessions.renameSession(params.id!, obj(body).title), { remoteCopy: "forward" }),
     route("POST /api/sessions/latest", ({ body }) => service.sessions.latest(obj(body).ids)),

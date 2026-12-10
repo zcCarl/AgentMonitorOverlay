@@ -435,4 +435,38 @@ export const MIGRATIONS: readonly Migration[] = [
   `,
   // Earlier desk approvals cannot prove which code the person approved.
   `DELETE FROM kv WHERE key GLOB 'desk:service-ok:*' OR key GLOB 'desk:service-command-ok:*';`,
+  // 31: logical sessions retain every runtime binding and handoff attempt.
+  `
+  ALTER TABLE sessions ADD COLUMN active_binding_id TEXT;
+  ALTER TABLE sessions ADD COLUMN generation INTEGER NOT NULL DEFAULT 1;
+  ALTER TABLE sessions ADD COLUMN pending_handoff TEXT;
+  DROP INDEX IF EXISTS sessions_runtime_ref;
+  CREATE INDEX sessions_runtime_ref ON sessions(runtime, runtime_ref) WHERE runtime_ref IS NOT NULL;
+  CREATE TABLE session_bindings (
+    binding_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, profile_id TEXT NOT NULL,
+    runtime TEXT NOT NULL, runtime_ref TEXT, generation INTEGER NOT NULL, namespace_fingerprint TEXT,
+    status TEXT NOT NULL, scanned_seq INTEGER NOT NULL DEFAULT 0,
+    covered_item_versions_json TEXT NOT NULL DEFAULT '{}', created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+  );
+  CREATE INDEX session_bindings_session ON session_bindings(session_id, created_at);
+  CREATE UNIQUE INDEX session_bindings_active_ref ON session_bindings(profile_id, runtime, COALESCE(namespace_fingerprint, ''), runtime_ref)
+    WHERE status = 'active' AND runtime_ref IS NOT NULL;
+  CREATE TABLE session_handoffs (
+    handoff_id TEXT PRIMARY KEY, request_id TEXT NOT NULL, session_id TEXT NOT NULL,
+    source_binding_id TEXT, target_binding_id TEXT, generation INTEGER NOT NULL, input_item_id TEXT,
+    strategy TEXT NOT NULL, delivery_mode TEXT NOT NULL, phase TEXT NOT NULL,
+    included_item_ids_json TEXT NOT NULL DEFAULT '[]', omitted_item_ids_json TEXT NOT NULL DEFAULT '[]',
+    payload_hash TEXT, error TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+  );
+  CREATE INDEX session_handoffs_session ON session_handoffs(session_id, created_at);
+  CREATE INDEX session_handoffs_phase ON session_handoffs(phase);
+  INSERT INTO session_bindings(binding_id, session_id, profile_id, runtime, runtime_ref, generation, status, created_at, updated_at)
+    SELECT 'binding-' || id, id, profile_id, runtime, runtime_ref, 1, 'active', created_at, updated_at FROM sessions;
+  UPDATE sessions SET active_binding_id = 'binding-' || id;
+  UPDATE items SET body = json_set(body,
+    '$.bindingId', COALESCE(json_extract(body, '$.bindingId'), (SELECT active_binding_id FROM sessions WHERE id = items.session_id)),
+    '$.profileId', COALESCE(json_extract(body, '$.profileId'), (SELECT profile_id FROM sessions WHERE id = items.session_id)),
+    '$.runtime', COALESCE(json_extract(body, '$.runtime'), (SELECT runtime FROM sessions WHERE id = items.session_id)))
+    WHERE type = 'turn';
+  `,
 ];

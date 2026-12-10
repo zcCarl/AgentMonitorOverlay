@@ -14,7 +14,7 @@ const REVIEW_COMMAND: SlashCommand = { name: "review", description: "打开这�
  * CLI features in the conversation (stage 12, S12-E): the `/` menu (Studio's commands plus the runtime's), running a
  * command, background commands (stop, output) and the conversation settings.
  */
-export class CliFeature extends Feature<"gitReview"> {
+export class CliFeature extends Feature<"gitReview" | "sessions"> {
   async listCommands(sessionId: Id): Promise<SlashCommandList> {
     const session = this.requireSession(sessionId);
     const remoteProfile = session.runtime === "remote" && session.taskId ? this.store.getTask(session.taskId)?.remote?.profiles.find((p) => p.id === session.profileId) : undefined;
@@ -29,6 +29,10 @@ export class CliFeature extends Feature<"gitReview"> {
   }
 
   async runCommand(sessionId: Id, body: unknown): Promise<SlashCommandResult> {
+    return this.f.sessions.lock.withLock(sessionId, () => this.runCommandLocked(sessionId, body));
+  }
+
+  private async runCommandLocked(sessionId: Id, body: unknown): Promise<SlashCommandResult> {
     const session = this.requireSession(sessionId);
     if (session.archivedAt) throw new HostError("read_only", "archived sessions cannot run commands");
     const b = body && typeof body === "object" ? (body as Record<string, unknown>) : {};

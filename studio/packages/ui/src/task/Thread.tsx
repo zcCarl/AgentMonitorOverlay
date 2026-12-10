@@ -5,6 +5,7 @@ import { WorkbenchDictation } from "../workbench/dictation/WorkbenchDictation.js
 import { ArrowUp as OrcaSend, Plus as OrcaAttach, Square as OrcaStop } from "lucide-react";
 import type { Annotation, ApprovalDecision, DecisionRequest, ModelProfile, Session, SessionItem, SessionPreset, SlashCommand, SubsessionNote, SubsessionSetup, Task, Workspace } from "@amo-studio/protocol";
 import { call, copyText, HostApiError, type HostLink } from "../host/client.js";
+import { PendingHandoffBar } from "./PendingHandoffBar.js";
 import { SessionOptionsBar } from "../chat/SessionOptionsBar.js";
 import { readSelection, type SelectionAnchor } from "../lib/selection.js";
 import { ReplyNav } from "./ReplyNav.js";
@@ -758,7 +759,7 @@ export function Thread({ link, presets, session, firstMessage, profile, profiles
                   <SubagentStatusContext.Provider value={subagentStatus}>
                     <AlsoReadContext.Provider value={leadTalk && !leadTalk.all ? leadTalk.talk.also : null}>
                     <DrawnAsContext.Provider value={toldCards}>
-                    <Transcript session={session} items={shownItems} annotations={annotations} model={model} busy={busy || !!blocked} view={view} onApprove={onApprove} onJump={onJump} keepTurn={switching.current?.at?.key ?? initialScroll?.key} {...(leadTalk && !leadTalk.all ? { elsewhere: "领队正在处理队员的消息，在上面的「动态」里" } : {})} {...(onDelivery && !readOnly && !blocked ? { onDelivery: deliver, ...(sendNowOff ? { sendNowOff } : {}) } : {})} givingWay={halting === "now"} waitsForSubagents={waitsForSubagents} {...(onFork && !readOnly && !blocked ? { onFork, ...(forkRuntime ? { forkRuntime } : {}), ...(forkOff ? { forkOff } : {}) } : {})} {...(review ? { review } : {})} />
+                    <Transcript session={session} profiles={profiles} items={shownItems} annotations={annotations} model={model} busy={busy || !!blocked} view={view} onApprove={onApprove} onJump={onJump} keepTurn={switching.current?.at?.key ?? initialScroll?.key} {...(leadTalk && !leadTalk.all ? { elsewhere: "领队正在处理队员的消息，在上面的「动态」里" } : {})} {...(onDelivery && !readOnly && !blocked ? { onDelivery: deliver, ...(sendNowOff ? { sendNowOff } : {}) } : {})} givingWay={halting === "now"} waitsForSubagents={waitsForSubagents} {...(onFork && !readOnly && !blocked ? { onFork, ...(forkRuntime ? { forkRuntime } : {}), ...(forkOff ? { forkOff } : {}) } : {})} {...(review ? { review } : {})} />
                     </DrawnAsContext.Provider>
                     </AlsoReadContext.Provider>
                     {afterChat}
@@ -887,6 +888,7 @@ export function Thread({ link, presets, session, firstMessage, profile, profiles
               }}
             />
           )}
+          {session.pendingHandoff && <PendingHandoffBar key={session.id} link={link} session={session} profiles={profiles} disabled={readOnly || isRemote} />}
           {!archived && (
           <div className={`composer-card [.wb-tab-panel_&]:relative [.wb-tab-panel_&]:gap-0 [.wb-tab-panel_&]:p-1.5 [.wb-tab-panel_&]:[border-radius:14px] [.wb-tab-panel_&]:[border-color:var(--chat-composer-border)] [.wb-tab-panel_&]:[background:var(--chat-composer-surface)] [.wb-tab-panel_&]:[box-shadow:var(--chat-elevation)] [.wb-tab-panel_&:focus-within]:[border-color:var(--chat-focus-ring)] [.wb-tab-panel_&.orca-glow]:[animation:orca-composer-glow_2s_ease-out] motion-reduce:[.wb-tab-panel_&.orca-glow]:[animation:none] w-full [max-width:var(--chat-width)] flex flex-col gap-0.5 pt-2 [border-radius:calc(var(--r-l)_+_4px)] [border:1px_solid_var(--chat-input-border)] [background:var(--chat-input-bg)] [box-shadow:var(--chat-elevation)] [&:not(amo-x)]:focus-within:[border-color:color-mix(in_srgb,var(--chat-brand)_45%,var(--chat-input-border))] [&.disabled]:[opacity:0.7] relative [&.dropping]:[border-style:dashed] [&:not(amo-x)]:[&.dropping]:[border-color:var(--attention-border)] [&:not(amo-x)]:[&.dropping]:[background:color-mix(in_srgb,var(--selection)_40%,var(--chat-input-bg))] [&_.slash-menu]:[width:min(620px,calc(100%_-_24px))] [&_.slash-menu]:[max-width:none] [&_.slash-menu]:max-h-90 [&_.slash-menu]:overflow-y-auto${readOnly ? " disabled" : ""}${dragging ? " dropping" : ""}${glow ? " orca-glow" : ""}`}>
             <AttachTray attach={attach} disabled={readOnly} />
@@ -951,7 +953,7 @@ export function Thread({ link, presets, session, firstMessage, profile, profiles
                   e.currentTarget.value = "";
                 }}
               />
-              <SessionOptionsBar link={link} session={session} profile={profile} presets={presets} disabled={readOnly || isRemote} {...(isRemote && copyRemote ? { remote: { name: copyRemote.name, mcp: !!copyRemote.mcp, writable: !readOnly && !blocked && copyRemote.state === "active" } } : {})} />
+              <SessionOptionsBar link={link} session={session} profile={profile} profiles={profiles} presets={presets} disabled={readOnly || isRemote} {...(isRemote && copyRemote ? { remote: { name: copyRemote.name, mcp: !!copyRemote.mcp, writable: !readOnly && !blocked && copyRemote.state === "active" } } : {})} />
               <span
                 className="composer-hint [.wb-tab-panel_.chat-bar_>_&]:[order:4] [.wb-tab-panel_.chat-bar_>_&]:flex-1 [.wb-tab-panel_.chat-bar_>_&]:min-w-0 [.wb-tab-panel_.chat-bar_>_&]:[padding:0_6px] @max-[380px]/pane:[.wb-tab-panel_.chat-bar_>_&]:hidden min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-[12px] [color:var(--chat-dim)]"
                 {...(blocked ? { "data-testid": "remote-blocked" } : {})}

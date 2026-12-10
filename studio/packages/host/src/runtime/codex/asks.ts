@@ -34,12 +34,18 @@ export class CodexAsks {
 
   constructor(private readonly core: CodexCore) {}
 
+  /** Release only this binding's in-memory requests; native threads and shared clients stay alive. */
+  detach(sessionId: Id): void {
+    for (const [key, pending] of this.approvals) if (pending.sessionId === sessionId) this.approvals.delete(key);
+    for (const [key, pending] of this.questions) if (pending.sessionId === sessionId) this.questions.delete(key);
+  }
+
   onServerRequest(handle: CodexServerHandle, r: ServerRequest): void {
     if (r.method === USER_INPUT || (r.method === ELICITATION && elicitationForm((r.params as { requestedSchema?: unknown }).requestedSchema))) return this.onQuestion(handle, r);
     if (!isApprovalMethod(r.method)) return;
     const params = r.params as { threadId?: string; turnId?: string; itemId?: string; command?: string | null; reason?: string | null; cwd?: string; message?: string; serverName?: string; _meta?: unknown };
     const s = params.threadId ? this.core.findByThread(params.threadId) : undefined;
-    if (!s) return;
+    if (!s || s.profileId !== handle.profileId || !this.core.isCurrent(s.id)) return;
     const key = approvalKey(s.id, String(r.id));
     if (this.approvals.has(key)) return; // replayed on resubscribe
     const elicitation = r.method === ELICITATION;
@@ -81,7 +87,7 @@ export class CodexAsks {
   private onQuestion(handle: CodexServerHandle, r: ServerRequest): void {
     const params = r.params as { threadId?: string; turnId?: string | null; itemId?: string; questions?: unknown; message?: string; serverName?: string; requestedSchema?: unknown };
     const s = params.threadId ? this.core.findByThread(params.threadId) : undefined;
-    if (!s) return;
+    if (!s || s.profileId !== handle.profileId || !this.core.isCurrent(s.id)) return;
     if (r.method === USER_INPUT) {
       const ask = asksLeadFirst(this.core.store, s.id);
       if (ask) {
@@ -109,7 +115,9 @@ export class CodexAsks {
   async respondApproval(sessionId: Id, approvalId: string, decision: ApprovalDecision): Promise<void> {
     const pending = this.approvals.get(approvalKey(sessionId, approvalId));
     if (!pending) throw new Error(`approval ${approvalId} is not pending`);
+    const guard = this.core.knownState(sessionId)?.guard;
     const handle = await this.core.handleFor(pending.profileId);
+    if (!this.core.isCurrent(sessionId, guard)) return;
     handle.client.respond(
       pending.requestId,
       pending.kind === "elicitation" ? { action: decision === "accept" ? "accept" : "decline", content: decision === "accept" ? {} : null, _meta: null } : { decision },
@@ -140,7 +148,9 @@ export class CodexAsks {
     }
     const pending = this.questions.get(itemId);
     if (!pending || pending.sessionId !== sessionId) throw new Error(`question ${itemId} is not pending`);
+    const guard = this.core.knownState(sessionId)?.guard;
     const handle = await this.core.handleFor(pending.profileId);
+    if (!this.core.isCurrent(sessionId, guard)) return;
     const item = this.core.store.getItem(itemId);
     if (pending.kind === "input") {
       if (reply.action !== "answer" && reply.action !== "dismiss") throw new Error(`questions take an answer, not ${reply.action}`);
@@ -164,6 +174,7 @@ export class CodexAsks {
 
   /** After an answer: still waiting for another question or approval (an open async question too), or back to running. */
   afterAnswer(sessionId: Id): void {
+    if (!this.core.isCurrent(sessionId)) return;
     if ([...this.questions.values()].some((q) => q.sessionId === sessionId)) this.core.setStatus(sessionId, "awaiting-answer");
     else if ([...this.approvals.values()].some((a) => a.sessionId === sessionId)) this.core.setStatus(sessionId, "awaiting-approval");
     else if (this.core.sessionState(sessionId).activeTurnId) this.core.setStatus(sessionId, this.openAsync(sessionId).length ? "awaiting-answer" : "running");
@@ -206,7 +217,7 @@ export class CodexAsks {
    */
   onConnectionLost(profileId: Id): void {
     for (const [key, a] of this.approvals) {
-      if (a.profileId !== profileId) continue;
+      if (!this.core.isCurrent(a.sessionId) || a.profileId !== profileId) continue;
       this.approvals.delete(key);
       this.core.updateItem(a.itemId, (item) => (item.type === "approval" && item.state === "pending" ? { ...item, state: "resolved-elsewhere" } : item));
     }
@@ -216,13 +227,13 @@ export class CodexAsks {
   /** serverRequest/resolved: answered elsewhere (an attached terminal), or no longer wanted. */
   onResolved(profileId: Id, requestId: string): void {
     for (const [key, a] of this.approvals) {
-      if (a.profileId !== profileId || String(a.requestId) !== requestId) continue;
+      if (!this.core.isCurrent(a.sessionId) || a.profileId !== profileId || String(a.requestId) !== requestId) continue;
       this.approvals.delete(key);
       this.core.updateItem(a.itemId, (item) => (item.type === "approval" && item.state === "pending" ? { ...item, state: "resolved-elsewhere" } : item));
       if (this.core.sessionState(a.sessionId).activeTurnId) this.afterAnswer(a.sessionId);
     }
     for (const q of [...this.questions.values()]) {
-      if (q.profileId !== profileId || String(q.requestId) !== requestId) continue;
+      if (!this.core.isCurrent(q.sessionId) || q.profileId !== profileId || String(q.requestId) !== requestId) continue;
       // Answered in an attached terminal (what it answered is not known here) — or, with no terminal, dropped by Codex:
       // app-server aborts a turn's pending requests when the turn ends or is interrupted and sends this before
       // turn/completed (bespoke_event_handling.rs abort_pending_server_requests, 2026-11-05). Before, that showed

@@ -159,6 +159,13 @@ export class DshSubagents {
     this.arm();
   }
 
+  /** Detach drops runtime memory without changing child session rows owned by a newer binding. */
+  forgetTree(rootId: Id): void {
+    for (const [key, pending] of this.pending) if (this.rootOf(pending.childId) === rootId) this.pending.delete(key);
+    for (const [id, watched] of this.watched) if (watched.rootId === rootId) this.watched.delete(id);
+    this.arm();
+  }
+
   close(): void {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;

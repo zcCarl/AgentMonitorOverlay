@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";
 import type { Id, Session, TurnUsage } from "@amo-studio/protocol";
 import type { ClaudeCore } from "./core.js";
-import type { Live } from "./live.js";
+import { isCurrentLive, type Live } from "./live.js";
 import type { ClaudeTurns } from "./turns.js";
 import { agentToolUseId } from "./wake.js";
 import { subagentLogFile, subagentStatsOf } from "./subagent-log.js";
@@ -121,7 +121,7 @@ export class ClaudeSubagents {
     const session = this.core.store.getSession(child);
     if (!session) return;
     this.fillFromLog(session);
-    setTimeout(() => this.fillFromLog(session), 2000).unref?.();
+    setTimeout(() => { if (session.parentId && isCurrentLive(this.core, session.parentId, live)) this.fillFromLog(session); }, 2000).unref?.();
   }
 
   /**

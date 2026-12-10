@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { answer, writeAsync, type AmoTool, type ToolContext } from "../../mcp/tool-kit.js";
+import { answer, fail, writeAsync, type AmoTool, type ToolContext } from "../../mcp/tool-kit.js";
 import { dshPermissionMode } from "../../runtime/choices.js";
 
 /** The AMO MCP tools of this feature (gathered in mcp/tools.ts). */
@@ -13,6 +13,31 @@ export function sessionsTools({ service, caller, model }: ToolContext): AmoTool[
       readOnly: true,
       autoApprove: true,
       run: (args) => answer(() => model.sessionTree(String(args.taskId))),
+    },
+    {
+      // 模型交接 (M1-3): an agent reading its own conversation back after a handoff, paged and without blowing up one
+      // long item. It may only read the caller's own session: there is deliberately no sessionId parameter.
+      name: "session_history_read",
+      title: "读自己的会话历史",
+      description:
+        "Read back your own session's history, a page at a time — for example after a model handoff. Only your current session: there is no way to name another one. itemId reads that one item (from your session) and returns the sliced text; afterSeq continues after the last item of a page; limit is at most 50 (default 20); maxCharsPerItem bounds all text fields together (default 4000), and when an item is longer, nextTextOffset says where to continue with textOffset. Answers { sessionId, items, nextAfterSeq, nextTextOffset }.",
+      inputSchema: { itemId: z.string().optional(), afterSeq: z.number().optional(), limit: z.number().optional(), maxCharsPerItem: z.number().optional(), textOffset: z.number().optional() },
+      readOnly: true,
+      autoApprove: true,
+      run: (args) => {
+        if (!caller) return fail("这次调用没有 AMO 会话身份，不能读取会话历史。");
+        if (!service.store.getSession(caller.sessionId)) return fail("这个会话已经不存在，读不到它的历史。");
+        return answer(() => {
+          const page = service.store.listItemsBounded(caller.sessionId, {
+            ...(typeof args.itemId === "string" && args.itemId ? { itemId: args.itemId } : {}),
+            ...(typeof args.afterSeq === "number" ? { afterSeq: args.afterSeq } : {}),
+            ...(typeof args.limit === "number" ? { limit: args.limit } : {}),
+            ...(typeof args.maxCharsPerItem === "number" ? { maxCharsPerItem: args.maxCharsPerItem } : {}),
+            ...(typeof args.textOffset === "number" ? { textOffset: args.textOffset } : {}),
+          });
+          return { sessionId: caller.sessionId, items: page.items, nextAfterSeq: page.nextAfterSeq, nextTextOffset: page.nextTextOffset ?? null };
+        });
+      },
     },
     {
       name: "session_start",

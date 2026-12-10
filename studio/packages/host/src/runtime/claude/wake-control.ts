@@ -1,6 +1,7 @@
 import type { Id, Session } from "@amo-studio/protocol";
 import type { ClaudeCore } from "./core.js";
-import type { Live } from "./live.js";
+import { isCurrentLive, type Live } from "./live.js";
+import type { WriteGuard } from "../runtime.js";
 import { firstLine } from "./tool-use.js";
 import { loopFromScheduleWakeup, studioWakeDue, WAKE_MIN_GAP_MS } from "./wake.js";
 
@@ -24,6 +25,7 @@ export class ClaudeWake {
   ) {}
 
   onScheduleWakeup(sessionId: Id, live: Live, input: Record<string, unknown>, result: unknown): void {
+    if (!isCurrentLive(this.core, sessionId, live)) return;
     live.scheduled = true;
     if (live.stopLoopAtEnd) return;
     const next = loopFromScheduleWakeup(input, result, this.core.now());
@@ -34,6 +36,7 @@ export class ClaudeWake {
 
   /** At the end of a turn: a usage limit to wait for, or a loop that has ended (its wakeup fired and was not renewed). */
   afterTurn(sessionId: Id, live: Live): void {
+    if (!isCurrentLive(this.core, sessionId, live)) return;
     const wake = this.core.store.getSession(sessionId)?.wake ?? null;
     const now = this.core.now();
     if (live.stopLoopAtEnd) {
@@ -67,6 +70,7 @@ export class ClaudeWake {
 
   /** A turn starts: a usage limit it was waiting for is over (whoever started it: the CLI, Studio or the person). */
   onTurnStart(sessionId: Id, live: Live, by: "cli" | "person"): void {
+    if (!isCurrentLive(this.core, sessionId, live)) return;
     const wake = this.core.store.getSession(sessionId)?.wake;
     live.afterLimit = wake?.limit ? (by === "person" && live.sendingForStudio ? "studio" : by) : null;
     live.sendingForStudio = false;
@@ -90,14 +94,17 @@ export class ClaudeWake {
     if (old) clearTimeout(old);
     this.timers.delete(sessionId);
     const session = this.core.store.getSession(sessionId);
-    if (!session || session.archivedAt || this.shuttingDown) return;
+    if (!session || session.archivedAt || this.shuttingDown || !this.core.isCurrent(sessionId)) return;
     const due = this.due(session);
     if (!due) return;
     // setTimeout holds at most ~24.8 days; a later time is checked again then.
     const delay = Math.min(Math.max(0, due.at - this.core.now().getTime()), 2 ** 31 - 1);
+    const guard: WriteGuard = { generation: session.generation ?? 0, ...(session.activeBindingId ? { bindingId: session.activeBindingId } : {}) };
     const timer = setTimeout(() => {
+      if (this.timers.get(sessionId) !== timer) return;
       this.timers.delete(sessionId);
-      void this.fire(sessionId, due.at);
+      if (!this.core.isCurrent(sessionId, guard)) return;
+      void this.fire(sessionId, due.at, guard);
     }, delay);
     timer.unref?.();
     this.timers.set(sessionId, timer);
@@ -111,9 +118,9 @@ export class ClaudeWake {
   }
 
   /** Studio starts the session's next turn itself: the CLI did not (or its process is gone). */
-  private async fire(sessionId: Id, plannedAt: number): Promise<void> {
+  private async fire(sessionId: Id, plannedAt: number, guard: WriteGuard): Promise<void> {
     const session = this.core.store.getSession(sessionId);
-    if (!session || session.archivedAt || session.writer !== "workbench") return;
+    if (!this.core.isCurrent(sessionId, guard) || !session || session.archivedAt || session.writer !== "workbench") return;
     const due = this.due(session);
     // Changed since (a turn ran, the person stepped in) or not yet: armed again for what holds now.
     if (!due || due.at !== plannedAt) return this.arm(sessionId);
@@ -129,10 +136,12 @@ export class ClaudeWake {
     }
     try {
       await this.core.closing.get(sessionId);
+      if (!this.core.isCurrent(sessionId, guard)) return;
       const live = this.core.ensureLive(this.core.requireSession(sessionId));
       live.sendingForStudio = true;
-      await this.core.sendMessage(sessionId, due.text);
+      await this.core.sendMessage(sessionId, due.text, { guard });
     } catch (err) {
+      if (!this.core.isCurrent(sessionId, guard)) return;
       this.core.log(`Studio could not wake ${sessionId}: ${firstLine(err)}`);
       this.core.appendItem(sessionId, { type: "notice", level: "warning", message: `Studio 没能自动继续这条会话：${firstLine(err)}` });
     }
@@ -153,6 +162,14 @@ export class ClaudeWake {
       if (session.wake?.limit) this.set(sessionId, { ...session.wake, limit: { ...session.wake.limit, autoContinue: choice.autoContinue } });
     }
     return this.core.requireSession(sessionId);
+  }
+
+  detach(sessionId: Id): void {
+    const timer = this.timers.get(sessionId);
+    if (timer) clearTimeout(timer);
+    this.timers.delete(sessionId);
+    this.autoContinueChoice.delete(sessionId);
+    this.lastStudioWake.delete(sessionId);
   }
 
   /** Host shutdown: no timers left behind, none armed after. */

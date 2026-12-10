@@ -12,6 +12,8 @@ function setup(permission: string, liveMode?: string) {
   const asked: ApprovalAsk[] = [];
   const added: Array<{ state: string; rules?: unknown }> = [];
   const core = {
+    live: new Map(),
+    isCurrent: () => true,
     requireSession: () => ({ id: "s", options: { permission } }),
     approvalRules: (ask: ApprovalAsk) => (asked.push(ask), [{ id: "pr-1", label: "npm …" }]),
     appendItem: (_: string, item: { state: string; rules?: unknown }) => (added.push(item), { id: `i${added.length}` }),

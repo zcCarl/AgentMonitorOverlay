@@ -31,10 +31,52 @@ export type SendMode = "start" | "steer" | "queue";
 export interface SendOptions {
   by?: MessageSender;
   now?: boolean;
+  /** 模型交接 (M2): wire-only context prepended to the provider prompt; never persisted to user.text. */
+  handoffContext?: string;
+  /** 模型交接 (M2): pre-persisted user item id for echo confirmation without overwriting user.text. */
+  userItemId?: Id;
+  /** 模型交接 (M2): execution generation/binding guard for outgoing turns and late callbacks. */
+  guard?: WriteGuard;
+}
+
+export interface PrepareBindingInput {
+  sessionId: Id;
+  profileId: Id;
+  workspace: Workspace;
+  options: SessionOptions;
+  bindingId: Id;
+  generation: number;
+  resumeRef?: string | null;
+}
+
+export interface PrepareBindingResult {
+  runtimeRef: string | null;
+  namespaceFingerprint?: string | null;
+  contextWindow?: number | null;
+  nativeUsedTokens?: number | null;
+  resumed: boolean;
+}
+
+/** Thrown by prepareBinding only when a prior native ref is missing/corrupt/unresumable (safe to fall back to fresh). Auth/network/quota failures must NOT throw this. */
+export class BindingResumeUnavailableError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "BindingResumeUnavailableError";
+  }
 }
 
 export const PERSON: MessageSender = { kind: "person" };
 export const STUDIO: MessageSender = { kind: "studio" };
+
+/**
+ * 模型交接 (M1-2): where a write comes from. The runtime started for a binding carries the session's generation (or
+ * the binding's id) and hands it to the write helpers; a write from one that has since been replaced is dropped rather
+ * than overwriting the state of the binding that took over.
+ */
+export interface WriteGuard {
+  generation?: number;
+  bindingId?: Id;
+}
 
 export interface RuntimeEvents {
   /** Every change, already persisted (except `item.delta`, which carries the last persisted seq). */
@@ -123,6 +165,10 @@ export interface SessionRuntimeApi {
   refreshMcp?(sessionId: Id): Promise<McpApply>;
   /** Claude: the MCP servers of the session's running process as it reports them now; null when none runs. */
   mcpStatus?(sessionId: Id): Promise<Array<{ name: string; status: string; error?: string; source?: string }> | null>;
+  /** 模型交接 (M2): prepare/resume a native thread on this runtime for an existing logical session without creating a new session row. */
+  prepareBinding?(input: PrepareBindingInput): Promise<PrepareBindingResult>;
+  /** 模型交接 (M2): release this session's handle/timers/wake in the outgoing runtime without deleting its native record or killing shared process pools. */
+  detachSession?(sessionId: Id): Promise<void>;
   on(event: "event", listener: (e: HostEvent) => void): unknown;
   on(event: "log", listener: (line: string) => void): unknown;
 }
@@ -215,6 +261,15 @@ export class RuntimeRouter extends EventEmitter<RuntimeEvents> implements Sessio
 
   startSession(input: Parameters<SessionRuntimeApi["startSession"]>[0]) {
     return this.requireProfileRuntime(input.profileId).startSession(input);
+  }
+  async prepareBinding(input: PrepareBindingInput): Promise<PrepareBindingResult> {
+    const r = this.requireProfileRuntime(input.profileId);
+    if (!r.prepareBinding) return { runtimeRef: input.resumeRef ?? null, resumed: Boolean(input.resumeRef) };
+    return r.prepareBinding(input);
+  }
+  async detachSession(sessionId: Id, runtime?: SessionRuntime): Promise<void> {
+    const r = runtime ? this.byRuntime(runtime) : this.forSession(sessionId);
+    if (r.detachSession) await r.detachSession(sessionId);
   }
   sendMessage(sessionId: Id, text: string, images: readonly Attachment[] = [], options: SendOptions = {}) {
     return this.forSession(sessionId).sendMessage(sessionId, text, images, options);
@@ -479,19 +534,55 @@ export abstract class RuntimeBase extends EventEmitter<RuntimeEvents> {
     return s;
   }
 
+  /**
+   * 代次守卫 (模型交接 M1-2): whether a write from `generation`/`bindingId` may still land. A caller that passes
+   * neither — which is every runtime and every call today — is always current: the generations are optional, and a
+   * session that has never had one accepts any write. A stale one is dropped instead of written, and the line names
+   * the generation or binding the session is on, so a handoff that raced a running turn shows up in host.log.
+   */
+  protected isCurrentGeneration(sessionId: Id, generation?: number, bindingId?: Id): boolean {
+    if (generation === undefined && bindingId === undefined) return true;
+    let s: Session | undefined;
+    try {
+      s = this.store.getSession(sessionId);
+    } catch {
+      // A timer (stop grace, wake) firing after Host shutdown / store close cannot write anyway.
+      return false;
+    }
+    if (!s) {
+      this.emit("log", `${sessionId}: dropped a write, the session is gone`);
+      return false;
+    }
+    if (generation !== undefined && s.generation !== undefined && generation !== s.generation) {
+      this.emit("log", `${sessionId}: dropped a write of generation ${generation}; the session is generation ${s.generation}`);
+      return false;
+    }
+    if (bindingId !== undefined && s.activeBindingId !== undefined && bindingId !== s.activeBindingId) {
+      this.emit("log", `${sessionId}: dropped a write of binding ${bindingId}; the session is on binding ${s.activeBindingId}`);
+      return false;
+    }
+    return true;
+  }
+
   protected createSession(input: NewSessionInput): Session {
     const s = this.store.createSession({ ...input, runtime: this.runtimeName, status: "idle", writer: "workbench" });
     this.publish({ type: "session.upserted", session: s });
     return s;
   }
 
-  protected updateSession(id: Id, patch: Parameters<Store["updateSession"]>[1]): Session {
+  /**
+   * `guard` (M1-2): when it says the caller was replaced, nothing is written and the session as it is now comes back,
+   * so the caller carries on from the truth instead of from its own patch.
+   */
+  protected updateSession(id: Id, patch: Parameters<Store["updateSession"]>[1], guard?: WriteGuard): Session {
+    if (guard && !this.isCurrentGeneration(id, guard.generation, guard.bindingId)) return this.requireSession(id);
     const s = this.store.updateSession(id, patch);
     this.publish({ type: "session.upserted", session: s });
     return s;
   }
 
-  protected setStatus(id: Id, status: SessionStatus): void {
+  protected setStatus(id: Id, status: SessionStatus, guard?: WriteGuard): void {
+    if (guard && !this.isCurrentGeneration(id, guard.generation, guard.bindingId)) return;
     const s = this.store.getSession(id);
     if (s && s.status !== status) this.updateSession(id, { status });
   }

@@ -1,10 +1,9 @@
 import { resolve } from "node:path";
-import { LATEST_ITEMS, REPORT_WHEN, type ReportWhen, sessionLatest, type SessionLatest, experimentalEnabled, inTurn, isCommon, type ModelOption, type SubsessionNote, type SubsessionSetup, type Workspace, asyncAnswerText, composeAnnotationRefs, composeRoleUpdate, formContent, type Attachment, type SessionOptions, type ProfileChoices, type ApprovalDecision, type ForkRequest, type ForkTurn, type Id, type Session, type SessionItem } from "@amo-studio/protocol";
+import { LATEST_ITEMS, REPORT_WHEN, type ReportWhen, sessionLatest, type SessionLatest, experimentalEnabled, inTurn, isCommon, type ModelOption, type PendingHandoff, type SubsessionNote, type SubsessionSetup, type Workspace, asyncAnswerText, composeAnnotationRefs, composeRoleUpdate, formContent, type Attachment, type SessionOptions, type ProfileChoices, type ApprovalDecision, type ForkTurn, type Id, type Session, type SessionItem } from "@amo-studio/protocol";
 import type { SendMode, SendOptions } from "../../runtime/runtime.js";
-import { notPurging } from "../../core/purging.js";
 import { HostError, isRemoteCopy, optionValue, boundedText } from "../../core/shared.js";
 import { FOR_PERSON_KEY, REPORT_PERSON_KEY, REPORT_WHEN_KEY } from "../../core/shared.js";
-import { readSquads, personTyped, memberOfLead } from "../../core/squads.js";
+import { readSquads, memberOfLead } from "../../core/squads.js";
 import { startedPeer } from "../../core/owner.js";
 import type { Store } from "../../store/store.js";
 import { questionReply } from "./question-reply.js";
@@ -20,11 +19,11 @@ import { coworkHint } from "../../core/cowork.js";
 import { fillDefaults, readModelPrefs } from "../../core/model-prefs.js";
 import { SessionInbox } from "./inbox.js";
 import { readSetups, rememberSetups } from "./setups.js";
-import { forkTurns, itemsThrough } from "./fork.js";
-import { newId, type SessionItemInput } from "../../store/store.js";
+import { HandoffOrchestrator, isSlashMessage } from "./handoff-orchestrator.js";
+import { SessionForks, forkContextKey } from "./fork.js";
 
 /** Options with some changed (model, effort, permission: a value, or null / "" back to the default; fast: a boolean or null). */
-function patchOptions(base: SessionOptions, patch: unknown): SessionOptions {
+export function patchOptions(base: SessionOptions, patch: unknown): SessionOptions {
   const p = patch && typeof patch === "object" ? (patch as Record<string, unknown>) : {};
   const next: SessionOptions = { ...base };
   for (const key of ["model", "effort", "permission"] as const) {
@@ -41,6 +40,44 @@ function patchOptions(base: SessionOptions, patch: unknown): SessionOptions {
   return next;
 }
 
+/**
+ * 预选交接 (模型交接 M1-4): what a handoff to another channel may carry. The target CLI owns its list, so a model it
+ * does not offer, an effort that model does not take and a Fast tier it lacks are dropped rather than handed over —
+ * refused later, at the switch, they would leave a session that cannot start. Without a list to check against (the
+ * CLI could not be asked) the person's words are kept as they are. MCP servers are not carried: they belong to the
+ * target runtime and are chosen when the handoff runs.
+ */
+function handoffOptions(input: unknown, choices: ProfileChoices | null): SessionOptions {
+  const asked = input && typeof input === "object" ? (input as Record<string, unknown>) : {};
+  const out: SessionOptions = {};
+  const models = choices?.models ?? [];
+  const wanted = typeof asked.model === "string" && asked.model ? asked.model : undefined;
+  const model = wanted && models.length ? models.find((m) => m.id === wanted) : undefined;
+  if (wanted && !models.length) out.model = wanted;
+  else if (model) out.model = model.id;
+  const runs = model ?? models.find((m) => m.isDefault) ?? models[0];
+  const wantedEffort = typeof asked.effort === "string" ? asked.effort : "";
+  if (wantedEffort) {
+    const effort = models.length ? runs?.efforts.find((e) => e.toLowerCase() === wantedEffort.toLowerCase()) : wantedEffort;
+    if (effort) out.effort = effort;
+  }
+  const wantedPermission = typeof asked.permission === "string" ? asked.permission : "";
+  if (wantedPermission) {
+    const fits = !choices || !choices.permissions.length || choices.permissions.some((p) => p.id === wantedPermission && !p.unavailable);
+    if (fits) out.permission = wantedPermission;
+  }
+  if (typeof asked.fast === "boolean" && (!models.length || runs?.fast)) out.fast = asked.fast;
+  return out;
+}
+
+/** The sessions a handoff cannot take, refused with what to do about it (模型交接 M1-4). */
+function refuseHandoff(s: Session): void {
+  if (s.archivedAt || s.writer === "archived") throw new HostError("read_only", "这个会话已归档，不能预选交接：先恢复它。");
+  if (s.runtime === "remote") throw new HostError("read_only", "这是另一台电脑上的远程会话副本，交接在那台电脑上做：这里不能预选。");
+  if (s.kind === "sub") throw new HostError("bad_request", "子 agent 不能交接：在它的主会话里预选。");
+  if (s.writer !== "workbench") throw new HostError("conflict", "这个会话在终端里接管着（在终端打开）：先在 Studio 收回它，再预选交接。");
+}
+
 /** Most images one message can carry. */
 const MAX_MESSAGE_IMAGES = 10;
 /** A message from the person still on its way after this long is written to host.log (sendMessage). */
@@ -50,23 +87,74 @@ const busy = (s: Session) => inTurn(s.status);
 
 /** Sessions: conversation, approvals, branches, archive, names and options, terminals. */
 export class SessionsFeature extends SessionTerminals {
+  readonly handoffEngine = new HandoffOrchestrator(this.host);
   /** Messages from agents and from Studio: held until the session is free (inbox.ts). */
   readonly inbox = new SessionInbox(this.host, this);
+  private readonly branches = new SessionForks(this.host, this.lock);
 
   /** Renames a session in its own runtime (the stored title follows the runtime's name). */
   renameSession(sessionId: Id, titleIn: unknown): Promise<Session> {
-    const s = this.requireSession(sessionId);
-    if (s.archivedAt) throw new HostError("read_only", "archived sessions cannot be renamed");
-    const title = boundedText(titleIn, "title", 100);
-    return this.wrap(() => this.runtime.rename(sessionId, title));
+    return this.lock.withLock(sessionId, async () => {
+      const s = this.requireSession(sessionId);
+      if (s.archivedAt) throw new HostError("read_only", "archived sessions cannot be renamed");
+      const title = boundedText(titleIn, "title", 100);
+      return this.wrap(() => this.runtime.rename(sessionId, title));
+    });
   }
 
   /** Changes some of the session's options; null (or "") clears one back to the profile's default. */
   updateSessionOptions(sessionId: Id, patch: unknown): Promise<Session> {
-    const s = this.store.getSession(sessionId);
-    if (!s) throw new HostError("not_found", `session ${sessionId} not found`);
+    return this.lock.withLock(sessionId, () => this.writeOptions(sessionId, patch));
+  }
+
+  /**
+   * 改选项，会话的锁已拿着（updateSessionOptions，以及同渠道预选交接）。改当前渠道的选项也就放弃了挂起的交接：
+   * 那套选项是给目标渠道的，人已经在这条会话上重新选了。
+   */
+  private async writeOptions(sessionId: Id, patch: unknown): Promise<Session> {
+    const s = this.requireSession(sessionId);
     const next = patchOptions(s.options, patch);
-    return this.wrap(() => this.runtime.setOptions(sessionId, next));
+    const updated = await this.wrap(() => this.runtime.setOptions(sessionId, next));
+    return this.clearPending(updated);
+  }
+
+  /**
+   * 预选交接 (模型交接 M1-4): the channel this session goes to at its next handoff, chosen while it is busy. The
+   * running turn and the current runtime are not touched — the switch happens when the handoff itself runs — so a
+   * session mid-turn may be preselected. The states a handoff could never take are refused now rather than at the
+   * switch (a remote copy, a subagent, an archived session, one a terminal holds).
+   */
+  setPendingHandoff(sessionId: Id, body: unknown): Promise<Session> {
+    return this.lock.withLock(sessionId, async () => {
+      const s = this.requireSession(sessionId);
+      refuseHandoff(s);
+      const b = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
+      const profileId = b.profileId;
+      if (typeof profileId !== "string" || !profileId) throw new HostError("bad_request", "profileId 是必填的：要交给哪个模型");
+      const target = this.profiles.find((p) => p.id === profileId);
+      if (!target) throw new HostError("bad_request", `没有模型渠道 ${profileId}：先选一个存在的渠道`);
+      if (target.unavailable) throw new HostError("conflict", `「${target.label}」现在用不了：${target.unavailable}`);
+      // 已经在目标渠道上：不挂预选；给了选项就按这个渠道改，旧的预选随之作废。
+      if (target.id === s.profileId) return b.options !== undefined && b.options !== null ? this.writeOptions(sessionId, b.options) : this.clearPending(s);
+      const choices = b.options === undefined || b.options === null ? null : await this.f.config.choices(target.id).catch(() => null);
+      const pending: PendingHandoff = { profileId: target.id, runtime: target.runtime, options: handoffOptions(b.options, choices), requestedAt: new Date().toISOString() };
+      const next = this.store.updateSession(sessionId, { pendingHandoff: pending });
+      this.publish({ type: "session.upserted", session: next });
+      return next;
+    });
+  }
+
+  /** 取消预选交接: the session stays on its channel; nothing else of it changes. */
+  clearPendingHandoff(sessionId: Id): Promise<Session> {
+    return this.lock.withLock(sessionId, async () => this.clearPending(this.requireSession(sessionId)));
+  }
+
+  /** The lock is held: drops the pending handoff, if any, and tells the windows. */
+  private clearPending(s: Session): Session {
+    if (!s.pendingHandoff) return s;
+    const next = this.store.updateSession(s.id, { pendingHandoff: null });
+    this.publish({ type: "session.upserted", session: next });
+    return next;
   }
 
   /** `tail`: only the last that many (0: all), and the questions and approvals still waiting from before them. */
@@ -97,14 +185,20 @@ export class SessionsFeature extends SessionTerminals {
    * canvas, became a 主控…), a short note of what changed goes last (composeRoleUpdate).
    */
   async sendMessage(sessionId: Id, text: string, attachments: readonly Id[] = [], annotations: readonly Id[] = [], options: SendOptions = {}): Promise<{ mode: SendMode }> {
+    return this.lock.withLock(sessionId, () => this.sendMessageLocked(sessionId, text, attachments, annotations, options));
+  }
+
+  private async sendMessageLocked(sessionId: Id, text: string, attachments: readonly Id[] = [], annotations: readonly Id[] = [], options: SendOptions = {}): Promise<{ mode: SendMode }> {
     const session = this.requireSession(sessionId);
     const referenced = annotations.length ? this.f.review.referencedAnnotations(sessionId, annotations) : null;
     if (referenced) {
-      const result = await this.sendMessage(sessionId, composeAnnotationRefs(text ?? "", referenced.refs), attachments, [], options);
+      const result = await this.sendMessageLocked(sessionId, composeAnnotationRefs(text ?? "", referenced.refs), attachments, [], options);
       referenced.markSent();
       return result;
     }
-    const images = this.images(attachments, session.runtime === "antigravity" || session.runtime === "remote");
+    const switching = !!session.pendingHandoff && !isSlashMessage(text ?? "");
+    const targetRuntime = switching ? this.requireProfile(session.pendingHandoff!.profileId).runtime : session.runtime;
+    const images = this.images(attachments, targetRuntime === "antigravity" || targetRuntime === "remote");
     if (!text?.trim() && !images.length) throw new HostError("bad_request", "text is required");
     const role = this.roleUpdate(sessionId);
     // 脉络会话 (2026-11-15): its AI is asked to title its rounds, once after it was turned on and after each compaction.
@@ -140,7 +234,14 @@ export class SessionsFeature extends SessionTerminals {
     slow.unref?.();
     let result: { mode: SendMode };
     try {
-      result = await this.wrap(() => this.runtime.sendMessage(sessionId, composeRoleUpdate(text ?? "", update.lines), images, options));
+      const composed = composeRoleUpdate(text ?? "", update.lines);
+      if (switching) result = await this.wrap(() => this.handoffEngine.send(session, composed, images, options, text));
+      else {
+        if (!isSlashMessage(text ?? "")) await this.handoffEngine.recordModelSwitch(session);
+        const replay = !isSlashMessage(text ?? "") ? this.store.getKv(forkContextKey(sessionId))?.value : undefined;
+        result = await this.wrap(() => this.runtime.sendMessage(sessionId, composed, images, { ...options, ...(replay ? { handoffContext: replay } : {}) }));
+        if (replay) this.store.deleteKv(forkContextKey(sessionId));
+      }
     } catch (err) {
       this.log(`${sessionId} (${runtime}): a message from the person failed after ${Date.now() - started} ms: ${err instanceof Error ? err.message : String(err)}`);
       throw err;
@@ -156,19 +257,28 @@ export class SessionsFeature extends SessionTerminals {
 
   /** 立即发送 (2026-11-02): a message still waiting is read by the model now (see SessionRuntimeApi.sendNow). */
   async sendNow(sessionId: Id, itemId: Id): Promise<void> {
+    return this.lock.withLock(sessionId, () => this.sendNowLocked(sessionId, itemId));
+  }
+
+  private async sendNowLocked(sessionId: Id, itemId: Id): Promise<void> {
     const s = this.requireSession(sessionId);
     const item = this.store.getItem(itemId);
     // One held in the inbox (2026-11-04): it goes now, and the running turn gives way to it. A copy's held row is held
     // in A's inbox (2026-11-12): A's sendNow does that there, as for a waiting one.
-    if (s.runtime !== "remote" && item?.type === "user" && item.sessionId === sessionId && item.delivery === "held") return this.inbox.sendNow(sessionId, itemId);
+    if (s.runtime !== "remote" && item?.type === "user" && item.sessionId === sessionId && item.delivery === "held") { await this.resendLocked(sessionId, itemId, { now: true }); return; }
     const rt = this.runtime;
     if (!rt.sendNow) throw new HostError("bad_request", "this Host cannot send a waiting message now");
     await this.wrap(() => rt.sendNow!(sessionId, itemId));
   }
 
   /** 重新发送 a message its process never read, with the pictures it had (those still kept here). */
-  async resend(sessionId: Id, itemId: Id): Promise<{ mode: SendMode }> {
-    this.requireSession(sessionId);
+  async resend(sessionId: Id, itemId: Id, options: SendOptions = {}): Promise<{ mode: SendMode }> {
+    return this.lock.withLock(sessionId, () => this.resendLocked(sessionId, itemId, options));
+  }
+
+  /** Called by inbox only while holding this.lock; never reacquire the non-reentrant lock here. */
+  async resendLocked(sessionId: Id, itemId: Id, options: SendOptions = {}): Promise<{ mode: SendMode }> {
+    const session = this.requireSession(sessionId);
     const item = this.store.getItem(itemId);
     if (item?.type !== "user" || item.sessionId !== sessionId) throw new HostError("not_found", `message ${itemId} not found`);
     const images = (item.images ?? []).flatMap((i) => {
@@ -180,8 +290,15 @@ export class SessionsFeature extends SessionTerminals {
       }
     });
     const rt = this.runtime;
+    const retried = await this.wrap(() => this.handoffEngine.retry(session, itemId, images, options));
+    if (retried) return retried;
+    if (session.pendingHandoff && !isSlashMessage(item.text)) return this.sendMessageLocked(sessionId, item.text, (item.images ?? []).flatMap((i) => i.id ? [i.id] : []), [], { ...options, userItemId: itemId });
     if (!rt.resend) throw new HostError("bad_request", "this Host cannot send a message again");
-    return this.wrap(() => rt.resend!(sessionId, itemId, images));
+    await this.handoffEngine.recordModelSwitch(session);
+    const replay = this.store.getKv(forkContextKey(sessionId))?.value;
+    const result = await this.wrap(() => rt.resend!(sessionId, itemId, images, { ...options, ...(replay ? { handoffContext: replay } : {}) }));
+    if (replay) this.store.deleteKv(forkContextKey(sessionId));
+    return result;
   }
 
   /** The uploaded images a message carries, checked: known ids, at most MAX_MESSAGE_IMAGES. */
@@ -225,6 +342,10 @@ export class SessionsFeature extends SessionTerminals {
 
   /** 停止, the person's (here or from another device): the inbox holds what comes until they write again (2026-11-04, the user). */
   async interrupt(sessionId: Id): Promise<void> {
+    return this.lock.withLock(sessionId, () => this.interruptLocked(sessionId));
+  }
+
+  private async interruptLocked(sessionId: Id): Promise<void> {
     this.requireSession(sessionId);
     this.inbox.pause(sessionId);
     const resumeShell = this.f.fastShell.pause(sessionId);
@@ -237,6 +358,10 @@ export class SessionsFeature extends SessionTerminals {
 
   /** Stage 15: `{ stopLoop: true }` stops the session's loop; `{ autoContinue }` switches going on after a usage limit. */
   setWakeChoice(sessionId: Id, body: unknown): Promise<Session> {
+    return this.lock.withLock(sessionId, () => this.setWakeChoiceLocked(sessionId, body));
+  }
+
+  private setWakeChoiceLocked(sessionId: Id, body: unknown): Promise<Session> {
     const s = this.requireSession(sessionId);
     if (s.archivedAt) throw new HostError("read_only", "archived sessions have no loop");
     const b = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
@@ -248,67 +373,16 @@ export class SessionsFeature extends SessionTerminals {
     return this.wrap(() => this.runtime.setWakeChoice!(sessionId, choice));
   }
 
-  /** 分支弹窗: the session's turns and which of them can be forked through. */
-  forkTurns(sessionId: Id): ForkTurn[] | Promise<ForkTurn[]> {
-    const s = this.requireSession(sessionId);
-    // A remote task's copy (远程分支, 2026-11-12): the computer it runs on knows its runtime and fork points.
-    if (s.runtime === "remote") return this.f.remote.forkCopyTurns(s.id);
-    return forkTurns(this.store.listItems(s.id), s.runtime).map(({ forkPoint: _point, ...t }) => t);
-  }
-
-  /**
-   * 分支 (2026-11-10, plans/done/session-fork.md): a new session from this one's conversation through a turn (the latest
-   * finished one by default) — under it (`as: "sub"`) or beside it (`peer`), with its own title and the copied options
-   * changed as asked. It starts with the conversation's items up to there, as the model remembers it.
-   */
-  async fork(sessionId: Id, body: unknown = {}): Promise<Session> {
-    const s = this.requireSession(sessionId);
-    if (s.archivedAt) throw new HostError("read_only", "archived sessions cannot be forked");
-    // 远程分支 (2026-11-12): a copy's branch is made where the task runs; its copy comes back here (RemoteCopies.fork).
-    if (s.runtime === "remote") return this.f.remote.forkCopy(s.id, (body && typeof body === "object" ? body : {}) as ForkRequest);
-    if (s.runtime === "dsh") throw new HostError("bad_request", "DeepSeek 会话不能分支：DSH 不支持");
-    const b = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
-    const profileId = typeof b.profileId === "string" && b.profileId ? b.profileId : undefined;
-    if (profileId && this.requireProfile(profileId).runtime !== s.runtime) throw new HostError("bad_request", "分支只能用同一个渠道的模型");
-    if (b.as !== undefined && b.as !== "sub" && b.as !== "peer") throw new HostError("bad_request", "as 要写 sub（子会话）或 peer（平级会话）");
-    const items = this.store.listItems(s.id);
-    const turns = forkTurns(items, s.runtime);
-    const pick = typeof b.turnId === "string" && b.turnId ? turns.find((t) => t.turnId === b.turnId) : [...turns].reverse().find((t) => t.state !== "running");
-    if (b.turnId && !pick) throw new HostError("not_found", "这个会话里没有这一轮");
-    if (pick && !pick.forkable) throw new HostError("bad_request", pick.why ?? "这一轮不能分支");
-    const title = b.title === undefined || b.title === null || b.title === "" ? `${s.title || "会话"} · ${pick ? `第 ${pick.n} 轮分支` : "分支"}` : boundedText(b.title, "title", 100);
-    const asked = b.options && typeof b.options === "object" ? (b.options as Record<string, unknown>) : {};
-    const options = patchOptions(s.options, asked);
-    const mcp = this.f.mcp.chooseFor(s.workspaceId, s.taskId, s.runtime, asked.mcp, s.options.mcp ?? {});
-    if (mcp) options.mcp = mcp;
-    const through = pick ? { turnId: pick.turnId, ...(s.runtime === "claude" && pick.forkPoint ? { forkPoint: pick.forkPoint } : {}) } : undefined;
-    const child = await this.wrap(() => this.runtime.fork(s.id, { ...(profileId ? { profileId } : {}), ...(through ? { through } : {}), title, peer: b.as === "peer", options }));
-    // Its conversation in Studio: what the model remembers (the copied transcript or thread), ending where it was cut.
-    // Told as they go in: the list may have read the new session already.
-    const add = (input: SessionItemInput) => this.publish({ type: "item.appended", item: this.store.appendItem(input) });
-    for (const it of itemsThrough(items, pick?.turnId)) {
-      const { seq: _seq, ...rest } = it;
-      add({ ...rest, id: newId("i"), sessionId: child.id } as SessionItemInput);
-    }
-    const from = s.title || "会话";
-    add({ type: "notice", level: "info", message: pick ? `从「${from}」第 ${pick.n} 轮分出：上面是原会话到这一轮为止的对话，原会话不受影响。` : `从「${from}」分出，原会话不受影响。`, id: newId("i"), sessionId: child.id, createdAt: new Date().toISOString() } as SessionItemInput);
-    const session = pick ? this.store.setSessionForkOf(child.id, { sessionId: s.id, turn: pick.n }) : this.store.getSession(child.id)!;
-    this.publish({ type: "session.upserted", session });
-    return session;
-  }
-
-  async archive(sessionId: Id): Promise<Session[]> {
-    this.requireSession(sessionId);
-    return this.wrap(() => this.runtime.archive(sessionId));
-  }
-
-  async unarchive(sessionId: Id): Promise<Session[]> {
-    this.requireSession(sessionId);
-    notPurging(this.store, sessionId);
-    return this.wrap(() => this.runtime.unarchive(sessionId));
-  }
+  forkTurns(sessionId: Id): ForkTurn[] | Promise<ForkTurn[]> { return this.branches.forkTurns(sessionId); }
+  async fork(sessionId: Id, body: unknown = {}): Promise<Session> { return this.branches.fork(sessionId, body); }
+  archive(sessionId: Id): Promise<Session[]> { return this.branches.archive(sessionId); }
+  unarchive(sessionId: Id): Promise<Session[]> { return this.branches.unarchive(sessionId); }
 
   async respondApproval(sessionId: Id, approvalId: string, decision: ApprovalDecision): Promise<void> {
+    return this.lock.withLock(sessionId, () => this.respondApprovalLocked(sessionId, approvalId, decision));
+  }
+
+  private async respondApprovalLocked(sessionId: Id, approvalId: string, decision: ApprovalDecision): Promise<void> {
     const session = this.requireSession(sessionId);
     const native = (session.runtime === "antigravity" || session.runtime === "remote") && !!decision && typeof decision === "object" && typeof decision.optionId === "string" && decision.optionId.length > 0 && decision.optionId.length <= 512;
     if (decision !== "accept" && decision !== "decline" && !native) throw new HostError("bad_request", "无效的审批选项");
@@ -320,6 +394,10 @@ export class SessionsFeature extends SessionTerminals {
    * before the runtime sends it on.
    */
   async answerQuestion(sessionId: Id, itemId: Id, body: unknown): Promise<void> {
+    return this.lock.withLock(sessionId, () => this.answerQuestionLocked(sessionId, itemId, body));
+  }
+
+  private async answerQuestionLocked(sessionId: Id, itemId: Id, body: unknown): Promise<void> {
     this.requireSession(sessionId);
     const item = this.store.getItem(itemId);
     if (!item || item.sessionId !== sessionId || item.type !== "question") throw new HostError("not_found", `question ${itemId} not found`);
@@ -343,7 +421,7 @@ export class SessionsFeature extends SessionTerminals {
     await this.wrap(() => this.runtime.answerQuestion(sessionId, itemId, reply), "conflict");
     referenced?.markSent();
     // Codex's async questions: the answer is the person's next message (the turn did not wait for it).
-    if (item.source === "codex-async" && reply.action === "answer") await this.sendMessage(sessionId, asyncAnswerText(item.questions ?? [], reply.answers));
+    if (item.source === "codex-async" && reply.action === "answer") await this.sendMessageLocked(sessionId, asyncAnswerText(item.questions ?? [], reply.answers));
   }
 
   /**
@@ -464,7 +542,7 @@ export class SessionsFeature extends SessionTerminals {
     this.publish({ type: "session.upserted", session });
     const named = title ? await this.renameSession(session.id, title).catch(() => session) : session;
     // A quick turn may have ended before the session was marked.
-    if (report) this.checkReport(this.requireSession(named.id));
+    if (report) this.inbox.checkReport(this.requireSession(named.id));
     return named;
   }
 
@@ -680,111 +758,21 @@ export class SessionsFeature extends SessionTerminals {
    * has not ended. Which turn was told last is kept, so a restart neither repeats nor loses one.
    */
   watchReports(): void {
+    this.recoverPendingHandoffs();
     this.host.on("event", (e) => {
       if (e.type !== "session.upserted") return;
-      if (e.session.reportTo) this.checkReport(e.session);
+      if (e.session.reportTo) this.inbox.checkReport(e.session);
     });
     // The inbox (session_send's messages among them) after the reports: the caller hears of the turn first.
     this.inbox.watch();
   }
 
-  /**
-   * What the person said to it directly since it last woke its caller (R3-4 第二批 a: the AMO 维护 领队 stopped a 队员 that
-   * was following the person's own words, which it had not seen). Its own messages: a user item with no origin (not
-   * another session's, not a report), not its first message (its starter's). The newest few, each on one line. By the
-   * items' order (seq), not their times: a runtime may store a message after its turn.
-   */
-  personSince(s: Session): string {
-    const key = REPORT_PERSON_KEY + s.id;
-    const marked = this.store.getKv(key)?.value;
-    const after = marked !== undefined ? Number(marked) || 0 : this.personToldBefore(s);
-    const users = this.store.findItems(s.id, "user", {}, { after });
-    const first = this.store.findItems(s.id, "user", {}, { limit: 1 })[0]?.id;
-    const last = users.at(-1);
-    if (last) this.store.setKv(key, String(last.seq));
-    const said = users.flatMap((u) => {
-      const text = u.id !== first ? personTyped(u) : null;
-      return text ? [{ createdAt: u.createdAt, text }] : [];
-    });
-    if (!said.length) return "";
-    const shown = said.slice(-PERSON_SHOWN);
-    const when = (iso: string) => {
-      const d = new Date(iso);
-      return `${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-    };
-    const line = (t: string) => {
-      const one = t.trim().replace(/\s*\n\s*/g, " / ");
-      return one.length > PERSON_LINE_MAX ? `${one.slice(0, PERSON_LINE_MAX)}…` : one;
-    };
-    return [
-      "",
-      "",
-      `【这段时间人直接对它说过的话（${said.length} 条）：它照这些做的，不算越权】`,
-      ...(said.length > shown.length ? [`（前面还有 ${said.length - shown.length} 条，见它的对话）`] : []),
-      ...shown.map((u) => `- ${when(u.createdAt)}：${line(u.text)}`),
-    ].join("\n");
-  }
+  recoverPendingHandoffs(): void { this.handoffEngine.recoverPendingHandoffs(); }
 
-  /**
-   * Where personSince starts for a session with no mark yet: after its last report to its caller, or from its start when
-   * it never reported. R3-22 (2026-12-05): the mark came with R3-4 第二批, and the first report of a session started
-   * before then carried every word since its start — the AMO 维护 领队 got 「12-03 21:07：先修 main.ts:613…」 with a report
-   * of 12-04, said a day before, long dealt with. By the times here: a report has no item of the session to count by.
-   */
-  private personToldBefore(s: Session): number {
-    const last = this.store
-      .listMail({ sessionId: s.reportTo! })
-      .filter((m) => m.fromSessionId === s.id && m.to.kind === "session" && m.to.sessionId === s.reportTo)
-      .at(-1);
-    if (!last) return 0;
-    return this.store.findItems(s.id, "user").filter((u) => u.createdAt <= last.createdAt).at(-1)?.seq ?? 0;
-  }
-
-  reportWhen(sessionId: Id): ReportWhen {
-    return reportWhenFor(this.store, sessionId);
-  }
-
-  reportHandoff(sessionId: Id, summary: string, stuck: boolean): boolean {
-    const s = this.store.getSession(sessionId);
-    if (!s?.reportTo || s.archivedAt || isRemoteCopy(s) || (!stuck && this.reportWhen(s.id) !== "handoff")) return false;
-    const text = `【你开的会话「${s.title || "未命名会话"}」（${s.id}）${stuck ? "卡住了" : "交接了"}】\n${summary}${memberOfLead(this.store, s.id, s.reportTo) ? this.personSince(s) : ""}`;
-    this.inbox.put(s.reportTo, text, { kind: "report", from: s.title || "未命名会话", sessionId: s.id, state: stuck ? "failed" : "done" }).catch(() => undefined);
-    return true;
-  }
-
-  private checkReport(s: Session): void {
-    // A copy of a remote session (远程 step 2) is reported where it runs, never again from here.
-    if (isRemoteCopy(s)) return;
-    if (!s.reportTo || s.archivedAt || !(s.status === "idle" || s.status === "completed" || s.status === "interrupted" || s.status === "error")) return;
-    const [turn] = this.store.findItems(s.id, "turn", {}, { newest: true, limit: 1 });
-    if (!turn || turn.type !== "turn" || turn.state === "running") return;
-    if (reportWhenFor(this.store, s.id) === "handoff" && turn.state !== "failed" && turn.state !== "interrupted" && !s.wake?.limit) return;
-    const key = `report-turn:${s.id}`;
-    if (this.store.getKv(key)?.value === turn.id) return;
-    this.store.setKv(key, turn.id);
-    const to = s.reportTo;
-    const name = `「${s.title || "未命名会话"}」（${s.id}）`;
-    let text: string;
-    if (turn.state === "interrupted") text = `【你开的会话${name}被人停下了，还没有结论】它接着做完后，结果会再转给你。`;
-    else if (turn.state === "failed") text = `【你开的会话${name}出错停下了】\n${turn.error ?? "（没有错误信息）"}`;
-    else {
-      const mailed = this.store.listMail({ sessionId: to }).some((m) => m.fromSessionId === s.id && m.createdAt >= turn.startedAt);
-      const [last] = this.store.findItems(s.id, "agent", {}, { newest: true, limit: 1 });
-      const reply = last && last.type === "agent" && last.createdAt >= turn.startedAt ? last.markdown.trim() : "";
-      const excerpt = reply.length > REPORT_MAX ? `${reply.slice(0, REPORT_MAX)}…（后面省略；完整的用 session_tree 或打开会话看）` : reply;
-      text = mailed ? `【你开的会话${name}这一轮做完了，它已经用留言把结果发给你】` : `【你开的会话${name}这一轮做完了】\n${excerpt || "（它没有回复文字）"}`;
-    }
-    // Into the caller's inbox (2026-11-04): it goes in once the caller is free, rather than into its running turn.
-    if (memberOfLead(this.store, s.id, to)) text += this.personSince(s);
-    this.inbox.put(to, text, { kind: "report", from: s.title || "未命名会话", sessionId: s.id, state: turn.state === "interrupted" ? "stopped" : turn.state === "failed" ? "failed" : "done" }).catch(() => {
-      // The caller is gone or archived: it can still read it as mail.
-      try {
-        this.f.collab.sendMail(s.id, { kind: "session", sessionId: to }, text);
-      } catch {
-        // Nowhere to report to.
-      }
-    });
-  }
+  personSince(s: Session): string { return this.inbox.personSince(s); }
+  checkReport(s: Session): void { this.inbox.checkReport(s); }
+  reportWhen(sessionId: Id): ReportWhen { return reportWhenFor(this.store, sessionId); }
+  reportHandoff(sessionId: Id, summary: string, stuck: boolean): boolean { return this.inbox.reportHandoff(sessionId, summary, stuck); }
 }
 
 /**
@@ -795,9 +783,6 @@ export function personToldFromNow(store: Pick<Store, "findItems" | "setKv">, ses
   const [last] = store.findItems(sessionId, "user", {}, { newest: true, limit: 1 });
   if (last) store.setKv(REPORT_PERSON_KEY + sessionId, String(last.seq));
 }
-/** How many of them, and how much of each, a report carries. */
-const PERSON_SHOWN = 8;
-const PERSON_LINE_MAX = 600;
 
 /** The session that opened this one for the person (session_start forPerson), which then has no startedBy. */
 export const openedForPersonBy = (store: { getKv(key: string): { value: string } | undefined }, sessionId: Id): Id | null => store.getKv(FOR_PERSON_KEY + sessionId)?.value || null;
@@ -813,6 +798,3 @@ export function reportWhenOf(v: unknown): ReportWhen | null {
   if (!w) throw new HostError("bad_request", `report must be true, false or one of: ${REPORT_WHEN.join(", ")}`);
   return w;
 }
-
-/** How much of the new session's reply a report carries. */
-const REPORT_MAX = 4000;

@@ -203,6 +203,9 @@ export interface Session {
   forkOf?: { sessionId: Id; turn: number };
   runtime: SessionRuntime;
   profileId: Id;
+  activeBindingId?: Id;
+  generation?: number;
+  pendingHandoff?: PendingHandoff | null;
   /** A task session runs in its task's workspace; a topic session in any of the topic's projects or the common space. */
   workspaceId: Id;
   title: string;
@@ -229,6 +232,49 @@ export interface Session {
    * Absent: never moved — after the ranked ones, by createdAt, so a new session goes to the end as before.
    */
   rank?: number;
+}
+
+export interface PendingHandoff {
+  profileId: Id;
+  runtime: SessionRuntime;
+  options: SessionOptions;
+  requestedAt: Timestamp;
+}
+
+export type SessionBindingStatus = "active" | "detached" | "superseded" | "closed";
+export interface SessionBinding {
+  bindingId: Id;
+  sessionId: Id;
+  profileId: Id;
+  runtime: SessionRuntime;
+  runtimeRef: string | null;
+  generation: number;
+  namespaceFingerprint: string | null;
+  status: SessionBindingStatus;
+  scannedSeq: number;
+  coveredItemVersions: Record<Id, string>;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
+export type SessionHandoffPhase = "prepared" | "submitted" | "accepted" | "uncertain" | "failed" | "superseded";
+export interface SessionHandoff {
+  handoffId: Id;
+  requestId: Id;
+  sessionId: Id;
+  sourceBindingId: Id | null;
+  targetBindingId: Id | null;
+  generation: number;
+  inputItemId: Id | null;
+  strategy: "full" | "delta";
+  deliveryMode: "inline" | "native";
+  phase: SessionHandoffPhase;
+  includedItemIds: Id[];
+  omittedItemIds: Id[];
+  payloadHash: string | null;
+  error: string | null;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
 }
 
 /** The statuses a session is in once a turn has ended. */
@@ -511,7 +557,9 @@ export type SessionItem =
    * `forkPoint` (Claude, 2026-11-10): the uuid of the turn's last transcript message, to fork the session through this
    * turn (forkSession's upToMessageId). Turns from before it have none: only the latest of them can be forked.
    */
-  | (ItemBase & { type: "turn"; turnId: string; state: TurnState; startedAt: Timestamp; endedAt?: Timestamp; usage?: TurnUsage; decode?: TurnDecode; error?: string; retry?: TurnRetry; forkPoint?: string })
+  | (ItemBase & { type: "turn"; turnId: string; state: TurnState; startedAt: Timestamp; endedAt?: Timestamp; usage?: TurnUsage; decode?: TurnDecode; error?: string; retry?: TurnRetry; forkPoint?: string; bindingId?: Id; profileId?: Id; runtime?: SessionRuntime; model?: string; effort?: string })
+  | (ItemBase & { type: "model_switch"; fromProfileId?: Id; fromModel?: string; fromEffort?: string; toProfileId: Id; runtime: SessionRuntime; model?: string; effort?: string; generation: number })
+  | (ItemBase & { type: "handoff"; handoffId: Id; phase: SessionHandoffPhase; strategy: "full" | "delta"; deliveryMode: "inline" | "native"; fromProfileId?: Id; fromRuntime?: SessionRuntime; fromModel?: string; toProfileId: Id; toRuntime: SessionRuntime; toModel?: string; sourceBindingId?: Id; targetBindingId?: Id; includedCount?: number; omittedCount?: number; includedItemIds?: Id[]; omittedItemIds?: Id[]; error?: string })
   /** `rules` (R5-3): approved by the person's 审批规则, and by which. Clients that do not know it show 已批准. */
   | (ItemBase & { type: "approval"; approvalId: string; kind: ApprovalKind; summary: string; detail?: string; state: ApprovalState; rules?: import("./permissions.js").PermissionRuleRef[]; choices?: Array<{ id: string; label: string; warning?: string }> })
   /** A question to the person, a form, or a plan to review (stage 12; see questions.ts). */

@@ -50,12 +50,17 @@ describe("Store", () => {
 
   it("removes earlier desk approval records when upgrading", () => {
     const path = tempDbPath();
-    const before = makeStore(path);
-    before.setKv("desk:service-ok:fixture", "old folder");
-    before.setKv("desk:service-command-ok:fixture", "old command");
-    before.setKv("desk:folder", "desk");
-    before.db.prepare("DELETE FROM schema_migrations WHERE version = ?").run(MIGRATIONS.length);
-    open.pop()!.close();
+    const deskApprovalVersion = MIGRATIONS.findIndex((m) => (typeof m === "string" ? m : m.sql).includes("desk:service-ok:*")) + 1;
+    const db = new DatabaseSync(path);
+    db.exec("CREATE TABLE schema_migrations(version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL)");
+    for (const [i, migration] of MIGRATIONS.slice(0, deskApprovalVersion - 1).entries()) {
+      db.exec(typeof migration === "string" ? migration : migration.sql);
+      db.prepare("INSERT INTO schema_migrations VALUES (?, 'old')").run(i + 1);
+    }
+    db.prepare("INSERT INTO kv(key, value, updated_at) VALUES (?, ?, 'old')").run("desk:service-ok:fixture", "old folder");
+    db.prepare("INSERT INTO kv(key, value, updated_at) VALUES (?, ?, 'old')").run("desk:service-command-ok:fixture", "old command");
+    db.prepare("INSERT INTO kv(key, value, updated_at) VALUES (?, ?, 'old')").run("desk:folder", "desk");
+    db.close();
     const after = makeStore(path);
     expect(after.getKv("desk:service-ok:fixture")).toBeUndefined();
     expect(after.getKv("desk:service-command-ok:fixture")).toBeUndefined();

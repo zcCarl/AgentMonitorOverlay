@@ -2,9 +2,9 @@ import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { collectSubtreeIds, ENDED_STATUSES, type CanvasDoc, type HostEvent, type Id, type Session, type SessionItem, type SessionOptions, type Task, type TaskColumn, type TaskRemote, type Topic, type Workspace } from "@amo-studio/protocol";
+import { collectSubtreeIds, ENDED_STATUSES, type CanvasDoc, type HostEvent, type Id, type Session, type SessionBinding, type SessionHandoff, type SessionItem, type SessionOptions, type Task, type TaskColumn, type TaskRemote, type Topic, type Workspace } from "@amo-studio/protocol";
 import { DocumentStore } from "./documents.js";
-import { ATTACHMENT_ID, str, strOrNull, toItem, toSession, toTask, toTopic, toWorkspace, type Row } from "./rows.js";
+import { ATTACHMENT_ID, boundItemText, toSessionBinding, toSessionHandoff, type BoundedItemsOptions, type BoundedItemsResult, str, strOrNull, toItem, toSession, toTask, toTopic, toWorkspace, type Row } from "./rows.js";
 import { MIGRATIONS } from "./migrations.js";
 import { kvPrefixes, MCP_SESSION_PREFIX, MCP_TOKEN_PREFIX } from "./kv-keys.js";
 
@@ -278,14 +278,80 @@ export class Store extends DocumentStore {
     const at = this.timestamp();
     // Under a 小队's session (a fork, a sub-agent): that 小队's too. The runtimes copy the parent's task and topic, not this.
     const squadId = input.squadId ?? (input.parentId && !input.taskId && !input.topicId ? this.getSession(input.parentId)?.squadId : undefined);
-    const s: Session = { ...input, ...(squadId ? { squadId } : {}), options: input.options ?? {}, id: input.id ?? newId("s"), createdAt: at, updatedAt: at, archivedAt: null, endedAt: null };
+    const s: Session = { ...input, ...(squadId ? { squadId } : {}), options: input.options ?? {}, id: input.id ?? newId("s"), createdAt: at, updatedAt: at, archivedAt: null, endedAt: null, generation: input.generation ?? 1, pendingHandoff: input.pendingHandoff ?? null };
     this.db
       .prepare(
-        `INSERT INTO sessions (id, task_id, topic_id, squad_id, parent_id, kind, runtime, profile_id, workspace_id, title, status, writer, runtime_ref, options, created_at, updated_at, archived_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)`,
+        `INSERT INTO sessions (id, task_id, topic_id, squad_id, parent_id, kind, runtime, profile_id, workspace_id, title, status, writer, runtime_ref, options, created_at, updated_at, archived_at, active_binding_id, generation, pending_handoff)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?)`,
       )
-      .run(s.id, s.taskId, s.topicId, s.squadId ?? null, s.parentId, s.kind, s.runtime, s.profileId, s.workspaceId, s.title, s.status, s.writer, s.runtimeRef, JSON.stringify(s.options), at, at);
+      .run(s.id, s.taskId, s.topicId, s.squadId ?? null, s.parentId, s.kind, s.runtime, s.profileId, s.workspaceId, s.title, s.status, s.writer, s.runtimeRef, JSON.stringify(s.options), at, at, s.activeBindingId ?? null, s.generation ?? 1, s.pendingHandoff ? JSON.stringify(s.pendingHandoff) : null);
     return s;
+  }
+
+  createSessionBinding(input: Omit<SessionBinding, "bindingId" | "createdAt" | "updatedAt" | "scannedSeq" | "coveredItemVersions"> & Partial<Pick<SessionBinding, "bindingId" | "scannedSeq" | "coveredItemVersions">>): SessionBinding {
+    if (!this.getSession(input.sessionId)) throw new Error(`session ${input.sessionId} not found`);
+    const at = this.timestamp();
+    const b: SessionBinding = { ...input, bindingId: input.bindingId ?? newId("binding"), scannedSeq: input.scannedSeq ?? 0, coveredItemVersions: input.coveredItemVersions ?? {}, createdAt: at, updatedAt: at };
+    this.db.prepare("INSERT INTO session_bindings VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").run(b.bindingId, b.sessionId, b.profileId, b.runtime, b.runtimeRef, b.generation, b.namespaceFingerprint, b.status, b.scannedSeq, JSON.stringify(b.coveredItemVersions), at, at);
+    return b;
+  }
+
+  getSessionBinding(bindingId: Id): SessionBinding | undefined {
+    const row = this.db.prepare("SELECT * FROM session_bindings WHERE binding_id = ?").get(bindingId) as Row | undefined;
+    return row && toSessionBinding(row);
+  }
+
+  listSessionBindings(sessionId: Id): SessionBinding[] {
+    return (this.db.prepare("SELECT * FROM session_bindings WHERE session_id = ? ORDER BY created_at, rowid").all(sessionId) as Row[]).map(toSessionBinding);
+  }
+
+  findReusableBinding(sessionId: Id, profileId: Id, namespaceFingerprint?: string | null): SessionBinding | undefined {
+    const row = this.db.prepare(`SELECT * FROM session_bindings WHERE session_id = ? AND profile_id = ? AND status IN ('active', 'detached') AND runtime_ref IS NOT NULL${namespaceFingerprint !== undefined ? " AND namespace_fingerprint IS ?" : ""} ORDER BY generation DESC, rowid DESC LIMIT 1`).get(sessionId, profileId, ...(namespaceFingerprint !== undefined ? [namespaceFingerprint] : [])) as Row | undefined;
+    return row && toSessionBinding(row);
+  }
+
+  updateSessionBinding(bindingId: Id, patch: Partial<Omit<SessionBinding, "bindingId" | "sessionId" | "createdAt" | "updatedAt">>): SessionBinding {
+    const current = this.getSessionBinding(bindingId);
+    if (!current) throw new Error(`binding ${bindingId} not found`);
+    const b = { ...current, ...patch, updatedAt: this.timestamp() };
+    this.db.prepare("UPDATE session_bindings SET profile_id = ?, runtime = ?, runtime_ref = ?, generation = ?, namespace_fingerprint = ?, status = ?, scanned_seq = ?, covered_item_versions_json = ?, updated_at = ? WHERE binding_id = ?").run(b.profileId, b.runtime, b.runtimeRef, b.generation, b.namespaceFingerprint, b.status, b.scannedSeq, JSON.stringify(b.coveredItemVersions), b.updatedAt, bindingId);
+    return b;
+  }
+
+  activateSessionBinding(sessionId: Id, bindingId: Id, patch: { options?: SessionOptions; pendingHandoff?: Session["pendingHandoff"]; generation?: number } = {}): Session {
+    return this.transaction(() => {
+      const b = this.getSessionBinding(bindingId);
+      if (!b || b.sessionId !== sessionId) throw new Error(`binding ${bindingId} does not belong to session ${sessionId}`);
+      if (!this.getSession(sessionId)) throw new Error(`session ${sessionId} not found`);
+      this.db.prepare("UPDATE session_bindings SET status = 'detached', updated_at = ? WHERE session_id = ? AND status = 'active' AND binding_id <> ?").run(this.timestamp(), sessionId, bindingId);
+      const active = this.updateSessionBinding(bindingId, { status: "active", generation: patch.generation ?? b.generation });
+      return this.updateSession(sessionId, { runtime: active.runtime, profileId: active.profileId, runtimeRef: active.runtimeRef, activeBindingId: bindingId, generation: active.generation, pendingHandoff: patch.pendingHandoff ?? null, ...(patch.options !== undefined ? { options: patch.options } : {}) });
+    });
+  }
+
+  createSessionHandoff(input: Pick<SessionHandoff, "requestId" | "sessionId" | "generation" | "strategy" | "deliveryMode" | "phase"> & Partial<Omit<SessionHandoff, "createdAt" | "updatedAt">>): SessionHandoff {
+    if (!this.getSession(input.sessionId)) throw new Error(`session ${input.sessionId} not found`);
+    const at = this.timestamp();
+    const h: SessionHandoff = { sourceBindingId: null, targetBindingId: null, inputItemId: null, includedItemIds: [], omittedItemIds: [], payloadHash: null, error: null, ...input, handoffId: input.handoffId ?? newId("handoff"), createdAt: at, updatedAt: at };
+    this.db.prepare("INSERT INTO session_handoffs VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").run(h.handoffId, h.requestId, h.sessionId, h.sourceBindingId, h.targetBindingId, h.generation, h.inputItemId, h.strategy, h.deliveryMode, h.phase, JSON.stringify(h.includedItemIds), JSON.stringify(h.omittedItemIds), h.payloadHash, h.error, at, at);
+    return h;
+  }
+
+  getSessionHandoff(handoffId: Id): SessionHandoff | undefined {
+    const row = this.db.prepare("SELECT * FROM session_handoffs WHERE handoff_id = ?").get(handoffId) as Row | undefined;
+    return row && toSessionHandoff(row);
+  }
+
+  updateSessionHandoff(handoffId: Id, patch: Partial<Omit<SessionHandoff, "handoffId" | "sessionId" | "createdAt" | "updatedAt">>): SessionHandoff {
+    const current = this.getSessionHandoff(handoffId);
+    if (!current) throw new Error(`handoff ${handoffId} not found`);
+    const h = { ...current, ...patch, updatedAt: this.timestamp() };
+    this.db.prepare("UPDATE session_handoffs SET request_id = ?, source_binding_id = ?, target_binding_id = ?, generation = ?, input_item_id = ?, strategy = ?, delivery_mode = ?, phase = ?, included_item_ids_json = ?, omitted_item_ids_json = ?, payload_hash = ?, error = ?, updated_at = ? WHERE handoff_id = ?").run(h.requestId, h.sourceBindingId, h.targetBindingId, h.generation, h.inputItemId, h.strategy, h.deliveryMode, h.phase, JSON.stringify(h.includedItemIds), JSON.stringify(h.omittedItemIds), h.payloadHash, h.error, h.updatedAt, handoffId);
+    return h;
+  }
+
+  listPendingSessionHandoffs(sessionId?: Id): SessionHandoff[] {
+    return (this.db.prepare(`SELECT * FROM session_handoffs WHERE phase NOT IN ('accepted', 'failed', 'superseded')${sessionId !== undefined ? " AND session_id = ?" : ""} ORDER BY created_at, rowid`).all(...(sessionId !== undefined ? [sessionId] : [])) as Row[]).map(toSessionHandoff);
   }
 
   getSession(id: Id): Session | undefined {
@@ -331,7 +397,7 @@ export class Store extends DocumentStore {
   }
 
   /** `wake: null` (or one with neither part) clears it. */
-  updateSession(id: Id, patch: Partial<Pick<Session, "title" | "status" | "writer" | "runtimeRef" | "profileId" | "options" | "wake">>): Session {
+  updateSession(id: Id, patch: Partial<Pick<Session, "title" | "status" | "writer" | "runtimeRef" | "profileId" | "runtime" | "activeBindingId" | "generation" | "pendingHandoff" | "options" | "wake">>): Session {
     const s = this.getSession(id);
     if (!s) throw new Error(`session ${id} not found`);
     const at = this.timestamp();
@@ -341,8 +407,8 @@ export class Store extends DocumentStore {
     const wake = patch.wake === undefined ? s.wake : patch.wake;
     const next: Session = { ...rest, ...(wake && (wake.loop || wake.limit) ? { wake } : {}) };
     this.db
-      .prepare("UPDATE sessions SET title = ?, status = ?, writer = ?, runtime_ref = ?, profile_id = ?, options = ?, wake = ?, updated_at = ?, ended_at = ? WHERE id = ?")
-      .run(next.title, next.status, next.writer, next.runtimeRef, next.profileId, JSON.stringify(next.options), next.wake ? JSON.stringify(next.wake) : null, next.updatedAt, next.endedAt ?? null, id);
+      .prepare("UPDATE sessions SET title = ?, status = ?, writer = ?, runtime_ref = ?, profile_id = ?, options = ?, wake = ?, updated_at = ?, ended_at = ?, runtime = ?, active_binding_id = ?, generation = ?, pending_handoff = ? WHERE id = ?")
+      .run(next.title, next.status, next.writer, next.runtimeRef, next.profileId, JSON.stringify(next.options), next.wake ? JSON.stringify(next.wake) : null, next.updatedAt, next.endedAt ?? null, next.runtime, next.activeBindingId ?? null, next.generation ?? 1, next.pendingHandoff ? JSON.stringify(next.pendingHandoff) : null, id);
     return next;
   }
 
@@ -405,14 +471,14 @@ export class Store extends DocumentStore {
     // its source, and says where it came from last — the copy kept the first of them, without 「第 N 轮分出」.
     this.db
       .prepare(
-        `INSERT INTO sessions (id, task_id, topic_id, parent_id, kind, runtime, profile_id, workspace_id, title, status, writer, runtime_ref, options, wake, started_by, report_to, created_at, updated_at, archived_at, ended_at, fork_of, rank)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO sessions (id, task_id, topic_id, parent_id, kind, runtime, profile_id, workspace_id, title, status, writer, runtime_ref, options, wake, started_by, report_to, created_at, updated_at, archived_at, ended_at, fork_of, rank, active_binding_id, generation, pending_handoff)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(id) DO UPDATE SET title = excluded.title, status = excluded.status, writer = excluded.writer, runtime_ref = excluded.runtime_ref, profile_id = excluded.profile_id,
            options = excluded.options, wake = excluded.wake, started_by = excluded.started_by, report_to = excluded.report_to, updated_at = excluded.updated_at, archived_at = excluded.archived_at, ended_at = excluded.ended_at,
-           kind = excluded.kind, parent_id = excluded.parent_id, fork_of = excluded.fork_of, rank = excluded.rank`,
+           kind = excluded.kind, parent_id = excluded.parent_id, fork_of = excluded.fork_of, rank = excluded.rank, runtime = excluded.runtime, active_binding_id = excluded.active_binding_id, generation = excluded.generation, pending_handoff = excluded.pending_handoff`,
       )
       // A's Host from before endedAt: an ended session's updatedAt stands in, as Focus read it before.
-      .run(s.id, s.taskId, s.topicId, s.parentId, s.kind, s.runtime, s.profileId, s.workspaceId, s.title, s.status, s.writer, s.runtimeRef, JSON.stringify(s.options ?? {}), s.wake ? JSON.stringify(s.wake) : null, s.startedBy ?? null, s.reportTo ?? null, s.createdAt, s.updatedAt, s.archivedAt, s.endedAt !== undefined ? s.endedAt : ENDED_STATUSES.includes(s.status) ? s.updatedAt : null, s.forkOf ? JSON.stringify(s.forkOf) : null, typeof s.rank === "number" ? s.rank : null);
+      .run(s.id, s.taskId, s.topicId, s.parentId, s.kind, s.runtime, s.profileId, s.workspaceId, s.title, s.status, s.writer, s.runtimeRef, JSON.stringify(s.options ?? {}), s.wake ? JSON.stringify(s.wake) : null, s.startedBy ?? null, s.reportTo ?? null, s.createdAt, s.updatedAt, s.archivedAt, s.endedAt !== undefined ? s.endedAt : ENDED_STATUSES.includes(s.status) ? s.updatedAt : null, s.forkOf ? JSON.stringify(s.forkOf) : null, typeof s.rank === "number" ? s.rank : null, s.activeBindingId ?? null, s.generation ?? 1, s.pendingHandoff ? JSON.stringify(s.pendingHandoff) : null);
     return this.getSession(s.id)!;
   }
 
@@ -544,6 +610,8 @@ export class Store extends DocumentStore {
     };
     this.transaction(() => {
       each(sessions, "DELETE FROM items WHERE session_id = ?");
+      each(sessions, "DELETE FROM session_handoffs WHERE session_id = ?");
+      each(sessions, "DELETE FROM session_bindings WHERE session_id = ?");
       each(sessions, "DELETE FROM annotations WHERE session_id = ?");
       each(sessions, "DELETE FROM permission_log WHERE session_id = ?");
       each(sessions, "DELETE FROM decisions WHERE session_id = ?");
@@ -636,6 +704,19 @@ export class Store extends DocumentStore {
 
   listItems(sessionId: Id, afterSeq = 0): SessionItem[] {
     return (this.db.prepare("SELECT * FROM items WHERE session_id = ? AND seq > ? ORDER BY seq").all(sessionId, afterSeq) as Row[]).map(toItem);
+  }
+
+  listItemsBounded(sessionId: Id, options: BoundedItemsOptions = {}): BoundedItemsResult {
+    const finite = (n: number | undefined, fallback: number) => Number.isFinite(n) ? Math.floor(n!) : fallback;
+    const limit = Math.max(1, Math.min(50, finite(options.limit, 20)));
+    const chars = Math.max(1, finite(options.maxCharsPerItem, 4000));
+    const offset = Math.max(0, finite(options.textOffset, 0));
+    const after = Math.max(0, finite(options.afterSeq, 0));
+    const rows = (options.itemId !== undefined
+      ? this.db.prepare("SELECT * FROM items WHERE session_id = ? AND id = ?").all(sessionId, options.itemId)
+      : this.db.prepare("SELECT * FROM items WHERE session_id = ? AND seq > ? ORDER BY seq LIMIT ?").all(sessionId, after, limit + 1)) as Row[];
+    const page = rows.slice(0, limit).map(row => boundItemText(toItem(row), chars, offset));
+    return { items: page.map(p => p.item), nextAfterSeq: rows.length > limit ? page.at(-1)!.item.seq : null, ...(options.itemId !== undefined && page[0]?.nextTextOffset !== undefined ? { nextTextOffset: page[0].nextTextOffset } : {}) };
   }
 
   /** The last `count` items of a session, oldest first. */

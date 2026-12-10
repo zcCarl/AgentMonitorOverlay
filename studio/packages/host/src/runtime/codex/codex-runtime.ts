@@ -7,13 +7,15 @@ import { McpIdentities } from "../../mcp/identity.js";
 import { codexAutoCompactConfig } from "../compact.js";
 import { CODEX_DEFAULT_PERMISSION, codexPermission, codexPermissions } from "../choices.js";
 import type { CliRecord } from "../../core/purging.js";
-import { RecordInUse, RuntimeBase, STOP_GRACE_MS, type ForkSpec, type RuntimeEvents, type SendOptions } from "../runtime.js";
+import { RecordInUse, RuntimeBase, STOP_GRACE_MS, type ForkSpec, type RuntimeEvents, type SendOptions, type PrepareBindingInput, type PrepareBindingResult, type WriteGuard } from "../runtime.js";
 import { withDelivery } from "../items.js";
 import type { CodexServerHandle } from "./server-manager.js";
 import { codexUsage, isTokenExpired, reviewTarget, STANDARD_TIER, toModelOption, type CodexModel, type CodexSkill, type GetAccountRateLimitsResponse } from "./account.js";
 import { CodexAsks } from "./asks.js";
 import { CodexEvents } from "./events.js";
 import { newSessionState, type CodexCore, type SessionState } from "./state.js";
+import { CodexSending } from "./sending.js";
+import { prepareCodexBinding } from "./binding.js";
 import { mcpSkippedNotice } from "../mcp-launch.js";
 
 export { codexRetry, codexUsage, fastTier, reviewTarget } from "./account.js";
@@ -68,6 +70,9 @@ export interface CodexRuntimeOptions {
 export type CodexRuntimeEvents = RuntimeEvents;
 
 export class CodexRuntime extends RuntimeBase {
+  private readonly prepared = new Map<Id, { input: PrepareBindingInput; ref: string; state: SessionState; token: string | undefined }>();
+  private readonly detached = new Set<Id>();
+  private readonly sending: CodexSending;
   private readonly state = new Map<Id, SessionState>();
   private readonly attached = new WeakSet<CodexServerHandle["client"]>();
   private readonly usageCache = new Map<Id, AccountUsage>();
@@ -82,6 +87,7 @@ export class CodexRuntime extends RuntimeBase {
     super(options.store, "codex", options.now, options.profiles);
     const core: CodexCore = {
       ...this.makeCore(),
+      isCurrent: (id, guard) => this.current(id, guard),
       sessionState: (id) => this.sessionState(id),
       knownState: (id) => this.state.get(id),
       findByThread: (threadId) => this.findByThread(threadId),
@@ -91,6 +97,12 @@ export class CodexRuntime extends RuntimeBase {
       ...(options.approvalRules ? { approvalRules: options.approvalRules } : {}),
     };
     this.asks = new CodexAsks(core);
+    this.sending = new CodexSending(core, this.asks, {
+      writable: (id) => { this.activatePrepared(id); return this.writable(id); },
+      turnOptions: (options) => this.turnOptions(options),
+      serviceTier: (session) => this.serviceTier(session),
+      sendNow: (id, item) => this.sendNow(id, item),
+    });
     this.events = new CodexEvents(
       core,
       this.asks,
@@ -98,7 +110,7 @@ export class CodexRuntime extends RuntimeBase {
         const profile = this.options.profiles.find((p) => p.id === profileId);
         if (profile && profile.provider === null) this.usageCache.set(profile.id, codexUsage(profile, limits));
       },
-      (sessionId) => void this.afterTurn(sessionId),
+      (sessionId) => void this.sending.afterTurn(sessionId),
     );
     this.asks.cancelStale();
     // Sessions not running any more (the last Host stopped mid-turn): close what that turn left open.
@@ -148,6 +160,7 @@ export class CodexRuntime extends RuntimeBase {
       runtimeRef: started.thread.id,
       options,
     });
+    this.sessionState(session.id).applied = { model: started.model, ...(started.reasoningEffort ? { effort: started.reasoningEffort } : {}) };
     if (token) this.options.identities!.bind(token, session.id);
     if (developerInstructions) this.options.roleGiven?.(session.id);
     // MCP servers that are on but Codex cannot take (SSE) are left out of its config: say so instead of nothing (2026-11-09).
@@ -163,70 +176,17 @@ export class CodexRuntime extends RuntimeBase {
    * unseen); `now` (立即发送) then makes the turn give way to it.
    */
   async sendMessage(sessionId: Id, text: string, images: readonly Attachment[] = [], options: SendOptions = {}): Promise<{ mode: "start" | "steer" }> {
-    return this.send(sessionId, text, images, [], options);
-  }
-
-  /** `extra`: more input (a skill); `again`: the row of a message sent again (重新发送), reused instead of a new one. */
-  private async send(sessionId: Id, text: string, images: readonly Attachment[], extra: readonly codex.v2.UserInput[], options: SendOptions = {}, again?: Id): Promise<{ mode: "start" | "steer" }> {
-    const session = this.writable(sessionId);
-    const handle = await this.handleFor(session.profileId);
-    const st = this.sessionState(sessionId);
-    const input: codex.v2.UserInput[] = [...(text ? [{ type: "text" as const, text, text_elements: [] }] : []), ...images.map((a) => ({ type: "localImage" as const, path: a.path })), ...extra];
-    if (!session.title) this.updateSession(sessionId, { title: (text || "图片").slice(0, 60) });
-    // The person's next message is the answer to request_user_input_async (the card, or typed by hand).
-    this.asks.closeAsync(sessionId);
-    const setDelivery = (itemId: Id, delivery: UserDelivery | undefined) => this.updateItem(itemId, (it) => (it.type === "user" ? withDelivery(it, delivery) : it));
-    let row = again;
-    if (st.activeTurnId) {
-      // Studio's row from the start; Codex echoes the id back with the message once it read it (events.ts).
-      const clientId = randomUUID();
-      if (row) setDelivery(row, "waiting");
-      else {
-        const pictures = images.map((a) => ({ id: a.id, path: a.path }));
-        row = this.appendItem(sessionId, { type: "user", text, ...(options.by ? { by: options.by } : {}), ...(pictures.length ? { images: pictures } : {}), delivery: "waiting" }, { method: "user/steer", turnId: st.activeTurnId }).id;
-      }
-      const entry = { itemId: row, kind: "steer" as const, input };
-      st.sent.set(clientId, entry);
+    if (options.handoffContext) {
       try {
-        await handle.client.request("turn/steer", { threadId: session.runtimeRef!, expectedTurnId: st.activeTurnId, input, clientUserMessageId: clientId });
-        // An async question answered while its turn still runs: the session runs again (unless something else waits).
-        if (this.store.getSession(sessionId)?.status === "awaiting-answer") this.asks.afterAnswer(sessionId);
-        if (options.now) await this.sendNow(sessionId, row);
-        return { mode: "steer" };
-      } catch (err) {
-        // The turn ended meanwhile and afterTurn took the message on to the next turn: it is on its way.
-        if (st.sent.get(clientId) !== entry) return { mode: "start" };
-        st.sent.delete(clientId);
-        // The turn ended as the message went out (its turn/completed not handled yet): it starts the next turn instead
-        // of failing (2026-10-21: "turn/steer: no active turn to steer").
-        if (!/no active turn/i.test(err instanceof Error ? err.message : String(err))) {
-          setDelivery(row, "unsent");
-          throw err;
-        }
+        this.activatePrepared(sessionId);
+        const session = this.writable(sessionId);
+        if (!this.current(sessionId, options.guard)) throw new Error("Stale Codex binding");
+        await this.handleFor(session.profileId);
+      } catch (error) {
+        throw Object.assign(error instanceof Error ? error : new Error(String(error)), { handoffNotSubmitted: true });
       }
     }
-    if (!row && options.by) {
-      const pictures = images.map((a) => ({ id: a.id, path: a.path }));
-      row = this.appendItem(sessionId, { type: "user", text, by: options.by, ...(pictures.length ? { images: pictures } : {}) }, { method: "user" }).id;
-    }
-    // A row shown already goes with an id, so its echo settles it rather than adding another.
-    const clientId = row ? randomUUID() : undefined;
-    if (row && clientId) {
-      setDelivery(row, undefined);
-      st.sent.set(clientId, { itemId: row, kind: "start", input });
-    }
-    // Status and the active turn come from turn/started and turn/completed: a short turn can finish before this
-    // response arrives, so setting them here would leave the session stuck in "running".
-    try {
-      await handle.client.request("turn/start", { threadId: session.runtimeRef!, input, ...(clientId ? { clientUserMessageId: clientId } : {}), ...this.turnOptions(session.options), ...(await this.serviceTier(session)) });
-    } catch (err) {
-      if (row && clientId) {
-        st.sent.delete(clientId);
-        setDelivery(row, "unsent");
-      }
-      throw err;
-    }
-    return { mode: "start" };
+    return this.sending.send(sessionId, text, images, [], options);
   }
 
   /**
@@ -249,51 +209,7 @@ export class CodexRuntime extends RuntimeBase {
     const item = this.store.getItem(itemId);
     if (item?.type !== "user" || item.sessionId !== sessionId) throw Object.assign(new Error(`message ${itemId} not found`), { code: "not_found" });
     if (item.delivery !== "unsent" && item.delivery !== "held") return { mode: this.sessionState(sessionId).activeTurnId ? "steer" : "start" };
-    return this.send(sessionId, item.text, images, [], options, itemId);
-  }
-
-  /**
-   * A turn ended with steered messages it never read (stopped, given way to 立即发送, or ended as they came): Codex has
-   * dropped them, so they go on as the next turn, as the TUI does — the first starts it, the rest are steered into it.
-   * 2026-11-02, the user: a message waiting when 停止 is pressed is sent, not lost (as the Claude Code CLI does too).
-   */
-  private async afterTurn(sessionId: Id): Promise<void> {
-    const st = this.sessionState(sessionId);
-    const left = [...st.sent].filter(([, m]) => m.kind === "steer");
-    if (!left.length) return;
-    for (const [clientId] of left) st.sent.delete(clientId);
-    const lost = (from: number) => {
-      for (const [, m] of left.slice(from)) this.updateItem(m.itemId, (it) => (it.type === "user" ? withDelivery(it, "unsent") : it));
-    };
-    const session = this.store.getSession(sessionId);
-    if (!session?.runtimeRef || session.archivedAt || session.writer !== "workbench") return lost(0);
-    const [firstId, first] = left[0]!;
-    // The rest stay waiting (fresh entries, so a later afterTurn taking them on is seen): steered into the new turn
-    // below, or on to the one after it when that turn ends first (its afterTurn).
-    const rest = left.slice(1).map(([clientId, m]) => [clientId, { ...m }] as const);
-    st.sent.set(firstId, { ...first, kind: "start" });
-    for (const [clientId, m] of rest) st.sent.set(clientId, m);
-    this.updateItem(first.itemId, (it) => (it.type === "user" ? withDelivery(it, undefined) : it));
-    let handle: CodexServerHandle;
-    try {
-      handle = await this.handleFor(session.profileId);
-      await handle.client.request("turn/start", { threadId: session.runtimeRef, input: first.input, clientUserMessageId: firstId, ...this.turnOptions(session.options), ...(await this.serviceTier(session)) });
-    } catch (err) {
-      this.emit("log", `could not send the unread messages of ${sessionId}: ${String(err)}`);
-      for (const [clientId] of left) st.sent.delete(clientId);
-      return lost(0);
-    }
-    for (const [clientId, m] of rest) {
-      if (st.sent.get(clientId) !== m) continue;
-      // The new turn is over already (a short one): what is left starts the next.
-      if (!st.activeTurnId) return void this.afterTurn(sessionId);
-      try {
-        await handle.client.request("turn/steer", { threadId: session.runtimeRef, expectedTurnId: st.activeTurnId, input: m.input, clientUserMessageId: clientId });
-      } catch {
-        if (!st.activeTurnId && st.sent.get(clientId) === m) void this.afterTurn(sessionId);
-        return;
-      }
-    }
+    return this.sending.send(sessionId, item.text, images, [], options, itemId);
   }
 
   /** Switches model, effort or permissions; Codex applies them from the next turn (a running turn keeps its own). */
@@ -389,7 +305,7 @@ export class CodexRuntime extends RuntimeBase {
     // is not closed; the turn is taken as stopped here, and what the turn had not read becomes 没送到.
     const turnId = st.activeTurnId;
     const grace = this.options.stopGraceMs ?? STOP_GRACE_MS;
-    this.armStopGrace(sessionId, grace, () => this.state.get(sessionId)?.activeTurnId === turnId, () => {
+    this.armStopGrace(sessionId, grace, () => this.state.get(sessionId) === st && st.activeTurnId === turnId && this.current(sessionId, st.guard), () => {
       st.activeTurnId = null;
       this.settleTurn(sessionId, false);
       this.appendItem(sessionId, { type: "notice", level: "warning", message: `点了停止 ${Math.round(grace / 1000)} 秒后 Codex 还没停下，Studio 不再等它，把这一轮记成已停止。发一条消息即可接着对话；还不行的话重启 Studio。` });
@@ -449,6 +365,9 @@ export class CodexRuntime extends RuntimeBase {
 
   async takeBack(sessions: readonly Session[]): Promise<void> {
     for (const s of sessions) {
+      const current = this.store.getSession(s.id);
+      if (!current || current.archivedAt || current.runtime !== "codex" || current.generation !== s.generation || current.activeBindingId !== s.activeBindingId) continue;
+      this.detached.delete(s.id);
       if (!s.runtimeRef || s.kind === "sub") continue;
       try {
         const handle = await this.handleFor(s.profileId);
@@ -547,7 +466,7 @@ export class CodexRuntime extends RuntimeBase {
     }
     const skill = (await this.skills(session)).find((s) => s.name === name);
     if (!skill) throw Object.assign(new Error(`Codex 没有 /${name} 这个命令`), { code: "bad_request" });
-    const sent = await this.send(sessionId, `$${skill.name}${args ? ` ${args}` : ""}`, [], [{ type: "skill", name: skill.name, path: skill.path }]);
+    const sent = await this.sending.send(sessionId, `$${skill.name}${args ? ` ${args}` : ""}`, [], [{ type: "skill", name: skill.name, path: skill.path }]);
     return { mode: sent.mode };
   }
 
@@ -604,7 +523,7 @@ export class CodexRuntime extends RuntimeBase {
       this.asks.onConnectionLost(handle.profileId);
       // Steered messages the app-server had not read went with it (2026-11-02).
       for (const [id, st] of this.state) {
-        if (!st.sent.size || this.store.getSession(id)?.profileId !== handle.profileId) continue;
+        if (!this.current(id) || !st.sent.size || this.store.getSession(id)?.profileId !== handle.profileId) continue;
         for (const m of st.sent.values()) this.updateItem(m.itemId, (it) => (it.type === "user" && it.delivery === "waiting" ? withDelivery(it, "unsent") : it));
         st.sent.clear();
       }
@@ -614,12 +533,15 @@ export class CodexRuntime extends RuntimeBase {
   /** After a (re)connect, subscribe again to every live thread served by this profile's server. */
   private async resubscribe(handle: CodexServerHandle): Promise<void> {
     for (const s of this.store.listSessions()) {
-      if (s.profileId !== handle.profileId || !s.runtimeRef || s.archivedAt || s.kind === "sub") continue;
+      if (!this.current(s.id) || s.profileId !== handle.profileId || !s.runtimeRef || s.archivedAt || s.kind === "sub") continue;
+      const guard = this.sessionState(s.id).guard;
       try {
         // A restarted app-server loads the thread again; only then does the identity header need setting again. Without
         // its turns (R3-11, 2026-12-04): every live thread's whole history came back, to be parsed on the Host's event
         // loop right after it started, and only its status is read here (Studio keeps the items itself).
         const r = await handle.client.request("thread/resume", { threadId: s.runtimeRef, excludeTurns: true, ...this.identityConfig(s.id), ...this.permissions(s.options) });
+        if (!this.current(s.id, guard)) continue;
+        this.sessionState(s.id).applied = { model: r.model, ...(r.reasoningEffort ? { effort: r.reasoningEffort } : {}) };
         // Turn events may have been missed while disconnected; take the status from the server's view.
         const active = (r.thread as { status?: { type?: string } }).status?.type === "active";
         const st = this.sessionState(s.id);
@@ -725,13 +647,51 @@ export class CodexRuntime extends RuntimeBase {
   }
 
   private findByThread(threadId: string): Session | undefined {
-    return this.store.findSessionByRuntimeRef("codex", threadId);
+    const session = this.store.findSessionByRuntimeRef("codex", threadId);
+    return session && this.current(session.id) ? session : undefined;
+  }
+
+  private current(id: Id, guard = this.state.get(id)?.guard): boolean {
+    return !this.detached.has(id) && this.store.getSession(id)?.runtime === "codex" && this.isCurrentGeneration(id, guard?.generation, guard?.bindingId);
+  }
+
+  async prepareBinding(input: PrepareBindingInput): Promise<PrepareBindingResult> {
+    return prepareCodexBinding(input, {
+      store: this.store, profile: this.profile(input.profileId), handle: await this.handleFor(input.profileId),
+      identities: this.options.identities, permissions: this.permissions(input.options),
+      threadParams: (profile, token) => this.threadParams(profile, token),
+      prepared: (applied, ref, token) => {
+        const st = newSessionState();
+        st.guard = { generation: input.generation, bindingId: input.bindingId };
+        st.applied = applied;
+        this.options.identities?.discard(this.prepared.get(input.sessionId)?.token);
+        this.prepared.set(input.sessionId, { input, ref, state: st, token });
+      },
+    });
+  }
+
+  private activatePrepared(sessionId: Id): void {
+    const staged = this.prepared.get(sessionId);
+    const session = this.store.getSession(sessionId);
+    if (!staged || session?.runtime !== "codex" || session.runtimeRef !== staged.ref || session.profileId !== staged.input.profileId || !this.isCurrentGeneration(sessionId, staged.input.generation, staged.input.bindingId)) return;
+    if (staged.token) this.options.identities?.bind(staged.token, sessionId, staged.input.generation);
+    this.state.set(sessionId, staged.state);
+    this.detached.delete(sessionId);
+    this.prepared.delete(sessionId);
+  }
+
+  async detachSession(sessionId: Id): Promise<void> {
+    this.detached.add(sessionId);
+    this.state.delete(sessionId);
+    this.asks.detach(sessionId);
   }
 
   private sessionState(id: Id): SessionState {
     let st = this.state.get(id);
     if (!st) {
       st = newSessionState();
+      const session = this.store.getSession(id);
+      st.guard = { generation: session?.generation ?? 0, ...(session?.activeBindingId ? { bindingId: session.activeBindingId } : {}) };
       this.state.set(id, st);
     }
     return st;

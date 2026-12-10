@@ -101,6 +101,14 @@ describe("migration 28: a session may have no task", () => {
 });
 
 describe("the backup before an upgrade", () => {
+  let wakeup: ReturnType<typeof setInterval> | undefined;
+  beforeEach(() => {
+    // Windows / Node 26: an idle Vitest worker can deliver SQLite's backup completion only at the next timer
+    // (the 5 s test deadline). A short wakeup lets the real native backup settle; no mocked copy or longer timeout.
+    if (process.platform === "win32") wakeup = setInterval(() => {}, 20);
+  });
+  afterEach(() => { clearInterval(wakeup); wakeup = undefined; });
+
   it("only when an older Studio's data needs migrating", () => {
     expect(pendingUpgrade(path)).toBeNull();
     expect(existsSync(path)).toBe(false);

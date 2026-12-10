@@ -4,7 +4,7 @@ import type { ApprovalRules } from "../../core/approval-rules.js";
 import type { Store } from "../../store/store.js";
 import { withDelivery } from "../items.js";
 import { profileGone } from "../profiles.js";
-import { RuntimeBase, type ForkSpec, type SendMode, type SendOptions, type SessionRuntimeApi } from "../runtime.js";
+import { BindingResumeUnavailableError, RuntimeBase, type ForkSpec, type PrepareBindingInput, type PrepareBindingResult, type SendMode, type SendOptions, type SessionRuntimeApi } from "../runtime.js";
 import { SessionFlow } from "./flow.js";
 import { NativeSessions, type NativeOptions, type Opened } from "./native.js";
 import { actionClosed, allowsCommand, badRequest, checkPrompt, explain } from "./protocol.js";
@@ -23,6 +23,12 @@ export interface AntigravityRuntimeOptions extends NativeOptions {
 
 const replayKey = (id: Id): string => `antigravity-replay:${id}`;
 const isUser = (i: SessionItem): i is Extract<SessionItem, { type: "user" }> => i.type === "user";
+
+function isAntigravityResumeUnavailable(error: unknown): boolean {
+  const message = String((error as Error)?.message ?? error);
+  if (/auth|credential|sign[ -]?in|quota|rate.?limit|network|timed? ?out|connection|unavailable upstream/i.test(message)) return false;
+  return /session.{0,40}(not found|missing|unknown|invalid|expired|does not exist|corrupt|cannot be resumed)|conversation.{0,40}(not found|missing|unknown|invalid|expired|corrupt)|unrecoverable/i.test(message);
+}
 
 function replayFrom(items: readonly SessionItem[], attachment?: AntigravityRuntimeOptions["attachment"]) {
   const history: string[] = [];
@@ -118,9 +124,32 @@ export class AntigravityRuntime extends RuntimeBase implements SessionRuntimeApi
       applyConfig: (wire, options) => this.applyConfig(wire, profile, options),
       stopGraceMs: this.options.stopGraceMs,
       approvalRules: this.options.approvalRules,
+      current: () => { const latest = this.store.getSession(session.id); return !!latest && this.isCurrentGeneration(session.id, session.generation, session.activeBindingId); },
+      turnSnapshot: (wire) => { const latest = this.store.getSession(session.id); return { bindingId: latest?.activeBindingId, profileId: latest?.profileId, runtime: "antigravity", model: wire?.agent.config.model?.current ?? latest?.options.model ?? profile.model ?? undefined, effort: wire?.agent.config.thought?.current ?? latest?.options.effort }; },
     }, opened);
     this.flows.set(session.id, result);
     return result;
+  }
+
+  async prepareBinding(input: PrepareBindingInput): Promise<PrepareBindingResult> {
+    const profile = this.profile(input.profileId);
+    const accountId = this.accountId(profile);
+    let opened;
+    try {
+      opened = await this.native.open({ accountId, cwd: input.workspace.path, target: { workspaceId: input.workspace.id, mcp: input.options.mcp }, resume: input.resumeRef ?? undefined, preserveErrors: true });
+      return { runtimeRef: opened.agent.sessionId, namespaceFingerprint: `antigravity:${profile.id}:${accountId}`, resumed: Boolean(input.resumeRef), contextWindow: null, nativeUsedTokens: null };
+    } catch (error) {
+      if (input.resumeRef && isAntigravityResumeUnavailable(error)) throw new BindingResumeUnavailableError((error as Error).message);
+      throw error;
+    } finally {
+      await opened?.agent.close();
+    }
+  }
+
+  async detachSession(sessionId: Id): Promise<void> {
+    const flow = this.flows.get(sessionId);
+    this.flows.delete(sessionId);
+    await flow?.detach();
   }
 
   async startSession(input: Parameters<SessionRuntimeApi["startSession"]>[0]): Promise<Session> {
@@ -145,9 +174,17 @@ export class AntigravityRuntime extends RuntimeBase implements SessionRuntimeApi
 
   async sendMessage(sessionId: Id, text: string, attachments: readonly Attachment[] = [], options: SendOptions = {}): Promise<{ mode: SendMode }> {
     const session = this.writable(sessionId);
+    if (options.guard && !this.isCurrentGeneration(sessionId, options.guard.generation, options.guard.bindingId)) throw Object.assign(new Error("这个会话已交接，旧代次的消息没有发送"), { code: "conflict" });
     checkPrompt(text, session.options.permission);
     const images = attachments.map((a) => ({ id: a.id, path: a.path, ...(a.mime.startsWith("image/") ? {} : { mime: a.mime }) }));
-    return this.flow(session).submit(text, attachments, options, (delivery, turnId) => this.appendItem(sessionId, { type: "user", text, delivery, ...(options.by ? { by: options.by } : {}), ...(images.length ? { images } : {}) }, { method: turnId ? "user/queued" : "user", turnId }).id);
+    return this.flow(session).submit(text, attachments, options, (delivery, turnId) => {
+      const existing = options.userItemId ? this.store.getItem(options.userItemId) : undefined;
+      if (existing?.type === "user" && existing.sessionId === sessionId) {
+        this.updateItem(existing.id, (item) => item.type === "user" ? withDelivery(item, delivery) : item);
+        return existing.id;
+      }
+      return this.appendItem(sessionId, { type: "user", text, delivery, ...(options.by ? { by: options.by } : {}), ...(images.length ? { images } : {}) }, { method: turnId ? "user/queued" : "user", turnId }).id;
+    });
   }
 
   async resend(sessionId: Id, itemId: Id, attachments: readonly Attachment[], options: SendOptions = {}): Promise<{ mode: SendMode }> {

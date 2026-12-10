@@ -1,5 +1,5 @@
 import { useContext, useEffect, useState } from "react";
-import type { MessageImage, SessionItem } from "@amo-studio/protocol";
+import type { MessageImage, ModelProfile, SessionItem } from "@amo-studio/protocol";
 import { call, HostApiError } from "../../host/client.js";
 import { Markdown } from "../../lib/markdown.js";
 import { showToast } from "../../lib/toast.js";
@@ -32,6 +32,25 @@ export function CompactionRow({ item }: { item: CompactionItem }) {
       <span className="msg-compaction-rule flex-1 h-0.25 [background:var(--chat-hairline)]" aria-hidden="true" />
     </div>
   );
+}
+
+type ModelSwitchItem = Extract<SessionItem, { type: "model_switch" }>;
+type HandoffItem = Extract<SessionItem, { type: "handoff" }>;
+const runtimeLabel = (runtime?: string) => runtime === "claude" ? "Claude" : runtime === "codex" ? "Codex" : runtime === "dsh" ? "DSH" : runtime === "antigravity" ? "Antigravity" : runtime ?? "未知渠道";
+const channel = (profiles: readonly ModelProfile[], id?: string, runtime?: string, model?: string) => `${profiles.find((p) => p.id === id)?.label ?? id ?? runtimeLabel(runtime)}/${model ?? "未知型号"}`;
+
+export function ModelSwitchRow({ item, profiles = [] }: { item: ModelSwitchItem; profiles?: readonly ModelProfile[] }) {
+  const from = channel(profiles, item.fromProfileId, undefined, item.fromModel);
+  const to = channel(profiles, item.toProfileId, item.runtime, item.model);
+  return <div className="msg-compaction flex items-center gap-2.5 [margin:6px_0] text-[12px] [color:var(--chat-caption)]" data-testid="model-switch"><span className="msg-compaction-rule flex-1 h-0.25 [background:var(--chat-hairline)]" aria-hidden="true" /><span>{from} → {to}{item.effort || item.fromEffort ? ` · ${item.fromEffort ?? "默认"} → ${item.effort ?? "默认"}` : ""}</span><span className="msg-compaction-rule flex-1 h-0.25 [background:var(--chat-hairline)]" aria-hidden="true" /></div>;
+}
+
+export function HandoffRow({ item, profiles = [] }: { item: HandoffItem; profiles?: readonly ModelProfile[] }) {
+  const warning = item.phase === "failed" || item.phase === "uncertain";
+  const phaseLabel: Record<HandoffItem["phase"], string> = { prepared: "准备中", submitted: "提交中", accepted: "已交接", uncertain: "送达状态未知", failed: "交接失败", superseded: "已替代" };
+  return <div className={`msg-compaction flex items-center gap-2.5 [margin:6px_0] text-[12px] ${warning ? "[color:var(--chat-warn)]" : "[color:var(--chat-caption)]"} ${item.phase}`} data-testid="handoff" data-phase={item.phase} role={warning ? "alert" : undefined}>
+    <span className="msg-compaction-rule flex-1 h-0.25 [background:var(--chat-hairline)]" aria-hidden="true" /><span className="min-w-0 text-center [overflow-wrap:anywhere]">上下文交接 · <span className={warning ? "font-semibold" : undefined}>{phaseLabel[item.phase]}</span> · {channel(profiles, item.fromProfileId, item.fromRuntime, item.fromModel)} → {channel(profiles, item.toProfileId, item.toRuntime, item.toModel)} · <span className="rounded px-1 [background:var(--chat-hover)]">{item.strategy === "full" ? "全量" : "增量"}</span> · 带入 {item.includedCount ?? 0} / 省略 {item.omittedCount ?? 0}{warning && item.error ? ` · ${item.error}` : ""}</span><span className="msg-compaction-rule flex-1 h-0.25 [background:var(--chat-hairline)]" aria-hidden="true" />
+  </div>;
 }
 
 /** Output with Markdown structure (headings, tables) renders; columns of plain text stay aligned. */

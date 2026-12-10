@@ -4,7 +4,7 @@ import { newId } from "../../store/store.js";
 import { MCP_SESSION_HEADER } from "../../mcp/identity.js";
 import { DSH_DEFAULT_PERMISSION, DSH_PERMISSIONS, dshPermissionMode } from "../choices.js";
 import type { CliRecord } from "../../core/purging.js";
-import { RuntimeBase, STOP_GRACE_MS, type SendMode, type SendOptions, type SessionRuntimeApi } from "../runtime.js";
+import { BindingResumeUnavailableError, RuntimeBase, STOP_GRACE_MS, type PrepareBindingInput, type PrepareBindingResult, type SendMode, type SendOptions, type SessionRuntimeApi } from "../runtime.js";
 import { withDelivery } from "../items.js";
 import { AcpConnection, AcpError } from "./acp.js";
 import { allTurnStats, dshLogText, dshTurnStats, forgetDshSession, type DshTurnStats } from "./session-log.js";
@@ -13,7 +13,7 @@ import { blockText, DshTranscript, toolOutput, type AcpUpdate } from "./transcri
 import { DshSubagents } from "./subagents.js";
 import { DshFolders } from "./folders.js";
 import { grantFailurePath, windowsFolderAccess } from "./folder-access.js";
-import { DshLaunch, channelModels, dshModelValue, failingMcpOf, fitMcp, noImagesMessage, pruneDshLogs, type ConfigOption } from "./launch.js";
+import { DshLaunch, channelModels, dshModelId, dshModelValue, failingMcpOf, fitMcp, noImagesMessage, pruneDshLogs, type ConfigOption } from "./launch.js";
 import { mcpSkippedNotice, type McpSkipped } from "../mcp-launch.js";
 import type { DshRuntimeOptions } from "./options.js";
 import { imageBlocks, takeQueue, type ImageBlock, type Live, type Waiting } from "./live.js";
@@ -112,13 +112,70 @@ export class DshRuntime extends RuntimeBase implements SessionRuntimeApi {
     return this.store.getSession(session.id)!;
   }
 
+  async prepareBinding(input: PrepareBindingInput): Promise<PrepareBindingResult> {
+    const profile = this.launcher.profile(input.profileId);
+    const permission = dshPermissionMode(input.options.permission);
+    const conn = this.launcher.spawn(input.workspace.path, profile, permission, `binding-${input.bindingId}`, input.options.model);
+    try {
+      const init = await this.launcher.initialize(conn);
+      const extra = this.extraMcp({ workspaceId: input.workspace.id, ...(input.options.mcp ? { mcp: input.options.mcp } : {}) });
+      const fit = fitMcp(extra.specs, init.mcp);
+      // The staged process must not acquire an identity before the orchestrator rotates the session token.
+      const params = { cwd: input.workspace.path, mcpServers: fit.list };
+      let runtimeRef: string;
+      let resumed = false;
+      if (input.resumeRef) {
+        try {
+          await conn.request("session/resume", { ...params, sessionId: input.resumeRef });
+          runtimeRef = input.resumeRef;
+          resumed = true;
+        } catch (error) {
+          if (!isDshResumeUnavailable(error)) throw error;
+          throw new BindingResumeUnavailableError(String((error as Error).message ?? error));
+        }
+      } else {
+        const created = await conn.request<{ sessionId: string }>("session/new", params);
+        runtimeRef = created.sessionId;
+      }
+      const endpoint = profile.provider ? this.options.providers?.[profile.provider]?.baseUrl ?? profile.provider : "deepseek";
+      return { runtimeRef, namespaceFingerprint: `dsh:${profile.id}:${endpoint}`, resumed };
+    } finally {
+      await conn.close().catch(() => conn.kill());
+    }
+  }
+
+  async detachSession(sessionId: Id): Promise<void> {
+    this.mcpTold.delete(sessionId);
+    this.starting.delete(sessionId);
+    const live = this.live.get(sessionId);
+    if (!live) return;
+    this.live.delete(sessionId);
+    if (live.idleTimer) clearTimeout(live.idleTimer);
+    if (live.auto?.timer) clearTimeout(live.auto.timer);
+    live.queue.length = 0;
+    for (const wait of live.waiting.values()) wait.answer({ outcome: { outcome: "cancelled" } });
+    live.waiting.clear();
+    this.subagents.forgetTree(sessionId);
+    if (live.conn.alive) {
+      await live.conn.request("session/close", { sessionId: live.acpId }, 15_000).catch(() => undefined);
+      await live.conn.close();
+    }
+  }
+
   async sendMessage(sessionId: Id, text: string, images: readonly Attachment[] = [], options: SendOptions = {}): Promise<{ mode: SendMode }> {
     const session = this.writable(sessionId);
+    if (options.guard && !this.isCurrentGeneration(sessionId, options.guard.generation, options.guard.bindingId)) throw Object.assign(new Error("这个会话已交接，旧代次的消息没有发送"), { code: "conflict" });
     // Read the images first: a missing file fails the send before anything is shown or queued.
     const blocks = imageBlocks(images);
     if (!session.title) this.updateSession(sessionId, { title: (text || "图片").slice(0, 60) });
     const shown = images.map((a) => ({ id: a.id, path: a.path }));
-    return this.deliver(session, blocks, text, options, (mode, live, delivery) => {
+    const prompt = [options.handoffContext, text].filter(Boolean).join("\n\n");
+    return this.deliver(session, blocks, prompt, options, (mode, live, delivery) => {
+      const existing = options.userItemId ? this.store.getItem(options.userItemId) : undefined;
+      if (existing?.type === "user" && existing.sessionId === sessionId) {
+        this.updateItem(existing.id, (it) => it.type === "user" ? withDelivery(it, delivery) : it);
+        return existing.id;
+      }
       const item = { type: "user" as const, text, ...(options.by ? { by: options.by } : {}), ...(shown.length ? { images: shown } : {}), ...(delivery ? { delivery } : {}) };
       // Queued: shown in the running turn (as Claude's queued messages are), so that turn still reads as running.
       return this.appendItem(sessionId, item, mode === "queue" ? { method: "user/queued", ...live.transcript.turnRef() } : { method: "user" }).id;
@@ -374,11 +431,17 @@ export class DshRuntime extends RuntimeBase implements SessionRuntimeApi {
   }
 
   private adopt(session: Session, conn: AcpConnection, applied: Live["applied"], permission: DshPermissionMode, images: boolean, model: string | undefined): Live {
-    const live: Live = { conn, acpId: session.runtimeRef!, permission, applied, inflight: false, queue: [], images, imageKey: this.launcher.imageKey(this.options.profiles.find((p) => p.id === session.profileId) ?? null), model, transcript: new DshTranscript(this.makeCore(), session.id, this.store.getWorkspace(session.workspaceId)?.path, this.subagents), waiting: new Map(), idleTimer: null, measuredAt: 0, auto: null, mcpKey: "" };
+    const profile = this.launcher.profile(session.profileId);
+    const config = this.launcher.cachedOptions(profile);
+    const defaultModel = config?.find((option) => option.id === DSH_MODEL_OPTION)?.currentValue;
+    const defaultEffort = config?.find((option) => option.id === DSH_EFFORT_OPTION)?.currentValue;
+    const active: { live?: Live } = {};
+    const live: Live = { conn, acpId: session.runtimeRef!, permission, applied: { ...applied, model: applied.model ?? (defaultModel ? dshModelId(defaultModel) : undefined), effort: applied.effort ?? defaultEffort }, inflight: false, queue: [], images, imageKey: this.launcher.imageKey(profile), model, generation: session.generation, bindingId: session.activeBindingId, transcript: new DshTranscript(this.makeCore(), session.id, this.store.getWorkspace(session.workspaceId)?.path, () => { const current = this.store.getSession(session.id); return { bindingId: current?.activeBindingId, profileId: current?.profileId, runtime: "dsh", model: active.live?.applied.model, effort: active.live?.applied.effort }; }, this.subagents), waiting: new Map(), idleTimer: null, measuredAt: 0, auto: null, mcpKey: "" };
+    active.live = live;
     this.live.set(session.id, live);
     conn.on("notification", (method, params) => {
       // ACP can deliver buffered updates after release removes this process from the session.
-      if (method !== "session/update" || this.live.get(session.id) !== live) return;
+      if (method !== "session/update" || this.live.get(session.id) !== live || !this.isCurrentGeneration(session.id, live.generation, live.bindingId)) return;
       const p = params as { sessionId?: string; update?: AcpUpdate };
       if (p.sessionId !== live.acpId || !p.update) return;
       if (!live.inflight) this.autonomous(session.id, live, p.update);
@@ -394,7 +457,9 @@ export class DshRuntime extends RuntimeBase implements SessionRuntimeApi {
       if ((live.inflight || live.auto) && Date.now() - live.measuredAt >= MEASURE_EVERY_MS) this.measure(live, live.transcript.turnItemId());
     });
     conn.on("exit", (code) => {
-      if (this.live.get(session.id) === live) this.live.delete(session.id);
+      if (this.live.get(session.id) !== live || !this.isCurrentGeneration(session.id, live.generation, live.bindingId)) return;
+      if (!this.closing && live.inflight) void this.endTurn(session.id, live, live.killedOnStop ? "cancelled" : "error", live.killedOnStop ? undefined : `DSH process exited (${code})`);
+      this.live.delete(session.id);
       // Its subagents ran in this process: what they last wrote is read, those still running stopped with it.
       this.subagents.stopTree(session.id);
       if (live.idleTimer) clearTimeout(live.idleTimer);
@@ -448,12 +513,14 @@ export class DshRuntime extends RuntimeBase implements SessionRuntimeApi {
   // ---- turns ------------------------------------------------------------------------------------------------------
 
   private async prompt(sessionId: Id, live: Live, text: string, images: readonly ImageBlock[] = [], sent: readonly Id[] = []): Promise<void> {
+    if (this.live.get(sessionId) !== live || !this.isCurrentGeneration(sessionId, live.generation, live.bindingId)) return;
     live.inflight = true;
     live.killedOnStop = false;
     // Queued messages going now: on their way to the model.
     for (const id of sent) this.updateItem(id, (it) => (it.type === "user" ? withDelivery(it, undefined) : it));
     if (live.idleTimer) clearTimeout(live.idleTimer);
     await this.applyOptions(sessionId, live).catch((err: unknown) => this.emit("log", `dsh set options failed for ${sessionId}: ${String(err)}`));
+    if (this.live.get(sessionId) !== live || !this.isCurrentGeneration(sessionId, live.generation, live.bindingId)) return;
     live.transcript.openTurn();
     this.setStatus(sessionId, "running");
     live.conn
@@ -466,6 +533,7 @@ export class DshRuntime extends RuntimeBase implements SessionRuntimeApi {
   }
 
   private async endTurn(sessionId: Id, live: Live, stopReason: string, error?: string): Promise<void> {
+    if (this.live.get(sessionId) !== live || !this.isCurrentGeneration(sessionId, live.generation, live.bindingId) || !live.inflight) return;
     // The Host is closing: the turn is cut off, not failed — the next start settles it (and its waiting messages were
     // marked 没送到 by release).
     if (this.closing) return;
@@ -755,4 +823,10 @@ export async function withoutFailingMcp<T>(fit: { list: ReadonlyArray<Record<str
       skipped.push({ name: bad.name, type: typeof server.type === "string" ? server.type : "stdio", failed: bad.why });
     }
   }
+}
+
+function isDshResumeUnavailable(error: unknown): boolean {
+  const message = String((error as Error)?.message ?? error);
+  if (/auth|credential|sign[ -]?in|quota|rate.?limit|network|timed? ?out|connection|unavailable upstream/i.test(message)) return false;
+  return /session.{0,40}(not found|missing|unknown|invalid|expired|does not exist|corrupt)|conversation.{0,40}(not found|missing|unknown|invalid|expired|corrupt)|resume.{0,40}(not supported|unavailable)/i.test(message);
 }

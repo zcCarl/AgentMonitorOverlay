@@ -41,6 +41,7 @@ export class DshTranscript {
     private readonly core: RuntimeCore,
     private readonly sessionId: Id,
     private readonly cwd?: string,
+    private readonly turnSnapshot?: () => { bindingId?: Id; profileId?: Id; runtime?: "dsh"; model?: string; effort?: string },
     private readonly subs?: DshSubagents,
   ) {}
 
@@ -89,7 +90,7 @@ export class DshTranscript {
 
   openTurn(): void {
     const turnId = newId("t");
-    const item = this.core.appendItem(this.sessionId, { type: "turn", turnId, state: "running", startedAt: this.core.now().toISOString() }, { method: "session/prompt", turnId });
+    const item = this.core.appendItem(this.sessionId, { type: "turn", turnId, state: "running", startedAt: this.core.now().toISOString(), ...(this.turnSnapshot?.() ?? {}) }, { method: "session/prompt", turnId });
     this.turn = { turnId, itemId: item.id };
     this.last = null;
   }

@@ -20,7 +20,7 @@ import type { ClaudeRuntimeOptions } from "./options.js";
 import { claudeCommands } from "./commands.js";
 import type { ClaudeCore } from "./core.js";
 import { requireClaudeCode } from "./executable.js";
-import { newLive, type Live, type LiveInput } from "./live.js";
+import { isCurrentLive, newLive, type Live, type LiveInput } from "./live.js";
 import type { ClaudeMessages } from "./messages.js";
 import { askCommands, CLI_SETTING_SOURCES, withTimeout } from "./probe.js";
 import { agentsMdInstructions } from "./project-instructions.js";
@@ -133,7 +133,9 @@ export class ClaudeProcesses {
 
   ensureLive(session: Session): Live {
     const existing = this.core.live.get(session.id);
-    if (existing) return existing;
+    if (existing && isCurrentLive(this.core, session.id, existing)) return existing;
+    if (existing) throw new Error("Previous Claude binding must be detached before starting a new process");
+    if (!this.core.isCurrent(session.id, { generation: session.generation ?? 0, ...(session.activeBindingId ? { bindingId: session.activeBindingId } : {}) })) throw new Error("Stale Claude binding");
     const profile = this.parts.profile(session.profileId);
     const workspace = this.core.store.getWorkspace(session.workspaceId);
     if (!workspace) throw new Error(`workspace ${session.workspaceId} not found`);
@@ -148,7 +150,7 @@ export class ClaudeProcesses {
     let ended = false;
     async function* input(): AsyncGenerator<SDKUserMessage> {
       for (;;) {
-        while (queue.length) {
+        while (queue.length && !ended) {
           const next = queue.shift()!;
           yield { type: "user", message: { role: "user", content: next.content }, parent_tool_use_id: null, session_id: ref, uuid: next.uuid as `${string}-${string}-${string}-${string}-${string}` };
         }
@@ -161,16 +163,22 @@ export class ClaudeProcesses {
     const plan = this.mcpPlan(session.id, home);
     const live = newLive(
       (next) => {
+        if (ended) return;
         queue.push(next);
         wake?.();
       },
       () => {
         ended = true;
+        queue.length = 0;
         wake?.();
       },
     );
     // 自动压缩点 (设置 → 模型) over the provider's own window; 命令行适配 (agent-env.ts) under everything.
     const env = { ...shellHelpEnv(this.core.store), ...claudeEnv(profile, this.options.providers, this.options.credentials, home, this.options.baseEnv), ...claudeAutoCompactEnv(this.core.store, profile.id) };
+    live.guard = { generation: session.generation ?? 0, ...(session.activeBindingId ? { bindingId: session.activeBindingId } : {}) };
+    const model = session.options.model ?? profile.model ?? env.ANTHROPIC_MODEL;
+    const effort = session.options.effort ?? profile.reasoningEffort;
+    live.applied = { ...(session.activeBindingId ? { bindingId: session.activeBindingId } : {}), profileId: profile.id, runtime: "claude", ...(model ? { model } : {}), ...(effort ? { effort } : {}) };
     // Claude 多账号的排查 (2026-11-12): which account this process is meant to bill, and what decides its login.
     if (home.login === "local") {
       live.account = this.parts.accounts.currentId();
@@ -190,8 +198,8 @@ export class ClaudeProcesses {
         permissionMode: claudePermissionMode(session.options.permission),
         // Lets the person switch to 全部允许 mid-session; the mode itself stays what the session chose.
         allowDangerouslySkipPermissions: true,
-        ...(session.options.model ? { model: session.options.model } : {}),
-        ...(session.options.effort ? { effort: session.options.effort as never } : {}),
+        ...(model ? { model } : {}),
+        ...(effort ? { effort: effort as never } : {}),
         includePartialMessages: true,
         // A subagent's thinking and text as well as its tool calls (2026-10-27): its child session reads as a
         // conversation, and its output counts come closer to the real ones.
@@ -246,7 +254,7 @@ export class ClaudeProcesses {
         } catch (err) {
           // One message Studio cannot handle stays a line in its conversation (and the log); the session goes on.
           this.core.log(`failed to handle a ${m.type} message for ${sessionId}: ${err instanceof Error ? (err.stack ?? err.message) : String(err)}`);
-          if (!live.handlerErrors.has(m.type) && this.core.store.getSession(sessionId)) {
+          if (isCurrentLive(this.core, sessionId, live) && !live.handlerErrors.has(m.type) && this.core.store.getSession(sessionId)) {
             live.handlerErrors.add(m.type);
             this.core.appendItem(sessionId, { type: "notice", level: "warning", message: `Studio 处理 Claude 的一条消息（${m.type}）时出错，这条可能没显示出来：${firstLine(err)}。详情在 host.log。` });
           }
@@ -259,13 +267,28 @@ export class ClaudeProcesses {
   }
 
   private onMessage(sessionId: Id, live: Live, m: SDKMessage): void {
+    if (!isCurrentLive(this.core, sessionId, live) || live.finished) return;
     step(`Claude ${m.type}`, () => this.parts.messages.onMessage(sessionId, live, m));
   }
 
   /** The query ended: normally (closed), after an interrupt, or with an error. */
   finish(sessionId: Id, live: Live, err: unknown): void {
     if (live.finished) return;
+    const current = isCurrentLive(this.core, sessionId, live);
     live.finished = true;
+    if (!current) {
+      this.clearIdle(live);
+      if (this.core.live.get(sessionId) === live) this.core.live.delete(sessionId);
+      for (const pending of [...live.approvals.values(), ...live.questions.values()]) pending.resolve({ behavior: "deny", message: "The session binding was replaced", interrupt: true });
+      live.approvals.clear();
+      live.questions.clear();
+      live.undelivered.clear();
+      live.atCli.clear();
+      for (const settle of live.onAtCli.values()) settle();
+      live.onAtCli.clear();
+      live.end();
+      return;
+    }
     if (live.account) this.core.log(`claude account: ${sessionId} query on ${live.account} ended (${live.closedByHost ? "closed by Studio" : err ? `error: ${firstLine(err)}` : "by the CLI"})`);
     if (this.core.live.get(sessionId) === live) this.core.live.delete(sessionId);
     this.clearIdle(live);
@@ -315,6 +338,7 @@ export class ClaudeProcesses {
 
   scheduleIdle(sessionId: Id, live: Live): void {
     this.clearIdle(live);
+    if (!isCurrentLive(this.core, sessionId, live)) return;
     // A change of the person's MCP servers waited for this turn: the next message starts a process that has it.
     if (live.mcpStale && this.canRestart(live) && !keepsProcess(this.core.store.getSession(sessionId)?.wake, this.core.now())) {
       void this.close(sessionId);
@@ -322,7 +346,7 @@ export class ClaudeProcesses {
     }
     if (live.background.size || live.approvals.size || live.questions.size) return;
     live.idleTimer = setTimeout(() => {
-      if (live.running || live.background.size) return;
+      if (!isCurrentLive(this.core, sessionId, live) || live.running || live.background.size) return;
       // The agent's loop wakeup or the CLI's wait at a usage limit lives in this process, and so do its agents (one
       // resumed with SendMessage may run without a task of its own): kept, looked at again later.
       const agentRunning = [...live.subs.values()].some((id) => this.core.store.getSession(id)?.status === "running");
@@ -353,6 +377,7 @@ export class ClaudeProcesses {
       version: "0.5.0",
       instructions: this.options.mcpInstructions?.(sessionId) ?? AMO_MCP_INSTRUCTIONS,
       tools: tools.map((t) => tool(t.name, t.description, t.inputSchema, async (args, extra) => {
+        if (!isCurrentLive(this.core, sessionId, live) || live.finished) throw new Error("Stale Claude MCP binding");
         const signal = (extra as { signal?: unknown } | undefined)?.signal;
         return step(`tool ${t.name}`, () => t.run(args as Record<string, unknown>, signal instanceof AbortSignal ? signal : undefined));
       }, { annotations: { readOnlyHint: t.readOnly } })),
@@ -395,6 +420,7 @@ export class ClaudeProcesses {
     const all = Object.fromEntries(Object.entries(dynamic).map(([name, spec]) => [name, sdkServer(spec)])) as Record<string, never>;
     if (live.mcp.amo) all[AMO_MCP_NAME] = live.mcp.amo as never;
     const result = await live.q.setMcpServers(all);
+    if (!isCurrentLive(this.core, sessionId, live)) return "next-message";
     live.mcp = { ...live.mcp, dynamic };
     const failed = Object.entries(result.errors ?? {});
     if (failed.length) this.core.appendItem(sessionId, { type: "notice", level: "warning", message: `MCP 没连上：${failed.map(([n, e]) => `${n}（${firstLine(e)}）`).join("；")}` });

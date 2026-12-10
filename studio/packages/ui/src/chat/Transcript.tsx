@@ -1,5 +1,5 @@
 import { type ReactNode, createContext, memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { Annotation, ApprovalDecision, Session, SessionItem, TurnUsage } from "@amo-studio/protocol";
+import type { Annotation, ApprovalDecision, ModelProfile, Session, SessionItem, TurnUsage } from "@amo-studio/protocol";
 import { inTurn, messageOrigin, splitAnnotationRefs, splitRoleUpdate } from "@amo-studio/protocol";
 import { OriginMessage } from "./OriginMessage.js";
 import { splitSquadContext, SquadContextNote } from "./SquadContextNote.js";
@@ -8,6 +8,7 @@ import { Markdown } from "../lib/markdown.js";
 import { copyText } from "../host/client.js";
 import { IconCheck, IconChevronDown, IconChevronRight, IconCopy, IconEdit, IconFork, IconTerminal, IconSparkle } from "./icons.js";
 import { ProcessGroup, Shimmer, MemberRow } from "./ProcessRows.js";
+import { turnModelLabel } from "./modelHandoff.js";
 import { buildTranscript, clock, foldable, formatDuration, formatTokens, outputSpeed, segmentMembers, turnLabel, windowStart, type AgentItem, type ApprovalItem, type Row, type Segment, type TurnItem } from "./turns.js";
 import type { TranscriptView } from "./prefs.js";
 import { MessageFiles, MessageImages } from "../attach/MessageAttachments.js";
@@ -24,7 +25,7 @@ function mentionBrief(blocks: string): string {
 import { TurnChanges } from "../files/ChangedFiles.js";
 import { QuestionRecord } from "./questions/QuestionRecord.js";
 import { APPROVAL, LINE, stateDot } from "./look.js";
-import { CommandRecord, CompactionRow, NoticeRow } from "./cli/CliRows.js";
+import { CommandRecord, CompactionRow, HandoffRow, ModelSwitchRow, NoticeRow } from "./cli/CliRows.js";
 import { RowBoundary } from "../lib/ErrorBoundary.js";
 import { pinScroll } from "../lib/scrollPin.js";
 import { ReadMarks, ReviewContext, type ReviewView } from "./ReviewProgress.js";
@@ -39,6 +40,7 @@ export const REVEAL_ITEM_EVENT = "amo:reveal-item";
 interface TranscriptProps {
   elsewhere?: string;
   session: Session | null;
+  profiles?: readonly ModelProfile[];
   items: readonly SessionItem[];
   annotations: readonly Annotation[];
   model: string;
@@ -97,13 +99,14 @@ function TranscriptBody(props: TranscriptProps) {
   );
 }
 
-function TranscriptInner({ session, items, annotations, model, busy, view, onApprove, onJump, keepTurn, onDelivery, givingWay = false, waitsForSubagents = false, sendNowOff, review, elsewhere }: TranscriptProps) {
+function TranscriptInner({ session, profiles = [], items, annotations, model, busy, view, onApprove, onJump, keepTurn, onDelivery, givingWay = false, waitsForSubagents = false, sendNowOff, review, elsewhere }: TranscriptProps) {
   // No turn runs (2026-11-15): a held message then waits for the person — they stopped the session or are writing in it.
   const idle = !!session && !inTurn(session.status);
   const delivery = useMemo(() => ({ onDelivery, givingWay, waitsForSubagents, idle, ...(sendNowOff ? { sendNowOff } : {}) }), [onDelivery, givingWay, waitsForSubagents, idle, sendNowOff]);
   const sessionRunning = session?.status === "running" || session?.status === "awaiting-approval" || session?.status === "awaiting-answer";
   const segments = useMemo(() => buildTranscript(items, sessionRunning), [items, sessionRunning]);
   const reviewCtx = review ?? null;
+  const switched = (session?.generation ?? 0) > 1 || items.some((item) => item.type === "model_switch" || item.type === "handoff" || (item.type === "turn" && !!item.bindingId));
   // Turns the person unfolded or folded, against how finished turns start: folded, except in 详细 (2026-11-04, the
   // user: the replies in between and the work's headings are what is read there) — 完全展开 does not fold at all.
   const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set());
@@ -183,6 +186,8 @@ function TranscriptInner({ session, items, annotations, model, busy, view, onApp
           recent={start + i >= segments.length - RECENT_TURNS}
           view={view}
           model={model}
+          profiles={profiles}
+          switched={switched}
           busy={busy}
           unfolded={toggled.has(seg.key) !== startsOpen}
           onToggle={() =>
@@ -232,6 +237,8 @@ function TurnView({
   recent,
   view,
   model,
+  profiles,
+  switched,
   busy,
   unfolded,
   onToggle,
@@ -244,6 +251,8 @@ function TurnView({
   recent: boolean;
   view: TranscriptView;
   model: string;
+  profiles: readonly ModelProfile[];
+  switched: boolean;
   busy: boolean;
   unfolded: boolean;
   onToggle(): void;
@@ -295,7 +304,7 @@ function TurnView({
       {finished && <TurnChanges items={segmentMembers(seg)} />}
       {seg.tail.map((item) => (
         <RowBoundary key={item.id}>
-          <StandaloneItem item={item} busy={busy} highlights={highlights} onApprove={onApprove} />
+          <StandaloneItem item={item} busy={busy} highlights={highlights} onApprove={onApprove} profiles={profiles} />
         </RowBoundary>
       ))}
       {finished && seg.answer && !seg.answer.streaming && (
@@ -308,7 +317,7 @@ function TurnView({
           approx={seg.turn?.decode?.basis === "request"}
           subs={subagentsUsage(segmentMembers(seg))}
           endedAt={seg.turn?.endedAt}
-          model={model}
+          model={turnModelLabel(seg.turn, model, profiles, switched)}
           always={latest}
         />
       )}
@@ -344,7 +353,7 @@ function RowView({
 export const DrawnAsContext = createContext<ReadonlyMap<string, ReactNode> | null>(null);
 export const AlsoReadContext = createContext<ReadonlyMap<string, number> | null>(null);
 
-function StandaloneItem({ item, busy, highlights, onApprove }: { item: SessionItem; busy: boolean; highlights(id: string): Annotation[]; onApprove: TranscriptProps["onApprove"] }) {
+function StandaloneItem({ item, busy, highlights, onApprove, profiles = [] }: { item: SessionItem; busy: boolean; profiles?: readonly ModelProfile[]; highlights(id: string): Annotation[]; onApprove: TranscriptProps["onApprove"] }) {
   const drawn = useContext(DrawnAsContext)?.get(item.id);
   if (drawn) return <>{drawn}</>;
   switch (item.type) {
@@ -368,6 +377,10 @@ function StandaloneItem({ item, busy, highlights, onApprove }: { item: SessionIt
       return <NoticeRow item={item} />;
     case "compaction":
       return <CompactionRow item={item} />;
+    case "model_switch":
+      return <ModelSwitchRow item={item} profiles={profiles} />;
+    case "handoff":
+      return <HandoffRow item={item} profiles={profiles} />;
     case "command":
       return <CommandRecord item={item} />;
     default:

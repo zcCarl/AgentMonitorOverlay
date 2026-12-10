@@ -3,7 +3,7 @@ import type { BackgroundState, Id } from "@amo-studio/protocol";
 import { readChatSettings } from "../chat-settings.js";
 import { localCommandText } from "./commands.js";
 import type { ClaudeCore } from "./core.js";
-import { QUESTION_TOOLS, type Live } from "./live.js";
+import { isCurrentLive, QUESTION_TOOLS, type Live } from "./live.js";
 import type { ClaudeSubagents } from "./subagents.js";
 import { firstLine, retryReason, toolResultText } from "./tool-use.js";
 import { withDelivery } from "../items.js";
@@ -43,6 +43,7 @@ export class ClaudeMessages {
   ) {}
 
   onMessage(sessionId: Id, live: Live, m: SDKMessage): void {
+    if (!isCurrentLive(this.core, sessionId, live)) return;
     const { turns, subagents, wake } = this.deps;
     const parentToolUse = "parent_tool_use_id" in m ? m.parent_tool_use_id : null;
     if (parentToolUse) return subagents.onMessage(sessionId, live, parentToolUse, m);
@@ -92,6 +93,11 @@ export class ClaudeMessages {
         return;
       }
       case "assistant": {
+        const actualModel = (m.message as { model?: string }).model;
+        if (actualModel && live.applied) {
+          live.applied = { ...live.applied, model: actualModel };
+          if (live.turn) this.core.updateItem(live.turn.itemId, it => it.type === "turn" ? { ...it, model: actualModel } : it);
+        }
         if (!live.running) turns.started(sessionId, live);
         turns.clearRetry(live);
         noteMessage(live, m);
@@ -279,6 +285,10 @@ export class ClaudeMessages {
     const str = (v: unknown) => (typeof v === "string" ? v : "");
     switch (s.subtype) {
       case "init": {
+        if (typeof s.model === "string" && live.applied) {
+          live.applied = { ...live.applied, model: s.model };
+          if (live.turn) this.core.updateItem(live.turn.itemId, it => it.type === "turn" ? { ...it, model: s.model as string } : it);
+        }
         if (typeof s.permissionMode === "string") live.permissionMode = s.permissionMode;
         if (Array.isArray(s.capabilities)) live.capabilities = new Set((s.capabilities as unknown[]).filter((x): x is string => typeof x === "string"));
         if (Array.isArray(s.skills)) this.deps.noteSkills(sessionId, (s.skills as unknown[]).filter((x): x is string => typeof x === "string"));

@@ -1,9 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { forkSession, getSessionInfo, getSessionMessages, renameSession, type SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
+import { forkSession, renameSession, type SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 import { inTurn, parseSlashCommand, type ApprovalDecision, type Attachment, type ChatSettings, type Id, type ModelOption, type ModelProfile, type ProfileChoices, type QuestionReply, type Session, type SessionItem, type SessionOptions, type UserDelivery, type SlashCommandList, type SlashCommandResult, type Workspace, type AccountUsage, type McpApply, type OutsideSessionList, type OutsideSessionPreview } from "@amo-studio/protocol";
 import { CLAUDE_BUILTIN_MODELS, CLAUDE_DEFAULT_PERMISSION, CLAUDE_PERMISSIONS, claudePermissionMode } from "../choices.js";
-import { RuntimeBase, STOP_GRACE_MS, type ForkSpec, type NewItemBody, type SendMode, type SendOptions, type SessionRuntimeApi } from "../runtime.js";
+import { RuntimeBase, STOP_GRACE_MS, type ForkSpec, type NewItemBody, type SendMode, type SendOptions, type SessionRuntimeApi, type PrepareBindingInput, type PrepareBindingResult, type WriteGuard } from "../runtime.js";
 import { withDelivery } from "../items.js";
 import { claudeEnv, type ClaudeHome } from "./claude-env.js";
 import { claudeAutoCompactEnv } from "../compact.js";
@@ -13,7 +12,8 @@ import { AMO_MCP_NAME, amoApprovalNote } from "../../mcp/tools.js";
 import { ClaudeAsks } from "./asks.js";
 import { BLOCKED_COMMANDS } from "./commands.js";
 import type { ClaudeCore } from "./core.js";
-import type { Live } from "./live.js";
+import { beforeSdkQueue, isCurrentLive, messageContent, type Live } from "./live.js";
+import { prepareClaudeBinding } from "./binding.js";
 import { ClaudeMessages } from "./messages.js";
 import { ClaudeProcesses } from "./processes.js";
 import { askModels } from "./probe.js";
@@ -26,7 +26,7 @@ import { ClaudeUsageTracker } from "./usage-tracker.js";
 import { ClaudeAccounts } from "./accounts.js";
 import { windowsSummary } from "./account-log.js";
 import { ClaudeWake } from "./wake-control.js";
-import { adoptedKey, isCompactSummary, listOutsideSessions, previewOutsideSession, sameFolder } from "./outside.js";
+import { ClaudeOutside } from "./outside-control.js";
 import type { ClaudeRuntimeOptions } from "./options.js";
 
 export type { ClaudeRuntimeOptions } from "./options.js";
@@ -38,6 +38,8 @@ export { askedQuestions, describeToolUse, retryReason } from "./tool-use.js";
 const MCP_STATUS_DELAY_MS = 8_000;
 
 export class ClaudeRuntime extends RuntimeBase implements SessionRuntimeApi {
+  private readonly prepared = new Map<Id, { input: PrepareBindingInput; ref: string | null; home: ClaudeHome }>();
+  private readonly detached = new Set<Id>();
   private readonly live = new Map<Id, Live>();
   private readonly modelCache = new Map<string, { at: number; models: ModelOption[] }>();
   private readonly askingModels = new Map<string, Promise<ModelOption[]>>();
@@ -56,6 +58,7 @@ export class ClaudeRuntime extends RuntimeBase implements SessionRuntimeApi {
   /** Claude 多账号: the subscription runs on the current one (its dir shares the default dir's records). */
   readonly accounts: ClaudeAccounts;
 
+  private readonly outside: ClaudeOutside;
   private readonly core: ClaudeCore;
   private readonly usageTracker: ClaudeUsageTracker;
   private readonly wake: ClaudeWake;
@@ -71,11 +74,12 @@ export class ClaudeRuntime extends RuntimeBase implements SessionRuntimeApi {
     this.core = {
       ...this.makeCore(),
       live: this.live,
+      isCurrent: (id, guard) => this.current(id, guard),
       closing: this.closing,
       homeOf: (id) => this.homeOf(id),
       cwdOf: (id) => this.cwdOf(id),
       ensureLive: (s) => this.ensureLive(s),
-      sendMessage: (id, text) => this.sendMessage(id, text),
+      sendMessage: (id, text, options) => this.sendMessage(id, text, [], options),
       close: (id) => this.close(id),
       clearIdle: (live) => this.clearIdle(live),
       ...(options.approvalRules ? { approvalRules: options.approvalRules } : {}),
@@ -85,6 +89,14 @@ export class ClaudeRuntime extends RuntimeBase implements SessionRuntimeApi {
       },
     };
     this.accounts = options.accounts ?? new ClaudeAccounts(this.store, { defaultDir: this.local.dir, defaultExplicit: this.local.explicit, ...(options.baseEnv ? { baseEnv: options.baseEnv } : {}) });
+    this.outside = new ClaudeOutside(this.core, {
+      home: () => {
+        const profile = this.options.profiles.find(p => p.runtime === "claude" && this.isSubscription(p));
+        return profile && this.newHome(profile).login === "local" ? this.accountHome() : null;
+      },
+      isSubscription: id => this.isSubscription(this.profile(id)),
+      send: (id, text, by) => this.sendMessage(id, text, [], by ? { by } : {}),
+    });
     this.accounts.setGuard({ blocked: () => this.switchBlocked(), beforeSwitch: (from, to) => this.beforeAccountSwitch(from, to) });
     this.usageTracker = new ClaudeUsageTracker(this.store, { accounts: this.accounts, baseUrl: (p) => (p.provider ? this.options.providers[p.provider]?.baseUrl : undefined), log: (line) => this.emit("log", line) });
     this.wake = new ClaudeWake(this.core, (sessionId) => {
@@ -123,9 +135,9 @@ export class ClaudeRuntime extends RuntimeBase implements SessionRuntimeApi {
       noteMcp: (sessionId, live) => {
         if (!this.options.mcp?.noteStatus) return;
         setTimeout(() => {
-          if (this.live.get(sessionId) !== live) return;
+          if (!isCurrentLive(this.core, sessionId, live)) return;
           void this.mcpStatus(sessionId)
-            .then((list) => list && this.options.mcp?.noteStatus?.(sessionId, list))
+            .then((list) => isCurrentLive(this.core, sessionId, live) && list && this.options.mcp?.noteStatus?.(sessionId, list))
             .catch(() => undefined);
         }, MCP_STATUS_DELAY_MS).unref?.();
       },
@@ -153,7 +165,7 @@ export class ClaudeRuntime extends RuntimeBase implements SessionRuntimeApi {
 
   async startSession(input: Parameters<import("../runtime.js").SessionRuntimeApi["startSession"]>[0]): Promise<Session> {
     const profile = this.profile(input.profileId);
-    if (input.resumeFrom) return this.resumeOutside(input, profile, input.resumeFrom);
+    if (input.resumeFrom) return this.outside.resumeOutside(input, profile, input.resumeFrom);
     // Fail early (missing provider, key or login) rather than on the first message.
     const home = this.newHome(profile);
     claudeEnv(profile, this.options.providers, this.options.credentials, home, this.options.baseEnv);
@@ -175,91 +187,35 @@ export class ClaudeRuntime extends RuntimeBase implements SessionRuntimeApi {
     return this.store.getSession(session.id)!;
   }
 
-  /**
-   * 接续已有会话 (2026-11-05, plans/done/resume-cli-sessions.md): Claude sessions started outside Studio (a terminal, the
-   * Claude desktop app), read where the local login's sessions are. Only the subscription on the local login sees them.
-   */
-  async outsideSessions(): Promise<OutsideSessionList> {
-    const home = this.outsideHome();
-    if (!home) return { sessions: [], unavailable: "Claude 订阅没有用本机 Claude Code 的登录，看不到终端和 Claude desktop app 里的会话" };
-    return { sessions: await listOutsideSessions(home, this.store, this.store.listWorkspaces()) };
-  }
-
-  async outsidePreview(ref: string): Promise<OutsideSessionPreview | null> {
-    const home = this.outsideHome();
-    return home ? previewOutsideSession(home, ref) : null;
-  }
-
-  /** The config dir outside sessions are in: the current account's (every account links the default dir's `projects`). */
-  private outsideHome(): ClaudeHome | null {
-    const profile = this.options.profiles.find((p) => p.runtime === "claude" && this.isSubscription(p));
-    return profile && this.newHome(profile).login === "local" ? this.accountHome() : null;
-  }
-
-  /** Whether a new session of this profile can go on from that outside session; throws why not (before a task is made). */
-  async checkResume(profileId: Id, ref: string): Promise<void> {
-    await this.outsideSource(profileId, ref);
-  }
-
-  private async outsideSource(profileId: Id, ref: string) {
-    const home = this.isSubscription(this.profile(profileId)) ? this.outsideHome() : null;
-    if (!home) throw Object.assign(new Error("接续已有会话只能用 Claude 订阅（本机 Claude Code 的登录）"), { code: "bad_request" });
-    if (this.store.getKv(adoptedKey(ref)) || this.store.findSessionByRuntimeRef("claude", ref)) throw Object.assign(new Error("这个会话已经在 Studio 里了"), { code: "conflict" });
-    const info = await withConfigDir(home, () => getSessionInfo(ref));
-    if (!info) throw Object.assign(new Error("找不到这个会话的对话记录（可能已被删除）"), { code: "not_found" });
-    return { home, info };
-  }
-
-  /**
-   * A new session that goes on from an outside one: always from a copy (forkSession, no model call), so the original is
-   * left as it is — it may still be open in the desktop app, and two writers on one transcript would break it. The copy
-   * sits beside the original (its folder is the original's); the CLI finds it by id from the project folder Studio runs
-   * it in (checked 2026-11-05). The conversation since its last compaction is imported, as the model will see it.
-   */
-  private async resumeOutside(input: { taskId: Id | null; topicId: Id | null; workspace: Workspace; title?: string; text?: string; options?: SessionOptions ; squadId?: Id; by?: import("@amo-studio/protocol").MessageSender }, profile: ModelProfile, ref: string): Promise<Session> {
-    const { home, info } = await this.outsideSource(profile.id, ref);
-    const original = (info.customTitle || info.summary || info.firstPrompt || "").trim().slice(0, 100);
-    const title = (input.title?.trim() || original || "接续的会话").slice(0, 100);
-    const forked = await withConfigDir(home, () => forkSession(ref, { title }));
-    const session = this.createSession({
-      taskId: input.taskId,
-      topicId: input.topicId,
-      ...(input.squadId ? { squadId: input.squadId } : {}),
-      parentId: null,
-      kind: "main",
-      profileId: profile.id,
-      workspaceId: input.workspace.id,
-      title,
-      runtimeRef: forked.sessionId,
-      options: input.options ?? {},
-    });
-    rememberSessionLogin(this.store, session.id, home.login);
-    this.store.setKv(adoptedKey(ref), session.id);
-    const messages = await withConfigDir(home, () => getSessionMessages(forked.sessionId));
-    const compacted = messages.some(isCompactSummary);
-    const where = info.cwd && !sameFolder(info.cwd, input.workspace.path) ? `原来在 ${info.cwd} 里工作，接过来后在项目目录 ${input.workspace.path} 里继续。` : "";
-    const parts = [
-      `接续自 Studio 之外的会话「${original || ref}」（${ref.slice(0, 8)}）。原会话没有改动，这里是它的一份副本。`,
-      where,
-      compacted ? "原会话压缩过上下文：下面只有最后一次压缩之后的对话，模型那边也只记得压缩摘要和之后的内容。" : "",
-    ];
-    this.appendItem(session.id, { type: "notice", level: "info", message: parts.filter(Boolean).join("") });
-    importTranscript(this.core, session.id, input.workspace.path, messages.filter((m) => !isCompactSummary(m)));
-    if (input.text) await this.sendMessage(session.id, input.text, [], input.by ? { by: input.by } : {});
-    return this.store.getSession(session.id)!;
-  }
+  outsideSessions(): Promise<OutsideSessionList> { return this.outside.outsideSessions(); }
+  outsidePreview(ref: string): Promise<OutsideSessionPreview | null> { return this.outside.outsidePreview(ref); }
+  checkResume(profileId: Id, ref: string): Promise<void> { return this.outside.checkResume(profileId, ref); }
 
   /** Images go as base64 image blocks before the text (the CLI keeps them in the transcript). */
   async sendMessage(sessionId: Id, text: string, images: readonly Attachment[] = [], options: SendOptions = {}): Promise<{ mode: SendMode }> {
+    return beforeSdkQueue(options, () => this.sendPreparedMessage(sessionId, text, images, options));
+  }
+
+  private async sendPreparedMessage(sessionId: Id, text: string, images: readonly Attachment[], options: SendOptions): Promise<{ mode: SendMode }> {
+    this.activatePrepared(sessionId);
     const session = this.writable(sessionId);
     const slash = parseSlashCommand(text);
     const blocked = slash ? BLOCKED_COMMANDS[slash.name.toLowerCase()] : undefined;
     if (blocked) throw Object.assign(new Error(blocked), { code: "bad_request" });
     if (slash) this.lastCommand.set(sessionId, slash.name);
     // Read the images first: a missing file fails the send before anything is shown or queued.
-    const content = messageContent(text, images);
+    const guard = options.guard ?? { generation: session.generation ?? 0, ...(session.activeBindingId ? { bindingId: session.activeBindingId } : {}) };
+    if (!this.current(sessionId, guard)) throw new Error("Stale Claude binding");
+    options = { ...options, guard };
+    const content = messageContent(options.handoffContext ? `${options.handoffContext}\n\n${text}` : text, images);
     if (!session.title) this.updateSession(sessionId, { title: (text || "图片").slice(0, 60) });
     return this.deliver(session, content, options, (mode, delivery) => {
+      const existing = options.userItemId ? this.store.getItem(options.userItemId) : undefined;
+      if (existing) {
+        if (existing.type !== "user" || existing.sessionId !== sessionId) throw new Error("Invalid user item for Claude binding");
+        this.updateItem(existing.id, it => it.type === "user" ? withDelivery(it, delivery) : it);
+        return existing.id;
+      }
       const shown = images.map((a) => ({ id: a.id, path: a.path }));
       return this.appendItem(sessionId, { type: "user", text, ...(options.by ? { by: options.by } : {}), ...(shown.length ? { images: shown } : {}), ...(delivery ? { delivery } : {}) }, { method: mode === "queue" ? "user/queued" : "user" }).id;
     });
@@ -272,8 +228,11 @@ export class ClaudeRuntime extends RuntimeBase implements SessionRuntimeApi {
    */
   private async deliver(session: Session, content: SDKUserMessage["message"]["content"], options: SendOptions, item: (mode: SendMode, delivery: UserDelivery | undefined) => Id): Promise<{ mode: SendMode }> {
     const sessionId = session.id;
+    const guard = options.guard ?? { generation: session.generation ?? 0, ...(session.activeBindingId ? { bindingId: session.activeBindingId } : {}) };
     await this.closing.get(sessionId);
-    const live = this.ensureLive(session);
+    if (!this.current(sessionId, guard)) throw new Error("Stale Claude binding");
+    const live = this.ensureLive(this.requireSession(sessionId));
+    if (!isCurrentLive(this.core, sessionId, live)) throw new Error("Stale Claude process");
     const mode: SendMode = live.running ? "queue" : "start";
     if (!live.running) this.turns.started(sessionId, live, "person");
     const itemId = item(mode, mode === "queue" && live.capabilities.has("msg_lifecycle_v1") ? "waiting" : undefined);
@@ -282,7 +241,7 @@ export class ClaudeRuntime extends RuntimeBase implements SessionRuntimeApi {
     this.clearIdle(live);
     // Goes in once the permission mode is in force, without waiting for it here: a new session's process takes a few
     // seconds to come up, and the caller (开始, 新会话) is not held for it (2026-10-23). Sends queue up in order on it.
-    void live.ready.then(() => live.push({ content, uuid }));
+    void live.ready.then(() => { if (isCurrentLive(this.core, sessionId, live) && !live.finished) live.push({ content, uuid }); });
     // 立即发送 from the composer (Ctrl+Enter, 2026-11-02): the running turn gives way to it, as the button under a
     // waiting message does. 2026-11-03 (问题 #16, "it seems to hang a long time"): it went as a `priority: "now"` message,
     // which CLI 2.1.304 only lets through at once while a shell command is in its first second or two — after that the
@@ -304,7 +263,7 @@ export class ClaudeRuntime extends RuntimeBase implements SessionRuntimeApi {
     this.writable(sessionId);
     const live = this.live.get(sessionId);
     const uuid = live ? [...live.undelivered].find(([, id]) => id === itemId)?.[0] : undefined;
-    if (!live || !uuid || !live.running) return;
+    if (!live || !uuid || !live.running || !isCurrentLive(this.core, sessionId, live)) return;
     // Pressed right after sending: the CLI may still be taking the message in (it would find nothing waiting).
     if (!live.atCli.has(uuid)) {
       await new Promise<void>((resolve) => {
@@ -312,7 +271,7 @@ export class ClaudeRuntime extends RuntimeBase implements SessionRuntimeApi {
         live.onAtCli.set(uuid, () => (clearTimeout(timer), resolve()));
       });
       live.onAtCli.delete(uuid);
-      if (!live.undelivered.has(uuid) || !live.running || live.finished) return;
+      if (!isCurrentLive(this.core, sessionId, live) || !live.undelivered.has(uuid) || !live.running || live.finished) return;
     }
     live.givingWay = true;
     const request = (live.q as unknown as { request?: (r: Record<string, unknown>) => Promise<{ response?: { send_now?: unknown } } | undefined> }).request;
@@ -364,12 +323,12 @@ export class ClaudeRuntime extends RuntimeBase implements SessionRuntimeApi {
     // seconds later — the stopped turn had ended at once, and 15 s after 停止 Studio closed the process in the middle of
     // the new one). The process lives on between turns, so `running` alone is any turn's.
     const turn = live.turn;
-    const stillRunning = () => this.live.get(sessionId) === live && live.running && !live.finished && live.turn === turn;
+    const stillRunning = () => isCurrentLive(this.core, sessionId, live) && this.live.get(sessionId) === live && live.running && !live.finished && live.turn === turn;
     this.armStopGrace(sessionId, grace, stillRunning, () => {
       this.appendItem(sessionId, { type: "notice", level: "warning", message: `点了停止 ${Math.round(grace / 1000)} 秒后 Claude 还没停下（它可能卡在某个命令或文件操作上），Studio 关掉了它的进程。发一条消息即可接着对话。` });
       void this.close(sessionId);
       // The process did not go either: its end is handled here, so the session is not left 正在工作.
-      this.armStopGrace(sessionId, grace, () => !live.finished, () => {
+      this.armStopGrace(sessionId, grace, () => isCurrentLive(this.core, sessionId, live) && !live.finished, () => {
         this.finish(sessionId, live, null);
         // The next message starts a new process rather than waiting on this one (nor does the Host's shutdown).
         this.closing.delete(sessionId);
@@ -487,9 +446,20 @@ export class ClaudeRuntime extends RuntimeBase implements SessionRuntimeApi {
     if (live) {
       try {
         await live.q.setModel(options.model ?? this.profile(session.profileId).model ?? undefined);
+        if (!isCurrentLive(this.core, sessionId, live)) return this.requireSession(sessionId);
+        if (live.applied) {
+          const model = options.model ?? this.profile(session.profileId).model;
+          const { model: _previous, ...rest } = live.applied;
+          live.applied = { ...rest, ...(model ? { model } : {}) };
+        }
         await live.q.setPermissionMode(claudePermissionMode(options.permission));
         live.permissionMode = claudePermissionMode(options.permission);
         await live.q.applyFlagSettings({ effortLevel: (options.effort as never) ?? null, fastMode: (options.fast as never) ?? null });
+        if (isCurrentLive(this.core, sessionId, live) && live.applied) {
+          const { effort: _previous, ...rest } = live.applied;
+          const effort = options.effort ?? this.profile(session.profileId).reasoningEffort;
+          live.applied = { ...rest, ...(effort ? { effort } : {}) };
+        }
       } catch (err) {
         this.emit("log", `could not switch options of ${sessionId}: ${String(err)}`);
       }
@@ -553,7 +523,14 @@ export class ClaudeRuntime extends RuntimeBase implements SessionRuntimeApi {
     return this.unarchiveTree(sessionId);
   }
 
-  async takeBack(): Promise<void> {}
+  async takeBack(sessions: readonly Session[]): Promise<void> {
+    for (const s of sessions) {
+      const current = this.store.getSession(s.id);
+      if (!current || current.archivedAt || current.runtime !== "claude" || current.generation !== s.generation || current.activeBindingId !== s.activeBindingId) continue;
+      this.detached.delete(s.id);
+      this.wake.arm(s.id);
+    }
+  }
 
   async respondApproval(sessionId: Id, approvalId: string, decision: ApprovalDecision): Promise<void> {
     this.asks.respondApproval(sessionId, approvalId, decision);
@@ -635,6 +612,37 @@ export class ClaudeRuntime extends RuntimeBase implements SessionRuntimeApi {
   stopBackground(sessionId: Id, taskId: string): Promise<void> { return this.processes.stopBackground(sessionId, taskId); }
 
   applyChatSettings(settings: ChatSettings): void { this.processes.applyChatSettings(settings); }
+
+  private current(id: Id, guard?: WriteGuard): boolean {
+    return !this.detached.has(id) && this.store.getSession(id)?.runtime === "claude" && this.isCurrentGeneration(id, guard?.generation, guard?.bindingId);
+  }
+
+  async prepareBinding(input: PrepareBindingInput): Promise<PrepareBindingResult> {
+    const profile = this.profile(input.profileId);
+    const home = this.newHome(profile);
+    const result = prepareClaudeBinding(input, profile, home, this.options, this.accounts.currentId());
+    this.prepared.set(input.sessionId, { input, ref: result.runtimeRef, home });
+    return result;
+  }
+
+  private activatePrepared(sessionId: Id): void {
+    const staged = this.prepared.get(sessionId);
+    const session = this.store.getSession(sessionId);
+    if (!staged || session?.runtime !== "claude" || session.runtimeRef !== staged.ref || session.profileId !== staged.input.profileId || !this.isCurrentGeneration(sessionId, staged.input.generation, staged.input.bindingId)) return;
+    rememberSessionLogin(this.store, sessionId, staged.home.login);
+    this.detached.delete(sessionId);
+    this.prepared.delete(sessionId);
+  }
+
+  async detachSession(sessionId: Id): Promise<void> {
+    this.detached.add(sessionId);
+    this.wake.detach(sessionId);
+    this.lastCommand.delete(sessionId);
+    this.lastRateLog.delete(sessionId);
+    const live = this.live.get(sessionId);
+    if (live) live.detached = true;
+    await this.close(sessionId);
+  }
 
   private ensureLive(session: Session): Live { return this.processes.ensureLive(session); }
 
@@ -753,10 +761,4 @@ export class ClaudeRuntime extends RuntimeBase implements SessionRuntimeApi {
     if (this.requireSession(id).kind === "sub") throw Object.assign(new Error("Claude 的子 agent 不能单独接收消息，请在父会话里继续"), { code: "read_only" });
     return super.writable(id);
   }
-}
-
-/** A message for the CLI: image blocks (read now, so a missing file fails the send) before the text. */
-function messageContent(text: string, images: readonly Attachment[]): SDKUserMessage["message"]["content"] {
-  const blocks = images.map((a) => ({ type: "image" as const, source: { type: "base64" as const, media_type: a.mime as "image/png", data: readFileSync(a.path).toString("base64") } }));
-  return blocks.length ? [...blocks, ...(text ? [{ type: "text" as const, text }] : [])] : text;
 }

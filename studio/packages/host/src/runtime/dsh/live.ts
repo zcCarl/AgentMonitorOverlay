@@ -40,6 +40,8 @@ export interface Live {
   auto: { timer: NodeJS.Timeout | null; stopping?: boolean } | null;
   /** MCP 设置 (2026-11-04): the other MCP servers the process was given (session/new or resume), to tell a change. */
   mcpKey: string;
+  generation?: number;
+  bindingId?: Id;
 }
 
 export interface QueuedMessage {

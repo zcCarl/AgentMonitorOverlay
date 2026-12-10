@@ -158,14 +158,34 @@ export class DataFeature extends Feature<"attachments" | "projects"> {
     return { items, attachments: attachments.size, records: records.length };
   }
 
-  /** The CLIs' records that go with these sessions, the newest first: Codex keeps a thread another was forked from. */
+  /**
+   * The CLIs' records that go with these sessions, the newest first: Codex keeps a thread another was forked from.
+   * M1-3 (模型交接): a session may have run under several bindings over time (active, detached, superseded), each with its
+   * own native record, so every binding is looked at — deduplicated by runtime + ref, because a handed-back profile can
+   * reuse the same record. The session's own runtime ref is looked at too: it is the active binding's on a new session,
+   * and the only record a session from before bindings has. Whether a record is still referenced by another session
+   * (or a fork) stays forget()'s check, not this one's.
+   */
   private recordsOf(set: PurgeSet): CliRecord[] {
     if (!readRetention(this.store).records) return [];
-    return set.sessionIds
-      .flatMap((id) => this.store.getSession(id) ?? [])
-      .filter((s) => FORGETS.has(s.runtime) && s.runtimeRef)
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-      .map((s) => ({ runtime: s.runtime, ref: s.runtimeRef!, profileId: s.profileId }));
+    const found: Array<CliRecord & { at: string }> = [];
+    for (const id of set.sessionIds) {
+      const s = this.store.getSession(id);
+      if (s && FORGETS.has(s.runtime) && s.runtimeRef) found.push({ runtime: s.runtime, ref: s.runtimeRef, profileId: s.profileId, at: s.updatedAt });
+      for (const b of this.store.listSessionBindings(id)) {
+        if (!b.runtimeRef || !FORGETS.has(b.runtime)) continue;
+        found.push({ runtime: b.runtime, ref: b.runtimeRef, profileId: b.profileId, at: b.updatedAt });
+      }
+    }
+    const seen = new Set<string>();
+    const out: CliRecord[] = [];
+    for (const r of found.sort((a, b) => b.at.localeCompare(a.at))) {
+      const key = `${r.runtime}\n${r.ref}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ runtime: r.runtime, ref: r.ref, profileId: r.profileId });
+    }
+    return out;
   }
 
   private forgetting: Promise<void> = Promise.resolve();

@@ -113,6 +113,7 @@ export const KV_KEYS: readonly KvKey[] = [
   { key: "desk-told:", scope: "session", owner: "features/desk/lead-words.ts", what: "领队告诉你的事项" },
   { key: "desk-lead-chat:", scope: "session", owner: "features/desk/lead-words.ts", what: "领队最后一条给人看的消息" },
   { key: "sessions.for-person:", scope: "session", owner: "features/sessions/service.ts", what: "替人开这个会话的会话" },
+  { key: "sessions.fork-context:", scope: "session", owner: "features/sessions/fork.ts", what: "分支会话下一条消息要补送的历史上下文" },
   { key: "report-person:", scope: "session", owner: "features/sessions/service.ts", what: "给队员的人的消息已汇报到哪一条" },
   { key: "report-when:", scope: "session", owner: "features/sessions/service.ts", what: "队员何时叫醒领队" },
   { key: "role-stamp:", scope: "session", owner: "core/role.ts", what: "会话上次看到的角色卡" },

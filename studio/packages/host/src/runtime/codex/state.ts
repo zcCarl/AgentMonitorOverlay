@@ -1,6 +1,6 @@
 import type { ApprovalRules } from "../../core/approval-rules.js";
 import type { codex, Id, ModelProfile, QuestionPrompt, Session } from "@amo-studio/protocol";
-import type { RuntimeCore } from "../runtime.js";
+import type { WriteGuard, RuntimeCore } from "../runtime.js";
 import type { ServerRequest } from "./rpc-client.js";
 import type { CodexServerHandle } from "./server-manager.js";
 
@@ -8,6 +8,10 @@ import type { CodexServerHandle } from "./server-manager.js";
 // its parts (events, asks) use of it.
 
 export interface SessionState {
+  guard?: WriteGuard;
+  /** The options accepted by thread/start or thread/resume, and the next outgoing turn. */
+  applied?: { model?: string; effort?: string };
+  nextTurnSnapshot?: { bindingId?: Id; profileId: Id; runtime: "codex"; model?: string; effort?: string };
   activeTurnId: string | null;
   /** codex item id -> our item id */
   items: Map<string, Id>;
@@ -79,6 +83,7 @@ export function turnKey(st: { reviewTurns: Set<string> }, turn: { id: string; ro
 /** What the parts of the Codex runtime (stage 16: events, asks) use of it. */
 export interface CodexCore extends RuntimeCore {
   sessionState(id: Id): SessionState;
+  isCurrent(sessionId: Id, guard?: WriteGuard): boolean;
   /** The session's state if it has any yet (never made by asking). */
   knownState(id: Id): SessionState | undefined;
   /** The session whose thread this is. */

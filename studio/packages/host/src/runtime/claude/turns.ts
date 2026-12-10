@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { BackgroundState, Id, TurnRetry, TurnState } from "@amo-studio/protocol";
 import { tail } from "../items.js";
 import type { ClaudeCore } from "./core.js";
-import { waitingStatus, type Live } from "./live.js";
+import { isCurrentLive, waitingStatus, type Live } from "./live.js";
 import { describeToolUse, hasImageBlock, toolResultText } from "./tool-use.js";
 
 // The rows a turn leaves in the conversation (stage 16 split out of claude-runtime.ts): the turn itself (state, usage,
@@ -19,10 +19,11 @@ export class ClaudeTurns {
 
   /** `by`: a message sent from Studio started it, or the CLI did (a wakeup, a task notification, a queued message). */
   started(sessionId: Id, live: Live, by: "cli" | "person" = "cli"): void {
+    if (!isCurrentLive(this.core, sessionId, live)) return;
     if (!live.turn) {
       live.notices.clear();
       const turnId = randomUUID();
-      const item = this.core.appendItem(sessionId, { type: "turn", turnId, state: "running", startedAt: this.core.now().toISOString() }, { method: "turn/start", turnId });
+      const item = this.core.appendItem(sessionId, { type: "turn", turnId, state: "running", startedAt: this.core.now().toISOString(), ...live.applied }, { method: "turn/start", turnId });
       live.turn = { id: turnId, itemId: item.id };
       this.onTurnStart(sessionId, live, by);
     }
@@ -34,6 +35,8 @@ export class ClaudeTurns {
   end(live: Live, state: TurnState, usage?: Usage, contextWindow?: number): void {
     const turn = live.turn;
     if (!turn) return;
+    const item = this.core.store.getItem(turn.itemId);
+    if (!item || !isCurrentLive(this.core, item.sessionId, live)) return;
     live.turn = null;
     const read = usage?.cache_read_input_tokens ?? 0;
     const input = (usage?.input_tokens ?? 0) + read + (usage?.cache_creation_input_tokens ?? 0);
