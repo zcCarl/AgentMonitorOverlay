@@ -159,6 +159,7 @@ export class DshRuntime extends RuntimeBase implements SessionRuntimeApi {
     const live = this.live.get(sessionId);
     if (!live) return;
     this.live.delete(sessionId);
+    this.settleTurnEndedWaiters(live);
     if (live.idleTimer) clearTimeout(live.idleTimer);
     if (live.auto?.timer) clearTimeout(live.auto.timer);
     live.queue.length = 0;
@@ -206,7 +207,7 @@ export class DshRuntime extends RuntimeBase implements SessionRuntimeApi {
     } catch (error) { throw Object.assign(error instanceof Error ? error : new Error(String(error)), { handoffNotSubmitted: true }); }
     if (live.inflight && (options.awaitHandoffAck || options.handoffContext)) {
       await new Promise<void>((resolve) => { (live.turnEndedWaiters ??= []).push(resolve); });
-      if (!this.isCurrentGeneration(sessionId, live.generation, live.bindingId)) throw Object.assign(new Error("Stale DSH binding before handoff submission"), { handoffNotSubmitted: true });
+      if (this.closing || this.live.get(sessionId) !== live || !this.isCurrentGeneration(sessionId, live.generation, live.bindingId)) throw Object.assign(new Error("Stale DSH binding before handoff submission"), { handoffNotSubmitted: true });
       return this.deliver(session, blocks, text, options, item);
     }
     if (live.inflight) {
@@ -520,6 +521,7 @@ export class DshRuntime extends RuntimeBase implements SessionRuntimeApi {
     const live = this.live.get(sessionId);
     if (!live) return;
     this.live.delete(sessionId);
+    this.settleTurnEndedWaiters(live);
     if (live.idleTimer) clearTimeout(live.idleTimer);
     for (const w of live.waiting.values()) this.settleWaiting(sessionId, live, w, "cancelled");
     // Archived or the Host closing mid-turn: what waited for the turn goes with the process.
@@ -552,7 +554,16 @@ export class DshRuntime extends RuntimeBase implements SessionRuntimeApi {
     // Queued messages going now: on their way to the model.
     for (const id of sent) this.updateItem(id, (it) => (it.type === "user" ? withDelivery(it, undefined) : it));
     if (live.idleTimer) clearTimeout(live.idleTimer);
-    try { await this.applyOptions(sessionId, live); } catch (err) { if (awaitAck) throw Object.assign(this.launcher.explain(err), { handoffNotSubmitted: true }); this.emit("log", `dsh set options failed for ${sessionId}: ${String(err)}`); }
+    try { await this.applyOptions(sessionId, live); } catch (err) {
+      live.inflight = false;
+      if (awaitAck) {
+        this.settleTurnEndedWaiters(live);
+        this.armIdle(sessionId, live);
+        throw Object.assign(this.launcher.explain(err), { handoffNotSubmitted: true });
+      }
+      this.emit("log", `dsh set options failed for ${sessionId}: ${String(err)}`);
+      live.inflight = true;
+    }
     if (this.live.get(sessionId) !== live || !this.isCurrentGeneration(sessionId, live.generation, live.bindingId)) {
       if (awaitAck) throw Object.assign(new Error("Stale DSH binding before prompt submission"), { handoffNotSubmitted: true });
       return;
@@ -577,11 +588,15 @@ export class DshRuntime extends RuntimeBase implements SessionRuntimeApi {
     if (ack) await ack;
   }
 
+  private settleTurnEndedWaiters(live: Live): void {
+    for (const resolve of live.turnEndedWaiters?.splice(0) ?? []) resolve();
+  }
+
   private async endTurn(sessionId: Id, live: Live, stopReason: string, error?: string): Promise<void> {
     if (this.live.get(sessionId) !== live || !this.isCurrentGeneration(sessionId, live.generation, live.bindingId) || !live.inflight) return;
     // The Host is closing: the turn is cut off, not failed — the next start settles it (and its waiting messages were
     // marked 没送到 by release).
-    if (this.closing) return;
+    if (this.closing) { this.settleTurnEndedWaiters(live); return; }
     // Closed after 停止 went unanswered (interrupt): a stopped turn, not an error.
     if (error && live.killedOnStop) {
       stopReason = "cancelled";
@@ -594,7 +609,7 @@ export class DshRuntime extends RuntimeBase implements SessionRuntimeApi {
     this.measure(live, turnItem);
     setTimeout(() => this.measure(live, turnItem), 2000).unref?.();
     live.inflight = false;
-    for (const resolve of live.turnEndedWaiters?.splice(0) ?? []) resolve();
+    this.settleTurnEndedWaiters(live);
     this.folders.autoScan(sessionId, live.permission);
     if (error) {
       // 2026-11-04: they were dropped unseen; now 没送到, sent again by the person (重新发送).

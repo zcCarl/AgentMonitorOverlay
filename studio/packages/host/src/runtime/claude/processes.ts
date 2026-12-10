@@ -236,14 +236,22 @@ export class ClaudeProcesses {
     // With CLAUDE_CODE_SUBPROCESS_ENV_SCRUB the CLI starts in "default" whatever --permission-mode says (CLI 2.1.296,
     // checked in S12-B); switching once it runs works, so a session in another mode switches before its first message.
     const mode = claudePermissionMode(session.options.permission);
-    if (mode !== "default") {
-      live.ready = live.q.setPermissionMode(mode).catch((err: unknown) => {
-        live.readyError = err;
-        this.core.log(`could not set the permission mode of ${session.id}: ${String(err)}`);
-      });
-    }
+    const initialized = (async () => {
+      // Real SDK queries expose initialize; older test doubles may only expose the commands or permission handshake.
+      if (typeof live.q.initializationResult === "function") await live.q.initializationResult();
+      else if (typeof live.q.supportedCommands === "function") await live.q.supportedCommands();
+      else if (mode === "default") await live.q.setPermissionMode(mode);
+      if (mode !== "default") await live.q.setPermissionMode(mode);
+    })();
     this.core.live.set(session.id, live);
     live.done = this.consume(session.id, live);
+    live.ready = withTimeout(Promise.race([initialized, live.done.then(() => { throw new Error("Claude process exited before initialization completed"); })]), 30_000).catch((err: unknown) => {
+      live.readyError = err;
+      this.core.log(`could not initialize Claude for ${session.id}: ${String(err)}`);
+      throw err;
+    });
+    // A regular send is fire-and-forget; retain the rejection for a later handoff without an unhandled rejection.
+    void live.ready.catch(() => undefined);
     return live;
   }
 

@@ -44,7 +44,7 @@ export class CodexAsks {
     if (r.method === USER_INPUT || (r.method === ELICITATION && elicitationForm((r.params as { requestedSchema?: unknown }).requestedSchema))) return this.onQuestion(handle, r);
     if (!isApprovalMethod(r.method)) return;
     const params = r.params as { threadId?: string; turnId?: string; itemId?: string; command?: string | null; reason?: string | null; cwd?: string; message?: string; serverName?: string; _meta?: unknown };
-    const s = params.threadId ? this.core.findByThread(params.threadId) : undefined;
+    const s = params.threadId ? this.core.findByThread(params.threadId, handle.profileId) : undefined;
     if (!s || s.profileId !== handle.profileId || !this.core.isCurrent(s.id)) return;
     const key = approvalKey(s.id, String(r.id));
     if (this.approvals.has(key)) return; // replayed on resubscribe
@@ -86,7 +86,7 @@ export class CodexAsks {
   /** request_user_input, or an MCP form with fields to fill in: a question item instead of an approval. */
   private onQuestion(handle: CodexServerHandle, r: ServerRequest): void {
     const params = r.params as { threadId?: string; turnId?: string | null; itemId?: string; questions?: unknown; message?: string; serverName?: string; requestedSchema?: unknown };
-    const s = params.threadId ? this.core.findByThread(params.threadId) : undefined;
+    const s = params.threadId ? this.core.findByThread(params.threadId, handle.profileId) : undefined;
     if (!s || s.profileId !== handle.profileId || !this.core.isCurrent(s.id)) return;
     if (r.method === USER_INPUT) {
       const ask = asksLeadFirst(this.core.store, s.id);

@@ -40,6 +40,42 @@ afterEach(async () => {
 const start = (text?: string) => runtime.startSession({ taskId, topicId: null, profileId: profile.id, workspace, text });
 const done = (sessionId: string) => vi.waitFor(() => expect(store.getSession(sessionId)?.status).toBe("idle"));
 
+it("marks a failed pre-submit Antigravity handoff as not submitted without an unhandled rejection", async () => {
+  const session = await start();
+  const flow = (runtime as any).flows.get(session.id)!;
+  vi.spyOn(flow.options, "applyConfig").mockRejectedValueOnce(new Error("config failed"));
+  const unhandled: unknown[] = [];
+  const onUnhandled = (reason: unknown) => unhandled.push(reason);
+  process.on("unhandledRejection", onUnhandled);
+  try {
+    await expect(runtime.sendMessage(session.id, "handoff", [], { handoffContext: "context", awaitHandoffAck: true })).rejects.toMatchObject({ handoffNotSubmitted: true });
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(unhandled).toEqual([]);
+  } finally {
+    process.off("unhandledRejection", onUnhandled);
+  }
+});
+
+it.each(["interrupt", "detach"] as const)("releases the Antigravity serial lock while waiting for handoff ack so %s can proceed", async (action) => {
+  const session = await start();
+  const flow = (runtime as any).flows.get(session.id)!;
+  const connection = flow.wire.agent.conn;
+  let complete!: (result: unknown) => void;
+  const originalRequest = connection.request.bind(connection);
+  vi.spyOn(connection, "request").mockImplementation((method: unknown, ...args: unknown[]) => method === "session/prompt"
+    ? new Promise((resolve) => { complete = resolve; })
+    : originalRequest(method, ...args));
+  const sending = runtime.sendMessage(session.id, "handoff", [], { handoffContext: "context", awaitHandoffAck: true }).then(() => null, (error) => error);
+  await vi.waitFor(() => expect(flow.sent).toBeDefined());
+  const actionPromise = action === "interrupt" ? runtime.interrupt(session.id) : runtime.detachSession(session.id);
+  const actionResult = await Promise.race([actionPromise.then(() => "done"), new Promise((resolve) => setTimeout(() => resolve("pending"), 100))]);
+  if (actionResult === "pending") flow.sent?.ack?.reject(new Error("test cleanup"));
+  expect(actionResult).toBe("done");
+  complete({ stopReason: "cancelled" });
+  expect(await sending).toBeInstanceOf(Error);
+  await actionPromise;
+});
+
 it("discovers the CLI's commands when they arrive just after session creation", async () => {
   await runtime.closeAll();
   runtime = makeRuntime(["delayed-commands"]);

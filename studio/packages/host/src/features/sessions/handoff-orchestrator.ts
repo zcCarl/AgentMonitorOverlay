@@ -63,10 +63,12 @@ export class HandoffOrchestrator extends Feature<"config" | "mcp"> {
     if (this.store.findItems(session.id, "background", { state: "running" }).length) throw new HostError("conflict", "会话还有后台任务在运行，请结束后台任务后再交接。");
   }
 
-  private sourceBinding(session: Session): SessionBinding {
+  private async sourceBinding(session: Session): Promise<SessionBinding> {
     const known = session.activeBindingId && this.store.getSessionBinding(session.activeBindingId);
-    if (known) return known;
-    const binding = this.store.createSessionBinding({ sessionId: session.id, profileId: session.profileId, runtime: session.runtime, runtimeRef: session.runtimeRef, generation: session.generation ?? 1, namespaceFingerprint: null, status: "active" });
+    if (known && known.namespaceFingerprint != null) return known;
+    const namespaceFingerprint = await this.runtime.namespaceFingerprint?.(session.profileId) ?? null;
+    if (known) return namespaceFingerprint == null ? known : this.store.updateSessionBinding(known.bindingId, { namespaceFingerprint });
+    const binding = this.store.createSessionBinding({ sessionId: session.id, profileId: session.profileId, runtime: session.runtime, runtimeRef: session.runtimeRef, generation: session.generation ?? 1, namespaceFingerprint, status: "active" });
     this.store.updateSession(session.id, { activeBindingId: binding.bindingId });
     return binding;
   }
@@ -83,7 +85,7 @@ export class HandoffOrchestrator extends Feature<"config" | "mcp"> {
     const mcp = this.f.mcp.chooseFor(session.workspaceId, session.taskId, target.runtime, undefined, {});
     if (mcp) options.mcp = mcp;
     const generation = (session.generation ?? 1) + 1;
-    const source = this.sourceBinding(session);
+    const source = await this.sourceBinding(session);
     const items = this.store.listItems(session.id).filter((i) => i.id !== sendOptions.userItemId);
     const currentFp = await this.runtime.namespaceFingerprint?.(target.profileId) ?? null;
     let reusable = this.store.findReusableBinding(session.id, target.profileId, currentFp ?? undefined);

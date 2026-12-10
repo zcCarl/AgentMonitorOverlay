@@ -128,7 +128,13 @@ export class SessionFlow {
       const running = !!this.transcript.turnId;
       const needsAck = Boolean(options.awaitHandoffAck || options.handoffContext);
       let ack: AckSignal | undefined;
-      if (needsAck) { let resolve!: () => void; let reject!: (error: unknown) => void; const promise = new Promise<void>((res, rej) => { resolve = res; reject = rej; }); ack = { promise, resolve, reject }; handoffAck = promise; }
+      if (needsAck) {
+        let resolve!: () => void; let reject!: (error: unknown) => void;
+        const promise = new Promise<void>((res, rej) => { resolve = res; reject = rej; });
+        // startNext may fail before submit reaches its outside-lock await.
+        void promise.catch(() => undefined);
+        ack = { promise, resolve, reject }; handoffAck = promise;
+      }
       let itemId: Id;
       try { itemId = item("waiting", running ? this.transcript.turnId : undefined); }
       catch (error) { if (needsAck) throw Object.assign(explain(error), { handoffNotSubmitted: true }); throw error; }
@@ -172,7 +178,8 @@ export class SessionFlow {
   }
 
   private async startNext(): Promise<void> {
-    if (this.disposed || !(this.options.current?.() ?? true) || this.transcript.turnId || !this.queue.length) return;
+    if (!this.queue.length || this.transcript.turnId) return;
+    if (this.disposed || !(this.options.current?.() ?? true)) { this.failQueue(); return; }
     const message = this.queue.shift()!;
     try {
       const wire = await this.native();
@@ -184,17 +191,23 @@ export class SessionFlow {
     } catch (error) {
       this.delivery(message.itemId, "unsent");
       const detail = explain(error).message;
+      const failure = explain(error);
       this.failQueue();
       this.finish("error", detail);
-      const failure = explain(error);
-      if (message.ack) { if (message.ack.timer) clearTimeout(message.ack.timer); message.ack.reject(failure); }
-      if (message.awaitAck && !message.submitted) throw Object.assign(failure, { handoffNotSubmitted: true });
+      const notSubmitted = !message.submitted;
+      const ackError = notSubmitted ? Object.assign(failure, { handoffNotSubmitted: true }) : failure;
+      this.settleAck(message, ackError);
+      if (message.awaitAck && notSubmitted) throw ackError;
       throw failure;
     }
   }
 
   private async runPrompt(wire: Opened, message: Message): Promise<void> {
-    if (this.disposed || !(this.options.current?.() ?? true)) return;
+    if (this.disposed || !(this.options.current?.() ?? true)) {
+      this.delivery(message.itemId, "unsent");
+      this.settleAck(message, Object.assign(badRequest("Antigravity handoff prompt was not submitted"), { handoffNotSubmitted: true }));
+      return;
+    }
     this.clearSettleTimer();
     const replay = this.options.replay();
     const attachments = replay ? [...message.attachments, ...replay.attachments.filter((file) => !message.attachments.some((current) => current.id === file.id))] : message.attachments;
@@ -211,7 +224,7 @@ export class SessionFlow {
     }
     this.openTurn();
     const sent: Sent = { ...message, accepted: false };
-    if (sent.ack) { sent.ack.timer = setTimeout(() => sent.ack?.reject(new Error("Antigravity did not acknowledge the handoff prompt within 30 seconds")), 30_000); sent.ack.timer.unref?.(); }
+    if (sent.ack) { sent.ack.timer = setTimeout(() => this.settleAck(sent, new Error("Antigravity did not acknowledge the handoff prompt within 30 seconds")), 30_000); sent.ack.timer.unref?.(); }
     if (/^\/compact(?:\s|$)/.test(message.text)) sent.compact = this.core.appendItem(this.id, { type: "compaction", trigger: "manual", state: "running" }, this.transcript.raw("session/prompt")).id;
     this.sent = sent;
     this.watchPrompt();
@@ -219,7 +232,6 @@ export class SessionFlow {
     wire.agent.conn.request("session/prompt", { sessionId: wire.agent.sessionId, prompt: blocks }, 0)
       .then((result) => this.promptDone(sent, result), (error: unknown) => this.promptDone(sent, undefined, explain(error).message))
       .catch((error: unknown) => this.core.log(`${this.id}: Antigravity turn completion failed: ${String(error)}`));
-    if (sent.ack) await sent.ack.promise;
   }
 
   private promptDone(sent: Sent, value: unknown, error?: string): void {
@@ -229,7 +241,8 @@ export class SessionFlow {
     const reason = this.stopping ? "cancelled" : str(response.stopReason) ?? "end_turn";
     if (!error && reason !== "cancelled") this.markAccepted(sent);
     else if (!sent.accepted) this.delivery(sent.itemId, "unsent");
-    if (sent.ack) { if (sent.ack.timer) clearTimeout(sent.ack.timer); if (!error && reason !== "cancelled") sent.ack.resolve(); else sent.ack.reject(new Error(error ?? "Antigravity prompt ended before acceptance")); sent.ack = undefined; }
+    if (!error && reason !== "cancelled") this.settleAck(sent);
+    else this.settleAck(sent, new Error(error ?? "Antigravity prompt ended before acceptance"));
     if (!error) this.transcript.promptUsage(response.usage);
     this.completeCompact(sent.compact, !error && reason !== "cancelled", error);
     if (this.stopping || reason === "cancelled") this.finish("cancelled", this.stoppedBecause);
@@ -287,7 +300,7 @@ export class SessionFlow {
   private markAccepted(sent: Sent): void {
     if (sent.accepted) return;
     sent.accepted = true;
-    if (sent.ack) { if (sent.ack.timer) clearTimeout(sent.ack.timer); sent.ack.resolve(); sent.ack = undefined; }
+    this.settleAck(sent);
     this.delivery(sent.itemId, undefined);
     this.options.clearReplay();
   }
@@ -300,8 +313,26 @@ export class SessionFlow {
     this.core.updateItem(id, (i) => i.type === "user" ? withDelivery(i, state) : i);
   }
 
+  private settleAck(message: Message, error?: unknown): void {
+    const ack = message.ack;
+    if (!ack) return;
+    if (ack.timer) clearTimeout(ack.timer);
+    message.ack = undefined;
+    if (error) ack.reject(error);
+    else ack.resolve();
+  }
+
+  private rejectQueuedAcks(): void {
+    const error = Object.assign(badRequest("Antigravity handoff prompt was not submitted"), { handoffNotSubmitted: true });
+    for (const message of this.queue) this.settleAck(message, error);
+  }
+
   private failQueue(): void {
-    for (const message of this.queue.splice(0)) this.delivery(message.itemId, "unsent");
+    const error = Object.assign(badRequest("Antigravity handoff prompt was not submitted"), { handoffNotSubmitted: true });
+    for (const message of this.queue.splice(0)) {
+      this.delivery(message.itemId, "unsent");
+      this.settleAck(message, error);
+    }
   }
 
   private completeCompact(id: Id | undefined, ok: boolean, error?: string): void {
@@ -416,8 +447,12 @@ export class SessionFlow {
 
   async detach(): Promise<void> {
     this.disposed = true;
+    const notSubmitted = Object.assign(badRequest("Antigravity handoff prompt was not submitted"), { handoffNotSubmitted: true });
+    this.rejectQueuedAcks();
     this.queue.length = 0;
+    const sent = this.sent;
     this.sent = undefined;
+    if (sent) this.settleAck(sent, notSubmitted);
     this.clearSettleTimer();
     if (this.inactivityTimer) clearTimeout(this.inactivityTimer);
     if (this.nativeStopTimer) clearTimeout(this.nativeStopTimer);
@@ -443,7 +478,7 @@ export class SessionFlow {
     this.sent = undefined;
     if (!sent) return;
     if (!sent.accepted) this.delivery(sent.itemId, "unsent");
-    if (sent.ack) { if (sent.ack.timer) clearTimeout(sent.ack.timer); sent.ack.reject(new Error("Antigravity process exited before accepting the prompt")); sent.ack = undefined; }
+    this.settleAck(sent, new Error("Antigravity process exited before accepting the prompt"));
     this.completeCompact(sent.compact, false);
   }
 }

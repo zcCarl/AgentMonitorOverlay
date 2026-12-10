@@ -141,14 +141,14 @@ export class CodexEvents {
       case "item/started":
       case "item/completed": {
         const type = (n.params.item as { type?: string }).type;
-        if (n.method === "item/started" && (type === "reasoning" || type === "agentMessage")) this.callOutput(n.params.threadId);
-        return this.onItem(n.method, n.params.threadId, n.params.turnId, n.params.item as unknown as CodexItem);
+        if (n.method === "item/started" && (type === "reasoning" || type === "agentMessage")) this.callOutput(n.params.threadId, handle.profileId);
+        return this.onItem(n.method, n.params.threadId, n.params.turnId, n.params.item as unknown as CodexItem, handle.profileId);
       }
       case "item/agentMessage/delta": {
         const s = this.core.findByThread(n.params.threadId, handle.profileId);
         if (!s) return;
         const st = this.core.sessionState(s.id);
-        this.callOutput(n.params.threadId);
+        this.callOutput(n.params.threadId, handle.profileId);
         // A review's own messages are its raw findings; exitedReviewMode brings the review as written for people.
         if (st.reviewTurns.has(n.params.turnId)) return;
         const itemId = this.ensureAgentItem(s.id, n.params.itemId, n.params.turnId);
@@ -162,7 +162,7 @@ export class CodexEvents {
         const s = this.core.findByThread(n.params.threadId, handle.profileId);
         if (!s) return;
         const st = this.core.sessionState(s.id);
-        this.callOutput(n.params.threadId);
+        this.callOutput(n.params.threadId, handle.profileId);
         const channel = n.method === "item/reasoning/textDelta" ? "content" : "summary";
         const itemId = this.ensureReasoningItem(s.id, n.params.itemId, n.params.turnId);
         const r = st.reasoning.get(n.params.itemId)!;
@@ -311,19 +311,19 @@ export class CodexEvents {
   }
 
   private onThreadStarted(handle: CodexServerHandle, thread: ThreadLike): void {
-    if (this.core.findByThread(thread.id)) return;
+    if (this.core.findByThread(thread.id, handle.profileId)) return;
     if (thread.forkedFromId) {
-      const parent = this.core.findByThread(thread.forkedFromId);
+      const parent = this.core.findByThread(thread.forkedFromId, handle.profileId);
       if (parent) this.adoptThread(thread, parent, "fork", handle.profileId);
     } else if (thread.parentThreadId) {
-      const parent = this.core.findByThread(thread.parentThreadId);
+      const parent = this.core.findByThread(thread.parentThreadId, handle.profileId);
       if (parent) this.adoptThread(thread, parent, "sub", handle.profileId);
     }
   }
 
   /** Records a fork or subagent thread as a child session, warns on provider drift, and follows its events. */
   adoptThread(thread: ThreadLike, parent: Session, kind: "fork" | "sub", profileId: Id, title?: string): Session {
-    const existing = this.core.findByThread(thread.id);
+    const existing = this.core.findByThread(thread.id, profileId);
     if (existing) return existing;
     const session = this.core.createSession({
       taskId: parent.taskId,
@@ -353,8 +353,8 @@ export class CodexEvents {
     return session;
   }
 
-  private onItem(method: "item/started" | "item/completed", threadId: string, turnId: string, item: CodexItem): void {
-    const s = this.core.findByThread(threadId);
+  private onItem(method: "item/started" | "item/completed", threadId: string, turnId: string, item: CodexItem, profileId: Id): void {
+    const s = this.core.findByThread(threadId, profileId);
     if (!s) return;
     const st = this.core.sessionState(s.id);
     const raw = { method, itemId: item.id, turnId };
@@ -472,7 +472,7 @@ export class CodexEvents {
         // Codex 0.161 announces subagents only through this item (no thread/started), so this is where the child
         // session is created; its own turn events follow on the same connection.
         const name = item.agentPath?.split("/").filter(Boolean).at(-1) ?? "子 agent";
-        const child = this.core.findByThread(item.agentThreadId) ?? this.adoptThread({ id: item.agentThreadId, parentThreadId: threadId }, s, "sub", s.profileId, name);
+        const child = this.core.findByThread(item.agentThreadId, profileId) ?? this.adoptThread({ id: item.agentThreadId, parentThreadId: threadId }, s, "sub", profileId, name);
         if (item.kind !== "started" || st.items.has(`sub:${item.agentThreadId}`)) return;
         const created = this.core.appendItem(s.id, { type: "subagent", childSessionId: child.id, summary: item.agentPath ?? name }, raw);
         st.items.set(`sub:${item.agentThreadId}`, created.id);
@@ -541,8 +541,8 @@ export class CodexEvents {
   }
 
   /** The model call streaming in this thread gave output: its first one starts its generation time. */
-  private callOutput(threadId: string): void {
-    const s = this.core.findByThread(threadId);
+  private callOutput(threadId: string, profileId: Id): void {
+    const s = this.core.findByThread(threadId, profileId);
     if (!s) return;
     const st = this.core.sessionState(s.id);
     if (st.callFirstAt === null) st.callFirstAt = Date.now();

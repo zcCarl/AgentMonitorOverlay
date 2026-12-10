@@ -208,6 +208,37 @@ describe.each(["dsh", "antigravity"] as const)("%s binding handoff", (kind) => {
     expect(store.listItems(session.id)).toEqual(before);
   });
 
+  it("clears inflight when applying options fails before an acknowledged prompt is submitted", async () => {
+    if (kind !== "dsh") return;
+    const session = await start();
+    const applyOptions = vi.spyOn(runtime as unknown as { applyOptions(sessionId: string, live: unknown): Promise<void> }, "applyOptions").mockRejectedValueOnce(new Error("options failed"));
+    await expect(runtime.sendMessage(session.id, "handoff", [], { handoffContext: "context", awaitHandoffAck: true })).rejects.toMatchObject({ handoffNotSubmitted: true });
+    const live = (runtime as unknown as { live: Map<string, { inflight: boolean }> }).live.get(session.id);
+    expect(applyOptions).toHaveBeenCalled();
+    expect(live?.inflight).toBe(false);
+  });
+
+  it.each(["detach", "closing"] as const)("rejects handoff waiters when the DSH process exits through %s", async (exit) => {
+    if (kind !== "dsh") return;
+    const session = await start();
+    let connection: AcpConnection | undefined;
+    let complete: ((result: unknown) => void) | undefined;
+    const request = AcpConnection.prototype.request;
+    vi.spyOn(AcpConnection.prototype, "request").mockImplementation(function (this: AcpConnection, method, params, timeout) {
+      if (method === "session/prompt") { connection = this; return new Promise((resolve) => { complete = resolve; }); }
+      return request.call(this, method, params, timeout);
+    });
+    await runtime.sendMessage(session.id, "first");
+    const waiting = runtime.sendMessage(session.id, "handoff", [], { handoffContext: "context", awaitHandoffAck: true });
+    await vi.waitFor(() => expect((runtime as unknown as { live: Map<string, { turnEndedWaiters?: unknown[] }> }).live.get(session.id)?.turnEndedWaiters).toHaveLength(1));
+    const exited = exit === "detach" ? runtime.detachSession(session.id) : runtime.closeAll();
+    await expect(Promise.race([waiting.then(() => "resolved", (error) => error), new Promise((resolve) => setTimeout(() => resolve("pending"), 100))])).resolves.toMatchObject({ handoffNotSubmitted: true });
+    complete?.({ stopReason: "cancelled" });
+    await exited;
+    await expect(waiting).rejects.toMatchObject({ handoffNotSubmitted: true });
+    expect(connection).toBeDefined();
+  });
+
   it("drops late updates and prompt completions after a generation changes, then detaches without overwriting the successor", async () => {
     const session = await start();
     store.updateSession(session.id, { generation: 1, activeBindingId: "binding-one" });

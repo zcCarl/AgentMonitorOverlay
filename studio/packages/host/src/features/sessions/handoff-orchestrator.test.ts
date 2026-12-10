@@ -90,6 +90,36 @@ async function roundTrip() {
 }
 
 describe("handoff orchestration with real storage and lightweight runtimes", () => {
+  it.each([false, true])( "reuses the original binding with a real fingerprint (migrated=%s)", async migrated => {
+    runtime.namespaceFingerprint.mockImplementation(async id => `account-${id}`);
+    runtime.prepareBinding.mockImplementation(async input => ({ runtimeRef: input.resumeRef ?? `ref-${input.bindingId}`, resumed: !!input.resumeRef, namespaceFingerprint: `account-${input.profileId}` }));
+    if (migrated) {
+      const binding = store.createSessionBinding({ sessionId: session.id, profileId: "a", runtime: "codex", runtimeRef: "original-a", generation: 1, namespaceFingerprint: null, status: "active" });
+      store.updateSession(session.id, { activeBindingId: binding.bindingId });
+    }
+    await roundTrip();
+    const original = store.findReusableBinding(session.id, "a")!;
+    expect(original.namespaceFingerprint).toBe("account-a");
+    await send();
+    expect(store.getSession(session.id)?.activeBindingId).toBe(original.bindingId);
+    expect(runtime.prepareBinding.mock.calls.at(-1)?.[0]).toMatchObject({ resumeRef: "original-a", expectedNamespaceFingerprint: "account-a" });
+    expect(handoffs().at(-1)).toMatchObject({ phase: "accepted", strategy: "delta" });
+  });
+
+  it("starts full history after the original profile changes accounts", async () => {
+    runtime.namespaceFingerprint.mockImplementation(async id => `account-${id}`);
+    runtime.prepareBinding.mockImplementation(async input => ({ runtimeRef: input.resumeRef ?? `ref-${input.bindingId}`, resumed: !!input.resumeRef, namespaceFingerprint: await runtime.namespaceFingerprint(input.profileId) ?? undefined }));
+    await roundTrip();
+    const original = store.findReusableBinding(session.id, "a")!;
+    expect(original.namespaceFingerprint).toBe("account-a");
+    runtime.namespaceFingerprint.mockImplementation(async id => id === "a" ? "new-account-a" : `account-${id}`);
+    await send();
+    expect(store.getSession(session.id)?.activeBindingId).not.toBe(original.bindingId);
+    expect(store.getSessionBinding(original.bindingId)?.namespaceFingerprint).toBe("account-a");
+    expect(runtime.prepareBinding.mock.calls.at(-1)?.[0].resumeRef).toBeNull();
+    expect(handoffs().at(-1)).toMatchObject({ phase: "accepted", strategy: "full" });
+  });
+
   it("restores the source after a definite failure and transfers history with a brand new message", async () => {
     add({ type: "user", text: "essential earlier history" });
     await pending();

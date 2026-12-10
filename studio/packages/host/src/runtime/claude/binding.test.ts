@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { removeTempDir } from "@amo-studio/testkit";
 import type { ModelProfile, Workspace } from "@amo-studio/protocol";
 import { Store } from "../../store/store.js";
+import { HostService } from "../../service.js";
 import { BindingResumeUnavailableError } from "../runtime.js";
 import type { AmoTool } from "../../mcp/tools.js";
 import { ClaudeRuntime } from "./claude-runtime.js";
@@ -20,6 +21,7 @@ vi.mock("@anthropic-ai/claude-agent-sdk", async (original) => ({
     const events: any[] = [];
     const q = {
       options, prompts: [] as any[], stopped: false,
+      initializationResult: vi.fn(async () => { if (sdk.readyGate) await sdk.readyGate; return {}; }),
       setModel: vi.fn(async () => {}), setPermissionMode: vi.fn(async () => { if (sdk.readyGate) await sdk.readyGate; }), applyFlagSettings: vi.fn(async () => {}),
       close: vi.fn(() => { q.stopped = true; wake?.(); }),
       emit: (event: any) => { events.push(event); wake?.(); },
@@ -35,7 +37,7 @@ vi.mock("@anthropic-ai/claude-agent-sdk", async (original) => ({
     return q;
   },
 }));
-const profiles: ModelProfile[] = [{ id: "p", label: "Claude", runtime: "claude", provider: "test", model: "model-a" }];
+const profiles: ModelProfile[] = [{ id: "p", label: "Claude", runtime: "claude", provider: "test", model: "model-a" }, { id: "p2", label: "Claude 2", runtime: "claude", provider: "test", model: "model-a" }];
 let store: Store, runtime: ClaudeRuntime, workspace: Workspace, dir: string;
 beforeEach(() => {
   sdk.queries.length = 0;
@@ -50,6 +52,52 @@ const start = () => runtime.startSession({ taskId: null, topicId: null, profileI
 const prepare = (id: string, resumeRef?: string) => runtime.prepareBinding({ sessionId: id, profileId: "p", workspace, options: {}, bindingId: "new", generation: 2, resumeRef });
 
 describe("Claude model bindings", () => {
+  it("rolls back a failed default-permission startup and immediately permits another handoff", async () => {
+    const session = await start();
+    const host = new HostService(store, runtime, profiles, { commonDir: dir });
+    vi.spyOn(runtime, "choices").mockImplementation(async profileId => ({ profileId, models: [], permissions: [], defaultPermission: "default", source: "cli" }));
+    await host.sessions.setPendingHandoff(session.id, { profileId: "p2" });
+    let fail!: (error: Error) => void;
+    sdk.readyGate = new Promise<void>((_resolve, reject) => { fail = reject; });
+    const sending = host.sessions.sendMessage(session.id, "first transfer");
+    const rejected = expect(sending).rejects.toThrow("startup failed");
+    await vi.waitFor(() => expect(sdk.queries).toHaveLength(1));
+    fail(new Error("startup failed"));
+    await rejected;
+    expect(store.getSession(session.id)).toMatchObject({ profileId: "p", status: "idle", pendingHandoff: { profileId: "p2" } });
+    expect(store.findItems(session.id, "turn", { state: "running" })).toHaveLength(0);
+    expect(store.findItems(session.id, "handoff").at(-1)).toMatchObject({ phase: "failed" });
+    sdk.readyGate = undefined;
+    await host.sessions.sendMessage(session.id, "retry transfer");
+    expect(store.getSession(session.id)).toMatchObject({ profileId: "p2", pendingHandoff: null });
+    expect(store.findItems(session.id, "handoff").at(-1)).toMatchObject({ phase: "accepted" });
+    expect(sdk.queries[1].prompts).toHaveLength(1);
+  });
+
+  it("uses supportedCommands when the SDK has no initializationResult", async () => {
+    const session = await start();
+    // Customize only the next query, before the process starts waiting for initialization.
+    const queryModule = await import("@anthropic-ai/claude-agent-sdk");
+    const originalQuery = queryModule.query;
+    let ready!: () => void;
+    const gate = new Promise<void>(resolve => { ready = resolve; });
+    const spy = vi.spyOn(queryModule, "query").mockImplementation(input => {
+      const q = originalQuery(input) as any;
+      delete q.initializationResult;
+      q.supportedCommands = vi.fn(async () => { await gate; return []; });
+      return q;
+    });
+    try {
+      let settled = false;
+      const sending = runtime.sendMessage(session.id, "handoff", [], { awaitHandoffAck: true }).then(() => { settled = true; });
+      await vi.waitFor(() => expect(sdk.queries[0]?.supportedCommands).toHaveBeenCalled());
+      expect(settled).toBe(false);
+      ready();
+      await sending;
+      expect(sdk.queries[0].prompts).toHaveLength(1);
+    } finally { ready(); spy.mockRestore(); }
+  });
+
   it("identifies missing attachment failures before the SDK receives the handoff", async () => {
     const s = await start();
     await expect(runtime.sendMessage(s.id, "retry me", [{ id: "missing", path: join(dir, "missing.png"), mime: "image/png", name: "missing.png", size: 1, createdAt: new Date().toISOString() }], { handoffContext: "history" })).rejects.toMatchObject({ handoffNotSubmitted: true });
@@ -57,7 +105,7 @@ describe("Claude model bindings", () => {
   });
   it("waits for Claude readiness before confirming a handoff prompt", async () => {
     const session = await start();
-    await runtime.setOptions(session.id, { permission: "auto"});
+    expect(session.options.permission ?? "default").toBe("default");
     let ready!: () => void;
     sdk.readyGate = new Promise<void>((resolve) => { ready = resolve; });
     let settled = false;
@@ -65,6 +113,7 @@ describe("Claude model bindings", () => {
     await vi.waitFor(() => expect(sdk.queries).toHaveLength(1));
     await Promise.resolve();
     expect(settled).toBe(false);
+    expect(store.findItems(session.id, "turn", { state: "running" })).toHaveLength(0);
     ready();
     await sending;
     expect(sdk.queries[0].prompts[0].message.content).toBe("history\n\noriginal");
@@ -72,14 +121,32 @@ describe("Claude model bindings", () => {
 
   it("marks a failed Claude readiness handshake as not submitted", async () => {
     const session = await start();
-    await runtime.setOptions(session.id, { permission: "auto"});
     let fail!: (error: Error) => void;
     sdk.readyGate = new Promise<void>((_resolve, reject) => { fail = reject; });
     const sending = runtime.sendMessage(session.id, "original", [], { handoffContext: "history", awaitHandoffAck: true });
-    await vi.waitFor(() => expect(sdk.queries[0]?.setPermissionMode).toHaveBeenCalled());
+    await vi.waitFor(() => expect(sdk.queries).toHaveLength(1));
     fail(new Error("startup failed"));
     await expect(sending).rejects.toMatchObject({ handoffNotSubmitted: true, message: "startup failed" });
     expect(sdk.queries[0]?.prompts).toHaveLength(0);
+    expect(sdk.queries[0]?.stopped).toBe(true);
+    expect(store.findItems(session.id, "turn", { state: "running" })).toHaveLength(0);
+    expect(store.getSession(session.id)?.status).toBe("idle");
+    sdk.readyGate = undefined;
+    await runtime.sendMessage(session.id, "retry", [], { handoffContext: "history", awaitHandoffAck: true });
+    expect(sdk.queries).toHaveLength(2);
+    expect(sdk.queries[1].prompts[0].message.content).toBe("history\n\nretry");
+  });
+
+  it("rejects a handoff when the process exits before initialization settles", async () => {
+    const session = await start();
+    sdk.readyGate = new Promise<void>(() => {});
+    const sending = runtime.sendMessage(session.id, "original", [], { awaitHandoffAck: true });
+    const rejected = expect(sending).rejects.toMatchObject({ handoffNotSubmitted: true });
+    await vi.waitFor(() => expect(sdk.queries).toHaveLength(1));
+    sdk.queries[0].close();
+    await rejected;
+    expect(store.findItems(session.id, "turn", { state: "running" })).toHaveLength(0);
+    expect(sdk.queries[0].prompts).toHaveLength(0);
   });
 
   it("resends the handoff context on the wire without changing stored user text", async () => {

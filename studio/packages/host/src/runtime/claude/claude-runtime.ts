@@ -234,7 +234,7 @@ export class ClaudeRuntime extends RuntimeBase implements SessionRuntimeApi {
     const live = this.ensureLive(this.requireSession(sessionId));
     if (!isCurrentLive(this.core, sessionId, live)) throw new Error("Stale Claude process");
     const mode: SendMode = live.running ? "queue" : "start";
-    if (!live.running) this.turns.started(sessionId, live, "person");
+    if (!live.running && !options.awaitHandoffAck && !options.handoffContext) this.turns.started(sessionId, live, "person");
     const itemId = item(mode, mode === "queue" && live.capabilities.has("msg_lifecycle_v1") ? "waiting" : undefined);
     const uuid = randomUUID();
     live.undelivered.set(uuid, itemId);
@@ -247,13 +247,17 @@ export class ClaudeRuntime extends RuntimeBase implements SessionRuntimeApi {
         if (live.readyError) throw live.readyError;
         if (!isCurrentLive(this.core, sessionId, live) || live.finished) throw new Error("Claude process exited before the handoff message was queued");
         live.push({ content, uuid });
+        if (!live.running) this.turns.started(sessionId, live, "person");
       } catch (error) {
         live.undelivered.delete(uuid);
         this.updateItem(itemId, (it) => it.type === "user" ? withDelivery(it, "unsent") : it);
+        if (this.live.get(sessionId) === live) await this.close(sessionId);
+        else { live.end(); live.q.close(); }
+        if (this.current(sessionId, guard)) this.setStatus(sessionId, "idle");
         throw Object.assign(error instanceof Error ? error : new Error(String(error)), { handoffNotSubmitted: true });
       }
     } else {
-      void live.ready.then(() => { if (isCurrentLive(this.core, sessionId, live) && !live.finished) live.push({ content, uuid }); });
+      void live.ready.then(() => { if (isCurrentLive(this.core, sessionId, live) && !live.finished) live.push({ content, uuid }); }).catch(error => { live.end(); live.q.close(); this.finish(sessionId, live, error); });
     }
     // 立即发送 from the composer (Ctrl+Enter, 2026-11-02): the running turn gives way to it, as the button under a
     // waiting message does. 2026-11-03 (问题 #16, "it seems to hang a long time"): it went as a `priority: "now"` message,
