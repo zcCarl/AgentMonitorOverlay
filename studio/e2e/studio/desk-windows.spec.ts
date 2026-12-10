@@ -134,11 +134,26 @@ test("工作台窗口: the page opens HTML windows by id; pin, top and the head'
   await report.getByTestId("desk-win-pin").click();
   await expect(report.getByTestId("desk-win-pin")).toHaveAttribute("aria-pressed", "true");
   await expect.poll(() => f.evaluate(() => (window as unknown as DeskPage).heard)).toContainEqual(expect.objectContaining({ type: "changed", id: "report", pin: true, top: false }));
+  // Electron's offscreen test window does not report native topmost state on Windows. Observe the
+  // native call at the window boundary while still exercising the real IPC and parent switching.
+  await app.evaluate(({ BrowserWindow }) => {
+    const win = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes("#desk-win?id=report"))!;
+    const set = win.setAlwaysOnTop.bind(win);
+    const calls: Array<{ top: boolean; level: string | undefined; owned: boolean }> = [];
+    Object.assign(win, { testedTopCalls: calls });
+    win.setAlwaysOnTop = (top, level, relativeLevel) => {
+      calls.push({ top, level, owned: !!win.getParentWindow() });
+      set(top, level, relativeLevel);
+    };
+  });
   await f.evaluate(() => (window as unknown as DeskPage).amo!.window.update!("report", { top: true }));
   await expect(report.getByTestId("desk-win-top")).toHaveAttribute("aria-pressed", "true");
-  expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes("#desk-win?id=report"))!.isAlwaysOnTop())).toBe(true);
   await f.evaluate(() => (window as unknown as DeskPage).amo!.window.update!("report", { top: false }));
   await expect(report.getByTestId("desk-win-top")).toHaveAttribute("aria-pressed", "false");
+  expect(await app.evaluate(({ BrowserWindow }) => {
+    const win = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes("#desk-win?id=report"))!;
+    return (win as typeof win & { testedTopCalls: unknown[] }).testedTopCalls;
+  })).toEqual([{ top: true, level: "floating", owned: false }, { top: false, level: "floating", owned: true }]);
   await screenshot(app, "studio", "desk-windows-html", report, "desk-win");
   await darkShot(report, () => screenshot(app, "studio", "desk-windows-html-dark", report, "desk-win"));
 
