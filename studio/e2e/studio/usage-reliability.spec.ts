@@ -29,9 +29,25 @@ test("current compiled UI shows loaded build identity, old-host uncertainty and 
     measurements.push({ theme, ...size, screenshot: await screenshot(app, "studio", `a2-build-${theme}`, page) });
   }
   await test.info().attach("actual-widths", { body: JSON.stringify(measurements, null, 2), contentType: "application/json" });
-  await page.route("**/api/health", route => route.fulfill({ json: { ok: true, version: "dev", running: 0, pid: 1 } }));
+  await page.route("**/api/health*", route => route.fulfill({ json: { ok: true, version: "dev", running: 0, pid: 1 } }));
   await panel.getByRole("button", { name: "重新核对" }).click();
   await expect(panel).toContainText("未提供可核验构建身份");
+});
+
+test("settings retains the loaded Host and shows uncertainty when the disk files cannot be verified", async () => {
+  studio = await launchStudio();
+  const { page, app } = studio;
+  const health = await studio.api<HostRoutes["GET /api/health"]["res"]>("GET", "/api/health?verifyBuild=1");
+  expect(health.build?.diskVerified).toBe(true);
+  const reason = "磁盘 Host 编译文件无法核验，可能正在构建、文件不可读或内容与构建记录不符。";
+  await page.route("**/api/health?verifyBuild=1", route => route.fulfill({ json: { ...health, build: { ...health.build, disk: null, diskVerified: false, reason } } }));
+  await page.getByRole("button", { name: "设置", exact: true }).click();
+  await page.getByRole("tab", { name: "维护", exact: true }).click();
+  const panel = page.getByTestId("build-identity");
+  await expect(panel).toContainText(reason);
+  await expect(panel.locator("dd").nth(1)).toContainText(health.build!.host!.commit!.slice(0, 12));
+  await expect(panel.locator("dd").nth(2)).toHaveText("身份未知");
+  await screenshot(app, "studio", "a2-build-disk-unknown", page);
 });
 
 test("a running preselected handoff keeps the draft and never auto-sends when the turn ends", async () => {

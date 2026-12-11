@@ -79,7 +79,7 @@ export async function startHostServer(options: HostServerOptions): Promise<HostS
     // without the token, with how many sessions are at work (counted as the board's 进行中, sessionMoving), so the AMO
     // platform can ask before it updates Studio. A number only: no titles or other content. 2026-10-29: and the version
     // of the Studio that started it, so the platform can tell a Host older than the Studio it has installed.
-    route("GET /api/health", () => ({ ok: true, pid: process.pid, running: runningCount(), version: options.version ?? "dev", build: runningBuild() }), { open: true }),
+    route("GET /api/health", async ({ query }) => ({ ok: true, pid: process.pid, running: runningCount(), version: options.version ?? "dev", build: await runningBuild(query.get("verifyBuild") === "1") }), { open: true }),
     // 完全退出 / 重启 Studio (2026-10-29): stops the Host, with the token (POST is never open). Sessions at work are not cut
     // unless the caller says so ({ interrupt: true }, after asking the person): otherwise 409 with how many there are.
     // The platform never sends it (AGENTS.md, constraint 6).

@@ -1,23 +1,42 @@
-import { afterEach, expect, it, vi } from "vitest";
+import { expect, it } from "vitest";
 import { createHash } from "node:crypto";
+import { mkdtemp, mkdir, writeFile, unlink, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { captureRunningBuild } from "./build-info.js";
 
-afterEach(() => { vi.doUnmock("node:fs"); vi.resetModules(); });
-
-it("pins loaded identity when disk metadata changes, and refuses mismatched compiled files on a new load", async () => {
-  let code = "original code";
-  const artifactHash = createHash("sha256").update("one.js\0").update(code).update("\0").digest("hex");
-  let disk = { commit: "original", dirty: false, sourceHash: "source-one", builtAt: "2026-12-11", artifactHash };
-  vi.doMock("node:fs", () => ({
-    readFileSync: (path: string) => path.endsWith("build-info.json") ? JSON.stringify(disk) : code,
-    readdirSync: () => [{ name: "one.js", isDirectory: () => false }],
-  }));
-  const module = await import("./build-info.js");
-  expect(module.runningBuild().host?.commit).toBe("original");
-  disk = { ...disk, commit: "new-disk", sourceHash: "source-two" };
-  expect(module.runningBuild()).toMatchObject({ host: { commit: "original" }, disk: { commit: "new-disk" } });
-  code = "changed by a bare tsc without identity generation";
-  vi.resetModules();
-  const restarted = await import("./build-info.js");
-  expect(restarted.runningBuild().host).toBeNull();
-  expect(restarted.runningBuild().reason).toContain("编译文件已变化");
+it("pins the loaded Host across bare compilation, unverifiable disk and a later complete build", async () => {
+  const root = await mkdtemp(join(tmpdir(), "amo-host-build-"));
+  try {
+    await mkdir(join(root, "nested"));
+    const js = join(root, "nested", "one.js");
+    const metadata = join(root, "build-info.json");
+    const identity = (commit: string, code: string) => ({
+      commit, dirty: false, sourceHash: commit, builtAt: "2026-12-11",
+      artifactHash: createHash("sha256").update("nested/one.js\0").update(code).update("\0").digest("hex"),
+    });
+    const original = identity("original", "one");
+    const next = identity("next", "two");
+    await writeFile(js, "one");
+    await writeFile(metadata, JSON.stringify(original));
+    const running = captureRunningBuild(root);
+    const initial = await running();
+    expect(initial).toMatchObject({ host: original, disk: original, diskVerified: true });
+    await writeFile(js, "two");
+    for (const result of await Promise.all([running(), running(), running(true)])) {
+      expect(result).toMatchObject({ startedAt: initial.startedAt, host: original, disk: null, diskVerified: false });
+    }
+    const restarted = await captureRunningBuild(root)();
+    expect(restarted.host).toBeNull();
+    expect(restarted.reason).toContain("编译文件已变化");
+    await writeFile(metadata, JSON.stringify(next));
+    expect(await running()).toMatchObject({ host: original, disk: next, diskVerified: true });
+    const extra = join(root, "added.js");
+    await writeFile(extra, "");
+    expect((await running()).disk).toBeNull();
+    await unlink(extra);
+    expect((await running()).disk).toEqual(next);
+    await unlink(metadata);
+    expect(await running()).toMatchObject({ host: original, disk: null, diskVerified: false });
+  } finally { await rm(root, { recursive: true, force: true }); }
 });

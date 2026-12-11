@@ -10,5 +10,7 @@ export interface RunningBuild {
   startedAt: string;
   host: BuildIdentity | null;
   disk: BuildIdentity | null;
+  /** Absent on older Hosts that returned disk metadata without checking the compiled files. */
+  diskVerified?: boolean;
   reason?: string;
 }

@@ -38,6 +38,8 @@
 
 决定：保留 `MailMessage.state`，另存 `delivery` 与原消息 itemId，随实际收件箱项更新回执；不把 forwarded 当已读。交接先存 note，以原 note 建立持久报告邮件；`retryNoteId` 复用记录，首次提交可给稳定 `requestId` 以恢复丢失响应。相同正文的不同请求仍是不同交接；未知接收结果不自动重发。历史无关联 id 的 forwarded 不补造回执。共享消费仍一次全局已读，补充实际读取会话字段，不引入广播/租约。
 
+复审修复（2026-12-11）：首次写笔记时一并保存原通知会话，明确无需通知时保存 null。两种重试都优先沿原邮件的收件人恢复，没有邮件时沿笔记的原目标恢复。历史笔记两者都缺时返回未知。原目标归档或暂停时沿用会话收件箱的失败或排队回执。
+
 权限决定：只修错误回执、可恢复交付和普通留言误拦，不把报告者权限强加为既有领队的权限上限。独立只读核验确认 pendingHandoff 来自受保护 UI 的用户预选，未发现报告者自行更改目标权限的证据；因此没有新增 mail/report 的 send preflight，也没有开放新权限。用治理开/关 mock 验证报告前后权限不变、暂停不唤醒、仅消费用户预选；send 原有跨运行时权限测试保留。
 
 - [x] 红测：归档目标/发送异常下 handoff 仍错误 woke；队员 auto 运行中切 semi/manual 后普通留言误拒；共享邮箱两读者消费行为；inbox unsent 不得返回 delivered。
@@ -70,6 +72,8 @@
 文件：`scripts/` 构建身份生成、根 package 构建入口、`packages/ui/vite.config.ts`、Host `http/server.ts`、protocol health 类型、设置界面独立身份组件。
 
 决定：`scripts/build-identity.mjs` 在标准 build/host 入口记录提交、工作区状态、源码内容哈希和 Host JS 产物哈希；Host 启动核验产物并固定内存身份，health 另读磁盘构建记录。UI 构建嵌入源码身份，实时 Vite/HMR 则明确无固定身份。设置的 `BuildIdentitySection` 沿用 Orca Button/tokens，区分窗口已加载、Host 已加载和磁盘记录。源代码之后的变化、裸 tsc 未生成身份和旧 Host 都不能被包号/dev 冒充为生效。正式维护窗口由领队协调。
+
+复审修复（2026-12-11）：普通 health 异步核对当前 JS 文件清单及属性，文件未变时复用内容摘要；增删、替换或修改文件后重新计算。设置页每次核对都强制读当前文件内容。内容与记录不符、读失败或旧 Host 未提供核验结果时显示未知，已加载的启动身份独立保留。
 
 - [x] 生成包含 commit/dirty/时间/可核验内容标识的构建元数据；Host 启动时固定加载身份，UI 编译嵌入身份，不能运行时用 HEAD 假冒当前已加载版本。
 - [x] health 兼容追加身份；设置通过既有健康路径显示 UI 与 Host 实际身份及不一致/未知状态，包号/dev 不替代 commit。

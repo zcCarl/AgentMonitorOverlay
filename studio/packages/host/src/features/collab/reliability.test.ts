@@ -1,8 +1,75 @@
 import { afterEach, expect, it, vi } from "vitest";
+import { join } from "node:path";
+import { Store } from "../../store/store.js";
 import { selectionFixture } from "../model-selection/selection.test-support.js";
 import { askPersonNow, writeMembers, writeSquads, type SquadRecord } from "../../core/squads.js";
 
 afterEach(() => vi.restoreAllMocks());
+
+it.each(["retryNoteId", "requestId"] as const)("recovers the original recipient by %s after the first mail write fails", async key => {
+  const f = await selectionFixture();
+  try {
+    const child = f.store.createSession({ ...f.caller, id: undefined, runtimeRef: null });
+    const other = f.store.createSession({ ...f.caller, id: undefined, runtimeRef: null });
+    f.store.setSessionReportTo(child.id, f.caller.id);
+    f.store.setKv(`report-when:${child.id}`, "handoff");
+    vi.spyOn(f.store, "putMail").mockImplementationOnce(() => { throw new Error("first mail write failed"); });
+    const submit = (noteId?: string) => f.service.collab.handoff(child.id, "saved", false, noteId, key === "requestId" ? "request-one" : undefined);
+    const first = await submit();
+    expect(first.notification.state).toBe("failed");
+    expect(f.store.listMail()).toHaveLength(0);
+    const reopened = new Store(join(f.root, "studio.db"));
+    try {
+      expect(reopened.listSessionNotes(child.id)).toMatchObject([{ id: first.note.id, handoffReportTo: f.caller.id }]);
+    } finally { reopened.close(); }
+    if (key === "retryNoteId") f.store.setSessionReportTo(child.id, other.id);
+    else {
+      f.store.putRemoteSession({ ...f.store.getSession(child.id)!, reportTo: undefined });
+      f.store.setKv(`report-when:${child.id}`, "each");
+    }
+    const retryId = key === "retryNoteId" ? first.note.id : undefined;
+    f.store.updateSession(f.caller.id, { writer: "archived" });
+    expect((await submit(retryId)).notification).toMatchObject({ state: "failed", sessionId: f.caller.id });
+    f.store.updateSession(f.caller.id, { writer: "workbench" });
+    f.service.sessions.inbox.pause(f.caller.id);
+    expect((await submit(retryId)).notification).toMatchObject({ state: "queued", sessionId: f.caller.id });
+    expect(f.store.listSessionNotes(child.id)).toHaveLength(1);
+    expect(f.store.listMail().map(m => m.to)).toEqual([{ kind: "session", sessionId: f.caller.id }]);
+    expect(f.service.sessions.inbox.held(f.caller.id)).toHaveLength(1);
+    expect(f.store.listItems(other.id)).toHaveLength(0);
+  } finally { await f.close(); }
+});
+
+it("never invents an original recipient for a legacy note, and uses its mail when present", async () => {
+  const f = await selectionFixture();
+  try {
+    const child = f.store.createSession({ ...f.caller, id: undefined, runtimeRef: null });
+    const note = f.service.collab.addTaskNote(f.task.id, { kind: "handoff", text: "legacy" }, child.id);
+    f.store.setSessionReportTo(child.id, f.caller.id);
+    f.store.setKv(`report-when:${child.id}`, "handoff");
+    const retry = () => f.service.collab.handoff(child.id, "legacy", false, note.id);
+    expect((await retry()).notification.state).toBe("unknown");
+    expect(f.store.listMail()).toHaveLength(0);
+    const original = f.store.createSession({ ...f.caller, id: undefined, runtimeRef: null });
+    f.service.sessions.inbox.pause(original.id);
+    f.service.collab.sendMail(child.id, { kind: "session", sessionId: original.id }, "legacy", { id: `mail-handoff-note:${note.id}`, origin: { kind: "report", from: "child", sessionId: child.id, state: "done" } });
+    f.store.setKv(`report-when:${child.id}`, "each");
+    expect((await retry()).notification).toMatchObject({ state: "queued", sessionId: original.id });
+  } finally { await f.close(); }
+});
+
+it("retains a first submission's decision to skip notifications when later reporting settings change", async () => {
+  const f = await selectionFixture();
+  try {
+    const child = f.store.createSession({ ...f.caller, id: undefined, runtimeRef: null });
+    f.store.setSessionReportTo(child.id, f.caller.id);
+    const first = await f.service.collab.handoff(child.id, "no notification", false);
+    expect(first.notification.state).toBe("not-requested");
+    f.store.setKv(`report-when:${child.id}`, "handoff");
+    expect((await f.service.collab.handoff(child.id, "retry", false, first.note.id)).notification.state).toBe("not-requested");
+    expect(f.store.listMail()).toHaveLength(0);
+  } finally { await f.close(); }
+});
 
 it("handoff keeps its note but never reports a failed notification as woke", async () => {
   const f = await selectionFixture();

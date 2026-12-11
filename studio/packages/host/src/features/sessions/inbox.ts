@@ -104,29 +104,38 @@ export class SessionInbox extends Feature<"collab"> {
   }
 
   async reportHandoff(sessionId: Id, summary: string, stuck: boolean, ref?:string): Promise<boolean> {
-    const receipt = await this.notifyHandoff(sessionId, summary, stuck, ref);
+    const s = this.store.getSession(sessionId);
+    if (!s) return false;
+    const receipt = await this.notifyHandoff(s, summary, stuck, this.handoffRecipient(s, stuck), ref);
     return receipt.state === "delivered";
   }
 
-  async notifyHandoff(sessionId: Id, summary: string, stuck: boolean, ref?:string): Promise<MessageDelivery> {
-    requestStageCompact(this.store,sessionId,ref??summary.slice(0,100));
-    this.sessions.scheduleCompact(sessionId);
-    const s = this.store.getSession(sessionId);
-    if (!s?.reportTo || s.archivedAt || isRemoteCopy(s) || (!stuck && reportWhenFor(this.store, s.id) !== "handoff")) return { state: "not-requested", reason: "当前会话未配置交接通知接收方或使用逐轮汇报" };
+  handoffRecipient(s: Session, stuck: boolean): Id | null {
+    if (s.archivedAt || isRemoteCopy(s) || (!stuck && reportWhenFor(this.store, s.id) !== "handoff")) return null;
+    return s.reportTo ?? null;
+  }
+
+  async notifyHandoff(s: Session, summary: string, stuck: boolean, originalTarget: Id | null | undefined, ref?: string): Promise<MessageDelivery> {
+    requestStageCompact(this.store,s.id,ref??summary.slice(0,100));
+    this.sessions.scheduleCompact(s.id);
+    if (s.archivedAt || isRemoteCopy(s)) return { state: "not-requested", reason: "已归档会话或远程副本不发送交接通知" };
     if(ref&&governanceEnabled(this.store))summary=reportPreview(summary,undefined,ref).text;
     const mailId = ref ? `mail-handoff-${ref}` : newId("mail");
     const itemId = `i-delegation-mail-${mailId}`;
+    const existing = this.store.getMail(mailId);
+    const target = existing ? (existing.to.kind === "session" ? existing.to.sessionId : undefined) : originalTarget;
+    if (target === undefined) return { state: "unknown", reason: "无法从交接记录或原邮件确认收件会话。请先核对原通知，再决定是否另行留言。" };
+    if (target === null) return { state: "not-requested", reason: "首次交接未配置接收方或使用逐轮汇报" };
     try {
-      this.store.transaction(() => {
-        if (this.store.getMail(mailId)) return;
-        const text = `【你开的会话「${s.title || "未命名会话"}」（${s.id}）${stuck ? "卡住了" : "交接了"}】\n${summary}${memberOfLead(this.store, s.id, s.reportTo!) ? this.personSince(s) : ""}`;
-        this.f.collab.sendMail(s.id, { kind: "session", sessionId: s.reportTo }, text, { id: mailId, origin: { kind: "report", from: s.title || "未命名会话", sessionId: s.id, state: stuck ? "failed" : "done" } });
+      if (!existing) this.store.transaction(() => {
+        const text = `【你开的会话「${s.title || "未命名会话"}」（${s.id}）${stuck ? "卡住了" : "交接了"}】\n${summary}${memberOfLead(this.store, s.id, target) ? this.personSince({ ...s, reportTo: target }) : ""}`;
+        this.f.collab.sendMail(s.id, { kind: "session", sessionId: target }, text, { id: mailId, origin: { kind: "report", from: s.title || "未命名会话", sessionId: s.id, state: stuck ? "failed" : "done" } });
       });
       const sent = await this.f.collab.forwardMail(mailId);
       return sent.delivery!;
     } catch (err) {
       const reason = err instanceof Error ? err.message : String(err);
-      return { state: reason.includes("delivery_unknown") ? "unknown" : "failed", sessionId: s.reportTo, ...(itemId ? { itemId } : {}), reason };
+      return { state: reason.includes("delivery_unknown") ? "unknown" : "failed", sessionId: target, itemId, reason };
     }
   }
 

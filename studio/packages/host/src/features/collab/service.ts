@@ -221,12 +221,13 @@ export class CollabFeature extends Feature<"sessions"> {
     const prior = retryNoteId || requestId ? this.store.listSessionNotes(sessionId).find(n => n.id === id && n.kind === "handoff") : undefined;
     if (retryNoteId && !prior) throw new HostError("not_found", "只能重试本会话已有的交接记录");
     if (requestId && prior && (prior.text !== text || prior.handoffStuck !== stuck)) throw new HostError("conflict", "这个 requestId 已用于另一份交接内容；新的交接请使用新的 requestId");
-    const note: TaskNote = prior ?? { id, taskId: s.taskId, sessionId, kind: "handoff", handoffStuck: stuck, text, createdAt: new Date().toISOString() };
+    const inbox = this.f.sessions.inbox;
+    const note: TaskNote = prior ?? { id, taskId: s.taskId, sessionId, kind: "handoff", handoffStuck: stuck, handoffReportTo: inbox.handoffRecipient(s, stuck), text, createdAt: new Date().toISOString() };
     if (!prior) {
       this.store.addTaskNote(note);
       this.publish({ type: "task.note.added", note });
     }
-    const notification = await this.f.sessions.inbox.notifyHandoff(s.id, note.text, note.handoffStuck ?? stuck, `note:${note.id}`);
+    const notification = await inbox.notifyHandoff(s, note.text, note.handoffStuck ?? stuck, note.handoffReportTo, `note:${note.id}`);
     return { note, woke: notification.state === "delivered", notification, reused: !!prior };
   }
 

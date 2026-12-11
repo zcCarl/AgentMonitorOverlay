@@ -13,7 +13,7 @@ export function BuildIdentitySection({ link }: { link: HostLink }) {
   const [loading, setLoading] = useState(true);
   const load = async () => {
     setLoading(true); setError("");
-    try { setRunning((await call(link, "GET /api/health")).build); }
+    try { setRunning((await call(link, "GET /api/health", {}, undefined, { verifyBuild: "1" })).build); }
     catch (err) { setRunning(undefined); setError(err instanceof Error ? err.message : String(err)); }
     finally { setLoading(false); }
   };
@@ -26,7 +26,7 @@ export function BuildIdentitySection({ link }: { link: HostLink }) {
   return <section className="@container mt-3 space-y-3 border-t border-border pt-4 text-foreground" aria-label="当前生效构建" data-testid="build-identity">
     <div className="flex items-center justify-between gap-3"><h3 className="text-sm font-semibold">当前生效构建</h3><Button type="button" variant="outline" size="sm" disabled={loading} onClick={() => void load()}>{loading ? "核对中…" : "重新核对"}</Button></div>
     <p aria-live="polite" className="text-xs leading-relaxed text-muted-foreground">{loading ? "正在读取运行实例…" : status.text}</p>
-    <dl className="grid grid-cols-1 gap-2 @min-[540px]:grid-cols-3">{identity("本窗口已加载界面", ui)}{identity("Host 已加载代码", running?.host)}{identity("磁盘 Host 构建记录", running?.disk)}</dl>
+    <dl className="grid grid-cols-1 gap-2 @min-[540px]:grid-cols-3">{identity("本窗口已加载界面", ui)}{identity("Host 已加载代码", running?.host)}{identity("磁盘 Host 构建记录", running?.diskVerified ? running.disk : null)}</dl>
     {running?.startedAt && <p className="text-xs text-muted-foreground">Host 身份读取时间：{running.startedAt}</p>}
     {error && <p role="alert" className="text-xs text-destructive [overflow-wrap:anywhere]">核对失败：{error}；请重新核对，当前状态未确认。</p>}
   </section>;

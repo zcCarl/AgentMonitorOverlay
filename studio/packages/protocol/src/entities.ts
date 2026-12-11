@@ -968,6 +968,8 @@ export interface TodoItem {
 export interface TaskNote {
   /** Frozen on a handoff so retrying its notification cannot change stuck/complete semantics. */
   handoffStuck?: boolean;
+  /** Captured in the note's first write. Null means no notification was requested; absent on older notes. */
+  handoffReportTo?: Id | null;
   id: Id;
   /** null: written by a session without a task (a 小队's, R3-25); it is found by its session. */
   taskId: Id | null;
