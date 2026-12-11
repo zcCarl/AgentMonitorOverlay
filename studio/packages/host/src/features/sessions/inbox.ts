@@ -361,7 +361,7 @@ export class SessionInbox extends Feature<"collab"> {
         // Set before sending: the runtime keeps the item's other fields when it changes its delivery.
         if (behindPerson) this.publish({ type: "item.updated", item: this.store.replaceItem({ ...latest, withPerson: true }) });
         if(durable)this.store.replaceItem({...this.store.getItem(it.id)!,delegationDelivery:"sending"} as SessionItem);
-        await this.sessions.resendLocked(sessionId, it.id);
+        await this.sessions.resendLocked(sessionId, it.id,{by:sender?{kind:"session",sessionId:sender}:{kind:"studio"}});
         if(durable){const sent=this.store.getItem(it.id);if(sent?.type==="user")this.store.replaceItem({...sent,delegationDelivery:undefined});}
         const sent=this.store.getItem(it.id);
         if(sent?.type==="user"&&sent.delivery==="unsent"){

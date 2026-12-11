@@ -306,3 +306,26 @@ baseline 的日志和 test-results 已保留在当前 worktree 的本地忽略�
 全量单测包含真实 Claude SDK 对本地 mock 的集成，无付费模型调用；正式 Host 未重启、实验设置未改、真实历史未补账。结构脚本检查 20 个本分支修改的生产类文件均 ≤600 逻辑行，`git diff --check` 通过。
 
 相关 e2e 覆盖自主选型、历史补账、MCP 读写/审批/设置、远程文件/MCP、会话传话、调度、工作台派活及小队创建。没有重跑全量 e2e；全部测试截图已还原，没有新增截图遗留。
+
+## Neon 修复复核：跨运行时与手动重发（2026-12-11）
+
+复核报告：工作台 `报告/2026-12-11 额度治理修复复核.md`，对象 `0e91009f`。前序 P1-2/P1-3 核心边界和五个 P2 获认可；本轮针对剩余一个 P1 与两个 P2 修复，不改 M2 迁移及绑定代际结构。
+
+| 问题 | 最终处理 | 回归边界 |
+|---|---|---|
+| P1 跨运行时权限自锁 | `validatePeerReuse` 不再用无级别的创建权限函数当上限；无显式要求时直接将目标权限与调用者实际运行时/权限比较。有明确请求或可信首消息授权时保留其上限 | 新四运行时夹具，覆盖 Codex↔Claude、两者→Antigravity/DSH 的 write/full 首消息、session_send、desk_message、无 permission 复用；额外覆盖 desk_session_start 和 pendingHandoff |
+| P2 人重发带 origin 的消息被误拦 | 操作者取自本次调用，旧消息 origin 不决定操作权限；inbox 自动投递显式标记 session/studio。人可在暂停时立即发送或重发单条消息，`userItemId` 重试不恢复其余队列 | M2 编排测试在实验开启/关闭下分别覆盖 sendNow/resend、稳定 itemId 和仍暂停的其他 held 消息；session/studio 自动调用仍拒绝 |
+| P2 远程/pending 授权放大与默认设置污染 | 远程权限独立作为额外上限；pending.options.permission 不再被当作调用者授权。仅 pending 目标使用 fillDefaults；已有目标和调用者的隐式权限读取 runtime.choices，不读取已叠加 modelPrefs 的 config.choices | read-only 调用者遇 full 远程授权/full pending 仍被拒；full 调用者仍受窄远程上限限制；四运行时的已有目标/调用者不随新建默认权限变宽 |
+
+新多渠道夹具只模拟供应商 I/O；选择目录、任务归属、收件箱、M2 交接和 SQLite 存储均走真实实现。首轮红灯 34 failed / 62 passed（其中四项是测试对已省略 undefined 字段的断言写法，随后修正）；首次类型检查发现测试夹具的 readonly 参数和必填字段缺失，补齐后通过。生产修复后定向回归 184 passed / 12 files，20.63s（`neon2-targeted-final.log`）；类型检查 exit 0（`neon2-typecheck-final.log`）。
+
+最终验证（重任务 BelowNormal，TEMP/TMP 在仓库外，Vitest 最多 4 workers）：
+
+| 检查 | 原始结果 | 日志 |
+|---|---|---|
+| 全量 Vitest | 2781 passed、9 skipped、0 failed；344 files passed、1 skipped；206.32s | `neon2-full-tests.log` |
+| 构建 | exit 0 | `neon2-build.log` |
+| nav + test-ports | 7 passed，2 files passed | `neon2-nav-ports.log` |
+| 相关 Electron / studio（2 workers，0 retries） | 18 passed、0 failed，1.2m | `neon2-related-e2e.log` |
+
+Electron 已清除 ELECTRON_RUN_AS_NODE；覆盖选型、补账、MCP 读写/审批/设置、远程文件/MCP、会话传话、调度、工作台与小队。生成截图已全部还原/删除。`git diff --check` 通过；20 个本分支修改的生产类文件均 ≤600 逻辑行。没有付费模型调用、正式 Host 重启、真实设置修改或真实历史补账；没有重跑全量 e2e，独立复核仍由主控安排。

@@ -39,19 +39,25 @@ export class SessionPeerModels extends SessionTerminals {
     const requested=setup?.permission??input.permission;
     const level=requested===undefined?null:PERMISSION_LEVELS.find(p=>p===requested);
     if(level===undefined)throw new HostError("bad_request","permission 无效。");
-    const allowed=remote?.permission??initialPermission??await this.peerPermission(from,target.profileId,level,!!setup?.permission);
-    const choices=await this.f.config.choices(target.profileId);
-    if(isPeerRuntime(target.runtime)&&widerPermission(target.runtime,target.options.permission??choices.defaultPermission,target.runtime,allowed??choices.defaultPermission))throw new HostError("bad_request","复用会话权限比本次允许的权限宽，请选择合适会话或新开。");
+    if(!isPeerRuntime(target.runtime))return;
+    // Native defaults describe an existing session; config.choices includes prefs for future sessions.
+    const choices=await this.runtime.choices(target.profileId);
+    const permission=target.options.permission??choices.defaultPermission;
+    const caller=await this.peerCaller(from);
+    // peerPermission(null level) selects creation defaults, not the caller's cross-runtime authority.
+    const explicit=initialPermission??(level!==null?await this.peerPermission(from,target.profileId,level,!!setup?.permission):undefined);
+    const authority=explicit!==undefined?{runtime:target.runtime,permission:explicit}:caller??{runtime:target.runtime,permission:choices.defaultPermission};
+    if(widerPermission(target.runtime,permission,authority.runtime,authority.permission)||remote?.permission&&widerPermission(target.runtime,permission,target.runtime,remote.permission))throw new HostError("bad_request","复用会话权限比本次允许的权限宽，请选择合适会话或新开。");
   }
   async preflightContinuation(fromSessionId:Id,target:Session,itemId?:string):Promise<void>{
     const identity=target.options.governance;
     const pending=target.pendingHandoff;
     const profileId=pending?.profileId??target.profileId;
-    const choices=await this.f.config.choices(profileId);
-    const options=fillDefaults(pending?.options??target.options,choices,readModelPrefs(this.store)[profileId]);
+    const choices=await this.runtime.choices(profileId);
+    const options=pending?fillDefaults(pending.options,choices,readModelPrefs(this.store)[profileId]):target.options;
     const actual={...target,profileId,runtime:pending?.runtime??target.runtime,options};
-    const initialPermission=identity&&identity.callerId===fromSessionId&&identity.receipt.profileId===actual.profileId&&actual.runtime===target.runtime&&itemId===deliveryId(fromSessionId,identity.receipt.requestId)?identity.permissionFromPerson:undefined;
-    await this.validatePeerReuse(fromSessionId,actual,{workspace:actual.workspaceId},actual.taskId??(actual.squadId?{squadId:actual.squadId}:undefined),pending?.options.permission??initialPermission);
+    const initialPermission=!pending&&identity&&identity.callerId===fromSessionId&&identity.receipt.profileId===actual.profileId&&actual.runtime===target.runtime&&itemId===deliveryId(fromSessionId,identity.receipt.requestId)?identity.permissionFromPerson:undefined;
+    await this.validatePeerReuse(fromSessionId,actual,{workspace:actual.workspaceId},actual.taskId??(actual.squadId?{squadId:actual.squadId}:undefined),initialPermission);
     await launchQuota(this.host,actual.profileId,actual.options.model??this.requireProfile(actual.profileId).model??choices.models.find(m=>m.isDefault)?.id??"",false,this.f.channels);
   }
   protected async peerPermission(from: Session, profileId: Id, level: PermissionLevel | null, personChose = false): Promise<string | undefined> {
@@ -59,9 +65,12 @@ export class SessionPeerModels extends SessionTerminals {
     if (!isPeerRuntime(runtime)) return undefined;
     const choices = await this.f.config.choices(profileId).catch(() => null);
     if (personChose && level) return peerPermission(null, runtime, level, choices);
-    const callerPermission = isPeerRuntime(from.runtime) ? from.options.permission || (await this.f.config.choices(from.profileId).catch(() => null))?.defaultPermission || "" : "";
-    const caller = isPeerRuntime(from.runtime) && callerPermission ? { runtime: from.runtime, permission: callerPermission } : null;
-    return peerPermission(caller, runtime, level, choices);
+    return peerPermission(await this.peerCaller(from), runtime, level, choices);
+  }
+  private async peerCaller(from:Session) {
+    if(!isPeerRuntime(from.runtime))return null;
+    const permission=from.options.permission||(await this.runtime.choices(from.profileId).catch(()=>null))?.defaultPermission;
+    return permission?{runtime:from.runtime,permission}:null;
   }
 
   /**

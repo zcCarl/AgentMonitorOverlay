@@ -90,6 +90,30 @@ async function roundTrip() {
 }
 
 describe("handoff orchestration with real storage and lightweight runtimes", () => {
+  it.each(["session","studio"] as const)("a %s retry cannot use the human retry exception to bypass a paused handoff",async kind=>{
+    host.sessions.inbox.pause(session.id);
+    const item=add({type:"user",text:"automatic",delivery:"held",origin:{kind:"mail",from:"teammate"}});
+    await pending();
+    await expect(host.sessions.resend(session.id,item.id,{by:{kind}})).rejects.toThrow(/停止|暂停/);
+    expect(sends).toHaveLength(0);expect(host.sessions.inbox.isPaused(session.id)).toBe(true);
+  });
+  it.each([false,true].flatMap(enabled=>(["sendNow","resend"] as const).map(action=>({enabled,action}))))("person $action of an originated message with pending handoff preserves the paused inbox (governance=$enabled)",async({enabled,action})=>{
+    host.config.updateSettings({experimentalFeatures:enabled?["agent-governance"]:[]});
+    host.sessions.inbox.pause(session.id);
+    const origin={kind:"mail" as const,from:"teammate"};
+    await host.sessions.inbox.put(session.id,"chosen",origin);
+    await host.sessions.inbox.put(session.id,"keep held",origin);
+    const item=store.findItems(session.id,"user").find(i=>i.type==="user"&&i.text==="chosen")!;
+    if(action==="resend"&&item.type==="user")store.replaceItem({...item,delivery:"unsent"});
+    await pending();
+    await host.sessions[action](session.id,item.id);
+    expect(sends).toHaveLength(1);expect(sends[0]!.options.userItemId).toBe(item.id);
+    expect(store.getSession(session.id)).toMatchObject({profileId:"b",pendingHandoff:null});
+    expect(host.sessions.inbox.isPaused(session.id)).toBe(true);
+    expect(host.sessions.inbox.held(session.id)).toMatchObject([{text:"keep held"}]);
+    const delivered=store.getItem(item.id);expect(delivered).toMatchObject({origin});
+    expect(delivered?.type==="user"?delivered.delivery:"missing").toBeUndefined();
+  });
   it.each([false, true])( "reuses the original binding with a real fingerprint (migrated=%s)", async migrated => {
     runtime.namespaceFingerprint.mockImplementation(async id => `account-${id}`);
     runtime.prepareBinding.mockImplementation(async input => ({ runtimeRef: input.resumeRef ?? `ref-${input.bindingId}`, resumed: !!input.resumeRef, namespaceFingerprint: `account-${input.profileId}` }));
