@@ -378,7 +378,7 @@ export class ClaudeProcesses {
    */
   private mcpOptions(sessionId: Id, plan: McpLaunch, live: Live) {
     const currentSession=this.core.store.getSession(sessionId),ready=governanceEnabled(this.core.store);
-    if(currentSession&&currentSession.options.governanceReady!==ready)this.core.store.updateSession(sessionId,{options:{...currentSession.options,governanceReady:ready}});
+    if(currentSession&&(ready||currentSession.options.governanceReady!==undefined)&&currentSession.options.governanceReady!==ready)this.core.store.updateSession(sessionId,{options:{...currentSession.options,governanceReady:ready}});
     const tools = this.options.mcpTools?.(sessionId) ?? [];
     const others = Object.fromEntries(Object.entries(plan.explicit).map(([name, spec]) => [name, sdkServer(spec)]));
     if (!tools.length) {

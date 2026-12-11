@@ -39,6 +39,15 @@ afterEach(async () => {
 
 const start = (text?: string) => runtime.startSession({ taskId, topicId: null, profileId: profile.id, workspace, text });
 const done = (sessionId: string) => vi.waitFor(() => expect(store.getSession(sessionId)?.status).toBe("idle"));
+it("issues discovery identity for both new and forked Antigravity native sessions",async()=>{
+  const identities=new McpIdentities(store),issue=vi.spyOn(identities,"issue");
+  await runtime.closeAll();runtime=makeRuntime([],{identities});
+  const s=await start("first");await done(s.id);
+  await runtime.fork(s.id);
+  expect(issue.mock.calls.length).toBeGreaterThanOrEqual(2);
+  expect(issue.mock.calls.every(([discovery])=>discovery?.runtime==="antigravity")).toBe(true);
+  issue.mockRestore();
+});
 
 it("marks a failed pre-submit Antigravity handoff as not submitted without an unhandled rejection", async () => {
   const session = await start();

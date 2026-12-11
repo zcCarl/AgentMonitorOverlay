@@ -28,4 +28,12 @@ describe("phase compaction",()=>{
     expect(f.store.listItems(f.caller.id).filter(i=>i.type==="notice"&&i.message.includes("原生压缩"))).toHaveLength(1);
     expect(f.store.getItem("context-turn")).toBeDefined();
   });
+  it.each(["terminal","remote","sub"])("skips %s sessions without requesting native commands",async kind=>{
+    const s=f.store.createSession({...f.caller,id:undefined,runtimeRef:null,...(kind==="terminal"?{writer:"terminal-shared" as const}:kind==="remote"?{runtime:"remote" as const}:{kind:"sub" as const})});
+    f.store.appendItem({id:"skip-context",sessionId:s.id,type:"turn",turnId:"skip",state:"completed",createdAt:new Date().toISOString(),startedAt:new Date().toISOString(),usage:{input:130000,cachedInput:0,output:1,reasoning:0,context:130001}});
+    f.service.runtime.listCommands=async()=>{throw new Error("must not query commands");};
+    requestStageCompact(f.store,s.id,"phase");
+    expect(await maybeCompact(f.service,s.id,()=>false)).toBe("skipped");
+    expect(f.store.listItems(s.id).filter(i=>i.type==="notice")).toHaveLength(0);
+  });
 });

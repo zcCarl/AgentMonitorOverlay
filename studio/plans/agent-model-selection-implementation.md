@@ -271,3 +271,38 @@
 此次 e2e 包含自主选型、历史补账、MCP 读写及审批、MCP 设置、远程文件/MCP、会话传话、调度。没有重跑全量 e2e。测试刷出的截图已全部还原，没有新截图遗留；19 个修改后的生产类文件结构检查通过（均 ≤600 逻辑行）。
 
 baseline 的日志和 test-results 已保留在当前 worktree 的本地忽略目录；`git worktree remove --force D:/Work/AMO/AMO-governance-baseline` 成功，登记已删除。Windows 遗留 `studio/node_modules/@amo-studio/` 下指向已删目录的 junction；补清理命令被自动安全策略拒绝（仅返回 blocked by policy），未继续尝试绕过。
+
+## Neon 合并前复审修复（2026-12-11）
+
+审查输入：工作台报告 `报告/2026-12-11 额度治理合并前复审.md`。本轮在 `de464c5e` 上修复，不再次 rebase；M2 基线仍为 `449bb676`，迁移 31/32/33 的顺序不变。复核由主控另派非 GPT A 档，本记录不代表复核放行。
+
+| 问题 | 修复 | 回归依据 |
+|---|---|---|
+| P1-1 默认权限错误上限、跨运行时授权、目标默认型号漏检 | 子会话设置仅作创建默认；续派按调用者权限及当前远程上限复核。原首消息授权必须匹配实际目标渠道/运行时；pending 目标用 fillDefaults + modelPrefs 解析后检查型号额度 | neon-permissions.test.ts：显式 write/full 首发及续派、跨运行时允许/拒绝、默认型号专属耗尽窗口 |
+| P1-2 跨任务/小队复用、成员身份越过手动边界 | 复用归属按本次 into 严格匹配；只允许 startedPeer，目录同样过滤。desk_task_create 在创建之前拒绝 reuseSessionId | neon-ownership.test.ts：两个方向的任务/小队串用、manual/semi 人自建成员；desk/squads.test.ts：不遗留空任务 |
+| P1-3 工作台传话绕过预检、解冻用户停止 | 实验开启时 desk_message 走共享预检和 inbox；自动消息不调用 resume，人停止后排队。关闭实验的直接传话也在运行时发送之前拒绝已暂停会话。sendMessageLocked 区分人和带原始 origin 的代理消息 | desk/squads.test.ts：开启/关闭两种状态下停止边界、暂停与队列、人的明确恢复、额度/权限/远程限制 |
+| P2-1 sending 崩溃卡住 | watch 恢复持久 inbox 时将遗留 sending 转 unsent/unknown 并提示，稳定 ID 重试拒绝盲目重发 | inbox-recovery.test.ts |
+| P2-2 report_read 发现时缺失 | 实验开启时绑定前也公布完整定义，执行仍要求当前 caller；关闭后已保存报告仍可读 | governance-connection.test.ts：Codex/DSH/Antigravity 预绑定与绑定后 |
+| P2-3 Antigravity 发现身份 | 原生 start/fork 签发带 runtime 的 discovery token；不错误授予仅 Codex/DSH 支持的 FastShell | antigravity-runtime.test.ts、MCP 连接测试 |
+| P2-4 空子 agent turn 停在 running | 创建初始 turn 时即登记到子用量状态，结束事件即使没响应也能关闭该轮 | Claude SDK mock 集成：无 usage 子任务失败后 turn 为 failed |
+| P2-5 关闭实验仍落状态、压缩目标不受支持、空任务 | 新关闭态不写 governanceReady 或 full 模式连接 KV；内存快照保留同进程切换语义，旧 compact 兼容记录到安全重连才清。压缩前后过滤 terminal/remote/sub。选型未开启/legacy/未就绪在任务分配前拒绝，额度等待后再核对 | governance-connection、context/policy、desk/squads 及 Claude SDK mock 测试 |
+
+所有 P1 都补了定向回归；本轮五个 P2 均处理，没有将明确缺陷降级为后续事项。首次红灯与修复过程日志保留在 worktree 忽略的 `neon-*.log`；其中首次 P1 绿灯尝试的 1 项失败是测试缺少完整 legacy 设置字段，修正夹具后通过。
+
+提交前补查关闭态的停止语义：`neon-disabled-pause-red.log` 证实旧直接入口仍返回 start；将代理发送的暂停检查移出实验门控，并以新回归验证关闭实验也不能唤醒会话。该补查后重新完成下述最终检查。
+
+本轮验证（TEMP/TMP 在仓库外，重任务 BelowNormal）：
+
+| 检查 | 原始结果 | 日志 |
+|---|---|---|
+| `npm run typecheck` | exit 0 | `neon-final-typecheck.log` |
+| P1/P2 定向测试 | 150 passed，19 files passed，20.67s | `neon-targeted-tests.log` |
+| 关闭态暂停修复及小队回归 | 38 passed，1 file passed，19.56s | `neon-disabled-pause-green.log` |
+| `npx vitest run --maxWorkers=4` | 2729 passed、9 skipped、0 failed；343 files passed、1 skipped；198.26s | `neon-final-full-tests.log` |
+| `npm run build` | exit 0 | `neon-final-build.log` |
+| nav + test-ports | 7 passed，2 files passed | `neon-final-nav-ports.log` |
+| 相关 Playwright / studio（清掉 ELECTRON_RUN_AS_NODE，2 workers，0 retries） | 18 passed、0 failed，1.2m | `neon-final-related-e2e.log` |
+
+全量单测包含真实 Claude SDK 对本地 mock 的集成，无付费模型调用；正式 Host 未重启、实验设置未改、真实历史未补账。结构脚本检查 20 个本分支修改的生产类文件均 ≤600 逻辑行，`git diff --check` 通过。
+
+相关 e2e 覆盖自主选型、历史补账、MCP 读写/审批/设置、远程文件/MCP、会话传话、调度、工作台派活及小队创建。没有重跑全量 e2e；全部测试截图已还原，没有新增截图遗留。

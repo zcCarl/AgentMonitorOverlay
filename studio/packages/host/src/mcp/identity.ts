@@ -16,7 +16,7 @@ export const MCP_SESSION_HEADER = "X-AMO-Session-Token";
 
 /** Enough to advertise tools during initial MCP discovery, before the runtime returns the new session ID. */
 export interface McpDiscovery {
-  runtime: "codex" | "dsh";
+  runtime: "codex" | "dsh" | "antigravity";
   permission?: string;
 }
 

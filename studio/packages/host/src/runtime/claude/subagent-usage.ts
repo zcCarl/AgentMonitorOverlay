@@ -9,9 +9,10 @@ type Turn=Extract<SessionItem,{type:"turn"}>;
 type Message={id?:string;model?:string;usage?:ProviderUsage};
 export class ClaudeSubagentUsage {
   constructor(private readonly core:ClaudeCore){}
-  start(child:string):void {
+  start(child:string,live:Live):void {
     const s=this.core.requireSession(child);
-    this.core.appendItem(child,{type:"turn",turnId:randomUUID(),governance:true,bindingId:s.activeBindingId,profileId:s.profileId,runtime:"claude",effort:s.options.effort,state:"running",startedAt:this.core.now().toISOString()},{method:"agent/usage"});
+    const item=this.core.appendItem(child,{type:"turn",turnId:randomUUID(),governance:true,bindingId:s.activeBindingId,profileId:s.profileId,runtime:"claude",effort:s.options.effort,state:"running",startedAt:this.core.now().toISOString()},{method:"agent/usage"});
+    live.subUsage.set(child,{itemId:item.id,calls:new Map()});
   }
   count(child:string,live:Live,message:Message):boolean {
     const latest=this.core.store.findItems(child,"turn",{},{newest:true,limit:1})[0];
@@ -19,7 +20,7 @@ export class ClaudeSubagentUsage {
     if(!message.id||!message.usage||message.model==="<synthetic>")return true;
     const old=this.core.store.db.prepare("SELECT turn_id FROM claude_call_usage WHERE session_id=? AND message_id=? LIMIT 1").get(child,message.id) as {turn_id:string}|undefined;
     let turn=old?this.core.store.findItems(child,"turn",{turnId:old.turn_id})[0]:latest?.type==="turn"&&latest.state==="running"?latest:undefined;
-    if(!turn){this.start(child);turn=this.core.store.findItems(child,"turn",{},{newest:true,limit:1})[0];}
+    if(!turn){this.start(child,live);turn=this.core.store.findItems(child,"turn",{},{newest:true,limit:1})[0];}
     if(turn?.type!=="turn")return true;
     if(turn.state==="running")live.subUsage.set(child,{itemId:turn.id,calls:new Map()});
     this.record(turn,message,"responses");

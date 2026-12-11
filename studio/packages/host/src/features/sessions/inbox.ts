@@ -269,6 +269,15 @@ export class SessionInbox extends Feature<"collab"> {
   /** Watches sessions get free; sends what the last Host left held, and moves session_send's old queue in. */
   watch(): void {
     this.migratePeerQueue();
+    // A prior Host may have died after marking an attempt but before learning whether the CLI accepted it.
+    for(const id of [...this.ids()]){
+      for(const item of this.held(id))if(item.type==="user"&&item.delegationDelivery==="sending"){
+        this.publish({type:"item.updated",item:this.store.replaceItem({...item,delivery:"unsent",delegationDelivery:"unknown"})});
+        const s=this.store.getSession(id);
+        if(s)this.publish({type:"item.appended",item:this.store.appendItem(this.row(s,{type:"notice",level:"warning",message:"上次派活发送期间 Host 已停止，无法确认模型是否收到。没有自动重发，请先核对对话再决定是否重新发送。"},"inbox/recovered-unknown"))});
+      }
+      if(!this.held(id).length)this.forget(id);
+    }
     this.host.on("event", (e) => {
       if (e.type === "session.upserted" && this.ids().has(e.session.id)) void this.flush(e.session.id).catch(() => undefined);
     });

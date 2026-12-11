@@ -37,7 +37,7 @@ export class ClaudeSubagents {
       options: parent.options,
     });
     this.core.setStatus(child.id, "running");
-    if(live.turn?.governance){live.turn.hasChildUsage=true;this.ledger.start(child.id);}
+    if(live.turn?.governance){live.turn.hasChildUsage=true;this.ledger.start(child.id,live);}
     if (typeof input.prompt === "string" && input.prompt) this.core.appendItem(child.id, { type: "user", text: input.prompt }, { method: "agent/prompt", itemId: toolUseId });
     live.subs.set(toolUseId, child.id);
     this.core.appendItem(sessionId, { type: "subagent", childSessionId: child.id, summary: name }, { method: "tool_use", itemId: toolUseId });

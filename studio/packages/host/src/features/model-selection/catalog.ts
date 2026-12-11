@@ -3,7 +3,6 @@ import type { AccountUsage, ModelCandidate, SelectionCatalog } from "@amo-studio
 import type { FeatureHost } from "../../core/feature.js";
 import { HostError } from "../../core/shared.js";
 import { startedPeer } from "../../core/owner.js";
-import { memberOfLead } from "../../core/squads.js";
 import { governanceSnapshot } from "./policy.js";
 import { assessQuota } from "./quota.js";
 
@@ -72,7 +71,7 @@ export async function catalogFor(host: Host, callerId: string, query: { profileI
   const candidates = snapshot.candidates.filter(c => !query.profileId || c.profileId === query.profileId);
   const reuseOffset=Number(query.reusableCursor??0);
   if(!Number.isInteger(reuseOffset)||reuseOffset<0)throw new HostError("bad_request","无效会话分页位置。");
-  const owned=host.store.listSessions().filter(s=>s.id!==callerId&&!s.archivedAt&&(startedPeer(caller,s)||memberOfLead(host.store,s.id,callerId))).sort((a,b)=>a.id.localeCompare(b.id));
+  const owned=host.store.listSessions().filter(s=>s.id!==callerId&&!s.archivedAt&&startedPeer(caller,s)).sort((a,b)=>a.id.localeCompare(b.id));
   const reusable=owned.slice(reuseOffset,reuseOffset+30).map(s=>{
     const turn=host.store.findItems(s.id,"turn",{},{newest:true,limit:1})[0];
     const note=host.store.db.prepare("SELECT id,body FROM task_notes WHERE session_id=? AND json_extract(body,'$.kind')='handoff' ORDER BY created_at DESC LIMIT 1").get(s.id) as {id:string;body:string}|undefined;

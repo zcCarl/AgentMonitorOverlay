@@ -38,13 +38,14 @@ export function createAmoMcpServer(service: HostService, caller: McpCaller | nul
   };
   const all = original();
   const key=connectionKey??caller?.sessionId;
-  let state=key?readConnection(service.store,key):null;
+  const identified=!!(caller||discovery);
+  let state=key&&identified?readConnection(service.store,key):null;
   // Missing old metadata is legacy until initialize, never silently upgraded by an ordinary tool call.
   const compacted=!!(key && (caller||discovery) && (connecting?governanceEnabled(service.store):state?.compact));
   const offered=compacted?compactTools(all,original):all;
   let advertised=advertisedSnapshots.get(service.store);if(!advertised)advertisedSnapshots.set(service.store,advertised=new Map());
-  if(key && (connecting || !state))state=saveConnection(service.store,key,compacted,offered,{...toolFootprint(all,offered,amoInstructions(service)),mode:compacted?"catalog":"full"});
-  if(key && (connecting || !advertised.has(key)))advertised.set(key,compacted&&state?connectionTools(state):offered);
+  if(key && identified && (connecting || !state&&compacted))state=saveConnection(service.store,key,compacted,offered,{...toolFootprint(all,offered,amoInstructions(service)),mode:compacted?"catalog":"full"});
+  if(key && identified && (connecting || !advertised.has(key)))advertised.set(key,compacted&&state?connectionTools(state):offered);
   const shapes=compacted&&key?advertised.get(key)??offered:offered;
   const tools=shapes.map(t=>({...t,run:(args:Record<string,unknown>,signal?:AbortSignal)=>{
     const current=(compacted?compactTools(original(),original):original()).find(x=>x.name===t.name);
@@ -57,7 +58,7 @@ export function createAmoMcpServer(service: HostService, caller: McpCaller | nul
     if(caller && state && (governanceEnabled(service.store)||state.compact))recordPromptFootprint(service.store,caller.sessionId,state.footprint);
     if(caller) {
       const session=service.store.getSession(caller.sessionId),ready=state?.compact===true;
-      if(session&&session.options.governanceReady!==ready)service.store.updateSession(session.id,{options:{...session.options,governanceReady:ready}});
+      if(session&&(governanceEnabled(service.store)||session.options.governanceReady!==undefined)&&session.options.governanceReady!==ready)service.store.updateSession(session.id,{options:{...session.options,governanceReady:ready}});
     }
   }
   for (const t of tools) {

@@ -11,7 +11,7 @@ const OUTPUT = "Truncated results include outputFile. Read it through the native
 
 export function fastShellTools({ service, caller }: ToolContext, discovery?: McpDiscovery): AmoTool[] {
   const visible = caller ? service.fastShell.offered(caller.sessionId)
-    : discovery && service.fastShell.offeredDuringDiscovery(discovery.runtime, discovery.permission);
+    : discovery && discovery.runtime!=="antigravity" && service.fastShell.offeredDuringDiscovery(discovery.runtime, discovery.permission);
   if (!visible) return [];
   return [
     {

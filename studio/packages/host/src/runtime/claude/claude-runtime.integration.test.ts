@@ -97,6 +97,11 @@ describe("ClaudeRuntime", () => {
       const childTurns=items(sub.childSessionId).filter(i=>i.type==="turn");
       expect(childTurns).toHaveLength(1);
       expect(childTurns[0]).toMatchObject({model:"child-model",usage:{input:18,cacheWrite:5,cachedInput:10,output:7,status:"partial"}});
+      internals.processes.onMessage(s.id,live,{...message,message:{...message.message,id:"spawn-empty",usage:{},content:[{type:"tool_use",id:"empty-child",name:"Agent",input:{description:"empty child",prompt:"inspect"}}]}});
+      const empty=items(s.id).filter(i=>i.type==="subagent").at(-1)!;
+      internals.processes.onMessage(s.id,live,{type:"user",parent_tool_use_id:null,uuid:"empty-error",message:{role:"user",content:[{type:"tool_result",tool_use_id:"empty-child",content:"failed before first response",is_error:true}]}});
+      if(empty.type!=="subagent")throw new Error("missing empty child");
+      expect(items(empty.childSessionId).find(i=>i.type==="turn")).toMatchObject({state:"failed"});
       store.setKv("settings:experimental-features","[]");
       await (runtime as unknown as {close(id:string):Promise<void>}).close(s.id);
       const after=store.getItem(before.id);
@@ -105,6 +110,7 @@ describe("ClaudeRuntime", () => {
   },120000);
   it("starts with the chosen model and effort, and switches them in a running session", async () => {
     const s = await runtime.startSession({ taskId: task.id, topicId: null, profileId: "claude-mock", workspace, text: "opts one", options: { model: "mock-claude-b", effort: "high" } });
+    expect(store.getSession(s.id)?.options).not.toHaveProperty("governanceReady");
     await until(() => agentTexts(s.id).includes("MOCK: opts one") && status(s.id) === "idle", "first reply");
     const first = mock.requests.filter((r) => r.lastUserText === "opts one" && r.tools.length).at(-1)!.body as Record<string, unknown>;
     // Claude Code sends the effort as output_config.effort.

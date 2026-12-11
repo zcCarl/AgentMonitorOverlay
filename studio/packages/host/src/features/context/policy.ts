@@ -20,7 +20,7 @@ export async function maybeCompact(host:FeatureHost,sessionId:string,blocked:()=
   if(stage.state!=="pending")return"skipped";
   if(!state.enabled){host.store.setKv(key,JSON.stringify({...stage,state:"cancelled"}));return"skipped";}
   const s=host.store.getSession(sessionId);
-  if(!s||s.archivedAt||inTurn(s.status)||blocked()||contextCompacting(host.store,sessionId))return"skipped";
+  if(!s||s.archivedAt||s.writer!=="workbench"||s.runtime==="remote"||s.kind==="sub"||inTurn(s.status)||blocked()||contextCompacting(host.store,sessionId))return"skipped";
   if(host.store.listUnfinishedItems(sessionId).some(i=>i.type==="approval"||i.type==="question"||i.type==="background") || host.store.listSessions().some(x=>x.parentId===sessionId&&inTurn(x.status)))return"skipped";
   const [last]=host.store.findItems(sessionId,"turn",{},{newest:true,limit:1});
   const explicit=host.store.getKv("settings:auto-compact-tokens") || readAutoCompactProfiles(host.store)[s.profileId]!==undefined;
@@ -31,7 +31,8 @@ export async function maybeCompact(host:FeatureHost,sessionId:string,blocked:()=
   try{
     const list=await host.runtime.listCommands?.(sessionId);
     if(!list?.commands.some(c=>c.name==="compact") || !host.runtime.runCommand){host.store.setKv(key,JSON.stringify({...stage,state:"unsupported"}));notice("该会话当前没有原生压缩命令；完整历史、交接摘要和按需回读仍保留，不会通过删除历史模拟压缩。","info");return"unsupported";}
-    if(!governanceSnapshot(host.store).enabled || blocked() || inTurn(host.store.getSession(sessionId)!.status))return"skipped";
+    const currentSession=host.store.getSession(sessionId);
+    if(!governanceSnapshot(host.store).enabled||!currentSession||currentSession.writer!=="workbench"||currentSession.runtime==="remote"||currentSession.kind==="sub"||currentSession.archivedAt || blocked() || inTurn(currentSession.status))return"skipped";
     const current=host.store.getKv(key)?.value;
     if(!current||JSON.parse(current).state!=="pending"||JSON.parse(current).stageId!==stage.stageId)return"skipped";
     host.store.setKv(key,JSON.stringify({...stage,state:"requested"}));

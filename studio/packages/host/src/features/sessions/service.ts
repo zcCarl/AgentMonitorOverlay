@@ -195,6 +195,9 @@ export class SessionsFeature extends SessionPeerModels {
 
   private async sendMessageLocked(sessionId: Id, text: string, attachments: readonly Id[] = [], annotations: readonly Id[] = [], options: SendOptions = {}): Promise<{ mode: SendMode }> {
     const session = this.requireSession(sessionId);
+    const sourceItem=options.userItemId?this.store.getItem(options.userItemId):undefined;
+    const fromPerson=(!options.by||options.by.kind==="person")&&!(sourceItem?.type==="user"&&sourceItem.origin);
+    if(!fromPerson&&this.inbox.isPaused(sessionId))throw new HostError("conflict","会话已被用户停止，AI 传话应先进入收件箱排队，不能代替用户恢复。");
     if (contextCompacting(this.store,sessionId)) throw new HostError("conflict", "正在完成阶段压缩，请稍后发送；输入不会被清除。");
     const referenced = annotations.length ? this.f.review.referencedAnnotations(sessionId, annotations) : null;
     if (referenced) {
@@ -260,7 +263,7 @@ export class SessionsFeature extends SessionPeerModels {
     if (Date.now() - started >= SLOW_SEND_MS) this.log(`${sessionId} (${runtime}): the message went in after ${Date.now() - started} ms (${result.mode})`);
     update.told();
     // The person wrote: what the inbox held since they stopped the session goes in with it (inbox.ts, pause).
-    this.inbox.resume(sessionId);
+    if(fromPerson)this.inbox.resume(sessionId);
     return result;
   }
 

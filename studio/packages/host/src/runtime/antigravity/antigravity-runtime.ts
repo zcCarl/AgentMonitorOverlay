@@ -161,7 +161,7 @@ export class AntigravityRuntime extends RuntimeBase implements SessionRuntimeApi
 
   async startSession(input: Parameters<SessionRuntimeApi["startSession"]>[0]): Promise<Session> {
     const profile = this.profile(input.profileId);
-    const token = this.options.identities?.issue();
+    const token = this.options.identities?.issue({runtime:"antigravity"});
     const opened = await this.native.open({ accountId: this.accountId(profile), cwd: input.workspace.path, target: { workspaceId: input.workspace.id, mcp: input.options?.mcp }, sessionToken: token });
     let adopted = false;
     try {
@@ -255,7 +255,7 @@ export class AntigravityRuntime extends RuntimeBase implements SessionRuntimeApi
     const profile = this.profile(spec.profileId ?? parent.profileId);
     const workspace = this.store.getWorkspace(parent.workspaceId);
     if (!workspace) throw badRequest("会话的项目目录找不到了");
-    const token = this.options.identities?.issue();
+    const token = this.options.identities?.issue({runtime:"antigravity"});
     const options = spec.options ?? parent.options;
     const parentItems = this.store.listItems(parent.id);
     const latest = parentItems.findLast((item) => item.type === "turn");

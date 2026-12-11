@@ -1,4 +1,5 @@
 import { launchQuota } from "../model-selection/preflight.js";
+import { governanceEnabled } from "../model-selection/policy.js";
 import { delegationTask, readDelegation, delegationEffect, selectionRequestId, requestHash } from "../model-selection/records.js";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -133,10 +134,12 @@ export class DeskFeature extends DeskFiles {
     const title = typeof input.title === "string" ? input.title.trim().slice(0, 200) : "";
     if (!title) throw new HostError("bad_request", "title is required");
     const asked = input.selection && typeof input.selection === "object" ? input.selection as Record<string, unknown> : null;
+    if(asked?.reuseSessionId)throw new HostError("bad_request","desk_task_create 新建任务不能复用既有会话，请用 desk_session_start 指定现有任务续派。");
+    if(input.selection!=null&&!(typeof input.text==="string"&&input.text.trim()))throw new HostError("bad_request","selection 需要新会话的首消息，尚未创建任务。");
     const requestId = typeof asked?.requestId === "string" ? asked.requestId : null;
     const prior = requestId ? readDelegation(this.store,fromId,`task/${requestId}`) : null;
     const prepared = !prior && typeof input.text === "string" && input.text.trim() ? this.f.sessions.preparePeerSelection(fromId,input) : null;
-    if(prepared) await launchQuota(this.host,prepared.receipt.profileId,prepared.receipt.model,false,this.f.channels);
+    if(prepared){await launchQuota(this.host,prepared.receipt.profileId,prepared.receipt.model,false,this.f.channels);this.f.sessions.preparePeerSelection(fromId,input);}
     const reserved = requestId ? delegationTask(this.store,fromId,requestId,{...input,selection:{...asked,catalogId:undefined}},prepared?.receipt,title,workspace.id) : null;
     let task = reserved ?? (await this.f.tasks.createTask({ title, workspaceId: workspace.id })).task;
     if(reserved && !prior) this.publish({type: "task.upserted",task});
@@ -209,7 +212,13 @@ export class DeskFeature extends DeskFiles {
     if (target.id === from.id) throw new HostError("bad_request", "不用给自己传话");
     const next = this.itemFor(from.id, target.id, input.item);
     if (input.item && !next) throw new HostError("bad_request", `会话「${target.title}」不是你的队员，不能带 item：去掉它再发`);
-    const { mode } = await this.f.sessions.sendMessage(target.id, `【${squad ? `小队「${squad.name}」的领队` : "工作台主控"}「${from.title || "工作台"}」传话：要回复它，用 mailbox_send 给会话 ${from.id}】\n${next ? `这件事：${next.item}\n` : ""}${text}`, [], [], { by: { kind: "session", sessionId: from.id } });
+    const message=`【${squad ? `小队「${squad.name}」的领队` : "工作台主控"}「${from.title || "工作台"}」传话：要回复它，用 mailbox_send 给会话 ${from.id}】\n${next ? `这件事：${next.item}\n` : ""}${text}`;
+    if(governanceEnabled(this.store)){
+      await this.f.sessions.preflightContinuation(from.id,target);
+      const delivered=await this.f.sessions.inbox.put(target.id,message,{kind:"send",from:from.title||"工作台",sessionId:from.id});
+      const mode=delivered.delivered?"start":"queue";next?.note(mode==="queue");return {sessionId:target.id,mode};
+    }
+    const { mode } = await this.f.sessions.sendMessage(target.id,message, [], [], { by: { kind: "session", sessionId: from.id } });
     next?.note(mode === "queue");
     return { sessionId: target.id, mode };
   }

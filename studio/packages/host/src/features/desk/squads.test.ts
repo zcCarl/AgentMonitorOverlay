@@ -18,6 +18,7 @@ import { recordRole, roleUpdate } from "../../core/role.js";
 import { newId } from "../../store/store.js";
 import { parseTemplate, SEED_TEMPLATES } from "./templates.js";
 import { catalogFor } from "../model-selection/catalog.js";
+import { DEFAULT_AGENT_SELECTION } from "@amo-studio/protocol";
 
 // 小队 (R3-4 第一批, 2026-12-03, plans/desk-squads.md): templates in the 工作台, a 小队's 领队 and what it may call (A2),
 // its 队员 and when they wake it (A3), the reports and _amo/squads.json — only while 测试功能 「工作台」 is on.
@@ -43,6 +44,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  vi.restoreAllMocks();
   service.desk.close();
   delete process.env.AMO_STUDIO_DESK_DIR;
   await servers.close();
@@ -100,6 +102,57 @@ describe("小队模板", () => {
 });
 
 describe("小队", () => {
+  it("desk_message cannot wake a stopped session when agent governance is disabled",async()=>{
+    const {dispatch}=await ready();
+    const member=await service.tasks.addSession(work.id,{profileId:"p-ds"});await idle(member.id);
+    service.config.updateSettings({experimentalFeatures:["desk"]});
+    service.sessions.inbox.pause(member.id);
+    const send=vi.spyOn(service.runtime,"sendMessage"),resend=vi.spyOn(service.runtime,"resend");
+    await expect(service.desk.message(dispatch.id,{sessionId:member.id,text:"must not wake"})).rejects.toThrow(/停止|暂停/);
+    expect(service.sessions.inbox.isPaused(member.id)).toBe(true);
+    expect(send).not.toHaveBeenCalled();expect(resend).not.toHaveBeenCalled();
+  });
+  it("governed desk_message queues behind a person's stop and only a person can resume the inbox",async()=>{
+    const {dispatch}=await ready();
+    const member=await service.tasks.addSession(work.id,{profileId:"p-ds"});await idle(member.id);
+    service.config.updateSettings({experimentalFeatures:["desk","agent-governance"]});
+    service.sessions.inbox.pause(member.id);
+    await service.sessions.inbox.put(member.id,"already waiting",{kind:"send",from:"dispatch",sessionId:dispatch.id});
+    const send=vi.spyOn(service.runtime,"sendMessage"),resend=vi.spyOn(service.runtime,"resend");
+    expect(await service.desk.message(dispatch.id,{sessionId:member.id,text:"next work"})).toMatchObject({mode:"queue"});
+    expect(service.sessions.inbox.isPaused(member.id)).toBe(true);
+    expect(service.sessions.inbox.held(member.id)).toHaveLength(2);
+    expect(send).not.toHaveBeenCalled();expect(resend).not.toHaveBeenCalled();
+    await expect(service.sessions.sendMessage(member.id,"direct agent",[],[],{by:{kind:"session",sessionId:dispatch.id}})).rejects.toThrow(/停止|暂停/);
+    expect(service.sessions.inbox.isPaused(member.id)).toBe(true);
+    await service.sessions.sendMessage(member.id,"person resumes");
+    expect(service.sessions.inbox.isPaused(member.id)).toBe(false);
+    await until(()=>service.sessions.inbox.held(member.id).length===0);
+  });
+  it.each(["quota","permission","remote"])("governed desk_message enforces %s before storing or sending work",async boundary=>{
+    const {dispatch}=await ready();
+    const member=await service.tasks.addSession(work.id,{profileId:"p-ds"});await idle(member.id);
+    service.config.updateSettings({experimentalFeatures:["desk","agent-governance"]});
+    if(boundary==="quota")service.runtime.cachedUsage=()=>({profileId:"p-ds",label:"test",updatedAt:new Date().toISOString(),note:null,windows:[{label:"5h",usedPercent:100,resetsAt:new Date(Date.now()+3600000).toISOString()}]});
+    if(boundary==="permission"){store.updateSession(dispatch.id,{options:{permission:"read-only"}});store.updateSession(member.id,{options:{permission:"full-auto"}});}
+    if(boundary==="remote")vi.spyOn(service.remote.grants,"limitDelegation").mockReturnValue({profileId:"p-ds",note:"not allowed",permission:"read-only"});
+    const before=userTexts(member.id).length;
+    await expect(service.desk.message(dispatch.id,{sessionId:member.id,text:"blocked"})).rejects.toThrow(boundary==="quota"?/quota_blocked/:boundary==="permission"?/权限/:/远程授权/);
+    expect(userTexts(member.id)).toHaveLength(before);
+  });
+  it.each(["disabled","legacy","not-ready","reuse"])("desk_task_create rejects %s selection without leaving an empty task",async state=>{
+    const {dispatch}=await ready();
+    service.config.updateSettings({experimentalFeatures:["desk","agent-governance"]});
+    store.updateSession(dispatch.id,{options:{...dispatch.options,governanceReady:true}});
+    const catalog=await catalogFor(service,dispatch.id,{}),c=catalog.candidates.find(x=>x.profileId==="p-ds")!;
+    const selection={requestId:"no-orphan",catalogId:catalog.id,tier:"B",profileId:c.profileId,model:c.model,reason:"test",newSessionReason:"new task",...(state==="reuse"?{reuseSessionId:dispatch.id}:{})};
+    if(state==="disabled")service.config.updateSettings({experimentalFeatures:["desk"]});
+    if(state==="legacy")service.config.updateSettings({agentSelection:{...DEFAULT_AGENT_SELECTION,mode:"legacy"}});
+    if(state==="not-ready")store.updateSession(dispatch.id,{options:{...dispatch.options,governanceReady:false}});
+    const before=store.listTasks().length;
+    await expect(service.desk.createTask(dispatch.id,{project:alpha.id,title:"no empty task",text:"work",selection})).rejects.toThrow();
+    expect(store.listTasks()).toHaveLength(before);
+  });
   it("resumes a registered governance squad whose first message was not stored, and validates request content",async()=>{
     const {dispatch}=await ready();
     service.config.updateSettings({experimentalFeatures:["desk","agent-governance"]});

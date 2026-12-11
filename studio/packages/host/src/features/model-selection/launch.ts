@@ -4,7 +4,6 @@ import { inTurn, type ChannelBalance, type AgentSelection, type SelectionReceipt
 import type { FeatureHost } from "../../core/feature.js";
 import { HostError } from "../../core/shared.js";
 import { startedPeer } from "../../core/owner.js";
-import { memberOfLead } from "../../core/squads.js";
 import { governanceSnapshot, selectionReady } from "./policy.js";
 import { catalogSnapshot, currentUsage } from "./catalog.js";
 import { assessQuota } from "./quota.js";
@@ -16,7 +15,11 @@ type Host = FeatureHost<"config">;
 export interface PeerInput { text?: unknown; model?: unknown; effort?: unknown; selection?: unknown; setup?: unknown; [key: string]: unknown }
 export function prepareSelection(host: Host, callerId: string, input: PeerInput): { selection: AgentSelection; receipt: SelectionReceipt } | null {
   const state = governanceSnapshot(host.store);
-  if (!selectionReady(host.store,callerId) || state.policy.mode === "legacy" || typeof input.setup === "string" && input.setup.trim()) return null;
+  if (!selectionReady(host.store,callerId) || state.policy.mode === "legacy") {
+    if(input.selection!==undefined&&input.selection!==null)throw new HostError("conflict","自主选型当前未生效，尚未创建任务或派活；请按现有方式显式指定 model，或安全重连后再选择。");
+    return null;
+  }
+  if(typeof input.setup === "string" && input.setup.trim())return null;
   const result = selectionSchema.safeParse(input.selection);
   if (!result.success) throw new HostError("bad_request", "selection_required：请先调用 model_catalog，按任务选择具体型号，传 selection（requestId、catalogId、tier、profileId、model、reason）。");
   const selection = result.data;
@@ -46,7 +49,7 @@ export async function runSelectedPeer(host: Host, callerId: string, input: PeerI
   const requestId = parsed.success ? parsed.data.requestId : typeof input.requestId === "string" && input.requestId.length<=100 ? input.requestId : null;
   const existing = requestId ? readDelegation(host.store,callerId,requestId) : null;
   if ((!selectionReady(host.store,callerId) || enabled.policy.mode === "legacy") && !existing) {
-    if(parsed.success)throw new HostError("conflict","自主选型当前未生效，尚未执行派活。请按现有方式显式指定 model，或等待会话安全重连后再读取 model_catalog。");
+    if(input.selection!==undefined&&input.selection!==null)throw new HostError("conflict","自主选型当前未生效，尚未执行派活。请按现有方式显式指定 model，或等待会话安全重连后再读取 model_catalog。");
     return hooks.create(input);
   }
   const person = input.setup ? await hooks.person() : null;
@@ -83,9 +86,9 @@ export async function runSelectedPeer(host: Host, callerId: string, input: PeerI
     let session: Session;
     if (selection.reuseSessionId) {
       const target = host.store.getSession(selection.reuseSessionId);
-      const taskId = typeof into === "string" ? into : caller.taskId;
-      const squadId = typeof into === "object" ? into.squadId : caller.squadId;
-      if (!target || target.archivedAt || target.id === callerId || !(!!taskId && target.taskId === taskId || !!squadId && target.squadId === squadId) || !(startedPeer(caller,target) || memberOfLead(host.store,target.id,callerId))) throw new HostError("bad_request","不能复用该会话：任务、目录或调用权限不匹配。");
+      const squadId = typeof into === "object" ? into.squadId : into ? undefined : caller.squadId;
+      const taskId = squadId ? null : typeof into === "string" ? into : caller.taskId;
+      if (!target || target.archivedAt || target.id === callerId || !(!!taskId && target.taskId === taskId || !!squadId && target.squadId === squadId) || !startedPeer(caller,target)) throw new HostError("bad_request","不能复用该会话：任务、目录或调用权限不匹配。");
       await hooks.validateReuse(target);
       if(target.pendingHandoff)throw new HostError("conflict","该会话有用户预选的模型交接；请通过 session_send 尊重该选择，或等交接完成后重新读取型号目录。");
       if (hooks.paused(target.id) || target.status === "interrupted") throw new HostError("conflict","该会话已被用户停止，不能自动恢复。");

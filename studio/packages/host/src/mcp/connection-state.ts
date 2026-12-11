@@ -9,14 +9,18 @@ interface Shape {
   schema:Parameters<typeof z.fromJSONSchema>[0];
 }
 export interface ConnectionState { compact:boolean;shapes:Shape[];footprint:PromptFootprintResponse }
+const observed=new WeakMap<Store,Map<string,ConnectionState>>();
 export function readConnection(store:Store,key:string):ConnectionState|null {
+  const cached=observed.get(store)?.get(key);if(cached)return cached;
   const value=store.getKv(MCP_CONNECTION_PREFIX+key)?.value;
   if(!value)return null;
   try{return JSON.parse(value) as ConnectionState;}catch{return null;}
 }
 export function saveConnection(store:Store,key:string,compact:boolean,tools:AmoTool[],footprint:PromptFootprintResponse):ConnectionState {
   const state:ConnectionState={compact,footprint,shapes:compact?tools.map(t=>({name:t.name,title:t.title,description:t.description,readOnly:t.readOnly,autoApprove:t.autoApprove,schema:z.toJSONSchema(z.object(t.inputSchema))})):[]};
-  store.setKv(MCP_CONNECTION_PREFIX+key,JSON.stringify(state));
+  let rows=observed.get(store);if(!rows)observed.set(store,rows=new Map());rows.set(key,state);
+  if(compact)store.setKv(MCP_CONNECTION_PREFIX+key,JSON.stringify(state));
+  else if(store.getKv(MCP_CONNECTION_PREFIX+key))store.deleteKv(MCP_CONNECTION_PREFIX+key);
   return state;
 }
 /** Only metadata survives restart; every invocation is still resolved against current authorization. */

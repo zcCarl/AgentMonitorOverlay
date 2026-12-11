@@ -75,3 +75,28 @@ it("retires the old connection snapshot with its binding token without carrying 
   const connection=await connected(createAmoMcpServer(f.service,{sessionId:f.caller.id},true,undefined,undefined,next));
   try{expect((await connection.client.listTools()).tools.map(t=>t.name)).not.toContain("amo_tool_call");expect(f.store.getSession(f.caller.id)?.options.governanceReady).toBe(false);}finally{await connection.close();}
 });
+it.each(["codex","dsh","antigravity"] as const)("advertises report_read before %s identity binding and authorizes it after binding",async runtime=>{
+  f.service.config.updateSettings({experimentalFeatures:["agent-governance"]});
+  const before=await connected(createAmoMcpServer(f.service,null,true,{runtime},undefined,"prebind-report"));
+  try{
+    expect((await before.client.listTools()).tools.map(t=>t.name)).toContain("report_read");
+    expect(await before.client.callTool({name:"report_read",arguments:{ref:"item:report"}})).toMatchObject({isError:true});
+  }finally{await before.close();}
+  f.store.appendItem({id:"report",sessionId:f.caller.id,type:"agent",markdown:"owned full report",streaming:false,createdAt:new Date().toISOString()});
+  const after=await connected(createAmoMcpServer(f.service,{sessionId:f.caller.id},false,undefined,undefined,"prebind-report"));
+  try{
+    const result=await after.client.callTool({name:"report_read",arguments:{ref:"item:report"}});
+    expect(result).not.toMatchObject({isError:true});expect(JSON.stringify(result)).toContain("owned full report");
+    expect(f.store.getSession(f.caller.id)?.options.governanceReady).toBe(true);
+  }finally{await after.close();}
+});
+it("does not persist experimental state for a fresh disabled or unbound connection",async()=>{
+  const {governanceReady:_drop,...options}=f.store.getSession(f.caller.id)!.options;f.store.updateSession(f.caller.id,{options});
+  const fresh=await connected(createAmoMcpServer(f.service,{sessionId:f.caller.id},true,undefined,undefined,"off-new"));
+  await fresh.close();
+  expect(f.store.getSession(f.caller.id)?.options).not.toHaveProperty("governanceReady");
+  expect(f.store.getKv(MCP_CONNECTION_PREFIX+"off-new")).toBeUndefined();
+  f.service.config.updateSettings({experimentalFeatures:["agent-governance"]});
+  const unknown=await connected(createAmoMcpServer(f.service,null,true,undefined,undefined,"untrusted"));await unknown.close();
+  expect(f.store.getKv(MCP_CONNECTION_PREFIX+"untrusted")).toBeUndefined();
+});

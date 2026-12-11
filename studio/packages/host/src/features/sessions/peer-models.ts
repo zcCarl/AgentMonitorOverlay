@@ -34,21 +34,25 @@ export class SessionPeerModels extends SessionTerminals {
     if(target.workspaceId!==workspace.id)throw new HostError("bad_request","复用会话不在本次指定的工作目录里。");
     const remote=task?this.f.remote.grants.limitDelegation(task.id,{profileId:target.profileId,elsewhere:workspace.id!==task.workspaceId}):null;
     if(remote?.note)throw new HostError("bad_request","复用会话的型号不在当前远程授权范围内。");
-    const setup=this.setupOf(fromSessionId,input.setup),defaults=this.noteDefaults(target.profileId,target.options.model??null);
-    const requested=setup?.permission??input.permission??defaults.permission;
+    // Creation defaults are not a ceiling on later work explicitly authorized by the caller.
+    const setup=this.setupOf(fromSessionId,input.setup);
+    const requested=setup?.permission??input.permission;
     const level=requested===undefined?null:PERMISSION_LEVELS.find(p=>p===requested);
     if(level===undefined)throw new HostError("bad_request","permission 无效。");
-    const allowed=remote?.permission??initialPermission??await this.peerPermission(from,target.profileId,level,!!setup?.permission||(input.permission===undefined&&!!defaults.permission));
+    const allowed=remote?.permission??initialPermission??await this.peerPermission(from,target.profileId,level,!!setup?.permission);
     const choices=await this.f.config.choices(target.profileId);
     if(isPeerRuntime(target.runtime)&&widerPermission(target.runtime,target.options.permission??choices.defaultPermission,target.runtime,allowed??choices.defaultPermission))throw new HostError("bad_request","复用会话权限比本次允许的权限宽，请选择合适会话或新开。");
   }
   async preflightContinuation(fromSessionId:Id,target:Session,itemId?:string):Promise<void>{
     const identity=target.options.governance;
-    const initialPermission=identity&&identity.callerId===fromSessionId&&identity.receipt.profileId===target.profileId&&itemId===deliveryId(fromSessionId,identity.receipt.requestId)?identity.permissionFromPerson:undefined;
     const pending=target.pendingHandoff;
-    const actual=pending?{...target,profileId:pending.profileId,runtime:pending.runtime,options:pending.options}:target;
+    const profileId=pending?.profileId??target.profileId;
+    const choices=await this.f.config.choices(profileId);
+    const options=fillDefaults(pending?.options??target.options,choices,readModelPrefs(this.store)[profileId]);
+    const actual={...target,profileId,runtime:pending?.runtime??target.runtime,options};
+    const initialPermission=identity&&identity.callerId===fromSessionId&&identity.receipt.profileId===actual.profileId&&actual.runtime===target.runtime&&itemId===deliveryId(fromSessionId,identity.receipt.requestId)?identity.permissionFromPerson:undefined;
     await this.validatePeerReuse(fromSessionId,actual,{workspace:actual.workspaceId},actual.taskId??(actual.squadId?{squadId:actual.squadId}:undefined),pending?.options.permission??initialPermission);
-    await launchQuota(this.host,actual.profileId,actual.options.model??this.requireProfile(actual.profileId).model??"",false,this.f.channels);
+    await launchQuota(this.host,actual.profileId,actual.options.model??this.requireProfile(actual.profileId).model??choices.models.find(m=>m.isDefault)?.id??"",false,this.f.channels);
   }
   protected async peerPermission(from: Session, profileId: Id, level: PermissionLevel | null, personChose = false): Promise<string | undefined> {
     const runtime = this.requireProfile(profileId).runtime;
