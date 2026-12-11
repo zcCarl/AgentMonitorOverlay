@@ -6,7 +6,7 @@ import { leadTools } from "./squads.js";
 import { write, writeAsync, type AmoTool, type ToolContext } from "../../mcp/tool-kit.js";
 
 const startFields = {
-  selection: selectionSchema.optional().describe("With AI self-selection enabled: read model_catalog and choose concrete model and tier; explain a choice outside its list in selection.ruleOverride; reuseSessionId continues an existing suitable session."),
+  selection: selectionSchema.optional().describe("With AI self-selection enabled: read model_catalog and choose concrete model and tier; explain any departure from the tier's first choice, including a fallback, in selection.ruleOverride; reuseSessionId continues an existing suitable session."),
   text: z.string().describe("its first message: enough to work on its own; name the 工作台 files it should read or write by their absolute paths"),
   model: z.string().optional().describe("a model's name or id from amo_whoami (default yours), or '<that name>/<one of its models>'"),
   effort: z.string().optional(),

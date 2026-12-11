@@ -1,7 +1,7 @@
 import { activeRules, assertModelAllowed } from "./rules.js";
 import { launchQuota } from "./preflight.js";
 import { z } from "zod";
-import { inTurn, sameSelectionModel, type ChannelBalance, type AgentSelection, type SelectionReceipt, type Session, type SessionOptions } from "@amo-studio/protocol";
+import { inTurn, sameSelectionModel, type ChannelBalance, type AgentSelection, type TierChoice, type SelectionReceipt, type Session, type SessionOptions } from "@amo-studio/protocol";
 import type { FeatureHost } from "../../core/feature.js";
 import { HostError } from "../../core/shared.js";
 import { startedPeer } from "../../core/owner.js";
@@ -11,9 +11,15 @@ import { assessQuota } from "./quota.js";
 import { deliveryId, readDelegation, requestHash, saveDelegation, type DelegationRecord } from "./records.js";
 import { assertDelegationAccepted, delegationStatus } from "../sessions/delegation-delivery.js";
 
-export const selectionSchema = z.object({ requestId: z.string().min(1).max(100), catalogId: z.string().min(1), tier: z.enum(["A","B","C"]), profileId: z.string(), model: z.string().min(1), reason: z.string().trim().min(1).max(500), ruleOverride: z.string().trim().min(1).max(500).optional().describe("Reason required when choosing outside the tier's preferred and fallback models."), reuseSessionId: z.string().optional(), newSessionReason: z.string().max(500).optional() });
+export const selectionSchema = z.object({ requestId: z.string().min(1).max(100), catalogId: z.string().min(1), tier: z.enum(["A","B","C"]), profileId: z.string(), model: z.string().min(1), reason: z.string().trim().min(1).max(500), ruleOverride: z.string().trim().min(1).max(500).optional().describe("Required for any model other than the configured tier's first choice, including a listed fallback."), reuseSessionId: z.string().optional(), newSessionReason: z.string().max(500).optional() });
 type Host = FeatureHost<"config">;
 export interface PeerInput { text?: unknown; model?: unknown; effort?: unknown; selection?: unknown; setup?: unknown; [key: string]: unknown }
+function deviationFromFirst(first: TierChoice | undefined, selection: AgentSelection): string | undefined {
+  if (!first || sameSelectionModel(first, selection)) return undefined;
+  const preferred = `${first.profileId}/${first.model}`;
+  if (!selection.ruleOverride) throw new HostError("bad_request", `该档首选是 ${preferred}，选备选或其他型号请在 selection.ruleOverride 写原因。`);
+  return `偏离规则：该档首选 ${preferred}；原因：${selection.ruleOverride}`;
+}
 export function prepareSelection(host: Host, callerId: string, input: PeerInput): { selection: AgentSelection; receipt: SelectionReceipt } | null {
   const state = governanceSnapshot(host.store);
   if (!selectionReady(host.store,callerId) || state.policy.mode === "legacy") {
@@ -22,6 +28,7 @@ export function prepareSelection(host: Host, callerId: string, input: PeerInput)
   }
   if(typeof input.setup === "string" && input.setup.trim())return null;
   const result = selectionSchema.safeParse(input.selection);
+  if (!result.success && result.error.issues.some(issue => issue.path[0] === "ruleOverride")) throw new HostError("bad_request", "selection.ruleOverride 须填写非空原因，最多 500 字。");
   if (!result.success) throw new HostError("bad_request", "selection_required：请先调用 model_catalog，按任务选择具体型号，传 selection（requestId、catalogId、tier、profileId、model、reason）。");
   const selection = result.data;
   const rules = activeRules(host);
@@ -34,10 +41,7 @@ export function prepareSelection(host: Host, callerId: string, input: PeerInput)
   if (quota.state === "blocked") throw new HostError("conflict", `quota_blocked：${quota.reason} 请在 model_catalog 中选择能力合适的其他型号。`);
   const list = rules.tiers[selection.tier];
   const entry = list.find(m => sameSelectionModel(m, selection));
-  const first = list[0];
-  const preferred = first ? `${first.profileId}/${first.model}` : "未设置";
-  if (first && !entry && !selection.ruleOverride) throw new HostError("bad_request", `该档首选是 ${preferred}，选别的请在 selection.ruleOverride 写原因。`);
-  const deviation = selection.ruleOverride ? `偏离规则：该档首选 ${preferred}；原因：${selection.ruleOverride}` : undefined;
+  const deviation = deviationFromFirst(list[0], selection);
   const own = host.config.subsessionNotes().find(n => n.profileId === selection.profileId && (n.model === selection.model || n.model===null&&candidate.isDefault));
   const effort = [own?.effort, entry?.effort, "high", candidate.defaultEffort].find((value): value is string => !!value && candidate.efforts.includes(value));
   const notes = [...(quota.reason ? [quota.reason] : []), ...(!candidate.efforts.includes("high") ? [`该型号不支持 high，使用${effort ?? "型号原生默认（无强度参数）"}。`] : [])];
@@ -89,7 +93,12 @@ export async function runSelectedPeer(host: Host, callerId: string, input: PeerI
       const choices=await host.config.choices(record.receipt.profileId);
       if(choices.verified===false || !choices.models.some(m=>m.id===record.receipt.model))throw new HostError("conflict","refresh_required：该账号已无法确认所选型号，请刷新目录后重新选择。");
     }
-    const checkCurrentRule = () => { if (record.receipt.source === "agent") assertModelAllowed(activeRules(host), record.receipt); };
+    const checkCurrentRule = () => {
+      if (record.receipt.source !== "agent") return;
+      const rules = activeRules(host);
+      assertModelAllowed(rules, record.receipt);
+      record.receipt.deviation = deviationFromFirst(rules.tiers[selection.tier][0], selection);
+    };
     checkCurrentRule();
     if(quota?.reason && !record.receipt.notes.includes(quota.reason)) record.receipt.notes.push(quota.reason);
     const caller = host.store.getSession(callerId);

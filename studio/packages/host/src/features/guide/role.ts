@@ -79,7 +79,7 @@ function cardOf(service: CardHost, f: RoleFacts): string {
     lines.push("- AI 自主选型实验已开启：派活前用 model_catalog 看具体型号、额度和可复用会话；自己按任务决定 A/B/C 与型号，启动时传 selection（含 requestId 和简短理由）。用户明确指定优先，默认 high。优先复用同任务合适会话；新开说明原因。模型 ID 不用查文件或猜测。交接只报结论、改动、验证、遗留和引用，不转发整段工具日志。");
     const rules = activeRules(service);
     const first = SELECTION_TIERS.map(t => { const m = rules.tiers[t][0]; return `${t} 档首选 ${m ? `${m.profileId}/${m.model}` : "未设置"}`; });
-    lines.push(`- 选型规则：${first.join("，")}；已禁用 ${rules.models.filter(m => m.rule === "blocked").length} 个型号。选用该档首选和备选以外的型号须写 selection.ruleOverride。${rules.text ? `整体规则：${oneLine(rules.text, 400)}${rules.text.length > 400 ? "…" : ""}` : ""}`);
+    lines.push(`- 选型规则：${first.join("，")}；已禁用 ${rules.models.filter(m => m.rule === "blocked").length} 个型号。该档设有首选时，选择备选或其他非首选型号须在 selection.ruleOverride 写原因。${rules.text ? `整体规则：${oneLine(rules.text, 400)}${rules.text.length > 400 ? "…" : ""}` : ""}`);
   }
   const notes = f.session.kind === "sub" ? [] : service.config.subsessionNotes();
   if (notes.length) {

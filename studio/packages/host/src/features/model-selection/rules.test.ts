@@ -3,6 +3,7 @@ import { EMPTY_SELECTION_RULES, type SelectionRules } from "@amo-studio/protocol
 import { roleCard } from "../guide/role.js";
 import { catalogFor } from "./catalog.js";
 import { prepareSelection, selectionSchema } from "./launch.js";
+import { readDelegation } from "./records.js";
 import { checkRules } from "./rules.js";
 import { selectionFixture } from "./selection.test-support.js";
 
@@ -46,7 +47,7 @@ describe("global selection rules", () => {
     expect(result.rules).toMatchObject({text:"先看额度", tiers:{A:[ref("first"),ref("backup")]}});
     expect(f.service.config.settings().selectionRules?.tiers.A[0]).toEqual(removed);
     const card = roleCard(f.service, f.caller.id);
-    for (const value of ["A 档首选 p-test/first","B 档首选 p-test/tierB","C 档首选 未设置","禁用 1 个型号","先看额度","selection.ruleOverride"]) expect(card).toContain(value);
+    for (const value of ["A 档首选 p-test/first","B 档首选 p-test/tierB","C 档首选 未设置","禁用 1 个型号","先看额度","选择备选或其他非首选型号须在 selection.ruleOverride 写原因"]) expect(card).toContain(value);
   });
 
   it("invalidates the snapshot on text edits and refuses a blocked pick with a stale or fresh ID", async () => {
@@ -75,13 +76,53 @@ describe("global selection rules", () => {
     expect(f.store.listItems(child.id).some(i => i.type === "notice" && i.level === "warning" && i.message.includes(deviation))).toBe(true);
   });
 
+  it("never flags a first choice or an unconfigured tier as a deviation", async () => {
+    save({tiers:{A:[fake,ref("other")],B:[],C:[]}});
+    const selection = await pick();
+    expect(prepare(selection).deviation).toBeUndefined();
+    expect(prepare({...selection,tier:"B",ruleOverride:"没有首选"}).deviation).toBeUndefined();
+    const child = await f.service.sessions.startPeer(f.caller.id,{text:"首选派活",selection:{...selection,ruleOverride:"仍按首选"}});
+    expect(child.options.governance?.receipt.deviation).toBeUndefined();
+    expect(f.store.listItems(child.id)).toContainEqual(expect.objectContaining({type:"notice",level:"info",message:expect.stringContaining("AI 自主选型")}));
+  });
+
+  it("requires a reason for a listed fallback on start and reuse, and puts it in each receipt and warning notice", async () => {
+    save({tiers:{A:[ref("first"),fake],B:[],C:[]}});
+    const selection = await pick();
+    const start = (s: typeof selection & {ruleOverride?: string; reuseSessionId?: string}) =>
+      f.service.sessions.startPeer(f.caller.id,{text:"执行",selection:s});
+    await expect(start(selection)).rejects.toThrow(/首选是 p-test\/first.*ruleOverride/);
+    await expect(start({...selection,ruleOverride:"   "})).rejects.toThrow(/ruleOverride/);
+    const child = await start({...selection,ruleOverride:"  首选额度不足  "});
+    const startDeviation = "偏离规则：该档首选 p-test/first；原因：首选额度不足";
+    expect(child.options.governance?.receipt.deviation).toBe(startDeviation);
+    const reuse = {...selection,requestId:"reuse-fallback",reuseSessionId:child.id};
+    await expect(start(reuse)).rejects.toThrow(/ruleOverride/);
+    expect((await start({...reuse,ruleOverride:"继续原会话"})).id).toBe(child.id);
+    const reuseDeviation = "偏离规则：该档首选 p-test/first；原因：继续原会话";
+    expect(readDelegation(f.store,f.caller.id,reuse.requestId)?.receipt.deviation).toBe(reuseDeviation);
+    for (const deviation of [startDeviation,reuseDeviation]) {
+      expect(f.store.listItems(child.id)).toContainEqual(expect.objectContaining({type:"notice",level:"warning",message:expect.stringContaining(deviation)}));
+    }
+  });
+
   it("uses tier effort for primary and fallback entries and respects the person's supported note effort first", async () => {
     for (const tier of [[{...fake,effort:"low"}], [ref("other"),{...fake,effort:"low"}]]) {
       save({tiers:{A:tier,B:[],C:[]}});
-      expect(prepare(await pick())).toMatchObject({effort:"low"});
+      expect(prepare({...await pick(),ruleOverride:"首选容量不足"})).toMatchObject({effort:"low"});
     }
     f.service.config.updateSettings({subsessionNotes:[{profileId:fake.profileId,model:null,note:"",effort:"high"}]});
-    expect(prepare(await pick()).effort).toBe("high");
+    expect(prepare({...await pick(),ruleOverride:"首选容量不足"}).effort).toBe("high");
+  });
+
+  it("rechecks the first choice when retrying work that failed before delivery", async () => {
+    save({tiers:{A:[fake],B:[],C:[]}});
+    const input = {text:"执行",selection:await pick()};
+    const resend = vi.spyOn(f.service.runtime,"resend").mockRejectedValueOnce(new Error("before submission"));
+    await expect(f.service.sessions.startPeer(f.caller.id,input)).rejects.toThrow(/delivery_failed/);
+    save({tiers:{A:[ref("first"),fake],B:[],C:[]}});
+    await expect(f.service.sessions.startPeer(f.caller.id,input)).rejects.toThrow(/ruleOverride/);
+    expect(resend).toHaveBeenCalledTimes(1);
   });
 
   it("rechecks a ban when retrying a previously prepared request", async () => {
