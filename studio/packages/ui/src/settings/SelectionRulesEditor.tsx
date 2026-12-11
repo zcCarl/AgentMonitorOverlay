@@ -2,6 +2,24 @@ import { useState } from "react";
 import { EMPTY_SELECTION_RULES, SELECTION_RULE_LIMITS, SELECTION_TIERS, sameSelectionModel, type ModelProfile, type ModelRef, type ModelRule, type ProfileChoices, type SelectionRules, type SelectionTier, type TierChoice } from "@amo-studio/protocol";
 import { call, type HostLink } from "../host/client.js";
 
+import { ArrowDown, ArrowUp, Trash2, type LucideIcon } from "lucide-react";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "../orca/components/ui/accordion.js";
+import { Badge } from "../orca/components/ui/badge.js";
+import { Button } from "../orca/components/ui/button.js";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../orca/components/ui/select.js";
+import { Textarea } from "../orca/components/ui/textarea.js";
+import { ToggleGroup, ToggleGroupItem } from "../orca/components/ui/toggle-group.js";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../orca/components/ui/tooltip.js";
+
+function IconAction({ label, icon: Icon, disabled, onClick }: { label: string; icon: LucideIcon; disabled?: boolean; onClick(): void }) {
+  return <Tooltip><TooltipTrigger asChild>
+    <Button type="button" variant="ghost" size="icon-toolbar" aria-label={label} disabled={disabled} onClick={onClick}
+      className={Icon === Trash2 ? "text-muted-foreground hover:text-destructive" : "text-muted-foreground"}>
+      <Icon className="size-3.5" />
+    </Button>
+  </TooltipTrigger><TooltipContent>{label}</TooltipContent></Tooltip>;
+}
+
 const labels = { preferred: "推荐", allowed: "可用", blocked: "禁用" };
 const modelKey = (m: ModelRef) => JSON.stringify([m.profileId, m.model]);
 type Props = { link: HostLink; saved?: SelectionRules; profiles: ModelProfile[]; choices: ReadonlyMap<string, ProfileChoices | null> };
@@ -22,7 +40,7 @@ export function SelectionRulesEditor({ link, saved = EMPTY_SELECTION_RULES, prof
   }
   function unavailable(ref: ModelRef) {
     const profile = profiles.find(p => p.id === ref.profileId);
-    if (!profile) return "渠道已删除";
+    if (!profile) return "渠道已不存在";
     if (!available.includes(profile)) return "渠道不可用";
     if (choices.get(profile.id) && !models.some(m => sameSelectionModel(m, ref))) return "型号已移除";
     return "";
@@ -37,66 +55,87 @@ export function SelectionRulesEditor({ link, saved = EMPTY_SELECTION_RULES, prof
     finally { setBusy(false); }
   }
   const missing = rules.models.filter(r => unavailable(r));
-  return <fieldset className="flex min-w-0 flex-col gap-3 border-0 p-0" disabled={busy} data-testid="selection-rules">
-    <legend className="mb-2 text-sm font-semibold">选型规则</legend>
-    <div className="flex flex-col gap-1">
-      {available.map(p => <details key={p.id}>
-        <summary className="cursor-pointer text-sm">{p.label} · 型号分级</summary>
-        <div className="mt-1 flex flex-col gap-1 pl-3">
-          {!choices.get(p.id)?.models.length && <span className="settings-hint">暂无可列出的型号</span>}
+  return <TooltipProvider><fieldset className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0 text-foreground" disabled={busy} data-testid="selection-rules">
+    <legend className="mb-2 p-0 text-sm font-semibold">选型规则</legend>
+    <Accordion type="multiple" className="min-w-0 rounded-md border border-border bg-card px-3">
+      {available.map(p => <AccordionItem key={p.id} value={p.id} className="border-border last:border-b-0">
+        <AccordionTrigger className="py-2 text-sm font-medium">{p.label} · 型号分级</AccordionTrigger>
+        <AccordionContent className="pb-2">
+          {!choices.get(p.id)?.models.length && <span className="text-xs text-muted-foreground">暂无可列出的型号</span>}
           {models.filter(m => m.profileId === p.id).map(m => {
             const rule = rules.models.find(r => sameSelectionModel(r, m))?.rule;
-            return <label key={m.model} className="flex flex-wrap items-center gap-2 text-sm">
-              <span className="break-all">{m.model}</span>
-              <select className="chip small" aria-label={`${m.name} 的分级`} value={rule ?? ""} onChange={e => classify(m, e.target.value as ModelRule)}>
-                {!rule && <option value="" disabled>可用 · 新型号，未归类</option>}
-                {Object.entries(labels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </select>
-            </label>;
+            return <div key={m.model} className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 py-1">
+              <span className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
+                <span className="break-all">{m.model}</span>
+                {!rule && <Badge variant="secondary">新型号，未归类</Badge>}
+              </span>
+              <ToggleGroup type="single" variant="segmented-pill" value={rule ?? ""} aria-label={`${m.name} 的分级`}
+                onValueChange={value => { if (value) classify(m, value as ModelRule); }}>
+                {(Object.keys(labels) as ModelRule[]).map(value => <ToggleGroupItem key={value} value={value}
+                  className={value === "blocked" ? "hover:text-destructive data-[state=on]:bg-destructive/10 data-[state=on]:text-destructive" : undefined}>{labels[value]}</ToggleGroupItem>)}
+              </ToggleGroup>
+            </div>;
           })}
-        </div>
-      </details>)}
-      {missing.map(r => <div key={modelKey(r)} className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="break-all">{r.profileId} / {r.model} · {labels[r.rule]} · {unavailable(r)}</span>
-        <button type="button" className="link-btn" onClick={() => change({ ...rules, models: rules.models.filter(m => !sameSelectionModel(m, r)) })}>移除分级</button>
-      </div>)}
+        </AccordionContent>
+      </AccordionItem>)}
+    </Accordion>
+    {missing.map(r => <div key={modelKey(r)} className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
+      <span className="break-all">{r.profileId} / {r.model} · {labels[r.rule]}</span>
+      <Badge variant="outline">{unavailable(r)}</Badge>
+      <Button type="button" size="xs" variant="ghost" onClick={() => change({ ...rules, models: rules.models.filter(m => !sameSelectionModel(m, r)) })}>移除分级</Button>
+    </div>)}
+    <div className="min-w-0 divide-y divide-border rounded-md border border-border bg-card px-3">
+      {SELECTION_TIERS.map(tier => {
+        const list = rules.tiers[tier];
+        const options = models.filter(m => !list.some(r => sameSelectionModel(r, m)) && !rules.models.some(r => r.rule === "blocked" && sameSelectionModel(r, m)));
+        function move(index: number, offset: number) {
+          const next = [...list];
+          next.splice(index + offset, 0, ...next.splice(index, 1));
+          updateTier(tier, next);
+        }
+        return <section key={tier} aria-label={`${tier} 档选型`} className="min-w-0 space-y-1 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <strong className="text-sm font-medium">{tier} 档</strong>
+            <Select value="" disabled={!options.length || list.length >= SELECTION_RULE_LIMITS.perTier} onValueChange={value => {
+              const m = options.find(m => modelKey(m) === value);
+              if (m) updateTier(tier, [...list, { profileId: m.profileId, model: m.model }]);
+            }}>
+              <SelectTrigger size="xs" aria-label={`${tier} 档添加型号`}><SelectValue placeholder="添加型号" /></SelectTrigger>
+              <SelectContent position="popper" align="end">{options.map(m => <SelectItem key={modelKey(m)} value={modelKey(m)} className="break-all">{m.name}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+          {list.map((r, i) => {
+            const m = models.find(m => sameSelectionModel(r, m));
+            const blocked = rules.models.some(entry => sameSelectionModel(entry, r) && entry.rule === "blocked");
+            const missingReason = unavailable(r);
+            return <div key={modelKey(r)} className="flex min-w-0 flex-wrap items-center gap-2 py-1 text-sm">
+              <Badge variant={i ? "outline" : "secondary"}>{i ? `备选 ${i}` : "首选"}</Badge>
+              <span className="min-w-0 flex-auto break-all">{m?.name ?? `${r.profileId} / ${r.model}`}</span>
+              {missingReason && <Badge variant="outline">{missingReason}</Badge>}
+              {blocked && <Badge variant="destructive">已禁用</Badge>}
+              <div className="ml-auto flex max-w-full flex-wrap items-center gap-1">
+                <Select value={r.effort ? `effort:${r.effort}` : "default:"} onValueChange={value => updateTier(tier, list.map((v,j) => i === j ? { ...r, effort: value === "default:" ? undefined : value.slice(7) } : v))}>
+                  <SelectTrigger size="xs" aria-label={`${tier} 档 ${r.model} 强度`}><SelectValue placeholder="默认强度" /></SelectTrigger>
+                  <SelectContent position="popper"><SelectItem value="default:">默认强度</SelectItem>
+                    {r.effort && !m?.efforts.includes(r.effort) && <SelectItem value={`effort:${r.effort}`}>{r.effort}（不可用）</SelectItem>}
+                    {m?.efforts.map(v => <SelectItem key={v} value={`effort:${v}`}>{v}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                <IconAction icon={ArrowUp} label="上移" disabled={!i} onClick={() => move(i,-1)} />
+                <IconAction icon={ArrowDown} label="下移" disabled={i === list.length-1} onClick={() => move(i,1)} />
+                <IconAction icon={Trash2} label="删除" onClick={() => updateTier(tier, list.filter((_,j) => i !== j))} />
+              </div>
+            </div>;
+          })}
+        </section>;
+      })}
     </div>
-    {SELECTION_TIERS.map(tier => {
-      const list = rules.tiers[tier];
-      const options = models.filter(m => !list.some(r => sameSelectionModel(r, m)) && !rules.models.some(r => r.rule === "blocked" && sameSelectionModel(r, m)));
-      function move(index: number, offset: number) {
-        const next = [...list];
-        next.splice(index + offset, 0, ...next.splice(index, 1));
-        updateTier(tier, next);
-      }
-      return <section key={tier} aria-label={`${tier} 档选型`} className="flex flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-2"><strong className="text-sm">{tier} 档</strong>
-          <select className="field max-w-full" aria-label={`${tier} 档添加型号`} value="" disabled={!options.length || list.length >= SELECTION_RULE_LIMITS.perTier} onChange={e => {
-            const m = options.find(m => modelKey(m) === e.target.value);
-            if (m) updateTier(tier, [...list, { profileId: m.profileId, model: m.model }]);
-          }}><option value="">添加型号…</option>{options.map(m => <option key={modelKey(m)} value={modelKey(m)}>{m.name}</option>)}</select>
-        </div>
-        {list.map((r, i) => {
-          const m = models.find(m => sameSelectionModel(r, m));
-          const blocked = rules.models.some(entry => sameSelectionModel(entry, r) && entry.rule === "blocked");
-          return <div key={modelKey(r)} className="flex flex-wrap items-center gap-2 pl-2 text-sm">
-            <span className="text-[var(--text-dim)]">{i ? `备选 ${i}` : "首选"}</span>
-            <span className="min-w-0 break-all">{m?.name ?? `${r.profileId} / ${r.model}`}{unavailable(r) && `（${unavailable(r)}）`}{blocked && "（已禁用）"}</span>
-            <select className="field" aria-label={`${tier} 档 ${r.model} 强度`} value={r.effort ?? ""} onChange={e => updateTier(tier, list.map((v,j) => i === j ? { ...r, effort: e.target.value || undefined } : v))}>
-              <option value="">默认强度</option>
-              {r.effort && !m?.efforts.includes(r.effort) && <option value={r.effort}>{r.effort}（不可用）</option>}
-              {m?.efforts.map(v => <option key={v}>{v}</option>)}
-            </select>
-            <button type="button" className="quick-btn" title="上移" aria-label="上移" disabled={!i} onClick={() => move(i,-1)}>↑</button>
-            <button type="button" className="quick-btn" title="下移" aria-label="下移" disabled={i === list.length-1} onClick={() => move(i,1)}>↓</button>
-            <button type="button" className="quick-btn" title="删除" aria-label="删除" onClick={() => updateTier(tier, list.filter((_, j) => i !== j))}>✕</button>
-          </div>;
-        })}
-      </section>;
-    })}
-    <label className="flex flex-col gap-1 text-sm">整体规则
-      <textarea rows={3} className="side-textarea" maxLength={SELECTION_RULE_LIMITS.text} value={rules.text} onChange={e => change({ ...rules, text: e.target.value })} />
+    <label className="flex min-w-0 flex-col gap-1.5 text-sm font-medium">整体规则
+      <Textarea rows={2} className="box-border min-h-14 w-full resize-y text-sm font-normal" maxLength={SELECTION_RULE_LIMITS.text} value={rules.text} onChange={e => change({ ...rules, text: e.target.value })} />
     </label>
-    <div className="flex flex-wrap items-center gap-2"><button type="button" className="btn-ghost small" disabled={!draft} onClick={() => void save()}>保存选型规则</button><span role="status" className="settings-hint">{message}</span></div>
-  </fieldset>;
+    <div className="flex flex-wrap items-center gap-2">
+      <Button type="button" size="sm" disabled={!draft} onClick={() => void save()}>保存选型规则</Button>
+      <span role="status" className="text-xs text-muted-foreground">{message}</span>
+    </div>
+  </fieldset></TooltipProvider>;
 }

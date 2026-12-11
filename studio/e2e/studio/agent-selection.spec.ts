@@ -32,25 +32,34 @@ test("edits global selection rules in sub-session settings",async()=>{
     const editor=dialog.getByTestId("selection-rules");
     await expect(editor).toHaveCount(0);
     await studio.api("PUT","/api/settings",{experimentalFeatures:["agent-governance"]});
-    const add=editor.getByLabel("A 档添加型号");
-    const option=add.locator("option").nth(1);
-    await expect(option).toHaveCount(1);
-    const name=(await option.textContent())!;
-    const value=(await option.getAttribute("value"))!;
-    const [profileId,model]=JSON.parse(value) as [string,string];
-    const grade=editor.getByLabel(name+" 的分级",{exact:true});
-    await grade.locator("xpath=ancestor::details").locator("summary").click();
-    await expect(grade).toHaveValue("");
-    await grade.selectOption("allowed");
-    await add.selectOption(value);
+    const profileId="claude-mock", model="mock-claude";
+    const channel=editor.getByRole("button",{ name:"Mock Claude · 型号分级" });
+    await channel.click();
+    const group=editor.getByRole("radiogroup",{ name:"Mock Claude / mock-claude 的分级",exact:true });
+    const allowed=group.getByRole("radio",{name:"可用"});
+    await expect(editor.getByRole("button",{name:"保存选型规则"})).toBeDisabled();
+    await allowed.click();
+    await expect(allowed).toBeChecked();
+    const add=editor.getByRole("combobox",{name:"A 档添加型号"});
+    await add.click();
+    await page.getByRole("option",{name:"Mock Claude / mock-claude",exact:true}).click();
     await editor.getByLabel("整体规则").fill("先确认剩余额度");
     await editor.getByRole("button",{name:"保存选型规则"}).click();
     await expect.poll(async()=>(await studio.api<StudioSettings>("GET","/api/settings")).selectionRules).toMatchObject({
       models:[{profileId,model,rule:"allowed"}],tiers:{A:[{profileId,model}]},text:"先确认剩余额度"
     });
-    await expect(grade).toHaveValue("allowed");
+    await expect(allowed).toBeChecked();
+    await expect(editor.getByRole("status")).toHaveText("选型规则已保存。");
     await editor.evaluate(el => el.scrollIntoView({ block: "start" }));
     await screenshot(app,"studio","selection-rules",page);
+    await page.evaluate(() => { const root=document.documentElement; root.dataset.theme="dark"; root.classList.remove("light"); root.classList.add("dark"); });
+    await screenshot(app,"studio","selection-rules-dark",page);
+    await dialog.evaluate(el => { el.style.width="530px"; el.style.minWidth="0"; });
+    const narrow=await editor.boundingBox();
+    expect(narrow!.width).toBeLessThan(400);
+    expect(await editor.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    await add.click();
+    await expect(page.getByRole("option",{name:"Mock Claude / mock-claude-b"})).toBeVisible();
   } finally { await studio.close(); }
 });
 test("AI delegates with a concrete model and high, retries once and reuses its owned session",async()=>{
