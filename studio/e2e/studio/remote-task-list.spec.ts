@@ -57,7 +57,8 @@ async function openRemote(page: Page) {
 async function expectTenRowsAndScroll(list: Locator, row: Locator) {
   const box = await list.evaluate((el) => ({ client: el.clientHeight, scroll: el.scrollHeight }));
   // A row past the first (those have the line on top).
-  const rowHeight = (await row.nth(1).boundingBox())!.height;
+  // Modal opening scales its painted bounds; compare layout pixels on both sides.
+  const rowHeight = await row.nth(1).evaluate((el) => (el as HTMLElement).offsetHeight);
   expect(box.scroll).toBeGreaterThan(box.client);
   expect(Math.abs(box.client - 10 * rowHeight)).toBeLessThanOrEqual(3);
 }

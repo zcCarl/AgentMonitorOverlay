@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SessionItem } from "@amo-studio/protocol";
-import { buildTranscript, clock, closedTitle, foldable, formatDuration, formatTokens, liveTitle, outputSpeed, segmentWeight, sessionStats, turnLabel, windowStart, type ProcessMember } from "./turns.js";
+import { buildTranscript, clock, closedTitle, foldable, formatDuration, formatTokens, liveTitle, outputSpeed, recentStart, segmentWeight, sessionStats, turnLabel, windowStart, type ProcessMember } from "./turns.js";
 
 let seq = 0;
 const base = (turnId?: string) => ({ id: `i${++seq}`, sessionId: "s", seq, createdAt: "2026-10-13T00:00:00.000Z", ...(turnId ? { raw: { runtime: "codex" as const, method: "x", turnId } } : {}) });
@@ -223,6 +223,14 @@ describe("titles", () => {
 });
 
 describe("the window drawn of a long session (2026-10-24)", () => {
+  it("keeps three actual turns drawn across model switches and handoffs", () => {
+    const changed: SessionItem = { ...base(), type: "model_switch", fromModel: "old", toProfileId: "p", runtime: "codex", model: "new", generation: 2 };
+    const handoff: SessionItem = { ...base(), type: "handoff", handoffId: "h", phase: "failed", strategy: "full", deliveryMode: "inline", toProfileId: "q", toRuntime: "claude", error: "连接失败" };
+    const segments = buildTranscript([turn("old"), user("old", "old"), agent("old", "old"), turn("a"), user("a", "a"), agent("a", "a"), changed, turn("b"), user("b", "b"), agent("b", "b"), handoff, turn("c", "running"), user("c", "c")], true);
+    expect(recentStart(segments)).toBe(1);
+    expect(segments.slice(recentStart(segments)).filter((s) => s.inputs.length)).toHaveLength(3);
+    expect(recentStart([])).toBe(0);
+  });
   // 30 finished turns, each: the message, ten steps of work, the answer.
   const items = Array.from({ length: 30 }, (_, n) => {
     const t = `w${n}`;

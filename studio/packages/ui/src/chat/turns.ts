@@ -382,6 +382,16 @@ export function outputSpeed(turn: TurnItem | undefined): number | null {
 /** About how many items the turns drawn at first may hold. */
 export const TRANSCRIPT_BUDGET = 400;
 
+/** Switch/handoff separators must not push the last replies out of the always-drawn window. */
+export function recentStart(segments: readonly Segment[], count = 3): number {
+  let start = segments.length;
+  while (start > 0 && count > 0) {
+    const seg = segments[--start]!;
+    if (seg.inputs.length || seg.rows.length || seg.answer || !seg.tail.length || !seg.tail.every(isModelBoundary)) count--;
+  }
+  return start;
+}
+
 /** Roughly what a turn costs to draw: its work counts only when it shows (完全展开 shows every turn's). */
 export function segmentWeight(seg: Segment, unfoldedWork: boolean): number {
   const work = unfoldedWork || !foldable(seg) ? segmentMembers(seg).length : 1;

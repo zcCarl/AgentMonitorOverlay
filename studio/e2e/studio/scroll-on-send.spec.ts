@@ -17,9 +17,12 @@ const fromBottom = (page: Page) => page.getByTestId("thread").evaluate((el) => e
 const fromTop = (page: Page) => page.getByTestId("thread").evaluate((el) => el.scrollTop);
 
 async function send(page: Page, text: string) {
+  // This scenario needs separate turns, not steering into a reply that is still finishing.
+  await expect(page.getByTestId("run-status")).toHaveCount(0, { timeout: 30_000 });
   await page.getByLabel("输入消息").fill(text);
   await page.getByLabel("输入消息").press("Enter");
   await expect(page.getByTestId("msg-agent").last()).toContainText(text.slice(0, 3), { timeout: 30_000 });
+  await expect(page.getByTestId("run-status")).toHaveCount(0, { timeout: 30_000 });
 }
 
 test("sending jumps to the end of the conversation, unless turned off in 设置 → 界面", async () => {
@@ -67,7 +70,8 @@ test("the reply on screen stays drawn when a message is sent", async () => {
   await page.getByLabel("输入消息").fill("[[slow]] 第三条");
   await page.getByLabel("输入消息").press("Enter");
   await expect(page.getByTestId("run-status")).toBeVisible({ timeout: 10_000 });
-  const turns = page.getByTestId("turn");
+  // Model-switch/handoff separators are also transcript segments, but not message turns.
+  const turns = page.getByTestId("turn").filter({ has: page.getByTestId("msg-user") });
   await expect(turns).toHaveCount(3);
   // The turn read as the message went, and the one before it: drawn, not left to content-visibility.
   for (const k of [0, 1]) expect(await turns.nth(k).evaluate((el) => getComputedStyle(el).contentVisibility)).toBe("visible");

@@ -10,7 +10,7 @@ import { copyText } from "../host/client.js";
 import { IconCheck, IconChevronDown, IconChevronRight, IconCopy, IconEdit, IconFork, IconTerminal, IconSparkle } from "./icons.js";
 import { ProcessGroup, Shimmer, MemberRow } from "./ProcessRows.js";
 import { turnModelLabel } from "./modelHandoff.js";
-import { buildTranscript, clock, foldable, formatDuration, formatTokens, outputSpeed, segmentMembers, turnLabel, windowStart, type AgentItem, type ApprovalItem, type Row, type Segment, type TurnItem } from "./turns.js";
+import { buildTranscript, clock, foldable, formatDuration, formatTokens, outputSpeed, recentStart, segmentMembers, turnLabel, windowStart, type AgentItem, type ApprovalItem, type Row, type Segment, type TurnItem } from "./turns.js";
 import type { TranscriptView } from "./prefs.js";
 import { MessageFiles, MessageImages } from "../attach/MessageAttachments.js";
 import { splitFileRefItems } from "../attach/refs.js";
@@ -169,6 +169,7 @@ function TranscriptInner({ session, profiles = [], items, annotations, model, bu
 
   const highlights = (id: string) => annotations.filter((a) => a.itemId === id && !a.sentAt);
   const last = segments.at(-1);
+  const recentFrom = recentStart(segments, RECENT_TURNS);
   const runningTurn = last?.running ? last.turn : null;
 
   return (
@@ -185,7 +186,7 @@ function TranscriptInner({ session, profiles = [], items, annotations, model, bu
         <TurnView
           seg={seg}
           latest={start + i === segments.length - 1}
-          recent={start + i >= segments.length - RECENT_TURNS}
+          recent={start + i >= recentFrom}
           view={view}
           model={model}
           profiles={profiles}
