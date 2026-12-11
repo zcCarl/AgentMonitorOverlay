@@ -1,6 +1,7 @@
+import { activeRules, assertModelAllowed } from "./rules.js";
 import { launchQuota } from "./preflight.js";
 import { z } from "zod";
-import { inTurn, type ChannelBalance, type AgentSelection, type SelectionReceipt, type Session, type SessionOptions } from "@amo-studio/protocol";
+import { inTurn, sameSelectionModel, type ChannelBalance, type AgentSelection, type SelectionReceipt, type Session, type SessionOptions } from "@amo-studio/protocol";
 import type { FeatureHost } from "../../core/feature.js";
 import { HostError } from "../../core/shared.js";
 import { startedPeer } from "../../core/owner.js";
@@ -10,7 +11,7 @@ import { assessQuota } from "./quota.js";
 import { deliveryId, readDelegation, requestHash, saveDelegation, type DelegationRecord } from "./records.js";
 import { assertDelegationAccepted, delegationStatus } from "../sessions/delegation-delivery.js";
 
-export const selectionSchema = z.object({ requestId: z.string().min(1).max(100), catalogId: z.string().min(1), tier: z.enum(["A","B","C"]), profileId: z.string(), model: z.string().min(1), reason: z.string().trim().min(1).max(500), reuseSessionId: z.string().optional(), newSessionReason: z.string().max(500).optional() });
+export const selectionSchema = z.object({ requestId: z.string().min(1).max(100), catalogId: z.string().min(1), tier: z.enum(["A","B","C"]), profileId: z.string(), model: z.string().min(1), reason: z.string().trim().min(1).max(500), ruleOverride: z.string().trim().min(1).max(500).optional().describe("Reason required when choosing outside the tier's preferred and fallback models."), reuseSessionId: z.string().optional(), newSessionReason: z.string().max(500).optional() });
 type Host = FeatureHost<"config">;
 export interface PeerInput { text?: unknown; model?: unknown; effort?: unknown; selection?: unknown; setup?: unknown; [key: string]: unknown }
 export function prepareSelection(host: Host, callerId: string, input: PeerInput): { selection: AgentSelection; receipt: SelectionReceipt } | null {
@@ -23,17 +24,25 @@ export function prepareSelection(host: Host, callerId: string, input: PeerInput)
   const result = selectionSchema.safeParse(input.selection);
   if (!result.success) throw new HostError("bad_request", "selection_required：请先调用 model_catalog，按任务选择具体型号，传 selection（requestId、catalogId、tier、profileId、model、reason）。");
   const selection = result.data;
+  const rules = activeRules(host);
+  assertModelAllowed(rules, selection);
   const snap = catalogSnapshot(host,callerId,selection.catalogId);
   const candidate = snap.candidates.find(c => c.profileId === selection.profileId && c.model === selection.model);
   if (!candidate || !host.profiles.some(p => p.id === selection.profileId && !p.hidden)) throw new HostError("bad_request", "所选型号不在本次许可目录中，请重新读取 model_catalog。");
   if(candidate.verified===false)throw new HostError("conflict","refresh_required：当前账号型号探测失败，请刷新目录，不能把内置回退列表当作已验证能力。");
   const quota = assessQuota(currentUsage(host,selection.profileId), selection.model, Date.now(),state.policy);
   if (quota.state === "blocked") throw new HostError("conflict", `quota_blocked：${quota.reason} 请在 model_catalog 中选择能力合适的其他型号。`);
+  const list = rules.tiers[selection.tier];
+  const entry = list.find(m => sameSelectionModel(m, selection));
+  const first = list[0];
+  const preferred = first ? `${first.profileId}/${first.model}` : "未设置";
+  if (first && !entry && !selection.ruleOverride) throw new HostError("bad_request", `该档首选是 ${preferred}，选别的请在 selection.ruleOverride 写原因。`);
+  const deviation = selection.ruleOverride ? `偏离规则：该档首选 ${preferred}；原因：${selection.ruleOverride}` : undefined;
   const own = host.config.subsessionNotes().find(n => n.profileId === selection.profileId && (n.model === selection.model || n.model===null&&candidate.isDefault));
-  const effort = own?.effort && candidate.efforts.includes(own.effort) ? own.effort : candidate.efforts.includes("high") ? "high" : candidate.efforts.includes(candidate.defaultEffort ?? "") ? candidate.defaultEffort : undefined;
+  const effort = [own?.effort, entry?.effort, "high", candidate.defaultEffort].find((value): value is string => !!value && candidate.efforts.includes(value));
   const notes = [...(quota.reason ? [quota.reason] : []), ...(!candidate.efforts.includes("high") ? [`该型号不支持 high，使用${effort ?? "型号原生默认（无强度参数）"}。`] : [])];
   if (!selection.reuseSessionId && !selection.newSessionReason?.trim()) throw new HostError("bad_request", "新开会话请写 selection.newSessionReason，先判断已有同任务会话是否适合复用。");
-  return { selection, receipt: { requestId: selection.requestId, source: "agent", tier: selection.tier, profileId: selection.profileId, model: selection.model, effort, reason: selection.reason, action: selection.reuseSessionId ? "reused" : "started", notes } };
+  return { selection, receipt: { requestId: selection.requestId, source: "agent", tier: selection.tier, profileId: selection.profileId, model: selection.model, effort, reason: selection.reason, deviation, action: selection.reuseSessionId ? "reused" : "started", notes } };
 }
 const running = new WeakMap<object, Map<string, {hash:string;promise:Promise<Session>}>>();
 export async function runSelectedPeer(host: Host, callerId: string, input: PeerInput, into: string | { squadId: string } | undefined, hooks: {
@@ -80,6 +89,8 @@ export async function runSelectedPeer(host: Host, callerId: string, input: PeerI
       const choices=await host.config.choices(record.receipt.profileId);
       if(choices.verified===false || !choices.models.some(m=>m.id===record.receipt.model))throw new HostError("conflict","refresh_required：该账号已无法确认所选型号，请刷新目录后重新选择。");
     }
+    const checkCurrentRule = () => { if (record.receipt.source === "agent") assertModelAllowed(activeRules(host), record.receipt); };
+    checkCurrentRule();
     if(quota?.reason && !record.receipt.notes.includes(quota.reason)) record.receipt.notes.push(quota.reason);
     const caller = host.store.getSession(callerId);
     if (!caller || caller.archivedAt) throw new HostError("bad_request","调用会话不存在或已归档。");
@@ -93,6 +104,7 @@ export async function runSelectedPeer(host: Host, callerId: string, input: PeerI
       if(target.pendingHandoff)throw new HostError("conflict","该会话有用户预选的模型交接；请通过 session_send 尊重该选择，或等交接完成后重新读取型号目录。");
       if (hooks.paused(target.id) || target.status === "interrupted") throw new HostError("conflict","该会话已被用户停止，不能自动恢复。");
       if (target.profileId !== record.receipt.profileId || target.options.model !== record.receipt.model || target.options.effort !== record.receipt.effort) throw new HostError("conflict","复用不能悄悄改变目标会话的型号或强度，请选择匹配的会话。");
+      checkCurrentRule();
       session = target;
       record.receipt.action = inTurn(target.status) ? "queued" : "reused";
       record.sessionId = target.id; record.state = "created"; saveDelegation(host.store,record);
@@ -104,7 +116,7 @@ export async function runSelectedPeer(host: Host, callerId: string, input: PeerI
     const receiptId=`i-selection-${requestHash([callerId,selection.requestId]).slice(0,32)}`;
     if(!host.store.getItem(receiptId)){
       const r=record.receipt;
-      const item=host.store.appendItem({id:receiptId,sessionId:session.id,type:"notice",level:r.notes.some(n=>n.includes("已用"))?"warning":"info",createdAt:new Date().toISOString(),message:`${r.source==="person"?"按用户设定":"AI 自主选型"}：${r.tier?`${r.tier} 档 · `:""}${r.model||"渠道默认"} · ${r.effort??"型号默认"} · ${r.action==="started"?"新会话":r.action==="queued"?"排队续发":"复用会话"}。${r.reason}${r.notes.length?`\n${r.notes.join("\n")}`:""}`});
+      const item=host.store.appendItem({id:receiptId,sessionId:session.id,type:"notice",level:r.deviation || r.notes.some(n=>n.includes("已用"))?"warning":"info",createdAt:new Date().toISOString(),message:`${r.source==="person"?"按用户设定":"AI 自主选型"}：${r.tier?`${r.tier} 档 · `:""}${r.model||"渠道默认"} · ${r.effort??"型号默认"} · ${r.action==="started"?"新会话":r.action==="queued"?"排队续发":"复用会话"}。${r.reason}${r.deviation?`\n${r.deviation}`:""}${r.notes.length?`\n${r.notes.join("\n")}`:""}`});
       host.publish({type:"item.appended",item});
     }
     record.sessionId = session.id; record.state=assertDelegationAccepted(host.store.getItem(itemId)); saveDelegation(host.store,record);

@@ -1,3 +1,5 @@
+import { SELECTION_TIERS, sameSelectionModel, type SelectionRules } from "@amo-studio/protocol";
+import { activeRules, modelRule, RULES_KEY } from "./rules.js";
 import { createHash } from "node:crypto";
 import type { AccountUsage, ModelCandidate, SelectionCatalog } from "@amo-studio/protocol";
 import type { FeatureHost } from "../../core/feature.js";
@@ -7,12 +9,12 @@ import { governanceSnapshot } from "./policy.js";
 import { assessQuota } from "./quota.js";
 
 type Host = FeatureHost<"config" | "channels">;
-type Snapshot = { at: number; stamp: string; id: string; candidates: ModelCandidate[] };
+type Snapshot = { at: number; stamp: string; rules: Pick<SelectionRules, "text" | "tiers">; id: string; candidates: ModelCandidate[] };
 const cache = new WeakMap<object, Map<string, Snapshot>>();
 const pending = new WeakMap<object, Map<string, Promise<Snapshot>>>();
 const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex").slice(0, 24);
 export function catalogStamp(host: FeatureHost<"config">, callerId: string): string {
-  return hash([host.profiles, host.config.subsessionNotes(), host.config.settings().modelPrefs, governanceSnapshot(host.store), host.store.getSession(callerId)?.options.permission,host.store.getKv("settings:claude-accounts")?.value,host.store.getKv("settings:claude-login")?.value,host.profiles.map(p=>{const u=host.runtime.cachedUsage?.(p.id);return Array.isArray(u)?u.map(x=>[x.account?.id,x.account?.current]):u?.account?.id;})]);
+  return hash([host.store.getKv(RULES_KEY)?.value,host.profiles, host.config.subsessionNotes(), host.config.settings().modelPrefs, governanceSnapshot(host.store), host.store.getSession(callerId)?.options.permission,host.store.getKv("settings:claude-accounts")?.value,host.store.getKv("settings:claude-login")?.value,host.profiles.map(p=>{const u=host.runtime.cachedUsage?.(p.id);return Array.isArray(u)?u.map(x=>[x.account?.id,x.account?.current]):u?.account?.id;})]);
 }
 export function catalogSnapshot(host: FeatureHost<"config">, callerId: string, id: string): Snapshot {
   const row = cache.get(host.store)?.get(callerId);
@@ -37,9 +39,10 @@ export async function catalogFor(host: Host, callerId: string, query: { profileI
   let snapshot = rows.get(callerId);
   if (!snapshot || snapshot.stamp !== stamp || Date.now() - snapshot.at > 60000 || query.refresh) {
     let work = pending.get(host.store); if (!work) pending.set(host.store, work = new Map());
-    let building = work.get(callerId);
+    let building = work.get(callerId + stamp);
     if (!building) {
       building = (async () => {
+        const rules = activeRules(host);
         const profiles = host.profiles.filter(p => !p.hidden && p.runtime !== "remote");
         const candidates: ModelCandidate[] = [];
         for (let i = 0; i < profiles.length; i += 2) {
@@ -49,20 +52,34 @@ export async function catalogFor(host: Host, callerId: string, query: { profileI
             const quota = currentUsage(host, p.id);
             const balance=host.channels.cachedBalance(p.id)??await host.channels.balance(p.id,false).catch(()=>null);
             for (const m of choices?.models ?? []) {
+              const ref = { profileId: p.id, model: m.id };
+              const rule = modelRule(rules, ref);
+              if (rule === "blocked") continue;
+              const tiers = SELECTION_TIERS.flatMap(tier => {
+                const position = rules.tiers[tier].findIndex(choice => sameSelectionModel(choice, ref)) + 1;
+                return position ? [{ tier, position }] : [];
+              });
               const note = host.config.subsessionNotes().filter(n => n.profileId === p.id && (!n.model || n.model === m.id)).map(n => n.note).join("\n").slice(0,1500);
               const q = assessQuota(quota, m.id, Date.now(), policy.policy);
               const exhausted=balance?.ok && balance.remaining!==null && balance.remaining<=0 && Date.now()-Date.parse(balance.checkedAt)<5*60000;
-              candidates.push({ profileId: p.id, model: m.id, label: `${p.label} / ${m.label}`, efforts: m.efforts, defaultEffort: m.defaultEffort, isDefault:m.isDefault,source:choices?.source,verified:choices?.verified!==false,balance,note, availability: choices?.verified===false || exhausted || q.state === "blocked" ? "blocked" : q.state === "unknown" && !balance?.ok ? "unknown" : "available", quota, reason:choices?.verified===false?choices.sourceNote:exhausted?`渠道余额为 ${balance.remaining} ${balance.unit}`:q.reason??undefined });
+              candidates.push({ rule, tiers, profileId: p.id, model: m.id, label: `${p.label} / ${m.label}`, efforts: m.efforts, defaultEffort: m.defaultEffort, isDefault:m.isDefault,source:choices?.source,verified:choices?.verified!==false,balance,note, availability: choices?.verified===false || exhausted || q.state === "blocked" ? "blocked" : q.state === "unknown" && !balance?.ok ? "unknown" : "available", quota, reason:choices?.verified===false?choices.sourceNote:exhausted?`渠道余额为 ${balance.remaining} ${balance.unit}`:q.reason??undefined });
             }
           }));
         }
-        candidates.sort((a,b) => a.profileId.localeCompare(b.profileId) || a.model.localeCompare(b.model));
+        const names = new Intl.Collator("en", { numeric: true });
+        candidates.sort((a, b) => {
+          const first = a.tiers[0], second = b.tiers[0];
+          if (first && second) return first.tier.localeCompare(second.tier) || first.position - second.position;
+          if (first || second) return first ? -1 : 1;
+          return Number(b.rule === "preferred") - Number(a.rule === "preferred") || names.compare(b.model, a.model) || a.profileId.localeCompare(b.profileId);
+        });
+        if (stamp !== catalogStamp(host, callerId)) throw new HostError("conflict", "refresh_required：目录读取期间规则或渠道已变化，请重新读取。");
         const at = Date.now();
-        const next = { at, stamp, id: hash([callerId,stamp,candidates,at]), candidates };
+        const next = { at, stamp, rules: { text: rules.text, tiers: rules.tiers }, id: hash([callerId,stamp,candidates,at]), candidates };
         rows!.set(callerId,next); return next;
       })();
-      work.set(callerId,building);
-      void building.finally(() => work!.delete(callerId)).catch(() => {});
+      work.set(callerId + stamp,building);
+      void building.finally(() => work!.delete(callerId + stamp)).catch(() => {});
     }
     snapshot = await building;
   }
@@ -78,5 +95,5 @@ export async function catalogFor(host: Host, callerId: string, query: { profileI
     const reply=host.store.findItems(s.id,"agent",{streaming:false},{newest:true,limit:1})[0];
     return {sessionId:s.id,profileId:s.profileId,model:s.options.model??host.profiles.find(p=>p.id===s.profileId)?.model??"",status:s.status,item:s.title||null,context:turn?.type==="turn"?turn.usage?.context??null:null,summary:note?String(JSON.parse(note.body).text??"").slice(0,800):reply?.type==="agent"?reply.markdown.slice(0,800):null,reportRef:note?`note:${note.id}`:reply?`item:${reply.id}`:null};
   });
-  return { id: snapshot.id, createdAt: new Date(snapshot.at).toISOString(), candidates: candidates.slice(offset,offset+30), nextCursor: offset+30 < candidates.length ? String(offset+30) : null, reusable,nextReusableCursor:reuseOffset+30<owned.length?String(reuseOffset+30):null };
+  return { id: snapshot.id, rules: snapshot.rules, createdAt: new Date(snapshot.at).toISOString(), candidates: candidates.slice(offset,offset+30), nextCursor: offset+30 < candidates.length ? String(offset+30) : null, reusable,nextReusableCursor:reuseOffset+30<owned.length?String(reuseOffset+30):null };
 }

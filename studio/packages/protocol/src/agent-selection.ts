@@ -1,6 +1,20 @@
 import type { AccountUsage, Id, SessionStatus } from "./entities.js";
 import type { ChannelBalance } from "./channels.js";
 
+export const SELECTION_TIERS = ["A", "B", "C"] as const;
+export type SelectionTier = typeof SELECTION_TIERS[number];
+export interface ModelRef { profileId: Id; model: string }
+export type ModelRule = "preferred" | "allowed" | "blocked";
+export interface TierChoice extends ModelRef { effort?: string }
+export interface SelectionRules {
+  models: Array<ModelRef & { rule: ModelRule }>;
+  tiers: Record<SelectionTier, TierChoice[]>;
+  text: string;
+}
+export const EMPTY_SELECTION_RULES: SelectionRules = { models: [], tiers: { A: [], B: [], C: [] }, text: "" };
+export const SELECTION_RULE_LIMITS = { models: 512, perTier: 64, text: 2000 };
+export const sameSelectionModel = (a: ModelRef, b: ModelRef) => a.profileId === b.profileId && a.model === b.model;
+
 /** Optional governance, enabled only by the experimental feature. */
 export interface AgentSelectionPolicy {
   mode: "legacy" | "agent";
@@ -18,10 +32,13 @@ export interface AgentSelection {
   profileId: Id;
   model: string;
   reason: string;
+  ruleOverride?: string;
   reuseSessionId?: Id;
   newSessionReason?: string;
 }
 export interface ModelCandidate {
+  rule: Exclude<ModelRule, "blocked">;
+  tiers: Array<{ tier: SelectionTier; position: number }>;
   source?: "cli" | "builtin";
   verified?: boolean;
   isDefault?: boolean;
@@ -39,6 +56,7 @@ export interface ModelCandidate {
 export interface SelectionCatalog {
   id: string;
   createdAt: string;
+  rules: Pick<SelectionRules, "text" | "tiers">;
   candidates: ModelCandidate[];
   nextCursor: string | null;
   nextReusableCursor?: string | null;
@@ -53,5 +71,6 @@ export interface SelectionReceipt {
   effort?: string;
   reason: string;
   action: "started" | "reused" | "queued";
+  deviation?: string;
   notes: string[];
 }

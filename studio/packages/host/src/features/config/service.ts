@@ -1,3 +1,4 @@
+import { readRules, checkRules, RULES_KEY } from "../model-selection/rules.js";
 import { readSelectionPolicy, checkSelectionPolicy, SELECTION_POLICY_KEY } from "../model-selection/policy.js";
 import { existsSync, mkdirSync, statSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
@@ -48,6 +49,7 @@ export class ConfigFeature extends Feature<"claudeAccounts" | "scratchpad"> {
       navSections: navSectionOrder(this.readNavSections()),
       pinnedTasks: this.pinnedTasks(),
       subsessionNotes: this.subsessionNotes(),
+      selectionRules: readRules(this.store),
       agentSelection: readSelectionPolicy(this.store),
       autoArchived: readAutoArchived(this.store),
     };
@@ -313,7 +315,8 @@ export class ConfigFeature extends Feature<"claudeAccounts" | "scratchpad"> {
     }
   }
 
-  updateSettings(input: { commonDir?: unknown; devUiDir?: unknown; presets?: unknown; disabledFeatures?: unknown; experimentalFeatures?: unknown; teamAutoSend?: unknown; shellHelp?: unknown; scratchpadShortcut?: unknown; modelPrefs?: unknown; scratchpadSafeNewlines?: unknown; quotaDisplay?: unknown; quickModels?: unknown; autoCompactTokens?: unknown; autoCompactProfiles?: unknown; projectGroups?: unknown; topicGroups?: unknown; navSections?: unknown; pinnedTasks?: unknown; subsessionNotes?: unknown; agentSelection?: unknown }): StudioSettings {
+  updateSettings(input: { commonDir?: unknown; devUiDir?: unknown; presets?: unknown; disabledFeatures?: unknown; experimentalFeatures?: unknown; teamAutoSend?: unknown; shellHelp?: unknown; scratchpadShortcut?: unknown; modelPrefs?: unknown; scratchpadSafeNewlines?: unknown; quotaDisplay?: unknown; quickModels?: unknown; autoCompactTokens?: unknown; autoCompactProfiles?: unknown; projectGroups?: unknown; topicGroups?: unknown; navSections?: unknown; pinnedTasks?: unknown; subsessionNotes?: unknown; selectionRules?: unknown; agentSelection?: unknown }): StudioSettings {
+    if (input.selectionRules !== undefined) this.store.setKv(RULES_KEY, JSON.stringify(checkRules(input.selectionRules)));
     if (input.agentSelection !== undefined) this.store.setKv(SELECTION_POLICY_KEY, JSON.stringify(checkSelectionPolicy(input.agentSelection)));
     if (input.subsessionNotes !== undefined) this.store.setKv(SUBSESSION_NOTES_KEY, JSON.stringify(this.checkSubsessionNotes(input.subsessionNotes)));
     if (input.projectGroups !== undefined) this.store.setKv(PROJECT_GROUPS_KEY, JSON.stringify(this.checkProjectGroups(input.projectGroups)));

@@ -22,6 +22,37 @@ test("agent governance is opt-in, settings survive disabling, and high remains t
     await expect(dialog.getByLabel("额度提醒阈值",{exact:true})).toHaveValue("75");
   }finally{await studio.close();}
 });
+test("edits global selection rules in sub-session settings",async()=>{
+  const studio=await launchStudio();
+  try {
+    const {page,app}=studio;
+    await page.getByRole("button",{name:"设置",exact:true}).click();
+    const dialog=page.getByRole("dialog",{name:"设置",exact:true});
+    await dialog.getByRole("tab",{name:"子会话",exact:true}).click();
+    const editor=dialog.getByTestId("selection-rules");
+    await expect(editor).toHaveCount(0);
+    await studio.api("PUT","/api/settings",{experimentalFeatures:["agent-governance"]});
+    const add=editor.getByLabel("A 档添加型号");
+    const option=add.locator("option").nth(1);
+    await expect(option).toHaveCount(1);
+    const name=(await option.textContent())!;
+    const value=(await option.getAttribute("value"))!;
+    const [profileId,model]=JSON.parse(value) as [string,string];
+    const grade=editor.getByLabel(name+" 的分级",{exact:true});
+    await grade.locator("xpath=ancestor::details").locator("summary").click();
+    await expect(grade).toHaveValue("");
+    await grade.selectOption("allowed");
+    await add.selectOption(value);
+    await editor.getByLabel("整体规则").fill("先确认剩余额度");
+    await editor.getByRole("button",{name:"保存选型规则"}).click();
+    await expect.poll(async()=>(await studio.api<StudioSettings>("GET","/api/settings")).selectionRules).toMatchObject({
+      models:[{profileId,model,rule:"allowed"}],tiers:{A:[{profileId,model}]},text:"先确认剩余额度"
+    });
+    await expect(grade).toHaveValue("allowed");
+    await editor.evaluate(el => el.scrollIntoView({ block: "start" }));
+    await screenshot(app,"studio","selection-rules",page);
+  } finally { await studio.close(); }
+});
 test("AI delegates with a concrete model and high, retries once and reuses its owned session",async()=>{
   const studio=await launchStudio();
   try{
