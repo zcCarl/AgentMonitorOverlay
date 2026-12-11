@@ -4,6 +4,7 @@
 
 | 问题 | 原因 | 处理 |
 |---|---|---|
+| Claude 子 agent 结束两秒后的用量补读，在测试或 Host 已关闭数据库后抛 `database is not open`，全量用例通过却因 unhandled error 退出 1 | `ClaudeSubagents.end` 的延迟回调未检查 Store 生命周期，`isCurrentLive` 和 `fillFromLog` 都可能访问已关的库；与下方 Codex RPC 回调问题是不同路径 | **已修（2026-12-11）**：回调先检查 `db.isOpen` 并重新读取子会话；已关闭/已删除则跳过，剩余异常仅写 host.log，不创建需要数据库的提示。`claude/subagents.test.ts` 用真实 Store 和假时钟覆盖 end 后关库、删除会话、正常延迟补账、补账异常兜底 |
 | e2e 里用 Codex 会话的用例偏慢（25 秒左右） | 不是 MCP 慢（Host 层面一次 Codex MCP 调用约 0.1 秒），慢在**测试结束关闭应用**：大约一半的运行里，Host 停止 Codex app-server 时等进程退出的 5 秒超时被用满，之后 Electron 进程退出又被拖住约 17 秒 | **暂不修**：只影响测试耗时，不影响使用（正常使用时 Host 常驻，关窗口不会停 app-server）。要彻底修需要换掉 Windows 上结束进程树的方式，收益不大 |
 | 交接终端里的 Claude 不带 AMO MCP | 要带上，就得把 MCP 地址和令牌写进 Claude 的 MCP 配置（命令行参数或配置文件），和「令牌不上命令行、尽量不落文件」的红线有冲突 | **先不做**：交接终端本来就是用户亲自在用，需要 agent 读看板时可以收回到工作台再继续。用户要带上时，按「令牌只放在数据目录的配置文件里」的方式做 |
 | 测试偶尔留下临时目录 | 删除时 Codex 进程还没退干净（文件被占用），删除已经带重试（最多约 10 秒）；和第一条同一个根源 | **不改**：留下的是 `%TEMP%` 下的 `amo-studio-test-*`、`amo-studio-e2e-*`，可以直接删（当时 /loop 每轮结束清理它们） |

@@ -126,7 +126,16 @@ export class ClaudeSubagents {
     const session = this.core.store.getSession(child);
     if (!session) return;
     this.fillFromLog(session);
-    setTimeout(() => { if (session.parentId && isCurrentLive(this.core, session.parentId, live)) this.fillFromLog(session); }, 2000).unref?.();
+    setTimeout(() => {
+      // This best-effort refresh can outlive Host shutdown or deletion of the child. Never let it escape the timer.
+      try {
+        if (!this.core.store.db.isOpen) return;
+        const current = this.core.store.getSession(child);
+        if (current?.parentId && isCurrentLive(this.core, current.parentId, live)) this.fillFromLog(current);
+      } catch (err) {
+        this.core.log(`could not refresh subagent ${child} usage from log: ${err instanceof Error ? (err.stack ?? err.message) : String(err)}`);
+      }
+    }, 2000).unref?.();
   }
 
   /**
