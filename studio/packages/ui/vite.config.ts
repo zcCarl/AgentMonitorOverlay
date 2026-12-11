@@ -2,8 +2,11 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { legacyLayer } from "./legacyLayer.ts";
+import { buildIdentity } from "../../scripts/build-identity.mjs";
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  // HMR keeps changing modules after configuration was read; only a production build has a fixed identity.
+  define: { __AMO_UI_BUILD__: command === "build" ? JSON.stringify(buildIdentity()) : "null" },
   // Tailwind v4 for the Orca-styled interface (2026-12-08, plans/orca-ui.md); its stylesheet is src/orca/styles/orca.css.
   plugins: [react(), tailwindcss()],
   css: { postcss: { plugins: [legacyLayer] } },
@@ -15,4 +18,4 @@ export default defineConfig({
   build: { outDir: "dist", emptyOutDir: true, rolldownOptions: { input: { main: "index.html", notes: "notes.html", reviewer: "reviewer.html", platform: "platform.html", tower: "tower.html" } } },
   // The highlight worker loads grammars on demand: ES module workers keep those imports split.
   worker: { format: "es" },
-});
+}));

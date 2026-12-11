@@ -966,6 +966,8 @@ export interface TodoItem {
 
 /** A progress note or handoff summary on a task. `sessionId` null: written by the person. */
 export interface TaskNote {
+  /** Frozen on a handoff so retrying its notification cannot change stuck/complete semantics. */
+  handoffStuck?: boolean;
   id: Id;
   /** null: written by a session without a task (a 小队's, R3-25); it is found by its session. */
   taskId: Id | null;
@@ -1016,7 +1018,21 @@ export type MailRecipient = { kind: "session"; sessionId: Id } | { kind: "task";
  * A message for another session or task. It never enters a conversation by itself: the person forwards it (or
  * dismisses it), or the recipient's agent reads it with `mailbox_read` on its next turn.
  */
+/** Transport receipt, not evidence that a model or person has read the text. */
+export interface MessageDelivery {
+  state: "stored" | "queued" | "delivered" | "failed" | "unknown" | "not-requested";
+  sessionId?: Id;
+  itemId?: Id;
+  waiting?: number;
+  reason?: string;
+}
+
 export interface MailMessage {
+  delivery?: MessageDelivery;
+  /** Task/topic mail is consumed once globally. Absent on old records or a person's manual mark. */
+  readBySessionId?: Id;
+  /** Original report attribution when mail is also the durable outbox of a handoff. */
+  origin?: MessageOrigin;
   id: Id;
   /** null: from the person (e.g. the answer to a decision request). */
   fromSessionId: Id | null;

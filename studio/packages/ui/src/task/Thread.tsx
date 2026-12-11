@@ -6,6 +6,7 @@ import { ArrowUp as OrcaSend, Plus as OrcaAttach, Square as OrcaStop } from "luc
 import type { Annotation, ApprovalDecision, DecisionRequest, ModelProfile, Session, SessionItem, SessionPreset, SlashCommand, SubsessionNote, SubsessionSetup, Task, Workspace } from "@amo-studio/protocol";
 import { call, copyText, HostApiError, type HostLink } from "../host/client.js";
 import { PendingHandoffBar } from "./PendingHandoffBar.js";
+import { handoffSendHold } from "../chat/modelHandoff.js";
 import { SessionOptionsBar } from "../chat/SessionOptionsBar.js";
 import { readSelection, type SelectionAnchor } from "../lib/selection.js";
 import { ReplyNav } from "./ReplyNav.js";
@@ -485,18 +486,19 @@ export function Thread({ link, presets, session, firstMessage, profile, profiles
   useMarkSessionSeen(focusedPane ? session : null);
   const waitsForTurn = session?.runtime === "dsh" || (forkRuntime ?? session?.runtime) === "antigravity";
   const queues = session?.runtime === "claude" || waitsForTurn;
+  const handoffHold = isRevising ? "" : handoffSendHold(session);
   const placeholder = remoteSub
     ? "子 agent 不能单独接收消息，请在父会话里继续。"
     : blocked
       ? `${blocked}${readOnly ? "" : "（可以先写好）"}`
-      : composerPlaceholder({ readOnly, claudeSub, isRevising, planReview: !!planReview, planWindow: !!openPlan, generating, queues, waitsForTurn });
+      : handoffHold ? "可先写好交接消息，本轮结束后再发送" : composerPlaceholder({ readOnly, claudeSub, isRevising, planReview: !!planReview, planWindow: !!openPlan, generating, queues, waitsForTurn });
   const stats = useMemo(() => sessionStats(items), [items]);
   const slash = useSlashCommands({ link, session, text: draft, setText: setDraft, onRun: (command, args) => void runCommand(command, args),
     preload: nativeAntigravityMedia && focusedPane && !readOnly && !isRemote && stats.turns > 0 });
   const canCompact = session?.runtime !== "dsh" && (!nativeAntigravityMedia || slash.commands.some((command) => command.name === "compact" && command.group === "runtime"));
-  const sendLabel = generating ? (queues ? "排队" : "插话") : "发送";
+  const sendLabel = handoffHold ? "等待本轮结束" : generating ? (queues ? "排队" : "插话") : "发送";
   // 立即发送 (2026-11-02): Claude and Codex (a remote copy's computer says what it can); DSH waits for the turn's end.
-  const sendsNow = generating && !readOnly && !planReview && !isRevising;
+  const sendsNow = generating && !readOnly && !planReview && !isRevising && !handoffHold;
   // 问题 #16 (2026-11-03): 停止 and 立即发送 ask the model to stop, and it can take a few seconds to (a command or a reply
   // in flight); until the turn ends the composer and the waiting message say so, so it does not read as failed.
   const turnId = items.findLast((item) => item.type === "turn" && item.sessionId === session?.id)?.id;
@@ -521,7 +523,7 @@ export function Thread({ link, presets, session, firstMessage, profile, profiles
   // Images must finish uploading (or be removed when they failed) before the message can go.
   const attachHold = attach.uploading ? "附件上传中…" : attach.failed ? "有附件上传失败，移除后再发送" : "";
   const referring = !isRevising && (annotationRefs?.list.length ?? 0) > 0;
-  const canSend = !readOnly && !blocked && !attachHold && (!!draft.trim() || (!attach.empty && !isRevising) || referring);
+  const canSend = !readOnly && !blocked && !attachHold && !handoffHold && (!!draft.trim() || (!attach.empty && !isRevising) || referring);
 
   /** "要修改": text already typed goes at once; otherwise the composer collects it. */
   async function revise(feedback: string): Promise<boolean> {
@@ -958,7 +960,7 @@ export function Thread({ link, presets, session, firstMessage, profile, profiles
                 className="composer-hint [.wb-tab-panel_.chat-bar_>_&]:[order:4] [.wb-tab-panel_.chat-bar_>_&]:flex-1 [.wb-tab-panel_.chat-bar_>_&]:min-w-0 [.wb-tab-panel_.chat-bar_>_&]:[padding:0_6px] @max-[380px]/pane:[.wb-tab-panel_.chat-bar_>_&]:hidden min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-[12px] [color:var(--chat-dim)]"
                 {...(blocked ? { "data-testid": "remote-blocked" } : {})}
                 {...(sending && sending === session?.id && !blocked && !attachHold ? { title: `Host 还没回应这条消息；${SEND_GIVE_UP_MS / 1000} 秒内还没有，文字会放回输入框` } : halting && !blocked && !attachHold ? { title: "模型手上的命令或回复收住可能要几秒，这一轮结束前会一直显示" } : {})}
-              >{blocked || attachHold || (sending && sending === session?.id ? "正在发送…" : "") || (halting === "stop" ? "正在停止…" : halting === "now" ? "正在打断，停下后马上发出…" : "") || (generating && !readOnly && !planReview ? (waitsForTurn ? "本轮结束后发出 · Ctrl+Enter 立即发送" : `${sendsNow ? "" : "生成中："}${queues ? "工具调用后或本轮结束后读到" : "发送会插入到当前回合"}${sendsNow ? " · Ctrl+Enter 立即发送" : ""}`) : "")}</span>
+              >{blocked || attachHold || handoffHold || (sending && sending === session?.id ? "正在发送…" : "") || (halting === "stop" ? "正在停止…" : halting === "now" ? "正在打断，停下后马上发出…" : "") || (generating && !readOnly && !planReview ? (waitsForTurn ? "本轮结束后发出 · Ctrl+Enter 立即发送" : `${sendsNow ? "" : "生成中："}${queues ? "工具调用后或本轮结束后读到" : "发送会插入到当前回合"}${sendsNow ? " · Ctrl+Enter 立即发送" : ""}`) : "")}</span>
               <span className="spacer [.wb-tab-panel_.thread-head.docked_&]:flex-1 [.wb-tab-panel_.thread-head.docked_&]:min-w-1 [.wb-tab-panel_.chat-bar_>_&]:[order:5] [.wb-tab-panel_.chat-bar_>_&]:[flex:0_0_0] [.plan-win-bar_&]:flex-1 [.plan-win-actions_&]:flex-1 flex-1 [.description-dialog-actions_&]:flex-1 [.fork-actions_&]:flex-1 [.duty-dialog_&]:flex-1 [.stats-top_&]:flex-1 [.stats-card-head_&]:flex-1 [.gr-head_>_&]:min-w-0 [.file-picker-foot_&]:flex-1 [.folder-picker-foot_&]:flex-1 [.mk-head_&]:flex-1 [.mk-actions_&]:flex-1 [.mk-group-head_&]:flex-1 [.plan-actions_&]:flex-1" />
               {workbenchFocus !== null && <WorkbenchDictation key={sessionId} disabled={!focusedPane || readOnly}
                 onText={(text) => setDraft((current) => current && !/\s$/.test(current) ? current + " " + text : current + text)} />}

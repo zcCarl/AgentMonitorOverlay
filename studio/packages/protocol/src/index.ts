@@ -1,4 +1,5 @@
 export * from "./entities.js";
+export * from "./build-info.js";
 export * from "./session-tree.js";
 export * from "./examples.js";
 export * from "./api.js";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ModelProfile, ProfileChoices, Session } from "@amo-studio/protocol";
-import { canSelectHandoff, handoffOptions, turnModelLabel } from "./modelHandoff.js";
+import { canSelectHandoff, handoffOptions, turnModelLabel, handoffSendHold } from "./modelHandoff.js";
 import type { TurnItem } from "./turns.js";
 
 const profiles: ModelProfile[] = [{ id: "old", label: "旧渠道", runtime: "codex", provider: null, model: "changed-default" }];
@@ -9,6 +9,12 @@ const session = { runtime: "codex", kind: "main", writer: "workbench", status: "
 const turn = { type: "turn", model: "old-model", profileId: "old", effort: "high" } as TurnItem;
 
 describe("model handoff", () => {
+  it("holds only a pending handoff during a live turn and releases it when the turn ends", () => {
+    const pending = { ...session, pendingHandoff: { profileId: "new" } } as Session;
+    expect(handoffSendHold(pending)).toContain("本轮结束");
+    expect(handoffSendHold({ ...pending, status: "idle" })).toBe("");
+    expect(handoffSendHold(session)).toBe("");
+  });
   it("normalizes unsupported effort, fast and permissions to target choices", () => {
     expect(handoffOptions(choices, "new-model", { effort: "max", permission: "full", fast: true })).toEqual({ model: "new-model", effort: "low", permission: "read-only", fast: false });
     expect(handoffOptions(choices, "new-model", { effort: "high", permission: "read-only", fast: false }).effort).toBe("high");

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { MaintenanceCli, MaintenanceInfo } from "@amo-studio/protocol";
 import { call, HostApiError, type HostLink } from "../host/client.js";
 import { CrashDumpsSection } from "./CrashDumpsSection.js";
+import { BuildIdentitySection } from "./BuildIdentitySection.js";
 
 // 设置 → 维护 (2026-10-20): whether this Studio runs from its git checkout, and a terminal in that repo running the
 // person's own Claude Code, to work on Studio itself (2026-10-21: as they would open it themselves, no model of Studio's).
@@ -40,6 +41,7 @@ export function MaintenancePage({ link }: { link: HostLink }) {
   const source = info?.source ?? null;
   return (
     <>
+      <BuildIdentitySection link={link} />
       <section className="settings-section flex flex-col gap-2 pt-3 [border-top:1px_solid_var(--border)] [.settings-page_>_&:first-child]:[border-top:none] [.settings-page_>_&:first-child]:pt-0 [.models-detail_>_&:first-of-type]:[border-top:none] [.models-detail_>_&:first-of-type]:pt-0 [.channel-page_>_&:first-child]:[border-top:none] [.channel-page_>_&:first-child]:pt-0 [&_>_.chips]:justify-start" aria-label="运行方式">
         <span className="settings-heading [font-family:var(--font-display)] font-bold">运行方式</span>
         {!info ? (

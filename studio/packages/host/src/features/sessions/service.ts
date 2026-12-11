@@ -707,7 +707,7 @@ export class SessionsFeature extends SessionPeerModels {
   personSince(s: Session): string { return this.inbox.personSince(s); }
   checkReport(s: Session): void { this.inbox.checkReport(s); }
   reportWhen(sessionId: Id): ReportWhen { return reportWhenFor(this.store, sessionId); }
-  reportHandoff(sessionId: Id, summary: string, stuck: boolean, ref?:string): boolean { return this.inbox.reportHandoff(sessionId, summary, stuck, ref); }
+  reportHandoff(sessionId: Id, summary: string, stuck: boolean, ref?:string): Promise<boolean> { return this.inbox.reportHandoff(sessionId, summary, stuck, ref); }
 }
 
 /**

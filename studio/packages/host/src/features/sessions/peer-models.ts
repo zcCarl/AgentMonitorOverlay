@@ -1,4 +1,4 @@
-import { resolve } from "node:path";
+import { isAbsolute, resolve } from "node:path";
 import { LATEST_ITEMS, REPORT_WHEN, type ReportWhen, sessionLatest, type SessionLatest, experimentalEnabled, inTurn, isCommon, type ModelOption, type SubsessionNote, type SubsessionSetup, type Workspace, asyncAnswerText, composeAnnotationRefs, composeRoleUpdate, formContent, type Attachment, type SessionOptions, type ProfileChoices, type ApprovalDecision, type ForkRequest, type ForkTurn, type Id, type Session, type SessionItem } from "@amo-studio/protocol";
 import type { SendMode, SendOptions } from "../../runtime/runtime.js";
 import { notPurging } from "../../core/purging.js";
@@ -176,8 +176,13 @@ export class SessionPeerModels extends SessionTerminals {
     const want = ref.trim();
     const norm = (p: string) => resolve(p).replace(/[\\/]+$/, "").toLowerCase();
     const live = this.store.listWorkspaces().filter((w) => !w.archivedAt);
-    const found = live.find((w) => w.id === want) ?? live.find((w) => w.name.toLowerCase() === want.toLowerCase()) ?? live.find((w) => norm(w.path) === norm(want));
-    if (!found) throw new HostError("bad_request", `project ${want} not found; choose one of: ${live.filter((w) => !isCommon(w)).map((w) => w.name).join(", ")}`);
+    const byId = live.find(w => w.id === want);
+    const byPath = live.find(w => norm(w.path) === norm(want));
+    const explicitPath = isAbsolute(want) || /[\\/]/.test(want);
+    const names = live.filter(w => w.name.toLowerCase() === want.toLowerCase());
+    if (!byId && !(explicitPath && byPath) && names.length > 1) throw new HostError("bad_request", `项目名「${want}」不唯一，请用项目 id 或完整目录：${names.map(w => `${w.id} (${w.path})`).join("、")}`);
+    const found = byId ?? (explicitPath ? byPath : undefined) ?? names[0] ?? byPath;
+    if (!found) throw new HostError("bad_request", `未登记项目「${want}」(project not found)。请用已登记项目 id/目录；已获登记授权时可调用 project_add 走现有批准流程。登记不是目录写锁。已有项目：${live.filter((w) => !isCommon(w)).map((w) => w.name).join(", ")}`);
     return found;
   }
 

@@ -8,14 +8,14 @@
 
 | 项目 | 内容 |
 |---|---|
-| 开发目录 | `G:\PROJECT\AgentMonitorOverlay\studio`（桌面快捷方式「AMO Source」指这里的 `start-studio.cmd`） |
+| 开发目录 | 当前主目录 `D:\Work\AMO\AgentMonitorOverlay\studio`；任务在各自登记的独立 worktree 实施。旧 G 盘路径是历史环境，不再作为本机指引 |
 | 分支 | `master` 是主线；旧版 AMO 在标签 `amo-legacy-final` |
-| 常设 worktree | 都是 master 的 detached worktree：值守目录 `G:\PROJECT\AgentMonitorOverlay-duty`（值守修问题、`release land`）、打包目录 `G:\PROJECT\AgentMonitorOverlay-release`（自动打包跑 `release auto --if-due`）。别的 worktree 是各任务自己的（`git worktree list` 看） |
-| 用户在用的 Studio | 平台装的版本（`D:\TOOLS\AMO Platform\apps\studio\<版本>`），不是这个开发目录：在这里改代码、build 都不影响它；提交进 master 且写了「下一版」的会被自动打包发到测试通道，用户自己选装 |
-| 开发版 | `npm start`（先 build 再开窗口），数据在 `studio\.data`。Host 常驻在 47900 端口；改了 Host 代码要先 `npm run host:stop` 再 `npm start` |
-| 帮用户重启开发版 | **先问用户，而且只在没有会话运行时做**。`npm run build` → `npm run host:stop` → 结束 `electron.exe packages/app` 主进程（命令行不含 `--type=`）→ 备份 `.data\studio.db*` 到 `.data\backup-before-<名字>-<日期>` → 在 PowerShell 里先删掉匹配 `^(CLAUDE|ANTHROPIC_|AMO_STUDIO_|NO_COLOR$|FORCE_COLOR$|COLOR$|TERM$)` 的环境变量（Claude Code 工具 shell 带的，Studio 会传给维护终端）→ `Start-Process node_modules\electron\dist\electron.exe packages/app`（工作目录 `studio`）→ 用 `.data/host-token` 在 node 脚本里查 `GET /api/state` 核对任务和会话数（不打印令牌）。只改界面时让用户按 Ctrl+R 即可 |
+| Worktree 与占用 | 以 `git worktree list` 和 `_amo/sessions.json` 的生成时间、会话启动目录为线索，向实际使用者协调。项目登记/运行计数/git status 干净均不代表写锁或无人并行写入 |
+| 用户在用的 Studio | 2026-12-11 A1 取证为 D 盘主目录开发版，Host 和 UI 从该目录 dist 加载，并非平台安装版。每次操作前重新核对健康接口、shell/host 元数据与实际静态资源；不以包号或 dev 推断当前提交。工作台 `AMO维护/A1-运行与故障分析.md` 是当时证据 |
+| 开发版 | `npm start` 先构建再开窗口；具体数据目录与端口以当前 Host 元数据为准。在主目录原地 build 会改正在服务的资源，必须协调；Host 代码构建不等于运行实例已加载 |
+| 帮用户启用构建 | **先准备独立构建、验证、备份与回退办法，再由用户确认维护窗口，且确认无运行会话/待处理操作**。停止外壳与 Host 后做一致备份，再启用配套构建并启动同一数据目录。`host:stop` 会强停进程，不是热重载；运行时不能直接拷贝 studio.db 冒充一致备份。纯 UI 在核对构建已由正确目录服务后可让用户刷新；Host 改动必须受控重启。设置 → 维护与 `/api/health` 的构建身份用于核对，旧版无身份时明确未知 |
 | 验证 | `npm run verify`（typecheck + vitest + build）；`npm run e2e`（Playwright project：`studio`、`notes`、`reviewer`、`relay`、`platform`）。都用 BelowNormal 优先级、`--maxWorkers=6` |
-| 发布 | 都走 `npm run release`（用法在 `scripts/release.mjs` 开头，节奏见 `plans/release.md`）。自动打包每 60 秒跑 `release auto --if-due`，只发「下一版」里有条目的工具。各工具现在的版本：`npm run release -- status` |
+| 发布 | 手工入口走 `npm run release`（用法在 `scripts/release.mjs`，设计见 `plans/release.md`）。2026-12-11 未证实当前自动打包车道已配置，旧 G 盘车道也不存在，不能承诺提交后自动发包；启用定时发布需单独授权。问题页工具若提示平台登录，由用户核对 AMO 平台登录状态，不能据此断言团队服务器故障 |
 | AMO 中转 | 服务在 Mac mini `http://172.16.8.85:47120/`（SSH 别名 `mac`）。部署：`npm run release -- relay-service`（会重启中转几秒，先问用户）；底层命令和服务器上的位置见 `packages/relay/README.md` |
 
 ## 规则补充（`AGENTS.md` 之外的细节）

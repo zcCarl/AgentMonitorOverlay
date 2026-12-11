@@ -1,6 +1,7 @@
 import type { Id, SessionRuntime, TokenStats, TokenStatsDay, TokenStatsModel, TokenStatsRange } from "@amo-studio/protocol";
 import { Feature } from "../../core/feature.js";
 import { HostError } from "../../core/shared.js";
+import { GovernanceReader } from "./governance-reader.js";
 
 /** YYYY-MM-DD of a time in the Host's time zone (the person's: Studio runs on their machine). */
 export function localDate(at: string): string | null {
@@ -41,6 +42,9 @@ interface FrozenTurn extends TurnMeta {
  * snapshot existed are grouped as 未知 instead of being guessed from whatever profile the session is on today.
  */
 export class StatsFeature extends Feature {
+  private usageReader?: GovernanceReader;
+  governance() { return (this.usageReader ??= new GovernanceReader(this.store)).rows(); }
+  async close(): Promise<void> { await this.usageReader?.close(); }
   tokens(): TokenStats {
     const started = performance.now();
     const days = new Map<string, TokenStatsDay>();

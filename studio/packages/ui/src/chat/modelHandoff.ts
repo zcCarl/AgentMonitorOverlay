@@ -1,9 +1,14 @@
 import type { ModelProfile, ProfileChoices, Session, SessionOptions } from "@amo-studio/protocol";
+import { inTurn } from "@amo-studio/protocol";
 import { effortLabel } from "../lib/choices.js";
 import type { TurnItem } from "./turns.js";
 
 export function canSelectHandoff(session: Session, readOnly: boolean): boolean {
   return !readOnly && session.runtime !== "remote" && session.kind !== "sub" && session.writer === "workbench" && !session.archivedAt;
+}
+
+export function handoffSendHold(session: Session | null | undefined): string {
+  return session?.pendingHandoff && inTurn(session.status) ? "已选择下一条消息交接；请等本轮结束后主动发送。草稿会保留，也可取消交接继续使用当前模型。" : "";
 }
 
 /** Keep compatible choices; a different runtime must not inherit unsupported permissions or speed. */

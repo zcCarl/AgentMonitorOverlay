@@ -52,7 +52,10 @@ export function deskTools({ service, caller, starting }: ToolContext): AmoTool[]
       },
       readOnly: false,
       autoApprove: true,
-      run: (args) => writeAsync(caller, (c) => service.desk.startSession(c.sessionId, args)),
+      run: (args) => writeAsync(caller, async (c) => {
+        const session = await service.desk.startSession(c.sessionId, args);
+        return { ...session, workingDirectory: { path: service.store.getWorkspace(session.workspaceId)?.path ?? null, source: "session.workspaceId", note: "启动配置目录，不代表独占、文件写锁或运行期间未 cd；写入前仍需协调实际使用者。" } };
+      }),
     },
     {
       name: "desk_message",

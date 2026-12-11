@@ -37,6 +37,7 @@ export function deskSnapshot(input: DeskSnapshotInput, at = new Date()): Record<
   return {
     "projects.json": {
       generatedAt,
+      runningMeaning: "会话状态计数，不是目录写锁；未覆盖后台命令、专题会话和子 agent。登记不代表独占或写入授权。",
       projects: projects.map((w) => ({
         id: w.id,
         name: isCommon(w) ? "公共" : w.name,
@@ -67,6 +68,7 @@ export function deskSnapshot(input: DeskSnapshotInput, at = new Date()): Record<
     },
     "sessions.json": {
       generatedAt,
+      directoryMeaning: "configuredCwd 来自会话工作项目，不是任务归属项目；未探测进程内 cd、读写模式、junction 或文件占用。请协调实际写入者。",
       sessions: live.map((s) => ({
         id: s.id,
         title: s.title,
@@ -74,6 +76,9 @@ export function deskSnapshot(input: DeskSnapshotInput, at = new Date()): Record<
         task: (s.taskId && taskOf.get(s.taskId)?.title) || null,
         ...(s.squadId ? { squadId: s.squadId } : {}),
         project: projectName(s.workspaceId),
+        workspaceId: s.workspaceId,
+        configuredCwd: input.workspaces.find(w => w.id === s.workspaceId)?.path ?? null,
+        taskWorkspaceId: s.taskId ? taskOf.get(s.taskId)?.workspaceId ?? null : null,
         model: model(s),
         status: s.status,
         running: RUNNING.has(s.status),

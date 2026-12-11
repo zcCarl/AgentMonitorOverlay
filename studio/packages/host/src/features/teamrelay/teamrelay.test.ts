@@ -70,7 +70,7 @@ async function setup(signedIn = true) {
   const inboxPut = service.sessions.inbox.put.bind(service.sessions.inbox);
   service.sessions.inbox.put = async (sessionId: string, text: string) => {
     told.push({ sessionId, text });
-    return { delivered: true, waiting: 0 };
+    return { state: "delivered", delivered: true, waiting: 0 };
   };
   const realInbox = () => (service.sessions.inbox.put = inboxPut);
   const events: HostEvent[] = [];

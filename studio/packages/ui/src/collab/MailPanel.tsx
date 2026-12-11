@@ -31,8 +31,7 @@ interface MailPanelProps {
 }
 
 /**
- * Messages agents left for this task or its sessions. Nothing enters a conversation until the person forwards it
- * ("转进对话"); "忽略" files it away.
+ * Mail not yet forwarded (including failed automatic squad reports). Forwarding is transport, not a read receipt.
  */
 export function MailPanel({ mail, sessions, tasks, current, busy, onForward, onDismiss }: MailPanelProps) {
   const open = mail.filter((m) => m.state === "unread" || m.state === "read");
@@ -59,12 +58,14 @@ export function MailPanel({ mail, sessions, tasks, current, busy, onForward, onD
               来自 {from(m)} → {m.to.kind === "session" ? sessionTitle(m.to.sessionId) : "本任务"}
             </span>
             <span className="mail-text text-[13px] whitespace-pre-wrap [word-break:break-word]">{m.text}</span>
+            {m.delivery?.reason && <p role="status" className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{m.delivery.state === "unknown" ? "投递结果待核对：" : "通知未送达："}{m.delivery.reason}</p>}
+            {m.state === "read" && <p className="text-xs text-muted-foreground">{m.readBySessionId ? `已由会话「${sessionTitle(m.readBySessionId)}」读取` : "已读（历史记录或手动标记，读者未知）"}{m.to.kind !== "session" ? "；这是共享消费，不代表其他会话已读。" : ""}</p>}
             <div className="mail-actions flex items-center gap-2.5">
               <button
                 type="button"
                 className="btn-ghost small"
-                disabled={busy || !target}
-                title={target ? "作为一条消息发进会话" : "先选中这个任务里的一个会话"}
+                disabled={busy || !target || m.delivery?.state === "unknown"}
+                title={m.delivery?.state === "unknown" ? "请先核对接收会话中的原消息，不能自动重发未知结果" : target ? "作为一条消息发进会话" : "先选中这个任务里的一个会话"}
                 onClick={() => target && onForward(m, target)}
               >
                 转进{m.to.kind === "session" ? "对话" : "当前会话"}

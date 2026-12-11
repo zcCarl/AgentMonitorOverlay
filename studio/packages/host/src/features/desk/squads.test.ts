@@ -308,7 +308,7 @@ describe("小队", () => {
     expect(userTexts(lead.id).length).toBe(before);
 
     // The handoff does.
-    const woke = service.sessions.reportHandoff(member.id, "列表筛选改好了，单测过了", false);
+    const woke = await service.sessions.reportHandoff(member.id, "列表筛选改好了，单测过了", false);
     service.desk.noteHandoff(member.id, "列表筛选改好了，单测过了", false, woke);
     expect(woke).toBe(true);
     await until(() => userTexts(lead.id).some((t) => t.includes("交接了") && t.includes("列表筛选改好了")));
@@ -320,7 +320,7 @@ describe("小队", () => {
     expect(roleCard(service, auto.id)).not.toContain("每一轮做完");
     const each = await service.desk.startSession(lead.id, { taskId: work.id, text: "盯着 CI", mode: "auto", report: "each" });
     expect(service.sessions.reportWhen(each.id)).toBe("each");
-    expect(service.sessions.reportHandoff(each.id, "做完了", false)).toBe(false);
+    expect(await service.sessions.reportHandoff(each.id, "做完了", false)).toBe(false);
     // 手动: the person's session, telling the 领队 at a handoff.
     const manual = await service.desk.startSession(lead.id, { taskId: work.id, text: "和人一起定方案", mode: "manual" });
     expect(manual.reportTo).toBe(lead.id);
@@ -601,7 +601,7 @@ describe("小队 第二批", () => {
     expect(userTexts(member.id)[0]).toContain(`你在项目「alpha-duty」的文件夹 ${duty.path} 里工作`);
     expect(squadCard(store, member.id)).toContain("这件事：R9-1 · 列表筛选");
     await idle(member.id);
-    await expect(service.desk.startSession(lead.id, { taskId: work.id, workspace: "没有这个项目", text: "x" })).rejects.toThrow(/project 没有这个项目 not found/);
+    await expect(service.desk.startSession(lead.id, { taskId: work.id, workspace: "没有这个项目", text: "x" })).rejects.toThrow(/未登记项目.*project_add/);
   }, 30_000);
 
   it("a 队员 that is its task's 主控 by the routing gets one line for it, not the 任务主控's card (R3-16)", async () => {
@@ -669,10 +669,10 @@ describe("小队 第二批", () => {
     await until(() => reportLines(folder, squad.id).some((l) => l.type === "person"));
     expect(reportLines(folder, squad.id).filter((l) => l.type === "person")).toMatchObject([{ session: { id: member.id, role: "队员" }, text: "直接改成按时间排，\n不用等领队" }]);
     await idle(member.id);
-    service.sessions.reportHandoff(member.id, "改好了", false);
+    await service.sessions.reportHandoff(member.id, "改好了", false);
     await until(() => userTexts(lead.id).some((t) => t.includes("交接了") && t.includes("这段时间人直接对它说过的话（1 条）") && t.includes("直接改成按时间排， / 不用等领队")));
     // Told once: the next wake does not repeat it.
-    service.sessions.reportHandoff(member.id, "又改了一点", false);
+    await service.sessions.reportHandoff(member.id, "又改了一点", false);
     await until(() => userTexts(lead.id).some((t) => t.includes("又改了一点")));
     expect(userTexts(lead.id).find((t) => t.includes("又改了一点"))).not.toContain("人直接对它说过的话");
     await idle(lead.id);
@@ -689,10 +689,10 @@ describe("小队 第二批", () => {
     await idle(member.id);
     await service.sessions.sendMessage(member.id, "先修 main.ts:613，再跑一次全量");
     await idle(member.id);
-    expect(service.sessions.reportHandoff(member.id, "看完了", false)).toBe(true);
+    expect(await service.sessions.reportHandoff(member.id, "看完了", false)).toBe(true);
     await until(() => userTexts(lead.id).some((text) => text.includes("先修 main.ts:613")));
     await idle(lead.id);
-    expect(service.sessions.reportHandoff(member.id, "再看一轮", false)).toBe(true);
+    expect(await service.sessions.reportHandoff(member.id, "再看一轮", false)).toBe(true);
     await until(() => userTexts(lead.id).some((text) => text.includes("再看一轮")));
     expect(userTexts(lead.id).filter((text) => text.includes("先修 main.ts:613"))).toHaveLength(1);
   }, 30_000);
@@ -709,7 +709,7 @@ describe("小队 第二批", () => {
     expect(readMembers(store)[own.id]).toBeDefined();
     await service.sessions.sendMessage(own.id, "可以提交了");
     await idle(own.id);
-    service.sessions.reportHandoff(own.id, "提交了", false);
+    await service.sessions.reportHandoff(own.id, "提交了", false);
     await until(() => userTexts(lead.id).some((t) => t.includes("提交了")));
     const told = userTexts(lead.id).find((t) => t.includes("交接了"))!;
     expect(told).toContain("这段时间人直接对它说过的话（1 条）");

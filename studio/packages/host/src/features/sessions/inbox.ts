@@ -14,6 +14,8 @@ const PERSON_LINE_MAX = 600;
 const REPORT_MAX = 4000;
 import { HostError, isRemoteCopy } from "../../core/shared.js";
 import { assertDelegationAccepted, delegationStatus } from "./delegation-delivery.js";
+import { notificationReceipt } from "./notification.js";
+import type { MessageDelivery } from "@amo-studio/protocol";
 
 // 会话收件箱 (2026-11-04, plans/done/message-delivery.md): messages from agents and from Studio itself — a 中转 reply, 值守
 // going on in a session, 传话 (task_message), a forwarded mail, session_send, session_start's report — go into the
@@ -101,15 +103,31 @@ export class SessionInbox extends Feature<"collab"> {
     return this.store.findItems(s.id, "user").filter((u) => u.createdAt <= last.createdAt).at(-1)?.seq ?? 0;
   }
 
-  reportHandoff(sessionId: Id, summary: string, stuck: boolean, ref?:string): boolean {
+  async reportHandoff(sessionId: Id, summary: string, stuck: boolean, ref?:string): Promise<boolean> {
+    const receipt = await this.notifyHandoff(sessionId, summary, stuck, ref);
+    return receipt.state === "delivered";
+  }
+
+  async notifyHandoff(sessionId: Id, summary: string, stuck: boolean, ref?:string): Promise<MessageDelivery> {
     requestStageCompact(this.store,sessionId,ref??summary.slice(0,100));
     this.sessions.scheduleCompact(sessionId);
     const s = this.store.getSession(sessionId);
-    if (!s?.reportTo || s.archivedAt || isRemoteCopy(s) || (!stuck && reportWhenFor(this.store, s.id) !== "handoff")) return false;
+    if (!s?.reportTo || s.archivedAt || isRemoteCopy(s) || (!stuck && reportWhenFor(this.store, s.id) !== "handoff")) return { state: "not-requested", reason: "当前会话未配置交接通知接收方或使用逐轮汇报" };
     if(ref&&governanceEnabled(this.store))summary=reportPreview(summary,undefined,ref).text;
-    const text = `【你开的会话「${s.title || "未命名会话"}」（${s.id}）${stuck ? "卡住了" : "交接了"}】\n${summary}${memberOfLead(this.store, s.id, s.reportTo) ? this.personSince(s) : ""}`;
-    this.put(s.reportTo, text, { kind: "report", from: s.title || "未命名会话", sessionId: s.id, state: stuck ? "failed" : "done" }).catch(() => undefined);
-    return true;
+    const mailId = ref ? `mail-handoff-${ref}` : newId("mail");
+    const itemId = `i-delegation-mail-${mailId}`;
+    try {
+      this.store.transaction(() => {
+        if (this.store.getMail(mailId)) return;
+        const text = `【你开的会话「${s.title || "未命名会话"}」（${s.id}）${stuck ? "卡住了" : "交接了"}】\n${summary}${memberOfLead(this.store, s.id, s.reportTo!) ? this.personSince(s) : ""}`;
+        this.f.collab.sendMail(s.id, { kind: "session", sessionId: s.reportTo }, text, { id: mailId, origin: { kind: "report", from: s.title || "未命名会话", sessionId: s.id, state: stuck ? "failed" : "done" } });
+      });
+      const sent = await this.f.collab.forwardMail(mailId);
+      return sent.delivery!;
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : String(err);
+      return { state: reason.includes("delivery_unknown") ? "unknown" : "failed", sessionId: s.reportTo, ...(itemId ? { itemId } : {}), reason };
+    }
   }
 
   checkReport(s: Session): void {
@@ -226,14 +244,14 @@ export class SessionInbox extends Feature<"collab"> {
    * when it is. `delivered`: it went in now; `waiting`: how many of the session's are still held. `origin` (2026-11-15,
    * plans/collab-framework.md): who it is from, kept on the row — the conversation shows it as theirs, not the person's.
    */
-  async put(sessionId: Id, text: string, origin?: MessageOrigin, itemId?: Id): Promise<{ delivered: boolean; waiting: number }> {
+  async put(sessionId: Id, text: string, origin?: MessageOrigin, itemId?: Id): Promise<MessageDelivery & { delivered: boolean; waiting: number }> {
     const s = this.requireSession(sessionId);
     if (s.archivedAt || s.writer === "archived") throw new HostError("read_only", "这个会话已归档，不能再往里发消息");
     if (s.kind === "sub") throw new HostError("read_only", "子 agent 不能单独接收消息");
     if (!text.trim()) throw new HostError("bad_request", "text is required");
     if (isRemoteCopy(s)) {
       await this.sessions.sendMessage(sessionId, text);
-      return { delivered: true, waiting: 0 };
+      return { state: "delivered", sessionId, delivered: true, waiting: 0 };
     }
     if(itemId)await this.flushing.get(sessionId);
     const item = await this.sessions.lock.withLock(sessionId, async () => {
@@ -256,7 +274,13 @@ export class SessionInbox extends Feature<"collab"> {
     });
     await this.flush(sessionId);
     const now = this.store.getItem(item.id);
-    return { delivered: itemId?assertDelegationAccepted(now)==="delivered":governanceEnabled(this.store)?now?.type==="user"&&!now.delivery:!(now?.type==="user"&&now.delivery==="held"), waiting: this.held(sessionId).length };
+    if (itemId) assertDelegationAccepted(now);
+    return { ...this.receipt(sessionId, item.id), waiting: this.held(sessionId).length };
+  }
+
+  receipt(sessionId: Id, itemId: Id): MessageDelivery & { delivered: boolean } {
+    return notificationReceipt(this.requireSession(sessionId), this.store.getItem(itemId),
+      this.isPaused(sessionId) ? "用户已暂停，等待用户继续或主动发送" : this.typing.has(sessionId) ? "等待用户完成输入" : contextCompacting(this.store, sessionId) ? "等待上下文整理完成" : undefined);
   }
 
   /** 立即发送 on a held row: it goes now — into the running turn as the person's would, which then gives way to it. */
@@ -381,6 +405,10 @@ export class SessionInbox extends Feature<"collab"> {
         this.again.delete(sessionId);
         this.againWithTurn.delete(sessionId);
         break;
+      } finally {
+        // Runtime events can precede clearing the durable attempt marker. Publish the final receipt as well.
+        const latest = durable ? this.store.getItem(it.id) : undefined;
+        if (latest) this.publish({ type: "item.updated", item: latest });
       }
     }
     if (!this.held(sessionId).length) this.forget(sessionId);

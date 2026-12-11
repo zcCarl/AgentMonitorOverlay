@@ -474,15 +474,20 @@ export class SquadKeeper {
   }
 
   /** handoff_submit by a 小队's session (stuck or not), and whether its caller was woken. */
-  handoff(s: Session, summary: string, stuck: boolean, woke: boolean): void {
+  handoff(s: Session, summary: string, stuck: boolean, woke: boolean, delivery?: { receipt: import("@amo-studio/protocol").MessageDelivery; retry: boolean; noteId: string }): void {
     const at = new Date().toISOString();
+    if (delivery?.retry) {
+      const place = this.placeOf(s.id);
+      if (place) this.write(place.squad, { type: "handoff-notification", at, ...this.who(s, place), noteId: delivery.noteId, notification: delivery.receipt, woke });
+      return;
+    }
     const [turn] = this.store.findItems(s.id, "turn", {}, { newest: true, limit: 1 });
     this.store.setKv(SQUAD_HANDOFF_KEY + s.id, JSON.stringify({ at, stuck, turn: turn?.id ?? null, ...(stuck ? { text: cut(summary.trim(), 300) } : {}) } satisfies SquadHandoff));
     // Stuck is not handed over.
     if (!stuck) this.editMember(s.id, (m) => ({ ...m, items: itemsOf(m).map((x, i, all) => (i === all.length - 1 ? { ...x, handoffAt: at } : x)) }));
     const place = this.placeOf(s.id);
     if (!place) return;
-    this.write(place.squad, { type: stuck ? "stuck" : "handoff", at: new Date().toISOString(), ...this.who(s, place), text: summary, woke });
+    this.write(place.squad, { type: stuck ? "stuck" : "handoff", at: new Date().toISOString(), ...this.who(s, place), text: summary, woke, ...(delivery ? { noteId: delivery.noteId, notification: delivery.receipt } : {}) });
   }
 
   /** Something about the 小队 itself: started, ended, given or denied capabilities, its 领队 changed. */

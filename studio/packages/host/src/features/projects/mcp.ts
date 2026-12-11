@@ -41,7 +41,7 @@ export function projectsTools({ service, caller, model }: ToolContext): AmoTool[
       name: "project_context",
       title: "项目信息",
       description:
-        "Registered projects (name, path, the person's note on it, open tasks), the project groups (项目分组, in the left column's order) and the common folder where work without a project runs. With a project (id or name), that project, its group and its open tasks.",
+        "Registered projects (name, path, notes, open tasks), project groups and the common folder. Registration makes a folder selectable; it does not grant exclusive access, filesystem permissions or a write lock. Running counts describe sessions, not actual writers. With a project (id or name), returns that project and its tasks.",
       inputSchema: { workspace: z.string().optional() },
       readOnly: true,
       autoApprove: true,

@@ -144,7 +144,7 @@ describe("session_start (开会话)", () => {
     expect((await service.sessions.startPeer(caller.id, { text: "再看", workspace: `${beta.path}\\` })).workspaceId).toBe(beta.id);
     // Its own project: no note.
     expect(userTexts((await service.sessions.startPeer(caller.id, { text: "本项目", workspace: "alpha" })).id)[0]).not.toContain("里工作，和任务本身的项目不同");
-    await expect(service.sessions.startPeer(caller.id, { text: "x", workspace: "nope" })).rejects.toThrow(/project nope not found/);
+    await expect(service.sessions.startPeer(caller.id, { text: "x", workspace: "nope" })).rejects.toThrow(/未登记项目.*project_add/);
   });
 
   it("with report, the new session's first finished turn comes back into the caller's conversation", async () => {
@@ -358,7 +358,7 @@ describe("the session inbox", () => {
       rt.resend = resend;
       throw new Error("渠道的 Key 没了");
     };
-    expect(await service.sessions.sendPeer(caller.id, { sessionId: s.id, text: "阶段 2" })).toMatchObject({ delivered: true, waiting: 0 });
+    expect(await service.sessions.sendPeer(caller.id, { sessionId: s.id, text: "阶段 2" })).toMatchObject({ delivered: false, waiting: 0 });
     expect(deliveries(s.id)).toEqual([undefined, "unsent"]);
     expect(store.listItems(s.id).some((i) => i.type === "notice" && i.message.includes("渠道的 Key 没了"))).toBe(true);
     const row = store.listItems(s.id).filter((i) => i.type === "user")[1]!;

@@ -1,4 +1,5 @@
 import { createReadStream, existsSync, statSync } from "node:fs";
+import { runningBuild } from "../build-info.js";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { readFile } from "node:fs/promises";
@@ -78,7 +79,7 @@ export async function startHostServer(options: HostServerOptions): Promise<HostS
     // without the token, with how many sessions are at work (counted as the board's 进行中, sessionMoving), so the AMO
     // platform can ask before it updates Studio. A number only: no titles or other content. 2026-10-29: and the version
     // of the Studio that started it, so the platform can tell a Host older than the Studio it has installed.
-    route("GET /api/health", () => ({ ok: true, pid: process.pid, running: runningCount(), version: options.version ?? "dev" }), { open: true }),
+    route("GET /api/health", () => ({ ok: true, pid: process.pid, running: runningCount(), version: options.version ?? "dev", build: runningBuild() }), { open: true }),
     // 完全退出 / 重启 Studio (2026-10-29): stops the Host, with the token (POST is never open). Sessions at work are not cut
     // unless the caller says so ({ interrupt: true }, after asking the person): otherwise 409 with how many there are.
     // The platform never sends it (AGENTS.md, constraint 6).
@@ -310,13 +311,15 @@ export async function startHostServer(options: HostServerOptions): Promise<HostS
   return {
     port,
     url: `http://127.0.0.1:${port}`,
-    close: () =>
-      new Promise<void>((r) => {
+    close: async () => {
+      await service.stats.close();
+      return new Promise<void>((r) => {
         service.off("event", broadcast);
         for (const ws of sockets) ws.terminate();
         wss.close();
         server.closeAllConnections();
         server.close(() => r());
-      }),
+      });
+    },
   };
 }

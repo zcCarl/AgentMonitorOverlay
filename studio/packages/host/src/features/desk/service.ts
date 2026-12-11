@@ -627,10 +627,10 @@ export class DeskFeature extends DeskFiles {
   }
 
   /** handoff_submit by a session (collab's tool): kept for how it stands (people.ts); a 小队's session leaves a line of it (A3). */
-  noteHandoff(sessionId: Id, summary: string, stuck: boolean, woke: boolean): void {
+  noteHandoff(sessionId: Id, summary: string, stuck: boolean, woke: boolean, delivery?: { receipt: import("@amo-studio/protocol").MessageDelivery; retry: boolean; noteId: string }): void {
     if (!this.enabled()) return;
     const s = this.store.getSession(sessionId);
-    if (s) this.squads.handoff(s, summary, stuck, woke);
+    if (s) this.squads.handoff(s, summary, stuck, woke, delivery);
   }
 
   // ---- keeping the folder

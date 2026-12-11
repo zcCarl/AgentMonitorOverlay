@@ -2,12 +2,28 @@
   "schemaVersion": 1,
   "topics": [
     {
+      "id": "studio.usageReliability",
+      "label": "协作投递、统计性能与构建身份",
+      "aliases": ["构建身份", "当前生效", "通知失败", "交接重试", "共享邮箱", "目录占用"],
+      "category": "host",
+      "purpose": "区分存储、排队、运行时接收和已读；交接笔记与通知分开，按原记录重试；治理统计隔离冷读并跟踪连接内变更，设置显示 UI/Host 的可核验构建身份。运行计数不是目录写锁。",
+      "anchors": [
+        { "label": "交接与邮件", "path": "studio/packages/host/src/features/collab/service.ts", "anchor": "async handoff(" },
+        { "label": "构建身份生成", "path": "studio/scripts/build-identity.mjs", "anchor": "export function buildIdentity" },
+        { "label": "运行实例身份", "path": "studio/packages/host/src/build-info.ts", "anchor": "export function runningBuild" },
+        { "label": "设置展示", "path": "studio/packages/ui/src/settings/BuildIdentitySection.tsx", "anchor": "export function BuildIdentitySection" }
+      ],
+      "related": ["studio.collab", "studio.agentGovernance", "studio.config"],
+      "next": ["studio/plans/amo-usage-reliability.md"]
+    },
+    {
       "id": "studio.agentGovernance",
       "label": "AI 自主选型、上下文与额度优化（实验）",
-      "aliases": ["自主选型", "额度优化", "用量", "中断计量", "model_catalog", "agent-governance", "历史补账"],
+      "aliases": ["自主选型", "额度优化", "用量", "治理统计", "统计性能", "中断计量", "model_catalog", "agent-governance", "历史补账"],
       "category": "host",
       "purpose": "默认关闭的测试功能：AI 根据真实目录自主选型，Host 校验派活和复用；工具按需加载、交接摘要与阶段压缩；Claude 响应账本和历史补账。关闭保留记录，不终止当前工作。",
       "anchors": [
+        { "label": "只读后台统计与增量更新", "path": "studio/packages/host/src/features/stats/governance-reader.ts", "anchor": "export class GovernanceReader" },
         { "label": "实验设置", "path": "studio/packages/host/src/features/model-selection/policy.ts", "anchor": "export function governanceSnapshot" },
         { "label": "目录", "path": "studio/packages/host/src/features/model-selection/catalog.ts", "anchor": "export async function catalogFor" },
         { "label": "派活与复用", "path": "studio/packages/host/src/features/model-selection/launch.ts", "anchor": "export async function runSelectedPeer" },

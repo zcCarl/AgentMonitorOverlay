@@ -70,7 +70,7 @@ async function setup() {
   const told: Array<{ sessionId: string; text: string; origin?: MessageOrigin }> = [];
   service.sessions.inbox.put = async (sessionId: string, text: string, origin?: MessageOrigin) => {
     told.push({ sessionId, text, ...(origin ? { origin } : {}) });
-    return { delivered: true, waiting: 0 };
+    return { state: "delivered", delivered: true, waiting: 0 };
   };
   const events: HostEvent[] = [];
   service.on("event", (e) => events.push(e));

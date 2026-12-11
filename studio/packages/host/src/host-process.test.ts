@@ -156,16 +156,16 @@ describe("Host process", () => {
     expect(readHostInfo(dataDir)).toBeNull();
   });
 
-  it("answers /api/health without the token, with the number of sessions at work and nothing else (2026-10-28)", async () => {
+  it("answers /api/health without the token, with running count and non-secret build identity", async () => {
     const host = await boot();
     const health = async () => (await (await fetch(`${host.info.url}/api/health`)).json()) as Record<string, unknown>;
-    expect(await health()).toEqual({ ok: true, pid: process.pid, running: 0, version: "dev" });
+    expect(await health()).toMatchObject({ ok: true, pid: process.pid, running: 0, version: "dev", build: { startedAt: expect.any(String) } });
     const ws = await call<Workspace>(host, "POST", "/api/workspaces", { path: join(root, "ws") });
     const { session } = await call<{ task: Task; session: Session }>(host, "POST", "/api/tasks", { workspaceId: ws.id, firstSession: { profileId: "p-ds" } });
-    expect(await health()).toEqual({ ok: true, pid: process.pid, running: 0, version: "dev" });
+    expect(await health()).toMatchObject({ ok: true, pid: process.pid, running: 0, version: "dev" });
     // Counted as the board's 进行中 counts them (sessionMoving): running, or waiting for the person mid-turn.
     host.service.store.updateSession(session.id, { status: "running" });
-    expect(await health()).toEqual({ ok: true, pid: process.pid, running: 1, version: "dev" });
+    expect(await health()).toMatchObject({ ok: true, pid: process.pid, running: 1, version: "dev" });
     host.service.store.updateSession(session.id, { status: "awaiting-approval" });
     expect((await health()).running).toBe(1);
     host.service.store.updateSession(session.id, { status: "idle" });
@@ -175,7 +175,7 @@ describe("Host process", () => {
   it("/api/health says the version of the Studio that started the Host (2026-10-29)", async () => {
     const host = await boot({ version: "0.9.4" });
     const res = await fetch(`${host.info.url}/api/health`);
-    expect(await res.json()).toEqual({ ok: true, pid: process.pid, running: 0, version: "0.9.4" });
+    expect(await res.json()).toMatchObject({ ok: true, pid: process.pid, running: 0, version: "0.9.4", build: { startedAt: expect.any(String) } });
   });
 
   it("POST /api/shutdown needs the token, refuses while sessions are at work unless told to interrupt them, then stops the Host and marks why (2026-10-29)", async () => {

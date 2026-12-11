@@ -1,11 +1,13 @@
-import { inTurn, type Id, type MessageOrigin, type TaskNote, type MailMessage, type MailRecipient, type DecisionRequest, type ChecklistItem, type Session } from "@amo-studio/protocol";
-import { asksLeadFirst, askPersonNow, memberOfLead, squadPlace, squadTag } from "../../core/squads.js";
+import { inTurn, type Id, type MessageOrigin, type MessageDelivery, type TaskNote, type MailMessage, type MailRecipient, type DecisionRequest, type ChecklistItem, type Session } from "@amo-studio/protocol";
+import { asksLeadFirst, memberOfLead, squadPlace, squadTag } from "../../core/squads.js";
 import { newId } from "../../store/store.js";
 import { HostError, boundedText, MAX_NOTE_CHARS, MAX_QUESTION_CHARS, MAX_OPTION_CHARS } from "../../core/shared.js";
 import { Feature } from "../../core/feature.js";
+import { createHash } from "node:crypto";
 
 /** Collaboration (stage 5): notes and handoffs, mail, decision requests, checklists. */
 export class CollabFeature extends Feature<"sessions"> {
+  private readonly forwarding = new Map<Id, { target: unknown; result: Promise<MailMessage> }>();
   taskNotes(taskId: Id): TaskNote[] {
     this.requireTask(taskId);
     return this.store.listTaskNotes(taskId);
@@ -36,13 +38,14 @@ export class CollabFeature extends Feature<"sessions"> {
   }
 
   /** Leaves a message for a session or a task. `fromSessionId` null: from the person. */
-  sendMail(fromSessionId: Id | null, to: unknown, textIn: unknown): MailMessage {
-    const text = boundedText(textIn, "text", MAX_NOTE_CHARS);
+  sendMail(fromSessionId: Id | null, to: unknown, textIn: unknown, report?: { id: Id; origin: MessageOrigin }): MailMessage {
+    const text = boundedText(textIn, "text", MAX_NOTE_CHARS + (report ? 10_000 : 0));
     const recipient = this.validRecipient(to);
     const from = fromSessionId ? this.requireSession(fromSessionId) : null;
     if (from && recipient.kind === "session" && recipient.sessionId === from.id) throw new HostError("bad_request", "a session cannot leave mail for itself");
     const mail: MailMessage = {
-      id: newId("mail"),
+      id: report?.id ?? newId("mail"),
+      ...(report ? { origin: report.origin } : {}),
       fromSessionId: from?.id ?? null,
       fromTaskId: from?.taskId ?? null,
       fromTopicId: from?.topicId ?? null,
@@ -69,21 +72,52 @@ export class CollabFeature extends Feature<"sessions"> {
    */
   async forwardMail(id: Id, input: { sessionId?: unknown } = {}): Promise<MailMessage> {
     const mail = this.requireMail(id);
-    if (mail.state === "forwarded") throw new HostError("conflict", "this message was already forwarded");
+    const target = mail.to.kind === "session" ? mail.to.sessionId : input.sessionId;
+    const active = this.forwarding.get(id);
+    if (active) {
+      if (active.target !== target) throw new HostError("conflict", "这条留言正在转入另一个会话，请等待结果后核对原消息");
+      return active.result;
+    }
+    const result = this.forwardOneMail(id, input).finally(() => this.forwarding.delete(id));
+    this.forwarding.set(id, { target, result });
+    return result;
+  }
+
+  private async forwardOneMail(id: Id, input: { sessionId?: unknown }): Promise<MailMessage> {
+    const mail = this.requireMail(id);
+    if (mail.state === "forwarded" && !mail.delivery?.itemId) throw new HostError("conflict", "this message was already forwarded");
+    if (mail.delivery?.itemId && ["queued", "delivered", "unknown"].includes(mail.delivery.state) && !this.store.getItem(mail.delivery.itemId)) {
+      const next: MailMessage = { ...mail, delivery: { ...mail.delivery, state: "unknown", reason: "原投递记录已不存在，不能据此重新发送；请先核对接收会话。" } };
+      this.store.putMail(next);
+      this.publish({ type: "mail.upserted", mail: next });
+      return next;
+    }
     const target = mail.to.kind === "session" ? mail.to.sessionId : typeof input.sessionId === "string" ? input.sessionId : null;
     if (!target) throw new HostError("bad_request", "name the session to forward this message to");
     const session = this.requireSession(target);
     if (mail.to.kind === "task" && session.taskId !== mail.to.taskId) throw new HostError("bad_request", "that session is not part of the task the message was left for");
     if (mail.to.kind === "topic" && session.topicId !== mail.to.topicId) throw new HostError("bad_request", "that session is not one of the topic's own sessions");
-    await this.f.sessions.inbox.put(target, this.mailAsMessage(mail), this.mailOrigin(mail));
-    return this.setMailState(mail, "forwarded");
+    const priorItem = this.store.getItem(`i-delegation-mail-${mail.id}`);
+    if (priorItem && priorItem.sessionId !== target) throw new HostError("conflict", "这条留言已关联另一个会话中的消息，不能改收件人后重新发送");
+    let delivery: MessageDelivery;
+    try { delivery = await this.f.sessions.inbox.put(target, this.mailAsMessage(mail), this.mailOrigin(mail), `i-delegation-mail-${mail.id}`); }
+    catch (err) {
+      const reason = err instanceof Error ? err.message : String(err);
+      delivery = { state: reason.includes("delivery_unknown") ? "unknown" : "failed", sessionId: target, itemId: `i-delegation-mail-${mail.id}`, reason };
+    }
+    const accepted = delivery.state === "queued" || delivery.state === "delivered";
+    const latest = this.requireMail(id);
+    const next: MailMessage = { ...latest, delivery, ...(accepted && latest.state !== "dismissed" ? { state: "forwarded", handledAt: new Date().toISOString() } : {}) };
+    this.store.putMail(next);
+    this.publish({ type: "mail.upserted", mail: next });
+    return next;
   }
 
   /** Mail an agent reads for itself (`mailbox_read`): its own and its owner's unread messages, then marked read. */
   readMailFromSession(sessionId: Id): MailMessage[] {
     const s = this.requireSession(sessionId);
     const unread = this.store.listMail({ sessionId, ...(s.taskId ? { taskId: s.taskId } : s.topicId ? { topicId: s.topicId } : {}), states: ["unread"] });
-    return unread.map((m) => this.setMailState(m, "read"));
+    return unread.filter(m => !this.forwarding.has(m.id)).map((m) => this.setMailState({ ...m, readBySessionId: sessionId }, "read"));
   }
 
   decisions(filter: { state?: DecisionRequest["state"]; sessionId?: Id } = {}): DecisionRequest[] {
@@ -178,22 +212,27 @@ export class CollabFeature extends Feature<"sessions"> {
     return d;
   }
 
-  async handoff(sessionId: Id, summary: unknown, stuck: boolean): Promise<{ note: TaskNote; woke: boolean }> {
+  async handoff(sessionId: Id, summary: unknown, stuck: boolean, retryNoteId?: string, requestId?: string): Promise<{ note: TaskNote; woke: boolean; notification: MessageDelivery; reused: boolean }> {
     const s = this.requireSession(sessionId);
     const text = boundedText(summary, "summary", MAX_NOTE_CHARS);
     if (!s.taskId && !s.squadId) throw new HostError("bad_request", "这个会话不属于任务或小队");
-    const note: TaskNote = { id: newId("note"), taskId: s.taskId, sessionId, kind: "handoff", text, createdAt: new Date().toISOString() };
-    this.store.addTaskNote(note);
-    this.publish({ type: "task.note.added", note });
-    const woke = this.f.sessions.reportHandoff(s.id, text, stuck, `note:${note.id}`);
-    return { note, woke };
+    if (retryNoteId && requestId) throw new HostError("bad_request", "retryNoteId 和 requestId 只能使用一个");
+    const id = retryNoteId ?? (requestId ? `note-handoff-${createHash("sha256").update(`${sessionId}:${boundedText(requestId, "requestId", 128)}`).digest("hex")}` : newId("note"));
+    const prior = retryNoteId || requestId ? this.store.listSessionNotes(sessionId).find(n => n.id === id && n.kind === "handoff") : undefined;
+    if (retryNoteId && !prior) throw new HostError("not_found", "只能重试本会话已有的交接记录");
+    if (requestId && prior && (prior.text !== text || prior.handoffStuck !== stuck)) throw new HostError("conflict", "这个 requestId 已用于另一份交接内容；新的交接请使用新的 requestId");
+    const note: TaskNote = prior ?? { id, taskId: s.taskId, sessionId, kind: "handoff", handoffStuck: stuck, text, createdAt: new Date().toISOString() };
+    if (!prior) {
+      this.store.addTaskNote(note);
+      this.publish({ type: "task.note.added", note });
+    }
+    const notification = await this.f.sessions.inbox.notifyHandoff(s.id, note.text, note.handoffStuck ?? stuck, `note:${note.id}`);
+    return { note, woke: notification.state === "delivered", notification, reused: !!prior };
   }
 
   async leaveMail(sessionId: Id, to: MailRecipient, text: unknown): Promise<MailMessage> {
     const lead = to.kind === "session" && memberOfLead(this.store, sessionId, to.sessionId);
     const member = to.kind === "session" && memberOfLead(this.store, to.sessionId, sessionId);
-    const changed = lead ? askPersonNow(this.store, sessionId, to.sessionId) : null;
-    if (changed) throw new HostError("bad_request", changed);
     const mail = this.sendMail(sessionId, to, text);
     return lead || member ? this.forwardMail(mail.id) : mail;
   }
@@ -207,10 +246,23 @@ export class CollabFeature extends Feature<"sessions"> {
    */
   watchAnswers(): void {
     this.host.on("event", (e) => {
+      if ((e.type === "item.updated" || e.type === "item.appended") && e.item.id.startsWith("i-delegation-mail-")) this.refreshMailDelivery(e.item.sessionId, e.item.id);
       if (e.type === "session.upserted" && this.answersFor.has(e.session.id) && !inTurn(e.session.status)) this.forwardAnswers(e.session);
     });
+    // Inbox recovery runs before this listener is installed; reconcile its durable markers by indexed item id.
+    for (const mail of this.store.listMail()) if (mail.delivery?.itemId && mail.delivery.sessionId && this.store.getSession(mail.delivery.sessionId) && this.store.getItem(mail.delivery.itemId)) this.refreshMailDelivery(mail.delivery.sessionId, mail.delivery.itemId);
     // Answers a Host before a restart had not handed on yet (a decision without mailId predates this: left as it was).
     for (const d of this.store.listDecisions()) if ((d.state === "answered" || d.state === "declined") && d.mailId && this.store.getMail(d.mailId)?.state === "unread") this.deliverAnswer(d);
+  }
+
+  private refreshMailDelivery(sessionId: Id, itemId: Id): void {
+    const mail = this.store.getMail(itemId.slice("i-delegation-mail-".length));
+    if (!mail || mail.state === "dismissed") return;
+    const delivery = this.f.sessions.inbox.receipt(sessionId, itemId);
+    if (JSON.stringify(delivery) === JSON.stringify(mail.delivery)) return;
+    const next = { ...mail, delivery };
+    this.store.putMail(next);
+    this.publish({ type: "mail.upserted", mail: next });
   }
 
   /** Sessions with an answered decision still to hand on: session id -> mail ids. */
@@ -237,12 +289,14 @@ export class CollabFeature extends Feature<"sessions"> {
 
   /** Who a forwarded 留言 is from, as its row in the conversation says (2026-11-15, MessageOrigin). */
   private mailOrigin(mail: MailMessage): MessageOrigin {
+    if (mail.origin) return mail.origin;
     if (!mail.fromSessionId) return { kind: "mail", from: "我" };
     const from = this.store.getSession(mail.fromSessionId);
     return { kind: "mail", from: `会话「${from?.title || "会话"}」`, sessionId: mail.fromSessionId };
   }
 
   private mailAsMessage(mail: MailMessage): string {
+    if (mail.origin?.kind === "report") return mail.text;
     if (!mail.fromSessionId) return `[AMO 留言] 来自我：\n\n${mail.text}`;
     const from = this.store.getSession(mail.fromSessionId);
     if (mail.fromTopicId) {
